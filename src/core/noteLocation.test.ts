@@ -1,0 +1,219 @@
+import { describe, expect, it } from 'vitest'
+import type { CoreDailyNotes } from './coreDailyNotes'
+import {
+	DEFAULT_TRACKING_NOTES,
+	planNoteMoves,
+	readTrackingNotes,
+	resolveNoteSource,
+	trackingNotesError,
+} from './noteLocation'
+
+const journal = { folder: 'Journal', format: 'YYYY-MM-DD', template: '' }
+const dailyOn: CoreDailyNotes = { enabled: true, config: journal }
+const dailyOff: CoreDailyNotes = { enabled: false }
+const tracking = {
+	folder: 'Time tracking',
+	format: 'YYYY-MM-DD',
+	template: 'Templates/Tracking',
+}
+const day = new Date(2026, 10, 30)
+
+describe('resolveNoteSource', () => {
+	const withDailyNote = () => true
+	const noDailyNote = () => false
+	// A chosen location never scans the vault for daily notes.
+	const notAsked = () => {
+		throw new Error('looked for a daily note')
+	}
+
+	it('uses the daily notes once chosen, while the core plugin is on', () => {
+		expect(resolveNoteSource('daily', dailyOn, tracking, notAsked)).toEqual({
+			status: 'ready',
+			location: 'daily',
+			chosen: true,
+			config: journal,
+		})
+	})
+
+	it('blocks the daily notes choice while the core plugin is off', () => {
+		expect(resolveNoteSource('daily', dailyOff, tracking, notAsked)).toEqual({
+			status: 'blocked',
+		})
+	})
+
+	it('keeps the tracking notes once chosen, even with daily notes on', () => {
+		expect(resolveNoteSource('tracker', dailyOn, tracking, notAsked)).toEqual({
+			status: 'ready',
+			location: 'tracker',
+			chosen: true,
+			config: tracking,
+		})
+	})
+
+	it('asks when nothing is chosen and a note matches the daily notes settings', () => {
+		const looked: unknown[] = []
+		expect(
+			resolveNoteSource(null, dailyOn, tracking, (daily) => {
+				looked.push(daily)
+				return true
+			})
+		).toEqual({ status: 'unchosen' })
+		expect(looked).toEqual([journal])
+	})
+
+	it('falls to the tracking notes when the core plugin is on but no daily note exists', () => {
+		// Obsidian turns Daily notes on in every new vault.
+		expect(resolveNoteSource(null, dailyOn, tracking, noDailyNote)).toEqual({
+			status: 'ready',
+			location: 'tracker',
+			chosen: false,
+			config: tracking,
+		})
+	})
+
+	it('falls to the tracking notes, not yet saved, with the core plugin off', () => {
+		expect(resolveNoteSource(null, dailyOff, tracking, withDailyNote)).toEqual({
+			status: 'ready',
+			location: 'tracker',
+			chosen: false,
+			config: tracking,
+		})
+	})
+})
+
+describe('readTrackingNotes', () => {
+	it('keeps the saved fields and fills the missing ones', () => {
+		expect(readTrackingNotes({ folder: 'Logs', format: 42 })).toEqual({
+			folder: 'Logs',
+			format: DEFAULT_TRACKING_NOTES.format,
+			template: DEFAULT_TRACKING_NOTES.template,
+		})
+	})
+
+	it('falls back to the defaults when nothing was saved', () => {
+		expect(readTrackingNotes(undefined)).toEqual(DEFAULT_TRACKING_NOTES)
+	})
+})
+
+describe('trackingNotesError', () => {
+	it('accepts a folder of their own next to the daily notes', () => {
+		expect(trackingNotesError(tracking, dailyOn, day)).toBeNull()
+	})
+
+	it('accepts daily notes in the root with tracking notes in a folder', () => {
+		const rootDaily: CoreDailyNotes = {
+			enabled: true,
+			config: { folder: '', format: 'YYYY-MM-DD', template: '' },
+		}
+		expect(trackingNotesError(tracking, rootDaily, day)).toBeNull()
+	})
+
+	it('refuses the vault root', () => {
+		expect(
+			trackingNotesError({ ...tracking, folder: ' / ' }, dailyOff, day)
+		).toBe('Choose a folder: tracking notes cannot go in the vault root.')
+	})
+
+	it('refuses an empty date format', () => {
+		expect(trackingNotesError({ ...tracking, format: '' }, dailyOff, day)).toBe(
+			'Enter a date format.'
+		)
+	})
+
+	it('refuses the daily notes own folder and format', () => {
+		expect(
+			trackingNotesError({ ...tracking, folder: '/Journal/' }, dailyOn, day)
+		).toBe('These are your daily notes: choose another folder or date format.')
+	})
+
+	it('refuses a folder whose notes the daily notes format would claim', () => {
+		// Daily notes `Journal/YYYY/MM-DD` read `Journal/2026/11-30.md` as theirs.
+		const nested: CoreDailyNotes = {
+			enabled: true,
+			config: { folder: 'Journal', format: 'YYYY/MM-DD', template: '' },
+		}
+		expect(
+			trackingNotesError(
+				{ ...tracking, folder: 'Journal/2026', format: 'MM-DD' },
+				nested,
+				day
+			)
+		).toBe('These are your daily notes: choose another folder or date format.')
+	})
+
+	it('does not compare with the daily notes while the core plugin is off', () => {
+		expect(
+			trackingNotesError({ ...tracking, folder: 'Journal' }, dailyOff, day)
+		).toBeNull()
+	})
+})
+
+describe('planNoteMoves', () => {
+	const from = { folder: 'Time tracking', format: 'YYYY-MM-DD', template: '' }
+	const to = { folder: 'Tracking', format: 'YYYY/MM-DD', template: '' }
+
+	it('renames each tracking note to the new folder and format', () => {
+		expect(
+			planNoteMoves(
+				['Time tracking/2026-11-29.md', 'Time tracking/2026-11-30.md'],
+				from,
+				to,
+				() => false
+			)
+		).toEqual({
+			moves: [
+				{ from: 'Time tracking/2026-11-29.md', to: 'Tracking/2026/11-29.md' },
+				{ from: 'Time tracking/2026-11-30.md', to: 'Tracking/2026/11-30.md' },
+			],
+			conflicts: [],
+		})
+	})
+
+	it('leaves out files that are not tracking notes of the old location', () => {
+		expect(
+			planNoteMoves(
+				['Time tracking/Ideas.md', 'Journal/2026-11-30.md'],
+				from,
+				to,
+				() => false
+			)
+		).toEqual({ moves: [], conflicts: [] })
+	})
+
+	it('reports a taken target instead of overwriting it', () => {
+		expect(
+			planNoteMoves(
+				['Time tracking/2026-11-29.md', 'Time tracking/2026-11-30.md'],
+				from,
+				to,
+				(path) => path === 'Tracking/2026/11-30.md'
+			)
+		).toEqual({
+			moves: [
+				{ from: 'Time tracking/2026-11-29.md', to: 'Tracking/2026/11-29.md' },
+			],
+			conflicts: [
+				{ from: 'Time tracking/2026-11-30.md', to: 'Tracking/2026/11-30.md' },
+			],
+		})
+	})
+
+	it('reports notes a coarser format would put on the same path', () => {
+		const monthly = { folder: 'Tracking', format: 'YYYY-MM', template: '' }
+		expect(
+			planNoteMoves(
+				['Time tracking/2026-11-29.md', 'Time tracking/2026-11-30.md'],
+				from,
+				monthly,
+				() => false
+			)
+		).toEqual({
+			moves: [
+				{ from: 'Time tracking/2026-11-29.md', to: 'Tracking/2026-11.md' },
+			],
+			conflicts: [
+				{ from: 'Time tracking/2026-11-30.md', to: 'Tracking/2026-11.md' },
+			],
+		})
+	})
+})

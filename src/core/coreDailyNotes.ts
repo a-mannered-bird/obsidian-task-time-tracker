@@ -8,34 +8,46 @@ export const DEFAULT_DAILY_NOTES: DailyNotesConfig = {
 	template: '',
 }
 
+/** The core Daily notes plugin: its settings exist only while it is on. */
+export type CoreDailyNotes =
+	| { enabled: false }
+	| { enabled: true; config: DailyNotesConfig }
+
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null
 }
 
+function readString(value: unknown): string {
+	return typeof value === 'string' ? value.trim() : ''
+}
+
 /**
- * Folder and format configured in the core Daily notes plugin.
- * `app.internalPlugins` is not part of the public API, so every step is
- * checked at runtime and missing pieces fall back to the defaults.
+ * State and settings of the core Daily notes plugin. `app.internalPlugins`
+ * is not part of the public API (verified on 1.13.7 and 1.15.1), so every
+ * step is checked at runtime and anything missing reads as off.
+ * `getEnabledPluginById` is null while the plugin is off; its `options`
+ * are only loaded when it is turned on, so they mean nothing while off,
+ * and may still be empty for a moment right after: read this at use time,
+ * never once at startup.
  */
-export function getCoreDailyNotesConfig(app: App): DailyNotesConfig {
+export function readCoreDailyNotes(app: App): CoreDailyNotes {
 	const { internalPlugins } = app as App & { internalPlugins?: unknown }
-	if (!isRecord(internalPlugins)) return DEFAULT_DAILY_NOTES
-	const { getPluginById } = internalPlugins
-	if (typeof getPluginById !== 'function') return DEFAULT_DAILY_NOTES
+	if (!isRecord(internalPlugins)) return { enabled: false }
+	const { getEnabledPluginById } = internalPlugins
+	if (typeof getEnabledPluginById !== 'function') return { enabled: false }
 
-	const plugin: unknown = getPluginById.call(internalPlugins, 'daily-notes')
-	if (!isRecord(plugin) || !isRecord(plugin.instance))
-		return DEFAULT_DAILY_NOTES
-	const { options } = plugin.instance
-	if (!isRecord(options)) return DEFAULT_DAILY_NOTES
-
-	const folder = typeof options.folder === 'string' ? options.folder.trim() : ''
-	const format = typeof options.format === 'string' ? options.format.trim() : ''
-	const template =
-		typeof options.template === 'string' ? options.template.trim() : ''
+	const instance: unknown = getEnabledPluginById.call(
+		internalPlugins,
+		'daily-notes'
+	)
+	if (!isRecord(instance)) return { enabled: false }
+	const options = isRecord(instance.options) ? instance.options : {}
 	return {
-		folder,
-		format: format || DEFAULT_DAILY_NOTES.format,
-		template,
+		enabled: true,
+		config: {
+			folder: readString(options.folder),
+			format: readString(options.format) || DEFAULT_DAILY_NOTES.format,
+			template: readString(options.template),
+		},
 	}
 }

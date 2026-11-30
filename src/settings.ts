@@ -9,6 +9,8 @@ import {
 	openTaskManager,
 } from './ui/TaskManagerModal'
 import type { TagMapping } from './types/tags'
+import type { DailyNotesConfig } from './core/dailyNotes'
+import { DEFAULT_TRACKING_NOTES, type NoteLocation } from './core/noteLocation'
 import {
 	DEFAULT_STAMP_TEXTS,
 	DONE_BADGE_CHOICE_NAMES,
@@ -25,6 +27,10 @@ import type { GoalKey } from './core/goalEdits'
 import { DEFAULT_GOAL_GROUPINGS, type GoalGroupings } from './core/goalCards'
 
 export interface TaskTimeTrackerSettings {
+	/** Where tracking goes; null until chosen (see resolveNoteSource). */
+	noteLocation: NoteLocation | null
+	/** Folder, format and template of the plugin's own tracking notes. */
+	trackingNotes: DailyNotesConfig
 	/**
 	 * Custom chart color per task name, edited in the task management panel.
 	 * A CSS color: a theme variable for the presets, or a hex string.
@@ -74,6 +80,8 @@ export interface TaskTimeTrackerSettings {
 }
 
 export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
+	noteLocation: null,
+	trackingNotes: DEFAULT_TRACKING_NOTES,
 	taskColors: {},
 	hiddenTasks: [],
 	skipOverlapJoinNotice: false,

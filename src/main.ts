@@ -8,7 +8,13 @@ import { registerTagGoalCommands } from './commands/tagGoalActions'
 import { registerTrackingCommands } from './commands/tracking'
 import { registerPlanCommand } from './commands/plan'
 import { registerUserEditLog, type UserEdit } from './commands/userEdits'
-import { getCoreDailyNotesConfig } from './core/coreDailyNotes'
+import { DEFAULT_DAILY_NOTES, readCoreDailyNotes } from './core/coreDailyNotes'
+import {
+	isNoteLocation,
+	readTrackingNotes,
+	resolveNoteSource,
+	type NoteSource,
+} from './core/noteLocation'
 import { DailyLogStore } from './core/dailyLogs'
 import { isDailyViewTab, type DailyViewTab } from './core/dailyViewTabs'
 import { isDailyNote, type DailyNotesConfig } from './core/dailyNotes'
@@ -166,6 +172,9 @@ export default class TaskTimeTracker extends Plugin {
 			this.settings.lastDailyViewTab = DEFAULT_SETTINGS.lastDailyViewTab
 		if (!isDoneBadgeChoice(this.settings.doneBadge))
 			this.settings.doneBadge = DEFAULT_SETTINGS.doneBadge
+		if (!isNoteLocation(this.settings.noteLocation))
+			this.settings.noteLocation = null
+		this.settings.trackingNotes = readTrackingNotes(this.settings.trackingNotes)
 		this.settings.goalGrouping = readGoalGroupings(this.settings.goalGrouping)
 		this.settings.timelineViews = readNoteViews(this.settings.timelineViews)
 		// Drops the bold / italic / underline flags of older mappings.
@@ -179,8 +188,27 @@ export default class TaskTimeTracker extends Plugin {
 		await this.saveData(this.settings)
 	}
 
+	/** Read at each use: the core plugin may be turned on or off any time. */
+	getNoteSource(): NoteSource {
+		return resolveNoteSource(
+			this.settings.noteLocation,
+			readCoreDailyNotes(this.app),
+			this.settings.trackingNotes,
+			(daily) =>
+				this.app.vault
+					.getMarkdownFiles()
+					.some((file) => isDailyNote(daily, file))
+		)
+	}
+
 	getDailyNotesConfig(): DailyNotesConfig {
-		return getCoreDailyNotesConfig(this.app)
+		const source = this.getNoteSource()
+		if (source.status === 'ready') return source.config
+		// Interim until the choice and blocked cards land (Phase 19): an
+		// unchosen location acts as daily notes, a blocked one as the core
+		// plugin's defaults, as before.
+		const core = readCoreDailyNotes(this.app)
+		return core.enabled ? core.config : DEFAULT_DAILY_NOTES
 	}
 
 	/** Drop cached data and re-mount every open daily view. */
