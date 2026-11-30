@@ -5,6 +5,7 @@ import { openDailyView, selectDailyViewTab } from './support/dailyView'
 import { dayNote, isoDateTime, promptDay } from './support/days'
 import { clickNoticeButton } from './support/notices'
 import { minutesField, typeMinutes, typeTime } from './support/timePrompt'
+import { relaunchObsidian } from './support/settings'
 import { resetVault } from './support/vault'
 
 /**
@@ -38,6 +39,11 @@ async function setDailyNotesTemplate(template: string) {
 			template
 		)
 	}, template)
+}
+
+/** The daily view header shows a note's `YYYY-MM-DD` date as `MM-DD`. */
+function headerDate(date: string): string {
+	return date.slice(5)
 }
 
 describe('daily target', function () {
@@ -256,7 +262,7 @@ describe('daily target', function () {
 		)
 		await strip.$('button=Back to today').click()
 
-		await expect(browser.$(`span=${today.date}`)).toBeDisplayed()
+		await expect(browser.$(`span=${headerDate(today.date)}`)).toBeDisplayed()
 		assert.strictEqual(
 			await obsidianPage.read(today.path),
 			'- [ ] Plan the week\n'
@@ -277,7 +283,7 @@ describe('daily target', function () {
 			)
 			await strip.$("button=Create today's note").click()
 
-			await expect(browser.$(`span=${today.date}`)).toBeDisplayed()
+			await expect(browser.$(`span=${headerDate(today.date)}`)).toBeDisplayed()
 			assert.strictEqual(
 				await obsidianPage.read(today.path),
 				`# ${today.date}\n\n## Tasks\n`
@@ -290,13 +296,13 @@ describe('daily target', function () {
 	it('shows the past note Obsidian reopens at startup', async function () {
 		await obsidianPage.openFile(LATEST_FIXTURE)
 		await openTrackerTab()
-		await expect(browser.$('span=2026-08-03')).toBeDisplayed()
+		await expect(browser.$('span=08-03')).toBeDisplayed()
 		await browser.executeObsidian(({ app }) =>
 			app.workspace.requestSaveLayout.run()
 		)
 
-		await browser.reloadObsidian()
+		await relaunchObsidian()
 
-		await expect(browser.$('span=2026-08-03')).toBeDisplayed()
+		await expect(browser.$('span=08-03')).toBeDisplayed()
 	})
 })

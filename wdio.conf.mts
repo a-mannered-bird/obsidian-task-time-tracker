@@ -1,4 +1,5 @@
 import * as path from 'path'
+import { resetPluginSettings } from './test/specs/support/settings'
 
 /**
  * On macOS every Obsidian the run starts takes the focus from the app you
@@ -81,35 +82,10 @@ export const config: WebdriverIO.Config = {
 		},
 	],
 
-	/**
-	 * The launcher copies this folder's data.json (the developer's own
-	 * settings) into the sandbox; start every spec from the defaults. (A
-	 * `before` hook is too early: the service's commands are not there yet.)
-	 */
-	beforeSuite: async () => {
-		await browser.executeObsidian(async ({ app, plugins }) => {
-			const plugin = plugins.obsidianTaskTimeTracker
-			const dataPath = `${app.vault.configDir}/plugins/${plugin.manifest.id}/data.json`
-			if (await app.vault.adapter.exists(dataPath)) {
-				await app.vault.adapter.remove(dataPath)
-			}
-			await plugin.loadSettings()
-			// The fixture's notes are daily notes; only the location spec unsets it.
-			plugin.settings.noteLocation = 'daily'
-			// Goals crossed by the specs would chime through the hidden windows.
-			plugin.settings.playSounds = false
-			// The specs' pickers and tracker slots show the fixture's #project emoji.
-			plugin.settings.tagMappings = [{ tag: '#project', emoji: '⭐️' }]
-			await plugin.saveSettings()
-		})
-	},
+	// A `before` hook is too early: the service's commands are not there yet.
+	beforeSuite: resetPluginSettings,
 
 	before: prepareWindow,
-	// A reload starts a new Obsidian, which takes the focus again.
-	afterCommand: async (command) => {
-		if (command !== 'reloadObsidian') return
-		await prepareWindow()
-	},
 
 	services: ['obsidian'],
 	reporters: ['obsidian'],

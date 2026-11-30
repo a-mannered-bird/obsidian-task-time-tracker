@@ -1,0 +1,36 @@
+import { browser } from '@wdio/globals'
+
+/**
+ * The launcher copies the plugin folder's data.json (the developer's own
+ * settings) into the sandbox, and again on every relaunch: start from the
+ * defaults each time.
+ */
+export async function resetPluginSettings() {
+	await browser.executeObsidian(async ({ app, plugins }) => {
+		const plugin = plugins.obsidianTaskTimeTracker
+		const dataPath = `${app.vault.configDir}/plugins/${plugin.manifest.id}/data.json`
+		if (await app.vault.adapter.exists(dataPath)) {
+			await app.vault.adapter.remove(dataPath)
+		}
+		await plugin.loadSettings()
+		// The fixture's notes are daily notes; only the location spec unsets it.
+		plugin.settings.noteLocation = 'daily'
+		// Goals crossed by the specs would chime through the hidden windows.
+		plugin.settings.playSounds = false
+		// The specs' pickers and tracker slots show the fixture's #project emoji.
+		plugin.settings.tagMappings = [{ tag: '#project', emoji: '⭐️' }]
+		await plugin.saveSettings()
+		// After a relaunch, views restored with the copied settings are open.
+		await plugin.refreshViews()
+	})
+}
+
+/**
+ * Relaunches Obsidian on the same vault, with the test settings back: the
+ * relaunch installs the plugin again, with the developer's data.json.
+ * (`afterCommand` never sees the service's `reloadObsidian`.)
+ */
+export async function relaunchObsidian() {
+	await browser.reloadObsidian()
+	await resetPluginSettings()
+}

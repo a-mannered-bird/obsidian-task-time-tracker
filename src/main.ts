@@ -224,13 +224,15 @@ export default class TaskTimeTracker extends Plugin {
 
 	private hasDailyNote(daily: DailyNotesConfig): boolean {
 		const settings = JSON.stringify(daily)
-		if (this.dailyNoteSeen?.settings !== settings) {
-			const found = this.app.vault
-				.getMarkdownFiles()
-				.some((file) => isDailyNote(daily, file))
-			this.dailyNoteSeen = { settings, found }
-		}
-		return this.dailyNoteSeen.found
+		if (this.dailyNoteSeen?.settings === settings)
+			return this.dailyNoteSeen.found
+		const found = this.app.vault
+			.getMarkdownFiles()
+			.some((file) => isDailyNote(daily, file))
+		// The vault is still loading its files until the layout is ready, and
+		// the file events only update the answer from then on.
+		if (this.app.workspace.layoutReady) this.dailyNoteSeen = { settings, found }
+		return found
 	}
 
 	private shownSource = ''
@@ -257,6 +259,8 @@ export default class TaskTimeTracker extends Plugin {
 		}
 		this.register(onCorePluginChange(this.app, check))
 		this.app.workspace.onLayoutReady(() => {
+			// Views restored at startup mounted before the vault was loaded.
+			check()
 			this.registerEvent(this.app.vault.on('create', check))
 			this.registerEvent(this.app.vault.on('delete', check))
 			this.registerEvent(this.app.vault.on('rename', check))
