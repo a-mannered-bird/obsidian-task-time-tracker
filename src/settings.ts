@@ -9,6 +9,7 @@ import {
 	openTaskManager,
 } from './ui/TaskManagerModal'
 import type { TagMapping } from './types/tags'
+import { NotesSettings } from './ui/notesSettings'
 import type { DailyNotesConfig } from './core/dailyNotes'
 import { DEFAULT_TRACKING_NOTES, type NoteLocation } from './core/noteLocation'
 import {
@@ -106,9 +107,12 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 	plugin: TaskTimeTracker
 
+	private notes: NotesSettings
+
 	constructor(app: App, plugin: TaskTimeTracker) {
 		super(app, plugin)
 		this.plugin = plugin
+		this.notes = new NotesSettings(plugin, () => this.display())
 	}
 
 	/*
@@ -124,6 +128,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 		const { containerEl } = this
 		containerEl.empty()
 
+		this.notes.display(containerEl)
 		this.displayGoalsSection(containerEl)
 		this.displayTaskManagementSection(containerEl)
 		this.displayWarningsSection(containerEl)
@@ -131,6 +136,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 
 	override hide(): void {
 		super.hide()
+		this.notes.reset()
 		const changed = this.settingsOnOpen !== JSON.stringify(this.plugin.settings)
 		this.settingsOnOpen = null
 		if (changed) void this.plugin.refreshViews()

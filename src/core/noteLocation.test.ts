@@ -4,7 +4,10 @@ import { plainNoticeText } from './noticeText'
 import {
 	choiceMessage,
 	DEFAULT_TRACKING_NOTES,
+	describeMovePreview,
+	describeMoveResult,
 	describeTrackingNotesPick,
+	oldLocationLine,
 	planNoteMoves,
 	readTrackingNotes,
 	resolveNoteSource,
@@ -247,6 +250,55 @@ describe('location texts', () => {
 		expect(unavailableStatsText('blocked')).toContain('core plugin is off')
 		expect(unavailableStatsText('unchosen')).toContain(
 			'Choose where your tracking goes'
+		)
+	})
+})
+
+describe('describeMovePreview', () => {
+	const move = (day: number) => ({
+		from: `Time tracking/2026-11-${day}.md`,
+		to: `Tracking/2026-11-${day}.md`,
+	})
+
+	it('lists the first renames and counts the rest', () => {
+		const preview = describeMovePreview({
+			moves: [20, 21, 22, 23, 24, 25, 26].map(move),
+			conflicts: [],
+		})
+		expect(preview.items).toEqual([
+			'Time tracking/2026-11-20.md → Tracking/2026-11-20.md',
+			'Time tracking/2026-11-21.md → Tracking/2026-11-21.md',
+			'Time tracking/2026-11-22.md → Tracking/2026-11-22.md',
+			'Time tracking/2026-11-23.md → Tracking/2026-11-23.md',
+			'Time tracking/2026-11-24.md → Tracking/2026-11-24.md',
+			'…and 2 more',
+		])
+		expect(preview.warning).toBeNull()
+	})
+
+	it('warns about every note that stays in place', () => {
+		const preview = describeMovePreview({
+			moves: [move(20)],
+			conflicts: [move(21)],
+		})
+		expect(preview.warning).toEqual({
+			message:
+				'1 tracking note will stay where it is: a note already exists at the new path.',
+			items: ['Time tracking/2026-11-21.md → Tracking/2026-11-21.md'],
+		})
+	})
+})
+
+describe('move texts', () => {
+	it('counts the notes at the old location', () => {
+		expect(oldLocationLine(1)).toBe('1 tracking note uses the old location.')
+		expect(oldLocationLine(12)).toBe('12 tracking notes use the old location.')
+	})
+
+	it('names the notes left in place after the move', () => {
+		expect(describeMoveResult(3, [])).toBe('⤴️ Moved 3 tracking notes.')
+		expect(describeMoveResult(1, ['Time tracking/2026-11-21.md'])).toBe(
+			'⤴️ Moved 1 tracking note. Left in place: Time tracking/2026-11-21.md.'
 		)
 	})
 })

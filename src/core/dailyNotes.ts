@@ -99,15 +99,20 @@ export async function createDailyNote(
 ): Promise<TFile> {
 	const path = getDailyNotePath(config, date)
 	const template = await readTemplate(app, config.template)
+	await createParentFolders(app, path)
+	return app.vault.create(
+		path,
+		renderDailyNoteTemplate(template, config, date, now)
+	)
+}
+
+/** Creates the folders above the path that do not exist yet. */
+export async function createParentFolders(app: App, path: string) {
 	let folder = ''
 	for (const segment of path.split('/').slice(0, -1)) {
 		folder = folder ? `${folder}/${segment}` : segment
 		if (!app.vault.getFolderByPath(folder)) await app.vault.createFolder(folder)
 	}
-	return app.vault.create(
-		path,
-		renderDailyNoteTemplate(template, config, date, now)
-	)
 }
 
 async function readTemplate(app: App, template: string): Promise<string> {

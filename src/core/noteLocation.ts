@@ -175,3 +175,66 @@ export function switchWarning(from: NoteLocation): string {
 	const where = from === 'daily' ? 'your daily notes' : 'your tracking notes'
 	return `Your existing tracking stays in ${where} and won't appear in stats or task suggestions anymore.`
 }
+
+export const DAILY_NOTES_LINE =
+	'Uses the folder, date format and template set in the Daily notes core plugin.'
+export const CORE_OFF_LINE =
+	'Turn on the Daily notes core plugin first: until then, tracking has nowhere to go.'
+
+/** The live preview under the date format field. */
+export function trackingNotePreview(
+	trackingNotes: DailyNotesConfig,
+	day: Date
+): string {
+	return `Today's note: ${getDailyNotePath(trackingNotes, day)}`
+}
+
+function notes(count: number): string {
+	return count === 1 ? '1 tracking note' : `${count} tracking notes`
+}
+
+export function oldLocationLine(count: number): string {
+	return `${notes(count)} ${count === 1 ? 'uses' : 'use'} the old location.`
+}
+
+/** How many renames the preview lists before summing up the rest. */
+const PREVIEW_MOVES = 5
+
+export function describeMovePreview(plan: {
+	moves: NoteMove[]
+	conflicts: NoteMove[]
+}): {
+	message: string[]
+	items: string[]
+	warning: { message: string; items: string[] } | null
+} {
+	const { moves, conflicts } = plan
+	const shown = moves.slice(0, PREVIEW_MOVES)
+	const items = shown.map((move) => `${move.from} → ${move.to}`)
+	if (moves.length > shown.length)
+		items.push(`…and ${moves.length - shown.length} more`)
+	return {
+		message: [
+			`${notes(moves.length)} will be renamed to the new folder and date format. Links to them are updated.`,
+		],
+		items,
+		warning:
+			conflicts.length > 0
+				? {
+						message: `${notes(conflicts.length)} will stay where ${conflicts.length === 1 ? 'it is' : 'they are'}: a note already exists at the new path.`,
+						items: conflicts.map((move) => `${move.from} → ${move.to}`),
+					}
+				: null,
+	}
+}
+
+/** The notice once the renames ran. */
+export function describeMoveResult(
+	moved: number,
+	skipped: readonly string[]
+): string {
+	const done = `${NOTICE_ICON.move} Moved ${notes(moved)}.`
+	return skipped.length === 0
+		? done
+		: `${done} Left in place: ${skipped.join(', ')}.`
+}

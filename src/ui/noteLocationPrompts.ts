@@ -77,18 +77,26 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Opens Settings on the core plugins list, at Daily notes. `app.setting`
- * is private (verified on 1.15.1: `openTabById('plugins')` returns the
- * Core plugins tab, which has `revealPlugin(id)`); without it, opens
- * nothing.
+ * Opens Settings on a tab and returns it. `app.setting` is private
+ * (verified on 1.15.1: `open()`, then `openTabById(id)` returns the tab);
+ * without it, opens nothing.
+ */
+export function openSettingsTab(app: App, id: string): unknown {
+	const { setting } = app as App & { setting?: unknown }
+	if (!isRecord(setting)) return null
+	const { open, openTabById } = setting
+	if (typeof open !== 'function' || typeof openTabById !== 'function')
+		return null
+	open.call(setting)
+	return openTabById.call(setting, id)
+}
+
+/**
+ * Opens Settings on the core plugins list, at Daily notes: the Core
+ * plugins tab is `plugins` and has `revealPlugin(id)` (1.15.1).
  */
 export function openCorePluginsSettings(app: App): void {
-	const { setting } = app as App & { setting?: unknown }
-	if (!isRecord(setting)) return
-	const { open, openTabById } = setting
-	if (typeof open !== 'function' || typeof openTabById !== 'function') return
-	open.call(setting)
-	const tab: unknown = openTabById.call(setting, 'plugins')
+	const tab = openSettingsTab(app, 'plugins')
 	if (isRecord(tab) && typeof tab.revealPlugin === 'function')
 		tab.revealPlugin.call(tab, 'daily-notes')
 }
