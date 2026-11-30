@@ -27,11 +27,23 @@ const tracking = {
 const day = new Date(2026, 10, 30)
 
 describe('resolveNoteSource', () => {
-	const withDailyNote = () => true
-	const noDailyNote = () => false
-	// A chosen location never scans the vault for daily notes.
+	/** A vault holding that many notes of each kind. */
+	const vault =
+		(notes: { daily: number; tracking: number }) =>
+		(config: { folder: string }, upTo: number) =>
+			Math.min(
+				upTo,
+				config.folder === journal.folder ? notes.daily : notes.tracking
+			)
+	// A chosen location never scans the vault for notes.
 	const notAsked = () => {
-		throw new Error('looked for a daily note')
+		throw new Error('looked for notes')
+	}
+	const silentTracking = {
+		status: 'ready',
+		location: 'tracker',
+		chosen: false,
+		config: tracking,
 	}
 
 	it('uses the daily notes once chosen, while the core plugin is on', () => {
@@ -59,33 +71,48 @@ describe('resolveNoteSource', () => {
 	})
 
 	it('asks when nothing is chosen and a note matches the daily notes settings', () => {
-		const looked: unknown[] = []
 		expect(
-			resolveNoteSource(null, dailyOn, tracking, (daily) => {
-				looked.push(daily)
-				return true
-			})
+			resolveNoteSource(
+				null,
+				dailyOn,
+				tracking,
+				vault({ daily: 1, tracking: 1 })
+			)
 		).toEqual({ status: 'unchosen' })
-		expect(looked).toEqual([journal])
+	})
+
+	it('keeps to the tracking notes, without asking, once two of them exist', () => {
+		expect(
+			resolveNoteSource(
+				null,
+				dailyOn,
+				tracking,
+				vault({ daily: 5, tracking: 2 })
+			)
+		).toEqual(silentTracking)
 	})
 
 	it('falls to the tracking notes when the core plugin is on but no daily note exists', () => {
 		// Obsidian turns Daily notes on in every new vault.
-		expect(resolveNoteSource(null, dailyOn, tracking, noDailyNote)).toEqual({
-			status: 'ready',
-			location: 'tracker',
-			chosen: false,
-			config: tracking,
-		})
+		expect(
+			resolveNoteSource(
+				null,
+				dailyOn,
+				tracking,
+				vault({ daily: 0, tracking: 0 })
+			)
+		).toEqual(silentTracking)
 	})
 
 	it('falls to the tracking notes, not yet saved, with the core plugin off', () => {
-		expect(resolveNoteSource(null, dailyOff, tracking, withDailyNote)).toEqual({
-			status: 'ready',
-			location: 'tracker',
-			chosen: false,
-			config: tracking,
-		})
+		expect(
+			resolveNoteSource(
+				null,
+				dailyOff,
+				tracking,
+				vault({ daily: 5, tracking: 0 })
+			)
+		).toEqual(silentTracking)
 	})
 })
 
@@ -291,8 +318,12 @@ describe('describeMovePreview', () => {
 
 describe('move texts', () => {
 	it('counts the notes at the old location', () => {
-		expect(oldLocationLine(1)).toBe('1 tracking note uses the old location.')
-		expect(oldLocationLine(12)).toBe('12 tracking notes use the old location.')
+		expect(oldLocationLine(1)).toBe(
+			'1 tracking note uses the old location: stats and task suggestions leave it out until moved.'
+		)
+		expect(oldLocationLine(12)).toBe(
+			'12 tracking notes use the old location: stats and task suggestions leave them out until moved.'
+		)
 	})
 
 	it('names the notes left in place after the move', () => {

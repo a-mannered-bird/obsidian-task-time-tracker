@@ -858,3 +858,24 @@ body.is-mobile .task-time-tracker-manager-modal .emoji {
 	cursor: default;
 	font-size: var(--font-ui-smaller);
 }
+
+/* Settings rows that warn: core plugin off, notes left at an old location. */
+.task-time-tracker-setting-warning {
+	border: 1px solid var(--color-orange);
+	border-radius: var(--radius-m);
+	background-color: rgba(var(--color-orange-rgb), 0.1);
+	padding-inline: var(--size-4-3);
+}
+
+.task-time-tracker-setting-warning .setting-item-description {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--size-4-2);
+	color: var(--text-normal);
+}
+
+.task-time-tracker-setting-warning .setting-warning-icon {
+	display: flex;
+	flex-shrink: 0;
+	color: var(--color-orange);
+}

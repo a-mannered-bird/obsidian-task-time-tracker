@@ -10,7 +10,8 @@ import { resetVault } from './support/vault'
 /**
  * Where tracking goes: the daily notes the user keeps, or notes of the
  * plugin's own. Obsidian turns the core Daily notes plugin on in every new
- * vault, so only an existing daily note makes the plugin ask; a blocked
+ * vault, so only an existing daily note makes the plugin ask, and not
+ * once the user has tracking notes already; a blocked
  * daily notes choice says so instead of writing elsewhere; the tracking
  * notes move with their folder.
  */
@@ -110,6 +111,15 @@ function settingItem(text: string): ChainablePromiseElement {
 	)
 }
 
+/** Back to the main window, closing the Settings window left open. */
+async function closeSettings(mainWindow: string) {
+	await browser.switchToWindow(mainWindow)
+	await browser.executeObsidian(({ app }) => {
+		const setting = Reflect.get(app, 'setting') as { close(): void }
+		setting.close()
+	})
+}
+
 /** The last opened modal, i.e. the one on top of the stack. */
 async function topModal(): Promise<ChainablePromiseElement> {
 	const containers = await browser.$$('.modal-container').getElements()
@@ -141,18 +151,10 @@ describe('note location', function () {
 		await setNoteLocation('daily')
 	})
 
-	it('tracks into separate notes without asking in a fresh vault', async function () {
-		const today = dayNote(0)
-		const trackingNote = `Time tracking/${today.date}.md`
-		await browser.executeObsidian(async ({ app }, paths) => {
-			for (const path of paths) {
-				const file = app.vault.getFileByPath(path)
-				if (file) await app.fileManager.trashFile(file)
-			}
-		}, FIXTURE_NOTES)
+	/** Planning a task creates today's tracking note, without asking. */
+	async function expectSilentTrackingNotes() {
+		const trackingNote = `Time tracking/${dayNote(0).date}.md`
 		await setNoteLocation(null)
-
-		// Daily notes is on, as in every new vault, but there is no daily note.
 		await openView()
 		await expect(trackerTab()).toBeDisplayed()
 
@@ -163,6 +165,25 @@ describe('note location', function () {
 		).toBeDisplayed()
 		// The first tracking note settled the location for good.
 		assert.strictEqual(await savedNoteLocation(), 'tracker')
+	}
+
+	it('tracks into separate notes without asking in a fresh vault', async function () {
+		await browser.executeObsidian(async ({ app }, paths) => {
+			for (const path of paths) {
+				const file = app.vault.getFileByPath(path)
+				if (file) await app.fileManager.trashFile(file)
+			}
+		}, FIXTURE_NOTES)
+		// Daily notes is on, as in every new vault, but there is no daily note.
+		await expectSilentTrackingNotes()
+	})
+
+	it('keeps tracking in separate notes without asking once there are two', async function () {
+		// Tracked there before, with the choice lost since (a reinstall, plugin
+		// data not synced): the fixture's daily notes do not make it ask.
+		await obsidianPage.write('Time tracking/2026-11-01.md', '- [ ] Write\n')
+		await obsidianPage.write('Time tracking/2026-11-02.md', '- [ ] Read\n')
+		await expectSilentTrackingNotes()
 	})
 
 	it('asks where tracking goes when the vault has a daily note', async function () {
@@ -172,7 +193,7 @@ describe('note location', function () {
 		await setTrackingTemplate('Templates/Tracking')
 		await setNoteLocation(null)
 
-		// The fixture's notes match the core plugin's default settings.
+		// The fixture's three notes match the core plugin's default settings.
 		await openView()
 		const card = browser.$('section[aria-labelledby="note-location-title"]')
 		await expect(card.$('h3')).toHaveText('Where should your tracking go?')
@@ -215,6 +236,23 @@ describe('note location', function () {
 		assert.strictEqual(await savedNoteLocation(), 'tracker')
 	})
 
+	it('opens the core plugins list at Daily notes from the blocked card', async function () {
+		await openView()
+		await expect(trackerTab()).toBeDisplayed()
+		await setDailyNotesPlugin(false)
+		const card = browser.$('section[aria-labelledby="note-location-title"]')
+		await expect(card.$('h3')).toHaveText('Daily notes are off')
+
+		const mainWindow = await browser.getWindowHandle()
+		try {
+			await card.$('button=Open core plugins').click()
+			await browser.switchWindow(/^Settings/)
+			await expect(settingItem('Daily notes')).toBeDisplayedInViewport()
+		} finally {
+			await closeSettings(mainWindow)
+		}
+	})
+
 	it('tracks into separate notes without asking while the core plugin is off', async function () {
 		const today = dayNote(0)
 		const trackingNote = `Time tracking/${today.date}.md`
@@ -254,7 +292,9 @@ describe('note location', function () {
 			await expect(folder).toHaveValue('Tracking')
 			await browser.keys('Tab')
 
-			const oldLocation = settingItem('2 tracking notes use the old location.')
+			const oldLocation = settingItem(
+				'2 tracking notes use the old location: stats and task suggestions leave them out until moved.'
+			)
 			await expect(oldLocation).toBeDisplayed()
 			await oldLocation.$('button=Move them').click()
 
@@ -277,11 +317,7 @@ describe('note location', function () {
 				)
 			).toBeDisplayed()
 		} finally {
-			await browser.switchToWindow(mainWindow)
-			await browser.executeObsidian(({ app }) => {
-				const setting = Reflect.get(app, 'setting') as { close(): void }
-				setting.close()
-			})
+			await closeSettings(mainWindow)
 		}
 		assert.strictEqual(
 			await obsidianPage.read('Tracking/2026-11-01.md'),

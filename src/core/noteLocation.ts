@@ -41,10 +41,16 @@ export function readTrackingNotes(value: unknown): DailyNotesConfig {
  * `chosen: false` until the first tracking note saves that pick.
  *
  * Obsidian turns the core plugin on by default in every new vault, so it
- * being on says nothing; only an existing note matching its settings shows
- * the user keeps daily notes. `hasDailyNote` is only called while no
- * location is chosen.
+ * being on says nothing; only a note matching its settings shows the user
+ * keeps daily notes. Tracking notes already there win over daily notes:
+ * the user tracked in them before, and a setting lost since (a reinstall,
+ * a device whose plugin data did not sync) must not ask again. `countNotes`
+ * is only called while no location is chosen, and may stop counting at
+ * `upTo`.
  */
+const DAILY_NOTES_IN_USE = 1
+const TRACKING_NOTES_IN_USE = 2
+
 export type NoteSource =
 	| {
 			status: 'ready'
@@ -59,7 +65,7 @@ export function resolveNoteSource(
 	location: NoteLocation | null,
 	core: CoreDailyNotes,
 	trackingNotes: DailyNotesConfig,
-	hasDailyNote: (daily: DailyNotesConfig) => boolean
+	countNotes: (notes: DailyNotesConfig, upTo: number) => number
 ): NoteSource {
 	if (location === 'daily') {
 		return core.enabled
@@ -69,7 +75,14 @@ export function resolveNoteSource(
 	if (location === 'tracker') {
 		return { status: 'ready', location, chosen: true, config: trackingNotes }
 	}
-	if (core.enabled && hasDailyNote(core.config)) return { status: 'unchosen' }
+	const inUse = (notes: DailyNotesConfig, atLeast: number) =>
+		countNotes(notes, atLeast) >= atLeast
+	if (
+		core.enabled &&
+		!inUse(trackingNotes, TRACKING_NOTES_IN_USE) &&
+		inUse(core.config, DAILY_NOTES_IN_USE)
+	)
+		return { status: 'unchosen' }
 	return {
 		status: 'ready',
 		location: 'tracker',
@@ -197,7 +210,8 @@ function notes(count: number): string {
 }
 
 export function oldLocationLine(count: number): string {
-	return `${notes(count)} ${count === 1 ? 'uses' : 'use'} the old location.`
+	const one = count === 1
+	return `${notes(count)} ${one ? 'uses' : 'use'} the old location: stats and task suggestions leave ${one ? 'it' : 'them'} out until moved.`
 }
 
 /** How many renames the preview lists before summing up the rest. */

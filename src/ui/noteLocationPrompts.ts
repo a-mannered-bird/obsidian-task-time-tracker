@@ -97,6 +97,16 @@ export function openSettingsTab(app: App, id: string): unknown {
  */
 export function openCorePluginsSettings(app: App): void {
 	const tab = openSettingsTab(app, 'plugins')
-	if (isRecord(tab) && typeof tab.revealPlugin === 'function')
-		tab.revealPlugin.call(tab, 'daily-notes')
+	if (!isRecord(tab) || !(tab.containerEl instanceof HTMLElement)) return
+	const { revealPlugin } = tab
+	if (typeof revealPlugin !== 'function') return
+	const reveal = () => {
+		revealPlugin.call(tab, 'daily-notes')
+	}
+	// Obsidian 1.15 opens Settings in a window of its own, sized only after
+	// it shows: a reveal before then scrolls a list squeezed to a few
+	// pixels, and the scroll ends up at the bottom once the list grows.
+	const { win } = tab.containerEl
+	if (win.innerHeight > 0) reveal()
+	else win.addEventListener('resize', reveal, { once: true })
 }

@@ -1,4 +1,4 @@
-import { Setting, type App } from 'obsidian'
+import { Setting, setIcon, type App } from 'obsidian'
 import {
 	moveTrackingNotes,
 	planTrackingNoteMoves,
@@ -90,18 +90,16 @@ export class NotesSettings {
 	}
 
 	private displayDailyNotes(containerEl: HTMLElement) {
-		const core = readCoreDailyNotes(this.app)
-		const line = new Setting(containerEl).setDesc(
-			core.enabled ? DAILY_NOTES_LINE : CORE_OFF_LINE
-		)
-		if (core.enabled)
-			line.addButton((button) =>
-				button
-					.setButtonText('Open settings')
-					.onClick(() => openSettingsTab(this.app, 'daily-notes'))
-			)
+		if (readCoreDailyNotes(this.app).enabled)
+			new Setting(containerEl)
+				.setDesc(DAILY_NOTES_LINE)
+				.addButton((button) =>
+					button
+						.setButtonText('Open settings')
+						.onClick(() => openSettingsTab(this.app, 'daily-notes'))
+				)
 		else
-			line.addButton((button) =>
+			warningSetting(containerEl, CORE_OFF_LINE).addButton((button) =>
 				button
 					.setButtonText(OPEN_CORE_PLUGINS)
 					.setCta()
@@ -114,6 +112,7 @@ export class NotesSettings {
 		this.pathSetting(containerEl, 'folder', 'Folder', (setting) => {
 			setting.setDesc('Where the tracking notes are created.')
 		})
+		if (this.oldLocation) this.displayOldLocation(containerEl, this.oldLocation)
 		let previewEl: HTMLElement | null = null
 		const preview = (format: string) =>
 			trackingNotePreview({ ...settings.trackingNotes, format }, new Date())
@@ -148,8 +147,6 @@ export class NotesSettings {
 					search.onChanged()
 				)
 			})
-
-		if (this.oldLocation) this.displayOldLocation(containerEl, this.oldLocation)
 	}
 
 	/**
@@ -213,13 +210,27 @@ export class NotesSettings {
 		const plan = planTrackingNoteMoves(this.plugin, from)
 		const count = plan.moves.length + plan.conflicts.length
 		if (count === 0) return
-		new Setting(containerEl)
-			.setDesc(oldLocationLine(count))
-			.addButton((button) =>
-				button.setButtonText('Move them').onClick(async () => {
+		warningSetting(containerEl, oldLocationLine(count)).addButton((button) =>
+			button
+				.setButtonText('Move them')
+				.setCta()
+				.onClick(async () => {
 					if (!(await moveTrackingNotes(this.plugin, from))) return
 					this.rerender()
 				})
-			)
+		)
 	}
+}
+
+/** A settings row that warns: something needs doing before tracking works as set. */
+function warningSetting(containerEl: HTMLElement, text: string): Setting {
+	const setting = new Setting(containerEl)
+	setting.settingEl.addClass('task-time-tracker-setting-warning')
+	setting.settingEl.setAttribute('role', 'alert')
+	setIcon(
+		setting.descEl.createSpan({ cls: 'setting-warning-icon' }),
+		'alert-triangle'
+	)
+	setting.descEl.appendText(text)
+	return setting
 }

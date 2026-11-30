@@ -212,7 +212,7 @@ export default class TaskTimeTracker extends Plugin {
 			this.settings.noteLocation,
 			readCoreDailyNotes(this.app),
 			this.settings.trackingNotes,
-			(daily) => this.hasDailyNote(daily)
+			(notes, upTo) => this.countNotes(notes, upTo)
 		)
 	}
 
@@ -229,23 +229,25 @@ export default class TaskTimeTracker extends Plugin {
 	}
 
 	/*
-	 * Whether a note matches the daily notes settings, kept until the vault
-	 * gains, loses or renames a file: every read asks for the source while
-	 * no location is chosen, and the answer is a walk over the whole vault.
+	 * How many notes match a folder and format, up to a limit, kept until
+	 * the vault gains, loses or renames a file: every read asks for the
+	 * source while no location is chosen, and each answer is a walk over the
+	 * whole vault.
 	 */
-	private dailyNoteSeen: { settings: string; found: boolean } | null = null
+	private notesSeen = new Map<string, number>()
 
-	private hasDailyNote(daily: DailyNotesConfig): boolean {
-		const settings = JSON.stringify(daily)
-		if (this.dailyNoteSeen?.settings === settings)
-			return this.dailyNoteSeen.found
-		const found = this.app.vault
-			.getMarkdownFiles()
-			.some((file) => isDailyNote(daily, file))
+	private countNotes(notes: DailyNotesConfig, upTo: number): number {
+		const key = JSON.stringify([notes.folder, notes.format, upTo])
+		const seen = this.notesSeen.get(key)
+		if (seen !== undefined) return seen
+		let count = 0
+		for (const file of this.app.vault.getMarkdownFiles()) {
+			if (isDailyNote(notes, file) && ++count >= upTo) break
+		}
 		// The vault is still loading its files until the layout is ready, and
 		// the file events only update the answer from then on.
-		if (this.app.workspace.layoutReady) this.dailyNoteSeen = { settings, found }
-		return found
+		if (this.app.workspace.layoutReady) this.notesSeen.set(key, count)
+		return count
 	}
 
 	private shownSource = ''
@@ -264,7 +266,7 @@ export default class TaskTimeTracker extends Plugin {
 	private watchNoteSource() {
 		this.shownSource = this.shownSourceKey()
 		const check = () => {
-			this.dailyNoteSeen = null
+			this.notesSeen.clear()
 			const source = this.shownSourceKey()
 			if (source === this.shownSource) return
 			this.shownSource = source
