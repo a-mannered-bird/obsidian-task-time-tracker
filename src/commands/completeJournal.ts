@@ -30,7 +30,6 @@ import {
 } from './target'
 import { undoNoteWrite } from './undo'
 
-const NOTHING_TO_COMPLETE = `${NOTICE_ICON.info} Nothing to complete.`
 const CHANGED_MEANWHILE = `${NOTICE_ICON.warning} The note changed meanwhile, the day was not ended.`
 
 export function registerCompleteJournalCommand(plugin: TaskTimeTracker) {
@@ -45,7 +44,8 @@ export function registerCompleteJournalCommand(plugin: TaskTimeTracker) {
 
 /**
  * End-of-day cleanup: ask for the end of day, even when the note has one
- * (a time of day only on a past day),
+ * (a time of day only on a past day), the note has no task or every task
+ * is already done,
  * then close running clocks at it, tick every clocked task and delete the
  * tasks that were never clocked, except those with goals unless picked.
  */
@@ -53,14 +53,12 @@ export async function endDay(plugin: TaskTimeTracker) {
 	const { app } = plugin
 	const target = await currentTarget(plugin)
 	if (!target) return
-	const { file } = target
-	if (!file || isEmptyPlan(planCompletion(await readTaskNote(plugin, file)))) {
-		showNotice(NOTHING_TO_COMPLETE)
-		return
-	}
-
 	const at = await promptEndOfDay(plugin)
 	if (!at) return
+	// The note may only exist now, created to hold the end of day.
+	const file = app.vault.getFileByPath(target.path)
+	if (!file || isEmptyPlan(planCompletion(await readTaskNote(plugin, file))))
+		return
 	if (plugin.settings.askGoalResultsOnEndDay) {
 		const { toTick } = planCompletion(await readTaskNote(plugin, file))
 		await askUnmetResults(

@@ -545,25 +545,18 @@ describe('dayButtons', () => {
 		})
 	})
 
-	it('cannot end a day without a start or a task', () => {
+	it('cannot end a day without a start, even with tasks', () => {
 		expect(dayButtons(parseTasks(['- [ ] Chores']), null).endDay).toBe(
 			'The day has not started: set its start first'
 		)
-		expect(dayButtons([], dayStart).endDay).toBe(
-			'The day has not started: add a task first'
-		)
-		expect(dayButtons([], null).endDay).toBe(
-			'The day has not started: set its start and add a task first'
-		)
 	})
 
-	it('ends a past day without a start, as long as it has a task', () => {
-		expect(dayButtons(parseTasks(['- [ ] Chores']), null, true).endDay).toBe(
-			null
-		)
-		expect(dayButtons([], null, true).endDay).toBe(
-			'The day has not started: add a task first'
-		)
+	it('ends a started day without any task', () => {
+		expect(dayButtons([], dayStart).endDay).toBe(null)
+	})
+
+	it('ends a past day without a start nor a task', () => {
+		expect(dayButtons([], null, true).endDay).toBe(null)
 	})
 })
 

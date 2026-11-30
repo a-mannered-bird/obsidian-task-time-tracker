@@ -614,6 +614,52 @@ describe('tracker tab', function () {
 		).toBeDisplayed()
 	})
 
+	it('sets the end of day even when every task is already done', async function () {
+		await writeToday([
+			'---',
+			`day_start: ${today.date}T08:00:00`,
+			'---',
+			'- [x] Chores',
+			`      [clock::${today.date}T21:00:00--${today.date}T22:30:00]`,
+		])
+		await openTracker()
+
+		await browser.$('button=End day').click()
+		const setEnd = await modalTitled('When does the tracking period end?')
+		await typeTime(setEnd, '23:15')
+		await setEnd.$('button=OK').click()
+
+		await expect(
+			browser.$('button[aria-label="End of day 23:15, change"]')
+		).toBeDisplayed()
+		assert.match(
+			await obsidianPage.read(today.path),
+			new RegExp(
+				`\\nday_end: ${today.date}T23:15:00\\n---\\n- \\[x\\] Chores\\n`
+			)
+		)
+	})
+
+	it('sets the end of day on a started day without any task', async function () {
+		await writeToday(['---', `day_start: ${today.date}T08:00:00`, '---'])
+		await openTracker()
+
+		const endDay = browser.$('button=End day')
+		await expect(endDay).toBeEnabled()
+		await endDay.click()
+		const setEnd = await modalTitled('When does the tracking period end?')
+		await typeTime(setEnd, '23:15')
+		await setEnd.$('button=OK').click()
+
+		await expect(
+			browser.$('button[aria-label="End of day 23:15, change"]')
+		).toBeDisplayed()
+		assert.match(
+			await obsidianPage.read(today.path),
+			new RegExp(`\\nday_end: ${today.date}T23:15:00\\n---`)
+		)
+	})
+
 	it('ends the day no earlier than the last clock', async function () {
 		const content = await writeToday([
 			'---',
