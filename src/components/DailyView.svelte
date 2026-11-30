@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Menu, TFile, type App, type TAbstractFile } from 'obsidian'
+	import { Menu, TFile, moment, type App, type TAbstractFile } from 'obsidian'
 	import {
 		DAY_END_COMMAND,
 		runTimeCommand,
@@ -15,7 +15,6 @@
 		createDailyNote,
 		getAdjacentDailyNoteFile,
 		getDailyNoteFile,
-		getDailyNoteName,
 		isDailyNote,
 		isPastDay,
 		isSameDay,
@@ -248,7 +247,7 @@
 			onclick={() => void openNote(previousFile)}
 		></button>
 		<span class="note-date">
-			{target ? getDailyNoteName(dailyNotes(), target.date) : ''}
+			{target ? moment(target.date).format('MM-DD') : ''}
 		</span>
 		<button
 			class="icon-button"
