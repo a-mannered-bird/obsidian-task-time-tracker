@@ -14,7 +14,12 @@ import {
 	describeClockDay,
 	parseClockTimes,
 } from 'core/setClock'
-import { moveTaskLine, removeTaskLine, type TaskMove } from 'core/tracker'
+import {
+	moveTaskLine,
+	removeTaskLine,
+	stopPromptInitial,
+	type TaskMove,
+} from 'core/tracker'
 import { askingTime, type TaskChoice, type ToggleOptions } from 'core/toggle'
 import { NOTICE_ICON, noticeTask } from 'core/noticeText'
 import { BUSY_NOTICE, CLOCKS_CHANGED_NOTICE } from 'core/trackingRun'
@@ -234,14 +239,16 @@ export async function setStop(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	taskName: string,
-	start: Date
+	start: Date,
+	noteDate: Date
 ): Promise<void> {
+	const now = new Date()
 	const at = await promptTime(plugin.app, {
 		title: `When does "${taskName}" stop?`,
-		description: describeStart(start, new Date()),
+		description: describeStart(start, now),
 		verb: 'Stops',
 		parse: (text, now) => parseEndTime(text, start, now),
-		initial: start,
+		initial: stopPromptInitial(start, noteDate, now),
 		confirmText: 'Stop',
 	})
 	if (!at) return

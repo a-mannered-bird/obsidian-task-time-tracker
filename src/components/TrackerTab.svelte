@@ -167,7 +167,7 @@
 
 	function stopAt(task: Task) {
 		const start = runningClockStart(task)
-		if (log && start) void setStop(plugin, log.file, task.name, start)
+		if (log && start) void setStop(plugin, log.file, task.name, start, log.date)
 	}
 
 	/** The task whose tag editor is open, if any: one at a time. */
@@ -515,7 +515,7 @@
 				if (clock) editStart(task, clock.start)
 				return
 			case 'set-stop':
-				if (clock) void setStop(plugin, file, name, clock.start)
+				if (clock) void setStop(plugin, file, name, clock.start, log.date)
 				return
 			case 'migrate-clock':
 			case 'migrate-last-clock':

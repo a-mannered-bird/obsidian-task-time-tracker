@@ -22,6 +22,7 @@ import {
 	removeTaskLine,
 	rowActions,
 	startActions,
+	stopPromptInitial,
 	trackerLayout,
 	type BarMode,
 } from './tracker'
@@ -582,5 +583,21 @@ describe('describeClockStart', () => {
 		expect(describeClockStart(new Date(2026, 7, 16, 12, 30), now)).toBe(
 			'Will start at 12:30'
 		)
+	})
+})
+
+describe('stopPromptInitial', () => {
+	const start = new Date(2026, 10, 12, 9, 30)
+
+	it('opens on now for a clock of today', () => {
+		const now = new Date(2026, 10, 12, 11, 0)
+		expect(stopPromptInitial(start, new Date(2026, 10, 12), now)).toBe(
+			undefined
+		)
+	})
+
+	it('opens on the clock start for a clock of another day', () => {
+		const now = new Date(2026, 10, 13, 1, 0)
+		expect(stopPromptInitial(start, new Date(2026, 10, 12), now)).toBe(start)
 	})
 })

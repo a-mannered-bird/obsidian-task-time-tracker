@@ -1,6 +1,7 @@
 import type { Goal } from 'types/goals'
 import type { Clock, Task } from 'types/tasks'
 import type { CompletionPlan } from './complete'
+import { isSameDay } from './dailyNotes'
 import { getLastEnd, isRunning, TaskNote } from './note'
 import { NOTICE_ICON, noticeTask } from './noticeText'
 import { formatHoursMinutes, getMinutesBetween } from './time'
@@ -451,4 +452,17 @@ export function describeCompletion(plan: CompletionPlan): string[] {
 
 function count(n: number, noun: string): string {
 	return `${n} ${noun}${n === 1 ? '' : 's'}`
+}
+
+/**
+ * Where "Stop at…" opens: on now for a clock of today's note, the moment it
+ * most likely stops; on the clock's start otherwise, now meaning nothing
+ * on another day.
+ */
+export function stopPromptInitial(
+	clockStart: Date,
+	noteDate: Date,
+	now: Date
+): Date | undefined {
+	return isSameDay(noteDate, now) ? undefined : clockStart
 }

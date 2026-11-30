@@ -797,8 +797,8 @@ describe('tracker tab', function () {
 
 		await button('Stop Chores at…').click()
 		const modal = await modalTitled('When does "Chores" stop?')
-		// It opens on the clock's start, to count on from there.
-		await expect(timeField(modal)).toHaveValue('00:00')
+		// On today's note it opens on now: 0 minutes ago.
+		await expect(minutesField(modal)).toHaveValue('0')
 		await typeTime(modal, '00:10')
 		await modal.$('button=Stop').click()
 
