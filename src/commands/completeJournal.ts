@@ -17,7 +17,6 @@ import { BUSY_NOTICE } from 'core/trackingRun'
 import { describeCompletion } from 'core/tracker'
 import { confirmChoosing } from 'ui/ConfirmModal'
 import { showNotice } from 'ui/notice'
-import { showUndoNotice } from 'ui/undoNotice'
 import type TaskTimeTracker from '../main'
 import { promptEndOfDay } from './frontmatterTime'
 import { askUnmetResults } from './goalActions'
@@ -28,7 +27,7 @@ import {
 	readNoteContent,
 	readTaskNote,
 } from './target'
-import { undoNoteWrite } from './undo'
+import { showUndoNotice } from './undo'
 
 const CHANGED_MEANWHILE = `${NOTICE_ICON.warning} The note changed meanwhile, the day was not ended.`
 
@@ -107,8 +106,8 @@ export async function endDay(plugin: TaskTimeTracker) {
 
 	applyCompletion(note, plan, at)
 	const completed = note.toString()
-	const io = noteIo(plugin, file)
-	const recorder = recordWrites(io)
+	const edit = plugin.history.begin()
+	const recorder = recordWrites(noteIo(plugin, file, edit))
 	// Applies what was confirmed, so only to the note it was planned from.
 	const outcome = await rewriteNote(recorder.io, (current) =>
 		current === content ? completed : null
@@ -124,7 +123,8 @@ export async function endDay(plugin: TaskTimeTracker) {
 		stopContext(plugin, file.path, write.after)
 	)
 	showUndoNotice(
-		[summary, stops].filter((line) => line !== null).join('\n'),
-		undoNoteWrite(io, write)
+		plugin,
+		edit,
+		[summary, stops].filter((line) => line !== null).join('\n')
 	)
 }

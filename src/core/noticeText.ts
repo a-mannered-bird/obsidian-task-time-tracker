@@ -12,6 +12,7 @@ export const NOTICE_ICON = {
 	dayEnd: '🌇',
 	dayEnded: '🌙',
 	undone: '↩️',
+	redone: '↪️',
 	updated: '📝',
 	progress: '⏳',
 	goal: '🎯',

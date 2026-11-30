@@ -763,9 +763,7 @@ describe('tracker tab', function () {
 
 		// The changed start has its own notice: Undo takes back the change.
 		await clickNoticeButton(noticeWith('Started "Chores" at 00:05'), 'Undo')
-		await expect(
-			browser.$('.notice*=The last action has been reverted.')
-		).toBeDisplayed()
+		await expect(noticeWith('Undid: started "Chores" at 00:05')).toBeDisplayed()
 		content = await waitForChange(content)
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), started)
 	})
@@ -996,9 +994,7 @@ describe('tracker tab', function () {
 
 		// Undo finds the clock by the time written, to the second.
 		await clickNoticeButton(noticeWith('"Chores" 00:00'), 'Undo')
-		await expect(
-			browser.$('.notice*=The last action has been reverted.')
-		).toBeDisplayed()
+		await expect(noticeWith('Undid: "Chores" 00:00')).toBeDisplayed()
 		await waitForChange(content)
 		assert.strictEqual(await obsidianPage.read(today.path), original)
 	})

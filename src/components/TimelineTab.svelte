@@ -642,7 +642,7 @@
 				}
 				break
 			case 'delete':
-				void deleteClockLine(plugin, log.file, key, block.tags)
+				void deleteClockLine(plugin, log.file, key)
 				break
 		}
 	}

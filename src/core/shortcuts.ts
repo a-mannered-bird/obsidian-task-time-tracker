@@ -28,6 +28,8 @@ export const CONTROL_COMMANDS = {
 	acceptSuggestions: 'accept-goal-suggestions',
 	rejectSuggestions: 'reject-goal-suggestions',
 	resetSuggestions: 'reset-goal-suggestions',
+	undo: 'undo-tracking-change',
+	redo: 'redo-tracking-change',
 } as const
 
 export type ViewControl = keyof typeof CONTROL_COMMANDS

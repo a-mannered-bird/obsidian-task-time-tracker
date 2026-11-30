@@ -1,7 +1,7 @@
 import { type IconName } from 'obsidian'
 import { isPastDay, type DailyTarget } from 'core/dailyNotes'
 import { setFrontmatterValue } from 'core/frontmatter'
-import { recordWrites, rewriteNote } from 'core/noteRewrite'
+import { rewriteNote } from 'core/noteRewrite'
 import { BUSY_NOTICE } from 'core/trackingRun'
 import {
 	DAY_END_PROPERTY,
@@ -20,10 +20,9 @@ import { firstDayStartRequest } from 'core/trackingRun'
 import { dayEndFloor, parseDayEnd, parseDayStart } from 'core/typedTime'
 import { showNotice } from 'ui/notice'
 import { promptTime } from 'ui/timePrompt'
-import { showUndoNotice } from 'ui/undoNotice'
 import type TaskTimeTracker from '../main'
 import { currentTarget, readTaskNote, targetIo } from './target'
-import { undoNoteWrite } from './undo'
+import { showUndoNotice } from './undo'
 
 export type TimeCommand = {
 	id: string
@@ -175,9 +174,8 @@ export async function writeDayTime(
 	mark: DayMark,
 	time: Date
 ): Promise<boolean> {
-	const io = targetIo(plugin, target)
-	const recorder = recordWrites(io)
-	const outcome = await rewriteNote(recorder.io, (content) =>
+	const edit = plugin.history.begin()
+	const outcome = await rewriteNote(targetIo(plugin, target, edit), (content) =>
 		setFrontmatterValue(
 			content,
 			DAY_MARK_PROPERTY[mark],
@@ -185,18 +183,13 @@ export async function writeDayTime(
 		)
 	)
 	if (outcome === 'busy') showNotice(BUSY_NOTICE)
-	const write = recorder.written()
-	if (!write) return outcome === 'unchanged'
-	showUndoNotice(
-		describeMarkSet(mark, time, new Date()),
-		undoNoteWrite(io, write),
-		[
-			{
-				label: 'Change',
-				run: () =>
-					void promptDayMark(plugin, target, mark, markPrompt(plugin, target)),
-			},
-		]
-	)
+	if (outcome !== 'written') return outcome === 'unchanged'
+	showUndoNotice(plugin, edit, describeMarkSet(mark, time, new Date()), [
+		{
+			label: 'Change',
+			run: () =>
+				void promptDayMark(plugin, target, mark, markPrompt(plugin, target)),
+		},
+	])
 	return true
 }

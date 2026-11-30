@@ -27,10 +27,9 @@ import { showNotice } from 'ui/notice'
 import { withProgressNotice } from 'ui/progressNotice'
 import { promptRetag } from 'ui/RetagModal'
 import { promptText } from 'ui/TextPromptModal'
-import { showUndoNotice } from 'ui/undoNotice'
 import type TaskTimeTracker from '../main'
 import { noteIo } from './target'
-import { undoNoteWrite } from './undo'
+import { showUndoNotice } from './undo'
 
 /**
  * Rename a task across every daily note: ask for the new name, show what
@@ -268,8 +267,8 @@ export async function joinOverlappingClocks(
 		showNotice(`${NOTICE_ICON.warning} ${path} no longer exists.`)
 		return false
 	}
-	const io = noteIo(plugin, file)
-	const recorder = recordWrites(io)
+	const edit = plugin.history.begin()
+	const recorder = recordWrites(noteIo(plugin, file, edit))
 	let removed = 0
 	const outcome = await rewriteNote(recorder.io, (content) => {
 		const joined = consolidateTasks(content, [], name)
@@ -287,8 +286,9 @@ export async function joinOverlappingClocks(
 		return false
 	}
 	showUndoNotice(
-		`${NOTICE_ICON.join} ${noticeTask(name)}: ${plural(removed, 'clock line')} joined in ${path}.`,
-		undoNoteWrite(io, write)
+		plugin,
+		edit,
+		`${NOTICE_ICON.join} ${noticeTask(name)}: ${plural(removed, 'clock line')} joined in ${path}.`
 	)
 	return true
 }

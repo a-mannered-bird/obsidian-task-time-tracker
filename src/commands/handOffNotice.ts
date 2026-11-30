@@ -9,6 +9,7 @@ import {
 	moveHandOff,
 	type HandOff,
 } from 'core/handOff'
+import type { Edit } from 'core/history'
 import { recordWrites, rewriteNote, type NoteWrite } from 'core/noteRewrite'
 import { NOTICE_ICON, plainNoticeText } from 'core/noticeText'
 import { parseTasks } from 'core/parser'
@@ -17,10 +18,9 @@ import { BUSY_NOTICE, CLOCKS_CHANGED_NOTICE } from 'core/trackingRun'
 import { describeStart, parseEndTime, parseStartTime } from 'core/typedTime'
 import { showNotice } from 'ui/notice'
 import { promptTime } from 'ui/timePrompt'
-import { showUndoNotice } from 'ui/undoNotice'
 import type TaskTimeTracker from '../main'
 import { stopContext, targetIo } from './target'
-import { undoNoteWrite } from './undo'
+import { showUndoNotice } from './undo'
 
 /**
  * Tell what a tracking run did. A single run that started or stopped
@@ -32,6 +32,7 @@ import { undoNoteWrite } from './undo'
 export function reportRun(
 	plugin: TaskTimeTracker,
 	target: DailyTarget,
+	edit: Edit,
 	notices: string[],
 	write: NoteWrite | null,
 	singleRun: boolean
@@ -51,7 +52,7 @@ export function reportRun(
 		for (const notice of notices) {
 			if (!isToggleNotice(notice)) showNotice(notice)
 		}
-		offerHandOff(plugin, target, handOff, message, write)
+		offerHandOff(plugin, target, edit, handOff, message, write)
 		return
 	}
 	const lines = [
@@ -59,14 +60,16 @@ export function reportRun(
 		...describeMarkChanges(write.before, write.after, new Date()),
 	]
 	showUndoNotice(
-		lines.join('\n') || `${NOTICE_ICON.updated} Note updated.`,
-		undoNoteWrite(targetIo(plugin, target), write)
+		plugin,
+		edit,
+		lines.join('\n') || `${NOTICE_ICON.updated} Note updated.`
 	)
 }
 
 function offerHandOff(
 	plugin: TaskTimeTracker,
 	target: DailyTarget,
+	edit: Edit,
 	handOff: HandOff,
 	message: string,
 	write: NoteWrite
@@ -77,7 +80,7 @@ function offerHandOff(
 		message,
 		...describeMarkChanges(write.before, write.after, new Date()),
 	].join('\n')
-	showUndoNotice(text, undoNoteWrite(targetIo(plugin, target), write), [
+	showUndoNotice(plugin, edit, text, [
 		{
 			label: 'Change',
 			run: () => void changeHandOff(plugin, target, handOff, message),
@@ -94,7 +97,8 @@ async function changeHandOff(
 ): Promise<void> {
 	const at = await promptHandOffTime(plugin, handOff, message)
 	if (!at) return
-	const recorder = recordWrites(targetIo(plugin, target))
+	const edit = plugin.history.begin()
+	const recorder = recordWrites(targetIo(plugin, target, edit))
 	const outcome = await rewriteNote(recorder.io, (content) => {
 		const moved = moveHandOff(content, handOff, at)
 		return moved === null ? null : keepDayStartOnFirstClock(content, moved)
@@ -108,7 +112,7 @@ async function changeHandOff(
 		moved,
 		stopContext(plugin, target.path, write.after)
 	)
-	offerHandOff(plugin, target, moved, described ?? message, write)
+	offerHandOff(plugin, target, edit, moved, described ?? message, write)
 }
 
 /**

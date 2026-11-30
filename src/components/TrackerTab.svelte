@@ -540,7 +540,7 @@
 			case 'delete-last-clock':
 				if (clock) {
 					const key = { taskName: name, start: clock.start, end: clock.end }
-					void deleteClockLine(plugin, file, key, task.tags)
+					void deleteClockLine(plugin, file, key)
 				}
 				return
 			case 'show-in-manager':

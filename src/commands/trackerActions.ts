@@ -2,11 +2,7 @@ import { type TFile } from 'obsidian'
 import { describeNoteTaskRemoval } from 'core/confirmations'
 import { extractTaskBlocks } from 'core/consolidate'
 import type { DailyLog } from 'core/dailyLogs'
-import {
-	recordWrites,
-	rewriteNote,
-	type RewriteOutcome,
-} from 'core/noteRewrite'
+import { rewriteNote, type RewriteOutcome } from 'core/noteRewrite'
 import { setNoteTaskTags } from 'core/rowTags'
 import type { ClockTarget } from 'core/timeline'
 import {
@@ -15,6 +11,8 @@ import {
 	parseClockTimes,
 } from 'core/setClock'
 import {
+	describeTagsChanged,
+	describeTaskMove,
 	moveTaskLine,
 	removeTaskLine,
 	stopPromptInitial,
@@ -28,13 +26,12 @@ import { confirmAction } from 'ui/ConfirmActionModal'
 import { promptClock } from 'ui/SetClockModal'
 import { showNotice } from 'ui/notice'
 import { promptTime } from 'ui/timePrompt'
-import { showUndoNotice } from 'ui/undoNotice'
 import type TaskTimeTracker from '../main'
 import { promptFirstDayStart } from './frontmatterTime'
 import { addClockTo, retimeClockLine } from './timelineEdits'
 import { noteIo, readNoteContent } from './target'
 import { runTrackingSteps } from './tracking'
-import { undoNoteWrite } from './undo'
+import { commitSilently, showUndoNotice } from './undo'
 
 /**
  * How the user started a task in the tracker tab: Start while nothing ran,
@@ -144,11 +141,13 @@ export async function moveTask(
 	taskName: string,
 	move: TaskMove
 ): Promise<void> {
+	const edit = plugin.history.begin()
 	wrote(
-		await rewriteNote(noteIo(plugin, file), (content) =>
+		await rewriteNote(noteIo(plugin, file, edit), (content) =>
 			moveTaskLine(content, taskName, move)
 		)
 	)
+	commitSilently(plugin, edit, describeTaskMove(taskName, move))
 }
 
 /** Give the task's line in this note exactly these tags. */
@@ -158,11 +157,13 @@ export async function setTaskTags(
 	taskName: string,
 	tags: string[]
 ): Promise<void> {
+	const edit = plugin.history.begin()
 	wrote(
-		await rewriteNote(noteIo(plugin, file), (content) =>
+		await rewriteNote(noteIo(plugin, file, edit), (content) =>
 			setNoteTaskTags(content, taskName, tags)
 		)
 	)
+	commitSilently(plugin, edit, describeTagsChanged(taskName))
 }
 
 /**
@@ -184,19 +185,17 @@ export async function deleteTaskFromNote(
 		confirmText: 'Delete',
 	})
 	if (!confirmed) return
-	const recorder = recordWrites(noteIo(plugin, file))
+	const edit = plugin.history.begin()
 	wrote(
-		await rewriteNote(recorder.io, (current) =>
+		await rewriteNote(noteIo(plugin, file, edit), (current) =>
 			removeTaskLine(current, taskName)
 		)
 	)
-	const write = recorder.written()
-	if (write) {
-		showUndoNotice(
-			`${NOTICE_ICON.remove} Deleted ${noticeTask(taskName)} from this note.`,
-			undoNoteWrite(noteIo(plugin, file), write)
-		)
-	}
+	showUndoNotice(
+		plugin,
+		edit,
+		`${NOTICE_ICON.remove} Deleted ${noticeTask(taskName)} from this note.`
+	)
 }
 
 /**

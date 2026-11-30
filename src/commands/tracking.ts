@@ -9,7 +9,8 @@ import type {
 	ToggleOptions,
 } from 'core/toggle'
 import type { VaultPickerEntries } from 'core/taskPicker'
-import { recordWrites } from 'core/noteRewrite'
+import { recordWrites, rewriteNote } from 'core/noteRewrite'
+import { describeTicked } from 'core/tracker'
 import { applyTrackingSteps } from 'core/trackingRun'
 import { pickTask, type PickerNote } from 'ui/TaskSuggestModal'
 import { promptMinutes } from 'ui/MinutesPromptModal'
@@ -18,7 +19,9 @@ import { promptTime } from 'ui/timePrompt'
 import type TaskTimeTracker from '../main'
 import { askUnmetResults } from './goalActions'
 import { reportRun } from './handOffNotice'
-import { currentTarget, noteDay, readTaskNote, targetIo } from './target'
+import { currentTarget, noteDay, noteIo, targetIo } from './target'
+import { commitSilently } from './undo'
+import { wrote } from './timelineEdits'
 
 type TrackingCommand = {
 	id: string
@@ -196,14 +199,15 @@ export async function runTrackingSteps(
 			: (note, request) => interactive.pickTask(note, request),
 		notify: (message) => notices.push(message),
 	}
-	const recorder = recordWrites(targetIo(plugin, target))
+	const edit = plugin.history.begin()
+	const recorder = recordWrites(targetIo(plugin, target, edit))
 	await applyTrackingSteps(recorder.io, steps, {
 		prompts,
 		now: new Date(),
 		day: target.date,
 	})
 	const write = recorder.written()
-	reportRun(plugin, target, notices, write, steps.length === 1)
+	reportRun(plugin, target, edit, notices, write, steps.length === 1)
 	const file = plugin.app.vault.getFileByPath(target.path)
 	if (!write || !file) return
 	const ticked = newlyTicked(
@@ -301,10 +305,14 @@ export async function setTaskTicked(
 ) {
 	const file = (await currentTarget(plugin))?.file
 	if (!file) return
-	const note = await readTaskNote(plugin, file)
-	const task = note.findTask(taskName)
-	if (!task) return
-	note.setTicked(task, ticked)
-	await plugin.app.vault.modify(file, note.toString())
-	if (ticked) await askUnmetResults(plugin, file, [taskName])
+	const edit = plugin.history.begin()
+	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) => {
+		const note = new TaskNote(content)
+		const task = note.findTask(taskName)
+		if (!task) return null
+		note.setTicked(task, ticked)
+		return note.toString()
+	})
+	commitSilently(plugin, edit, describeTicked(taskName, ticked))
+	if (wrote(outcome) && ticked) await askUnmetResults(plugin, file, [taskName])
 }

@@ -1,7 +1,8 @@
-import { ItemView, WorkspaceLeaf } from 'obsidian'
+import { ItemView, Scope, WorkspaceLeaf, type Modifier } from 'obsidian'
 import { mount, unmount } from 'svelte'
 import DailyView from '../components/DailyView.svelte'
 import NoteLocationCard from '../components/NoteLocationCard.svelte'
+import { redoLatest, undoLatest } from '../commands/undo'
 import type { DailyViewTab } from '../core/dailyViewTabs'
 import type TaskTimeTracker from '../main'
 
@@ -16,9 +17,20 @@ function canSelectTab(
 	return typeof exports.select === 'function'
 }
 
+function isTextField(target: EventTarget | null): boolean {
+	return (
+		target instanceof HTMLElement &&
+		(target instanceof HTMLInputElement ||
+			target instanceof HTMLTextAreaElement ||
+			target.isContentEditable)
+	)
+}
+
 export class DailyItemView extends ItemView {
 	private plugin: TaskTimeTracker
 	private dailyView: ReturnType<typeof mount> | undefined
+	private readonly historyKeys = new Scope(this.app.scope)
+	private keysActive = false
 
 	constructor(leaf: WorkspaceLeaf, plugin: TaskTimeTracker) {
 		super(leaf)
@@ -38,11 +50,41 @@ export class DailyItemView extends ItemView {
 	}
 
 	async onOpen() {
+		this.registerHistoryKeys()
 		this.mountView()
 	}
 
 	async onClose() {
+		this.app.keymap.popScope(this.historyKeys)
 		await this.unmountView()
+	}
+
+	/**
+	 * ⌘Z / ⌘⇧Z act on the history while the focus is in this view, outside a
+	 * text field, which keeps its native undo; the editor keeps its own.
+	 * Pushed by hand: Obsidian does not make a sidebar view's own `scope`
+	 * the active one when it gets the focus (seen on 1.15.1).
+	 */
+	private registerHistoryKeys() {
+		const bind = (modifiers: Modifier[], run: () => Promise<void>) =>
+			this.historyKeys.register(modifiers, 'z', (event) => {
+				if (isTextField(event.target)) return true
+				void run()
+				return false
+			})
+		bind(['Mod'], () => undoLatest(this.plugin))
+		bind(['Mod', 'Shift'], () => redoLatest(this.plugin))
+		this.registerDomEvent(this.containerEl, 'focusin', () => {
+			if (this.keysActive) return
+			this.app.keymap.pushScope(this.historyKeys)
+			this.keysActive = true
+		})
+		this.registerDomEvent(this.containerEl, 'focusout', (event) => {
+			const next = event.relatedTarget
+			if (next instanceof Node && this.containerEl.contains(next)) return
+			this.app.keymap.popScope(this.historyKeys)
+			this.keysActive = false
+		})
 	}
 
 	/** Re-create the Svelte component so it picks up new settings. */

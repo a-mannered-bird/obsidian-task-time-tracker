@@ -1,13 +1,14 @@
 import { rewriteNote } from 'core/noteRewrite'
 import { noteDayHeading } from 'core/overnight'
 import type { TaskChoice } from 'core/toggle'
-import { addTaskLine } from 'core/tracker'
+import { addTaskLine, describeTaskPlanned } from 'core/tracker'
 import { BUSY_NOTICE } from 'core/trackingRun'
 import { pickTask } from 'ui/TaskSuggestModal'
 import { showNotice } from 'ui/notice'
 import type TaskTimeTracker from '../main'
 import { currentTarget, readTaskNote, targetIo } from './target'
 import { loadVaultEntries } from './tracking'
+import { commitSilently } from './undo'
 
 /** Add a task to the note's plan without starting it. */
 export async function addToPlan(
@@ -16,10 +17,12 @@ export async function addToPlan(
 ): Promise<void> {
 	const target = await currentTarget(plugin)
 	if (!target) return
-	const outcome = await rewriteNote(targetIo(plugin, target), (content) =>
+	const edit = plugin.history.begin()
+	const outcome = await rewriteNote(targetIo(plugin, target, edit), (content) =>
 		addTaskLine(content, name, tags, goals)
 	)
 	if (outcome === 'busy') showNotice(BUSY_NOTICE)
+	commitSilently(plugin, edit, describeTaskPlanned(name))
 }
 
 /**

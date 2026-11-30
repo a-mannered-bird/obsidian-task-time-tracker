@@ -623,11 +623,7 @@ describe('addClock', () => {
 describe('removeClock', () => {
 	it('removes the clock line and keeps a task that has other clocks', () => {
 		expect(
-			removeClock(
-				note,
-				{ taskName: 'Email', start: at(10), end: at(10, 20) },
-				true
-			)
+			removeClock(note, { taskName: 'Email', start: at(10), end: at(10, 20) })
 		).toBe(
 			note.replace(
 				'\n      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
@@ -636,32 +632,18 @@ describe('removeClock', () => {
 		)
 	})
 
-	it('undoes adding a clock to a new task, task and goal lines included', () => {
-		const [earlier] = parseTasks(['- [ ] Review', '  [goal::PRs 2/3]'])
-		const target = { name: 'Review', tags: ['#team'], goals: earlier!.goals }
-		const times = { start: at(11), end: at(11, 30) }
-		const added = addClock(note, target, times)
-		expect(removeClock(added, { taskName: 'Review', ...times }, true)).toBe(
-			note
-		)
-	})
-
-	it('keeps an emptied task line it did not add', () => {
-		const result = removeClock(
-			note,
-			{ taskName: 'Deep work', start: at(10, 15), end: at(11) },
-			false
-		)
+	it('keeps an emptied task line', () => {
+		const result = removeClock(note, {
+			taskName: 'Deep work',
+			start: at(10, 15),
+			end: at(11),
+		})
 		expect(result?.split('\n').at(-1)).toBe('- [ ] Deep work #focus')
 	})
 
 	it('finds nothing when the clock changed elsewhere', () => {
 		expect(
-			removeClock(
-				note,
-				{ taskName: 'Email', start: at(10), end: at(10, 25) },
-				true
-			)
+			removeClock(note, { taskName: 'Email', start: at(10), end: at(10, 25) })
 		).toBeNull()
 	})
 })

@@ -7,11 +7,10 @@ import { retimeClock } from 'core/timeline'
 import { describeStart, parseEndTime } from 'core/typedTime'
 import type { ClockKey } from 'types/tasks'
 import { promptTime } from 'ui/timePrompt'
-import { showUndoNotice } from 'ui/undoNotice'
 import type TaskTimeTracker from '../main'
 import { noteIo, stopContext } from './target'
 import { wrote } from './timelineEdits'
-import { undoNoteWrite } from './undo'
+import { showUndoNotice } from './undo'
 
 /** End a clock left running in an earlier note. */
 export function stopOvernightClock(
@@ -36,8 +35,8 @@ async function endClockAt(
 	at: Date
 ): Promise<boolean> {
 	const times = { start: key.start, end: at }
-	const io = noteIo(plugin, file)
-	const recorder = recordWrites(io)
+	const edit = plugin.history.begin()
+	const recorder = recordWrites(noteIo(plugin, file, edit))
 	const outcome = await rewriteNote(recorder.io, (content) => {
 		const next = retimeClock(content, key, times)
 		if (next === null) return null
@@ -50,7 +49,7 @@ async function endClockAt(
 		...describeMarkChanges(write.before, write.after, new Date()),
 	].join('\n')
 	const ended = { ...key, end: at }
-	showUndoNotice(message, undoNoteWrite(io, write), [
+	showUndoNotice(plugin, edit, message, [
 		{ label: 'Change', run: () => void promptEnd(plugin, file, ended) },
 	])
 	return true

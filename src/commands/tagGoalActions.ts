@@ -18,11 +18,10 @@ import { typedTag } from 'core/taskEdits'
 import { pickOption } from 'ui/OptionSuggestModal'
 import { promptText } from 'ui/TextPromptModal'
 import { showNotice } from 'ui/notice'
-import { showUndoNotice } from 'ui/undoNotice'
 import type TaskTimeTracker from '../main'
 import { currentTarget, noteIo, readNoteContent, targetIo } from './target'
 import { wrote } from './timelineEdits'
-import { undoNoteWrite } from './undo'
+import { commitSilently, showUndoNotice } from './undo'
 
 /** Set a tag goal's target typed in its card: a duration, `<` for at most. */
 export async function setTagGoalTarget(
@@ -36,14 +35,17 @@ export async function setTagGoalTarget(
 		showNotice(`${NOTICE_ICON.warning} ${time.error}.`)
 		return
 	}
-	wrote(
-		await rewriteNote(noteIo(plugin, file), (content) =>
-			updateTagGoal(content, tag, (goal) => ({
-				...goal,
-				...timeTargetAfter(goal, time),
-			}))
+	const edit = plugin.history.begin()
+	let written: TagGoal | null = null
+	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
+		updateTagGoal(
+			content,
+			tag,
+			(goal) => (written = { ...goal, ...timeTargetAfter(goal, time) })
 		)
 	)
+	if (wrote(outcome) && written)
+		commitSilently(plugin, edit, describeTagGoalSet(written))
 }
 
 /** Remove the tag goal from the note's `tag_goals`, with Undo. */
@@ -52,8 +54,8 @@ export async function deleteTagGoal(
 	file: TFile,
 	tag: string
 ): Promise<void> {
-	const io = noteIo(plugin, file)
-	const recorder = recordWrites(io)
+	const edit = plugin.history.begin()
+	const recorder = recordWrites(noteIo(plugin, file, edit))
 	let deleted: TagGoal | null = null
 	const outcome = await rewriteNote(recorder.io, (content) => {
 		deleted = noteTagGoals(content).find((goal) => goal.tag === tag) ?? null
@@ -61,7 +63,7 @@ export async function deleteTagGoal(
 	})
 	const write = recorder.written()
 	if (!wrote(outcome) || !write || !deleted) return
-	showUndoNotice(describeTagGoalDeleted(deleted), undoNoteWrite(io, write))
+	showUndoNotice(plugin, edit, describeTagGoalDeleted(deleted))
 }
 
 /**
@@ -114,14 +116,12 @@ async function promptTagGoal(
 
 	const target = await currentTarget(plugin)
 	if (!target) return
-	const io = targetIo(plugin, target)
-	const recorder = recordWrites(io)
-	const outcome = await rewriteNote(recorder.io, (current) =>
+	const edit = plugin.history.begin()
+	const outcome = await rewriteNote(targetIo(plugin, target, edit), (current) =>
 		setTagGoals(current, [goal])
 	)
-	const write = recorder.written()
-	if (!wrote(outcome) || !write) return
-	showUndoNotice(describeTagGoalSet(goal), undoNoteWrite(io, write), [
+	if (!wrote(outcome)) return
+	showUndoNotice(plugin, edit, describeTagGoalSet(goal), [
 		{ label: 'Change', run: () => void promptTagGoal(plugin, tag) },
 	])
 }

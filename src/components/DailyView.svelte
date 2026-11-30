@@ -19,6 +19,8 @@
 		titleWithShortcut,
 	} from 'commands/shortcuts'
 	import { todayNote } from 'commands/noteNavigation'
+	import { noteDay } from 'commands/target'
+	import { redoLatest, undoLatest } from 'commands/undo'
 	import {
 		getAdjacentDailyNoteFile,
 		getDailyNoteFile,
@@ -30,6 +32,13 @@
 		type DailyTarget,
 	} from 'core/dailyNotes'
 	import type { DailyLog } from 'core/dailyLogs'
+	import {
+		describeOtherNote,
+		entryPaths,
+		historyTooltip,
+		type HistoryEntry,
+	} from 'core/history'
+	import { plainLine } from 'core/richText'
 	import {
 		describeDay,
 		findOvernightClocks,
@@ -67,6 +76,10 @@
 	let overnight = $state<OvernightNote | null>(null)
 	let loading = $state(true)
 	let todayExists = $state(true)
+	// svelte-ignore state_referenced_locally -- the history tells its changes
+	let nextUndo = $state<HistoryEntry | null>(plugin.history.nextUndo)
+	// svelte-ignore state_referenced_locally -- the history tells its changes
+	let nextRedo = $state<HistoryEntry | null>(plugin.history.nextRedo)
 
 	let trackerTab = $state<TrackerTab | null>(null)
 
@@ -202,7 +215,35 @@
 		await openNote(await todayNote(plugin, dailyNotes()))
 	}
 
+	/** The label of the undo or redo button, which its tooltip shows. */
+	function historyLabel(verb: 'Undo' | 'Redo', entry: HistoryEntry | null) {
+		return entry ? plainLine(historyTooltip(verb, entry)) : verb
+	}
+
+	/** The undo or redo button's tooltip, naming the note when not this one. */
+	function historyHint(
+		verb: 'Undo' | 'Redo',
+		entry: HistoryEntry | null,
+		control: 'undo' | 'redo'
+	) {
+		if (!entry) return [controlHint(plugin, control)]
+		const today = new Date()
+		const elsewhere = entryPaths(entry).flatMap((path) => {
+			const day = path === target?.path ? null : noteDay(plugin, path)
+			return day ? [{ aside: describeOtherNote(day, today) }] : []
+		})
+		return [
+			historyTooltip(verb, entry),
+			...elsewhere,
+			controlHint(plugin, control),
+		]
+	}
+
 	onMount(() => {
+		const stopHistory = plugin.history.onChange(() => {
+			nextUndo = plugin.history.nextUndo
+			nextRedo = plugin.history.nextRedo
+		})
 		const stopClock = plugin.clock.onTick((tick) => (now = tick))
 		const unsubscribe = plugin.dailyLogs.onChange(() => void reload())
 		const leafRef = app.workspace.on('active-leaf-change', () => void reload())
@@ -218,6 +259,7 @@
 		// active file is not known yet and would resolve to today's note.
 		app.workspace.onLayoutReady(() => void reload())
 		return () => {
+			stopHistory()
 			stopClock()
 			unsubscribe()
 			app.workspace.offref(leafRef)
@@ -276,6 +318,24 @@
 				</button>
 			</div>
 		{/if}
+		<div class="history-buttons">
+			<button
+				class="icon-button"
+				aria-label={historyLabel('Undo', nextUndo)}
+				use:instantTooltip={() => historyHint('Undo', nextUndo, 'undo')}
+				use:icon={'undo-2'}
+				disabled={!nextUndo}
+				onclick={() => void undoLatest(plugin)}
+			></button>
+			<button
+				class="icon-button"
+				aria-label={historyLabel('Redo', nextRedo)}
+				use:instantTooltip={() => historyHint('Redo', nextRedo, 'redo')}
+				use:icon={'redo-2'}
+				disabled={!nextRedo}
+				onclick={() => void redoLatest(plugin)}
+			></button>
+		</div>
 		<button
 			class="icon-button more-button"
 			aria-label="More actions"
@@ -408,15 +468,21 @@
 		outline-offset: 2px;
 	}
 
-	/* Pushed to the right, next to the menu button; the menu button stays
-	   right-aligned when there is no note. */
+	/* Pushed to the right, before undo / redo and the menu button, which
+	   stay right-aligned when there is no note. */
 	.day-status,
-	.more-button {
+	.history-buttons {
 		margin-left: auto;
 	}
 
-	.day-status + .more-button {
+	.day-status + .history-buttons {
 		margin-left: 0;
+	}
+
+	.history-buttons {
+		display: flex;
+		align-items: center;
+		gap: 0.4em;
 	}
 
 	.day-status {

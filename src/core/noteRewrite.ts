@@ -55,12 +55,3 @@ export function recordWrites(io: NoteIo): {
 				: { before, after },
 	}
 }
-
-/**
- * The transform putting a note back as it was before `write`, as long as it
- * still holds what the write left: any later change could be lost otherwise.
- */
-export function undoWrite(write: NoteWrite) {
-	return (content: string): string | null =>
-		content === write.after ? write.before : null
-}

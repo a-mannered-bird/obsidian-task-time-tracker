@@ -60,14 +60,13 @@ import type { TaskChoice } from 'core/toggle'
 import { pickOption, type PickerOption } from 'ui/OptionSuggestModal'
 import { promptText, type PromptCheckbox } from 'ui/TextPromptModal'
 import { showNotice } from 'ui/notice'
-import { showUndoNotice } from 'ui/undoNotice'
 import type TaskTimeTracker from '../main'
 import { chooseMetricEmoji } from './metricActions'
 import { currentTarget, noteIo, readTaskNote, targetIo } from './target'
 import { wrote } from './timelineEdits'
 import { chooseTagEmoji } from './tagActions'
 import { pickNoteTask } from './tracking'
-import { undoNoteWrite } from './undo'
+import { commitSilently, showUndoNotice } from './undo'
 
 /** Record the achieved value of a metric goal typed in a card; null clears it. */
 export async function setGoalAchieved(
@@ -81,10 +80,15 @@ export async function setGoalAchieved(
 		showNotice(`${NOTICE_ICON.warning} ${change.error}.`)
 		return
 	}
-	await editGoal(plugin, file, key, (goal) =>
-		goal.kind === 'metric'
-			? { ...goal, achieved: applyChange(goal.achieved, change) }
-			: goal
+	await editGoal(
+		plugin,
+		file,
+		key,
+		(goal) =>
+			goal.kind === 'metric'
+				? { ...goal, achieved: applyChange(goal.achieved, change) }
+				: goal,
+		describeGoalRecorded
 	)
 }
 
@@ -101,8 +105,15 @@ export async function setGoalTarget(
 			showNotice(`${NOTICE_ICON.warning} ${time.error}.`)
 			return
 		}
-		await editGoal(plugin, file, key, (goal) =>
-			goal.kind === 'time' ? { ...goal, ...timeTargetAfter(goal, time) } : goal
+		await editGoal(
+			plugin,
+			file,
+			key,
+			(goal) =>
+				goal.kind === 'time'
+					? { ...goal, ...timeTargetAfter(goal, time) }
+					: goal,
+			describeGoalSet
 		)
 		return
 	}
@@ -111,14 +122,19 @@ export async function setGoalTarget(
 		showNotice(`${NOTICE_ICON.warning} ${target.error}.`)
 		return
 	}
-	await editGoal(plugin, file, key, (goal) =>
-		goal.kind === 'metric'
-			? {
-					...goal,
-					target: applyChange(goal.target, target.change),
-					atMost: target.atMost,
-				}
-			: goal
+	await editGoal(
+		plugin,
+		file,
+		key,
+		(goal) =>
+			goal.kind === 'metric'
+				? {
+						...goal,
+						target: applyChange(goal.target, target.change),
+						atMost: target.atMost,
+					}
+				: goal,
+		describeGoalSet
 	)
 }
 
@@ -129,10 +145,16 @@ export async function stepGoal(
 	key: GoalKey,
 	direction: 1 | -1
 ): Promise<void> {
-	await editGoal(plugin, file, key, (goal) =>
-		goal.kind === 'metric'
-			? { ...goal, achieved: stepAchieved(goal, direction) }
-			: goal
+	await editGoal(
+		plugin,
+		file,
+		key,
+		(goal) =>
+			goal.kind === 'metric'
+				? { ...goal, achieved: stepAchieved(goal, direction) }
+				: goal,
+		describeGoalRecorded,
+		`goal-step\n${file.path}\n${key.taskName}\n${key.metric ?? ''}`
 	)
 }
 
@@ -150,8 +172,12 @@ export async function editGoalUnit(
 		placeholder: 'km, pages, km/h…',
 	})
 	if (unit === null) return
-	await editGoal(plugin, file, key, (goal) =>
-		goal.kind === 'metric' ? { ...goal, unit } : goal
+	await editGoal(
+		plugin,
+		file,
+		key,
+		(goal) => (goal.kind === 'metric' ? { ...goal, unit } : goal),
+		describeGoalSet
 	)
 }
 
@@ -161,8 +187,8 @@ export async function deleteGoal(
 	file: TFile,
 	key: GoalKey
 ): Promise<void> {
-	const io = noteIo(plugin, file)
-	const recorder = recordWrites(io)
+	const edit = plugin.history.begin()
+	const recorder = recordWrites(noteIo(plugin, file, edit))
 	let deleted: Goal | null = null
 	const outcome = await rewriteNote(recorder.io, (content) => {
 		const task = new TaskNote(content).findTask(key.taskName)
@@ -171,10 +197,7 @@ export async function deleteGoal(
 	})
 	const write = recorder.written()
 	if (!wrote(outcome) || !write || !deleted) return
-	showUndoNotice(
-		describeGoalDeleted(key.taskName, deleted),
-		undoNoteWrite(io, write)
-	)
+	showUndoNotice(plugin, edit, describeGoalDeleted(key.taskName, deleted))
 }
 
 /** Write suggested goals as if typed, targets only. */
@@ -183,8 +206,8 @@ export async function addSuggestedGoals(
 	file: TFile,
 	suggestions: GoalSuggestion[]
 ): Promise<void> {
-	const io = noteIo(plugin, file)
-	const recorder = recordWrites(io)
+	const edit = plugin.history.begin()
+	const recorder = recordWrites(noteIo(plugin, file, edit))
 	const forTasks = suggestions.filter((s) => s.tag === null)
 	const tagGoals = suggestions.flatMap((s) =>
 		s.tag !== null && s.goal.kind === 'time'
@@ -203,10 +226,7 @@ export async function addSuggestedGoals(
 	})
 	const write = recorder.written()
 	if (!wrote(outcome) || !write) return
-	showUndoNotice(
-		describeGoalsAdded(suggestions.length),
-		undoNoteWrite(io, write)
-	)
+	showUndoNotice(plugin, edit, describeGoalsAdded(suggestions.length))
 }
 
 /** Hide suggestions for the note's day; kept a week in the plugin data. */
@@ -332,17 +352,26 @@ async function resetSuggestionsCommand(plugin: TaskTimeTracker) {
 	await resetGoalSuggestions(plugin, date, suggestions.rejected.length)
 }
 
+/**
+ * Change one goal of the note, told by the goal's card only: the history
+ * names it by `describe` of the goal written. Edits sharing `coalesce`
+ * close together undo as one.
+ */
 async function editGoal(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	key: GoalKey,
-	update: (goal: Goal) => Goal
+	update: (goal: Goal) => Goal,
+	describe: (taskName: string, goal: Goal) => string,
+	coalesce: string | null = null
 ): Promise<void> {
-	wrote(
-		await rewriteNote(noteIo(plugin, file), (content) =>
-			updateGoal(content, key, update)
-		)
+	const edit = plugin.history.begin(coalesce)
+	let written: Goal | null = null
+	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
+		updateGoal(content, key, (goal) => (written = update(goal)))
 	)
+	if (wrote(outcome) && written)
+		commitSilently(plugin, edit, describe(key.taskName, written))
 }
 
 /** Whether the goal's streak skips the days without it. */
@@ -473,14 +502,12 @@ export async function setGoalFlow(
 	const goal = await promptGoal(plugin, task.name, metric)
 	if (!goal) return
 
-	const io = targetIo(plugin, target)
-	const recorder = recordWrites(io)
-	const outcome = await rewriteNote(recorder.io, (content) =>
+	const edit = plugin.history.begin()
+	const outcome = await rewriteNote(targetIo(plugin, target, edit), (content) =>
 		setGoals(content, task, [goal])
 	)
-	const write = recorder.written()
-	if (!wrote(outcome) || !write) return
-	showUndoNotice(describeGoalSet(task.name, goal), undoNoteWrite(io, write))
+	if (!wrote(outcome)) return
+	showUndoNotice(plugin, edit, describeGoalSet(task.name, goal))
 }
 
 async function pickMetric(
@@ -705,8 +732,8 @@ export async function recordGoalResult(
 	if ('error' in change) return
 	const key = { taskName, metric: goal.metric, unit: goal.unit }
 	let recorded: MetricGoal | null = null
-	const io = noteIo(plugin, file)
-	const recorder = recordWrites(io)
+	const edit = plugin.history.begin()
+	const recorder = recordWrites(noteIo(plugin, file, edit))
 	const outcome = await rewriteNote(recorder.io, (content) =>
 		updateGoal(content, key, (current) => {
 			if (current.kind !== 'metric') return current
@@ -719,10 +746,7 @@ export async function recordGoalResult(
 	)
 	const write = recorder.written()
 	if (!wrote(outcome) || !write || !recorded) return
-	showUndoNotice(
-		describeGoalRecorded(taskName, recorded),
-		undoNoteWrite(io, write)
-	)
+	showUndoNotice(plugin, edit, describeGoalRecorded(taskName, recorded))
 }
 
 export function registerGoalCommands(plugin: TaskTimeTracker) {

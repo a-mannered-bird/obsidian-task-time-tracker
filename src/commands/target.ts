@@ -9,6 +9,7 @@ import type { StopContext } from 'core/handOff'
 import { BLOCKED_NOTICE, describeTrackingNotesPick } from 'core/noteLocation'
 import { TaskNote } from 'core/note'
 import { parseTasks } from 'core/parser'
+import type { Edit, HistoryNotes } from 'core/history'
 import type { NoteIo } from 'core/trackingRun'
 import { chooseNoteLocation } from 'ui/noteLocationPrompts'
 import { NOTICE_DURATION, showNotice } from 'ui/notice'
@@ -72,7 +73,11 @@ export async function ensureTargetFile(
  * noteIo for a target that may not exist yet: it reads as empty, and a
  * write over that empty content creates it.
  */
-export function targetIo(plugin: TaskTimeTracker, target: DailyTarget): NoteIo {
+export function targetIo(
+	plugin: TaskTimeTracker,
+	target: DailyTarget,
+	edit: Edit
+): NoteIo {
 	const file = () => plugin.app.vault.getFileByPath(target.path)
 	return {
 		read: async () => {
@@ -83,7 +88,7 @@ export function targetIo(plugin: TaskTimeTracker, target: DailyTarget): NoteIo {
 			const existing = file()
 			if (!existing && expected !== '') return false
 			const written = existing ?? (await ensureTargetFile(plugin, target))
-			return noteIo(plugin, written).replace(expected, next)
+			return noteIo(plugin, written, edit).replace(expected, next)
 		},
 	}
 }
@@ -131,9 +136,36 @@ export async function readTaskNote(
 
 /**
  * Compare-and-swap access to the note for writers that must not overwrite
- * a change made since their read.
+ * a change made since their read. Every write lands on `edit`, the action
+ * it belongs to, for undo and redo.
  */
-export function noteIo(plugin: TaskTimeTracker, file: TFile): NoteIo {
+export function noteIo(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	edit: Edit
+): NoteIo {
+	const io = untrackedIo(plugin, file)
+	return {
+		read: () => io.read(),
+		replace: async (expected, next) => {
+			const replaced = await io.replace(expected, next)
+			if (replaced) edit.record(file.path, expected, next)
+			return replaced
+		},
+	}
+}
+
+/** The notes as undo and redo reach them, their writes not recorded again. */
+export function historyNotes(plugin: TaskTimeTracker): HistoryNotes {
+	return {
+		io: (path) => {
+			const file = plugin.app.vault.getFileByPath(path)
+			return file ? untrackedIo(plugin, file) : null
+		},
+	}
+}
+
+function untrackedIo(plugin: TaskTimeTracker, file: TFile): NoteIo {
 	return {
 		read: () => readNoteContent(plugin, file),
 		replace: async (expected, next) => {

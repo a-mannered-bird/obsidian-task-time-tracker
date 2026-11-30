@@ -16,15 +16,14 @@ import {
 	retimeClock,
 	type ClockTarget,
 } from 'core/timeline'
-import { TaskNote } from 'core/note'
 import { NOTICE_ICON } from 'core/noticeText'
 import { BUSY_NOTICE } from 'core/trackingRun'
 import type { ClockKey, ClockTimes, FinishedClockTimes } from 'types/tasks'
 import { showNotice } from 'ui/notice'
-import { showUndoNotice } from 'ui/undoNotice'
 import type TaskTimeTracker from '../main'
 import { noteIo, readTaskNote, stopContext } from './target'
 import { pickNoteTask } from './tracking'
+import { showUndoNotice } from './undo'
 
 const GONE_NOTICE = `${NOTICE_ICON.warning} The clock changed elsewhere, nothing was written.`
 
@@ -36,31 +35,20 @@ export async function retimeClockLine(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	key: ClockKey,
-	times: ClockTimes,
-	undoable = true
+	times: ClockTimes
 ): Promise<boolean> {
-	const recorder = recordWrites(noteIo(plugin, file))
+	const edit = plugin.history.begin()
+	const recorder = recordWrites(noteIo(plugin, file, edit))
 	const outcome = await rewriteNote(recorder.io, (content) =>
 		retimeClock(content, key, times)
 	)
 	const write = recorder.written()
 	if (!wrote(outcome) || !write) return outcome === 'unchanged'
-	if (undoable) {
-		const message = describeRetime(
-			key,
-			times,
-			stopContext(plugin, file.path, write.after)
-		)
-		showUndoNotice(message, () =>
-			retimeClockLine(
-				plugin,
-				file,
-				{ taskName: key.taskName, ...times },
-				{ start: key.start, end: key.end },
-				false
-			)
-		)
-	}
+	showUndoNotice(
+		plugin,
+		edit,
+		describeRetime(key, times, stopContext(plugin, file.path, write.after))
+	)
 	return true
 }
 
@@ -138,46 +126,27 @@ async function writeNewClock(
 	times: FinishedClockTimes,
 	message: string
 ): Promise<boolean> {
-	// Decided on the content written, not the one picked from: the task may
-	// have been added in the background while the picker was open.
-	let addsTask = false
-	const outcome = await rewriteNote(noteIo(plugin, file), (content) => {
-		addsTask = !new TaskNote(content).findTask(target.name)
-		return addClock(content, target, times)
-	})
-	if (!wrote(outcome)) return false
-	showUndoNotice(message, async () =>
-		wrote(
-			await rewriteNote(noteIo(plugin, file), (content) =>
-				removeClock(content, { taskName: target.name, ...times }, addsTask)
-			)
-		)
+	const edit = plugin.history.begin()
+	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
+		addClock(content, target, times)
 	)
+	if (!wrote(outcome)) return false
+	showUndoNotice(plugin, edit, message)
 	return true
 }
 
-/**
- * Remove one clock line, keeping its task line. Undo puts the clock back
- * among the task's clocks in time order (and the task line, with `tags`,
- * should it be gone by then). True when the line was removed.
- */
+/** Remove one clock line, keeping its task line. True when it was removed. */
 export async function deleteClockLine(
 	plugin: TaskTimeTracker,
 	file: TFile,
-	key: ClockKey,
-	tags: string[]
+	key: ClockKey
 ): Promise<boolean> {
-	const outcome = await rewriteNote(noteIo(plugin, file), (content) =>
-		removeClock(content, key, false)
+	const edit = plugin.history.begin()
+	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
+		removeClock(content, key)
 	)
 	if (!wrote(outcome)) return false
-	showUndoNotice(describeClockDeleted(key.taskName, key), async () =>
-		wrote(
-			await rewriteNote(noteIo(plugin, file), (content) =>
-				addClock(content, { name: key.taskName, tags }, key)
-			)
-		)
-	)
+	showUndoNotice(plugin, edit, describeClockDeleted(key.taskName, key))
 	return true
 }
 

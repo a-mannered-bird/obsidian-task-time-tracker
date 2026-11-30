@@ -51,6 +51,31 @@ export function describeDuplicateTask(name: string): string {
 	return `${NOTICE_ICON.warning} ${noticeTask(name)} is listed twice in this note, so the tracker cannot show it. Merge the two lines or rename one.`
 }
 
+/** What a move of the task in the tracker did, as the history names it. */
+export function describeTaskMove(name: string, move: TaskMove): string {
+	const where =
+		typeof move === 'object'
+			? `${move.side} ${noticeTask(move.next)}`
+			: move === 'top' || move === 'bottom'
+				? `to the ${move}`
+				: move
+	return `${NOTICE_ICON.move} Moved ${noticeTask(name)} ${where}.`
+}
+
+export function describeTicked(name: string, ticked: boolean): string {
+	return ticked
+		? `${NOTICE_ICON.done} Ticked ${noticeTask(name)}.`
+		: `${NOTICE_ICON.edit} Unticked ${noticeTask(name)}.`
+}
+
+export function describeTagsChanged(name: string): string {
+	return `${NOTICE_ICON.edit} Changed the tags of ${noticeTask(name)}.`
+}
+
+export function describeTaskPlanned(name: string): string {
+	return `${NOTICE_ICON.add} Planned ${noticeTask(name)}.`
+}
+
 /**
  * How a task is started from the bar or a row: starting stops what runs, so
  * the button reads Switch then; running alongside is only offered when

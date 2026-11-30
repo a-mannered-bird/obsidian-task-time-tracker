@@ -8,6 +8,7 @@ import { registerTagGoalCommands } from './commands/tagGoalActions'
 import { registerNoteNavigationCommands } from './commands/noteNavigation'
 import { registerTrackingCommands } from './commands/tracking'
 import { registerPlanCommand } from './commands/plan'
+import { registerHistory } from './commands/undo'
 import { registerUserEditLog, type UserEdit } from './commands/userEdits'
 import { onCorePluginChange, readCoreDailyNotes } from './core/coreDailyNotes'
 import {
@@ -18,6 +19,7 @@ import {
 	type NoteSource,
 } from './core/noteLocation'
 import { DailyLogStore } from './core/dailyLogs'
+import { UndoHistory } from './core/history'
 import { isDailyViewTab, type DailyViewTab } from './core/dailyViewTabs'
 import { isDailyNote, type DailyNotesConfig } from './core/dailyNotes'
 import { readGoalGroupings } from './core/goalCards'
@@ -64,6 +66,8 @@ export default class TaskTimeTracker extends Plugin {
 
 	/** The user's last change of each note in an editor, by path. */
 	userEdits = new Map<string, UserEdit>()
+	/** The user's actions on the notes, for undo and redo; memory only. */
+	readonly history = new UndoHistory()
 	readonly clock = new MinuteClock()
 	/** Goal sounds, silent while the setting is off. */
 	readonly sounds = new SoundPlayer(() => this.settings.playSounds)
@@ -149,6 +153,7 @@ export default class TaskTimeTracker extends Plugin {
 		registerGoalCommands(this)
 		registerTagGoalCommands(this)
 		registerNoteNavigationCommands(this)
+		registerHistory(this)
 		registerStatsCodeBlock(this)
 
 		this.addSettingTab(new TaskTimeTrackerSettingTab(this.app, this))

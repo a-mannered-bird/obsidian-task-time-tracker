@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { recordWrites, rewriteNote, undoWrite } from './noteRewrite'
+import { recordWrites, rewriteNote } from './noteRewrite'
 import type { NoteIo } from './trackingRun'
 
 /** A note whose content `changes` replaces right after each of the first reads. */
@@ -71,17 +71,5 @@ describe('recordWrites', () => {
 		await rewriteNote(recorder.io, upper)
 		await rewriteNote(recorder.io, (text) => text.toLowerCase())
 		expect(recorder.written()).toBeNull()
-	})
-})
-
-describe('undoWrite', () => {
-	const write = { before: 'a', after: 'ab' }
-
-	it('puts the note back as it was', () => {
-		expect(undoWrite(write)('ab')).toBe('a')
-	})
-
-	it('refuses once the note changed since', () => {
-		expect(undoWrite(write)('abc')).toBeNull()
 	})
 })
