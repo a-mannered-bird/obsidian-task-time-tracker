@@ -5,6 +5,7 @@ import {
 	IRREVERSIBLE_NOTE,
 	plural,
 } from 'core/confirmations'
+import { emojiProblem } from 'core/emoji'
 import { TIME_GOAL_LABEL } from 'core/goalCards'
 import {
 	metricRuleOf,
@@ -304,6 +305,7 @@ export async function chooseMetricEmoji(
 			: `Shown on every ${metric} goal and its tracker bars. Empty for the default.`,
 		label: 'Emoji',
 		hint: deviceEmojiHint(),
+		validate: emojiProblem,
 		initialValue: plugin.settings.metricSettings[metric]?.emoji ?? '',
 	})
 	if (typed === null) return false

@@ -4,6 +4,7 @@ import {
 	IRREVERSIBLE_NOTE,
 	plural,
 } from 'core/confirmations'
+import { emojiProblem } from 'core/emoji'
 import { withTagStyle } from 'core/goalStyle'
 import { forgetTag, migrateTags } from 'core/settingsMigration'
 import { tagInfos } from 'core/tagManager'
@@ -180,6 +181,7 @@ export async function chooseTagEmoji(
 		description: `Shown for ${tag} in the task pickers, on the tracker and on its tag goals. Empty for none.`,
 		label: 'Emoji',
 		hint: deviceEmojiHint(),
+		validate: emojiProblem,
 		initialValue:
 			settings.tagMappings.find((mapping) => mapping.tag === tag)?.emoji ?? '',
 	})
