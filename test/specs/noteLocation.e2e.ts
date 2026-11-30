@@ -90,10 +90,17 @@ async function planTask(name: string) {
 	await browser.keys('Enter')
 }
 
-async function waitForNote(path: string) {
-	await browser.waitUntil(() => noteExists(path), {
-		timeoutMsg: `${path} was not created`,
-	})
+/**
+ * The note is created (empty or from the template) before the task line is
+ * written to it, so waiting for the file alone can read it in between.
+ */
+async function expectNote(path: string, expected: string) {
+	await browser.waitUntil(
+		async () =>
+			(await noteExists(path)) && (await obsidianPage.read(path)) === expected,
+		{ timeoutMsg: `${path} did not read as expected` }
+	)
+	assert.strictEqual(await obsidianPage.read(path), expected)
 }
 
 /** The settings row whose name or description is exactly `text`. */
@@ -150,11 +157,7 @@ describe('note location', function () {
 		await expect(trackerTab()).toBeDisplayed()
 
 		await planTask('Plan the week')
-		await waitForNote(trackingNote)
-		assert.strictEqual(
-			await obsidianPage.read(trackingNote),
-			'- [ ] Plan the week\n'
-		)
+		await expectNote(trackingNote, '- [ ] Plan the week\n')
 		await expect(
 			noticeWith(`Your tracking is saved in ${trackingNote}.`)
 		).toBeDisplayed()
@@ -178,9 +181,8 @@ describe('note location', function () {
 		assert.strictEqual(await savedNoteLocation(), 'tracker')
 
 		await planTask('Plan the week')
-		await waitForNote(trackingNote)
-		assert.strictEqual(
-			await obsidianPage.read(trackingNote),
+		await expectNote(
+			trackingNote,
 			`# Tracking ${today.date}\n- [ ] Plan the week\n`
 		)
 		assert.strictEqual(await noteExists(today.path), false)
@@ -222,11 +224,7 @@ describe('note location', function () {
 		await openView()
 		await expect(trackerTab()).toBeDisplayed()
 		await planTask('Plan the week')
-		await waitForNote(trackingNote)
-		assert.strictEqual(
-			await obsidianPage.read(trackingNote),
-			'- [ ] Plan the week\n'
-		)
+		await expectNote(trackingNote, '- [ ] Plan the week\n')
 		assert.strictEqual(await savedNoteLocation(), 'tracker')
 	})
 
