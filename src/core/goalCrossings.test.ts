@@ -4,6 +4,7 @@ import {
 	cardsReached,
 	crossingSound,
 	describeCrossing,
+	GoalCrossingWatch,
 	goalCrossings,
 	goalStates,
 	noteGoalCards,
@@ -191,5 +192,42 @@ describe('cardsReached', () => {
 			at(12)
 		)
 		expect(cardsReached(goalStates(before), after)).toEqual([after[1]?.id])
+	})
+})
+
+describe('GoalCrossingWatch', () => {
+	const path = 'Daily/2026-08-16.md'
+	const sounds = (crossings: { sound: string }[]) =>
+		crossings.map((crossing) => crossing.sound)
+
+	it('only sets the baseline the first time it sees a note', () => {
+		const watch = new GoalCrossingWatch()
+		expect(watch.observe(path, noteGoalCards(running, at(10, 5)))).toEqual([])
+		expect(watch.observe(path, noteGoalCards(running, at(10, 6)))).toEqual([])
+	})
+
+	it('reports what crossed since the note was last seen', () => {
+		const watch = new GoalCrossingWatch()
+		watch.observe(path, noteGoalCards(running, at(9, 59)))
+		expect(
+			sounds(watch.observe(path, noteGoalCards(running, at(10, 1))))
+		).toEqual(['over', 'reached'])
+	})
+
+	it('compares a note not seen yet with its earlier read', () => {
+		const watch = new GoalCrossingWatch()
+		const crossings = watch.observe(
+			path,
+			noteGoalCards(running, at(10, 0)),
+			noteGoalCards(running, at(9, 59))
+		)
+		expect(sounds(crossings)).toEqual(['reached'])
+	})
+
+	it('starts over from a baseline once a note is forgotten', () => {
+		const watch = new GoalCrossingWatch()
+		watch.observe(path, noteGoalCards(running, at(9, 59)))
+		watch.forget(path)
+		expect(watch.observe(path, noteGoalCards(running, at(10, 1)))).toEqual([])
 	})
 })

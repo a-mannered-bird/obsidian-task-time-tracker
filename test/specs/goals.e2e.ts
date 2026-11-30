@@ -70,6 +70,39 @@ describe('goals tab', function () {
 		await resetVault()
 	})
 
+	it('announces a goal reached even with the daily view closed', async function () {
+		const openViews = await browser.executeObsidian(({ app }) => {
+			app.workspace.detachLeavesOfType('task-time-tracker-daily-view')
+			return app.workspace.getLeavesOfType('task-time-tracker-daily-view')
+				.length
+		})
+		assert.strictEqual(openViews, 0)
+
+		await writeNote(today.path, [
+			'- [ ] Run',
+			'      [goal::1h]',
+			`      [clock::${today.date}T07:00:00--${today.date}T07:50:00]`,
+		])
+		// The plugin has seen the note at 50m once the metadata cache has it.
+		await browser.waitUntil(() =>
+			browser.executeObsidian(
+				({ app }, path) =>
+					(app.metadataCache.getCache(path)?.listItems?.length ?? 0) > 0,
+				today.path
+			)
+		)
+		// The clock now ends at 08:00: 1h, the goal is reached.
+		await writeNote(today.path, [
+			'- [ ] Run',
+			'      [goal::1h]',
+			`      [clock::${today.date}T07:00:00--${today.date}T08:00:00]`,
+		])
+		await expect(noticeWith('Goal reached:')).toBeDisplayed()
+		await expect(noticeWith('Goal reached:')).toHaveText(
+			expect.stringContaining('Goal reached: "Run" · 1h.')
+		)
+	})
+
 	it('records results with the steppers and fields, and edits targets', async function () {
 		let content = await writeNote(today.path, [
 			'- [ ] Run #sport',

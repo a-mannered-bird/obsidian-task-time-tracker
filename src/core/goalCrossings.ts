@@ -120,3 +120,34 @@ export function noteGoalCards(
 		...tagGoalCards(note.tagGoals, note.tasks, now, dayOver),
 	]
 }
+
+/**
+ * Each note's goal states as last seen, to tell what crossed since. A note
+ * met for the first time only sets the baseline: goals already done or over
+ * by then are no news.
+ */
+export class GoalCrossingWatch {
+	private states = new Map<string, GoalStates>()
+
+	/**
+	 * The crossings since the note was last seen; for a note not seen yet,
+	 * since `before` (its cards from an earlier read), if any.
+	 */
+	observe(
+		path: string,
+		cards: GoalCard[],
+		before: GoalCard[] | null = null
+	): GoalCrossing[] {
+		const known = this.states.get(path) ?? (before && goalStates(before))
+		this.states.set(path, goalStates(cards))
+		return known ? goalCrossings(known, cards) : []
+	}
+
+	forget(path: string): void {
+		this.states.delete(path)
+	}
+
+	get paths(): string[] {
+		return [...this.states.keys()]
+	}
+}

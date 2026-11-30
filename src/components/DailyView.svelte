@@ -31,22 +31,12 @@
 	} from 'core/dailyNotes'
 	import type { DailyLog } from 'core/dailyLogs'
 	import {
-		crossingSound,
-		goalCrossings,
-		goalStates,
-		noticedCrossings,
-		noteGoalCards,
-		soundedCrossings,
-		type GoalStates,
-	} from 'core/goalCrossings'
-	import {
 		describeDay,
 		findOvernightClocks,
 		type OvernightNote,
 	} from 'core/overnight'
 	import { DAILY_VIEW_TABS, type DailyViewTab } from 'core/dailyViewTabs'
 	import { formatTimeOfDay } from 'core/timeline'
-	import { showCrossingNotices } from 'ui/goalNotices'
 	import { icon } from 'ui/icon'
 	import { instantTooltip } from 'ui/tooltip'
 	import {
@@ -115,10 +105,9 @@
 	)
 
 	/*
-	 * One clock for the view and its tabs, so a ring fills on the same tick
-	 * that plays its sound. Read again on every note change (a clock started
-	 * after the last tick would look negative) and when the window gets the
-	 * focus back (timers of a background window may be throttled).
+	 * One clock for the view and its tabs, following the plugin's (see
+	 * MinuteClock). Read again on every note change: a clock started after
+	 * the last tick would look negative.
 	 */
 	let now = $state(new Date())
 	$effect(() => {
@@ -130,26 +119,6 @@
 	const past = $derived(
 		target ? isPastDay(app, dailyNotes(), target, now) : false
 	)
-
-	/*
-	 * Goal sounds play here rather than in a tab, so a goal reached while the
-	 * tracker shows sounds too. Only crossings seen while a note stays shown
-	 * play: not the goals already done or over when it opens.
-	 */
-	let soundPath: string | null = null
-	let soundStates: GoalStates = new Map()
-	$effect(() => {
-		const path = log?.file.path ?? null
-		const cards = log ? noteGoalCards(log, now) : []
-		if (path !== null && path === soundPath) {
-			const crossings = goalCrossings(soundStates, cards)
-			const sound = crossingSound(soundedCrossings(crossings))
-			if (sound) plugin.sounds.play(sound)
-			showCrossingNotices(noticedCrossings(crossings))
-		}
-		soundPath = path
-		soundStates = goalStates(cards)
-	})
 
 	let latestReload = 0
 
@@ -234,9 +203,7 @@
 	}
 
 	onMount(() => {
-		const refresh = () => (now = new Date())
-		const tick = window.setInterval(refresh, 60 * 1000)
-		window.addEventListener('focus', refresh)
+		const stopClock = plugin.clock.onTick((tick) => (now = tick))
 		const unsubscribe = plugin.dailyLogs.onChange(() => void reload())
 		const leafRef = app.workspace.on('active-leaf-change', () => void reload())
 		// The log store only reports notes it parsed, so a note created or
@@ -251,8 +218,7 @@
 		// active file is not known yet and would resolve to today's note.
 		app.workspace.onLayoutReady(() => void reload())
 		return () => {
-			window.clearInterval(tick)
-			window.removeEventListener('focus', refresh)
+			stopClock()
 			unsubscribe()
 			app.workspace.offref(leafRef)
 			app.vault.offref(createRef)
