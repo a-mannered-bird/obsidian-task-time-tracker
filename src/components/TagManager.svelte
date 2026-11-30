@@ -219,7 +219,7 @@
 		{:else}
 			<button
 				disabled={busy}
-				title="Merge the selected tags into one: pick the surviving tag, every daily note is rewritten"
+				title="Merge the selected tags into one: pick the surviving tag, every note is rewritten"
 				onclick={() => void runAction(() => mergeTags(plugin, selected))}
 			>
 				Merge…
@@ -241,7 +241,7 @@
 		<button
 			class="mod-warning"
 			disabled={busy}
-			title="Remove the selected tags and their tag goals from every daily note; asks for confirmation, cannot be undone"
+			title="Remove the selected tags and their tag goals from every note; asks for confirmation, cannot be undone"
 			onclick={() => void runAction(() => deleteTags(plugin, selected))}
 		>
 			Delete…

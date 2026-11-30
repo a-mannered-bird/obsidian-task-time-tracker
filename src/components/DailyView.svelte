@@ -244,7 +244,7 @@
 	<div class="note-nav">
 		<button
 			class="icon-button"
-			aria-label="Previous daily note"
+			aria-label="Previous note"
 			use:instantTooltip
 			use:icon={'chevron-left'}
 			disabled={!previousFile}
@@ -255,7 +255,7 @@
 		</span>
 		<button
 			class="icon-button"
-			aria-label="Next daily note"
+			aria-label="Next note"
 			use:instantTooltip
 			use:icon={'chevron-right'}
 			disabled={!nextFile}

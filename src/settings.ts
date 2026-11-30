@@ -254,7 +254,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName('Manage tasks')
 			.setDesc(
-				'Browse every task of the daily notes; also available as a command and from the tracker tab.'
+				'Browse every tracked task; also available as a command and from the tracker tab.'
 			)
 			.addButton((button) =>
 				button.setButtonText('Open').onClick(() => openTaskManager(this.plugin))

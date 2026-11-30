@@ -949,7 +949,7 @@
 {#if loading}
 	<p class="muted">Loading…</p>
 {:else if !log || !axis}
-	<p class="muted">No daily note to show.</p>
+	<p class="muted">No note to show.</p>
 {:else}
 	<div class="timeline-toolbar" bind:this={toolbar}>
 		<button

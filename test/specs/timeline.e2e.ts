@@ -177,12 +177,12 @@ describe('timeline tab', function () {
 		await waitForSavedZoom(135)
 
 		// The day before has no zoom of its own: fitted, and not saved as chosen.
-		await browser.$('button[aria-label="Previous daily note"]').click()
+		await browser.$('button[aria-label="Previous note"]').click()
 		await expect(block('Deep work, 09:00 to 09:45')).toBeDisplayed()
 		await expectFitted('Deep work, 09:00 to 09:45', 'Task B, 11:30 to 12:00')
 		assert.deepStrictEqual(Object.keys(await savedViews()), [NOTE])
 
-		await browser.$('button[aria-label="Next daily note"]').click()
+		await browser.$('button[aria-label="Next note"]').click()
 		await expect(taskA).toHaveStyle({ height: '67.5px' })
 	})
 
@@ -211,9 +211,9 @@ describe('timeline tab', function () {
 			`Task A went from ${opened} to ${scrolled}`
 		)
 
-		await browser.$('button[aria-label="Previous daily note"]').click()
+		await browser.$('button[aria-label="Previous note"]').click()
 		await expect(block('Deep work, 09:00 to 09:45')).toBeDisplayed()
-		await browser.$('button[aria-label="Next daily note"]').click()
+		await browser.$('button[aria-label="Next note"]').click()
 		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
 		await waitForSteadyTimeline()
 		const back = await topOf('Task A, 09:00 to 09:30')

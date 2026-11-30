@@ -43,7 +43,7 @@ export function describeConsolidation(
 ): string[] {
 	const sources = sourceNames.map(quote).join(', ')
 	const target = targetName === null ? 'the surviving name' : quote(targetName)
-	const notes = plural(preview.notes, 'daily note')
+	const notes = plural(preview.notes, 'note')
 	const paragraphs = [
 		sourceNames.length === 1
 			? `Rename ${sources} to ${target} across ${notes}.`
@@ -74,7 +74,7 @@ export function describeDeletion(
 	names: string[],
 	preview: DeletionPreview
 ): string {
-	return `Delete ${listNames(names)} from ${plural(preview.notes, 'daily note')}: ${plural(preview.taskLines, 'task line')} and ${plural(preview.clockLines, 'clock line')} are removed.`
+	return `Delete ${listNames(names)} from ${plural(preview.notes, 'note')}: ${plural(preview.taskLines, 'task line')} and ${plural(preview.clockLines, 'clock line')} are removed.`
 }
 
 /**
@@ -86,7 +86,7 @@ export function describeRetag(
 	change: TagChange,
 	preview: RetagPreview
 ): string {
-	const scope = `${plural(preview.taskLines, 'task line')} across ${plural(preview.notes, 'daily note')}`
+	const scope = `${plural(preview.taskLines, 'task line')} across ${plural(preview.notes, 'note')}`
 	const removed = change.remove.length
 		? ` (removing ${change.remove.map(quote).join(', ')})`
 		: ''
@@ -107,7 +107,7 @@ export function describeTagConsolidation(
 	targetExists: boolean
 ): string[] {
 	const target = targetTag ?? 'the surviving tag'
-	const scope = `${plural(preview.taskLines, 'task line')} and ${plural(preview.goals, 'tag goal')} across ${plural(preview.notes, 'daily note')}`
+	const scope = `${plural(preview.taskLines, 'task line')} and ${plural(preview.goals, 'tag goal')} across ${plural(preview.notes, 'note')}`
 	const paragraphs = [
 		sourceTags.length === 1 && !targetExists
 			? `Rename ${sourceTags[0]} to ${target} on ${scope}.`
@@ -126,7 +126,7 @@ export function describeTagDeletion(
 	tags: string[],
 	preview: TagEditPreview
 ): string {
-	return `Remove ${tags.join(', ')} from ${plural(preview.taskLines, 'task line')} and delete ${plural(preview.goals, 'tag goal')} across ${plural(preview.notes, 'daily note')}. The tasks stay, and so do their other tags.`
+	return `Remove ${tags.join(', ')} from ${plural(preview.taskLines, 'task line')} and delete ${plural(preview.goals, 'tag goal')} across ${plural(preview.notes, 'note')}. The tasks stay, and so do their other tags.`
 }
 
 /**
@@ -162,7 +162,7 @@ export function describeMetricDeletion(
 	const names = metrics.map(quote).join(', ')
 	return preview.goalLines === 0
 		? `No goal line uses ${names}: only ${metrics.length === 1 ? 'its' : 'their'} settings are deleted.`
-		: `Delete ${plural(preview.goalLines, 'goal line')} of ${names} across ${plural(preview.notes, 'daily note')}, results included, along with ${metrics.length === 1 ? 'its' : 'their'} settings. The tasks stay, and so do their other goals.`
+		: `Delete ${plural(preview.goalLines, 'goal line')} of ${names} across ${plural(preview.notes, 'note')}, results included, along with ${metrics.length === 1 ? 'its' : 'their'} settings. The tasks stay, and so do their other goals.`
 }
 
 /** Preview paragraphs of a unit change: the text only, never the values. */
@@ -180,7 +180,7 @@ export function describeUnitChange(
 }
 
 function goalLineScope(preview: MetricEditPreview): string {
-	return `${plural(preview.goalLines, 'goal line')} across ${plural(preview.notes, 'daily note')}`
+	return `${plural(preview.goalLines, 'goal line')} across ${plural(preview.notes, 'note')}`
 }
 
 function combinedGoals(preview: MetricEditPreview, rule: string): string[] {
@@ -210,7 +210,7 @@ export function listNames(names: string[], shown = 5): string {
  */
 export function describeNoteTaskRemoval(name: string, clocks: number): string {
 	const what = clocks ? `and its ${plural(clocks, 'clock')} are` : 'is'
-	return `${quote(name)} ${what} removed from this note. Other daily notes keep theirs.`
+	return `${quote(name)} ${what} removed from this note. Other notes keep theirs.`
 }
 
 export function plural(count: number, noun: string): string {

@@ -111,9 +111,7 @@ describe('bulk operations', function () {
 
 		const confirm = await expectModal('Rename "Deep wok"')
 		await expect(confirm).toHaveText(
-			expect.stringContaining(
-				'Rename "Deep wok" to "Deep work" across 2 daily notes'
-			)
+			expect.stringContaining('Rename "Deep wok" to "Deep work" across 2 notes')
 		)
 		await clickButton(confirm, 'Rename')
 		await waitForChange('2026-08-02.md', before)
@@ -301,7 +299,7 @@ describe('bulk operations', function () {
 
 		const confirm = await expectModal('Delete "Email"')
 		await expect(confirm).toHaveText(
-			expect.stringContaining('Delete "Email" from 2 daily notes')
+			expect.stringContaining('Delete "Email" from 2 notes')
 		)
 		// The ritual: the button only enables once the exact name is typed.
 		const deleteButton = confirm.$('button=Delete')

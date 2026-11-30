@@ -61,7 +61,7 @@ class RetagModal extends Modal {
 				: `Tags of ${names.length} tasks`
 		)
 		this.contentEl.createEl('p', {
-			text: `Remove tags with their cross, type to add existing or new ones. Once applied, every line of ${names.length === 1 ? 'the task' : 'these tasks'} in every daily note carries exactly these tags.`,
+			text: `Remove tags with their cross, type to add existing or new ones. Once applied, every line of ${names.length === 1 ? 'the task' : 'these tasks'} in every note carries exactly these tags.`,
 		})
 
 		const field = this.contentEl.createDiv({

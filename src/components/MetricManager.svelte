@@ -277,7 +277,7 @@
 		{:else}
 			<button
 				disabled={busy}
-				title="Merge the selected goals into one: pick the surviving goal, every daily note is rewritten"
+				title="Merge the selected goals into one: pick the surviving goal, every note is rewritten"
 				onclick={() => void runAction(() => mergeMetrics(plugin, selected))}
 			>
 				Merge…

@@ -120,7 +120,7 @@ describe('tag management', function () {
 		const confirm = await expectModal('Rename #focus')
 		await expect(confirm).toHaveText(
 			expect.stringContaining(
-				'Rename #focus to #deep on 1 task line and 0 tag goals across 1 daily note.'
+				'Rename #focus to #deep on 1 task line and 0 tag goals across 1 note.'
 			)
 		)
 		await clickButton(confirm, 'Rename')
@@ -243,7 +243,7 @@ describe('tag management', function () {
 		const confirm = await expectModal('Delete #project')
 		await expect(confirm).toHaveText(
 			expect.stringContaining(
-				'Remove #project from 5 task lines and delete 0 tag goals across 3 daily notes.'
+				'Remove #project from 5 task lines and delete 0 tag goals across 3 notes.'
 			)
 		)
 		const deleteButton = confirm.$('button=Delete')

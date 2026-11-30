@@ -440,17 +440,17 @@
 			group: 'move',
 		},
 		'show-task': {
-			title: 'Show task in daily note',
+			title: 'Show task in note',
 			icon: 'file-text',
 			group: 'show',
 		},
 		'show-clock': {
-			title: 'Show clock in daily note',
+			title: 'Show clock in note',
 			icon: 'file-clock',
 			group: 'show',
 		},
 		'show-last-clock': {
-			title: 'Show last clock in daily note',
+			title: 'Show last clock in note',
 			icon: 'file-clock',
 			group: 'show',
 		},
@@ -1024,8 +1024,8 @@
 					: "Type what you're working on and press Start."}
 			</p>
 			<p>
-				Tasks are saved as <code>- [ ]</code> lines in the daily note, so you can
-				also write your plan there.
+				Tasks are saved as <code>- [ ]</code> lines in the note, so you can also write
+				your plan there.
 			</p>
 		</div>
 	{/if}

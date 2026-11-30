@@ -159,7 +159,7 @@ describe('metric management', function () {
 		const confirm = await expectModal('Rename distnce')
 		await expect(confirm).toHaveText(
 			expect.stringContaining(
-				'Rename "distnce" to "distance" on 1 goal line across 1 daily note.'
+				'Rename "distnce" to "distance" on 1 goal line across 1 note.'
 			)
 		)
 		await clickButton(confirm, 'Rename')
@@ -233,7 +233,7 @@ describe('metric management', function () {
 		const confirm = await expectModal('Delete km')
 		await expect(confirm).toHaveText(
 			expect.stringContaining(
-				'Delete 1 goal line of "km" across 1 daily note, results included'
+				'Delete 1 goal line of "km" across 1 note, results included'
 			)
 		)
 		const deleteButton = confirm.$('button=Delete')
@@ -285,7 +285,7 @@ describe('metric management', function () {
 		const confirm = await expectModal('Change unit of laps')
 		await expect(confirm).toHaveText(
 			expect.stringContaining(
-				'Change the unit of "laps" from lengths to laps on 2 goal lines across 1 daily note. Values are not converted.'
+				'Change the unit of "laps" from lengths to laps on 2 goal lines across 1 note. Values are not converted.'
 			)
 		)
 		await clickButton(confirm, 'Change unit')

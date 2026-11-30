@@ -45,7 +45,7 @@ export async function renameTask(
 	const target = await promptText(plugin.app, {
 		title: `Rename "${name}"`,
 		description:
-			'Every daily note is updated. Renaming to the name of another task merges the two.',
+			'Every note is updated. Renaming to the name of another task merges the two.',
 		label: 'New name',
 		initialValue: name,
 		confirmText: 'Rename',

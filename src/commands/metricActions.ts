@@ -55,7 +55,7 @@ export async function renameMetric(
 	const typed = await promptText(plugin.app, {
 		title: `Rename ${metric}`,
 		description:
-			'Every line of it is updated, in every daily note. Renaming to another goal merges the two.',
+			'Every line of it is updated, in every note. Renaming to another goal merges the two.',
 		label: 'New name',
 		initialValue: metric,
 		confirmText: 'Rename',

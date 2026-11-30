@@ -312,7 +312,7 @@
 			{@const name = singleSelected}
 			<button
 				disabled={busy}
-				title="Rename the selected task in every daily note"
+				title="Rename the selected task in every note"
 				onclick={() => void runAction(() => renameTask(plugin, name))}
 			>
 				Rename…
@@ -320,7 +320,7 @@
 		{:else}
 			<button
 				disabled={busy}
-				title="Merge the selected tasks into one: pick the surviving name, every daily note is rewritten and their clocks joined"
+				title="Merge the selected tasks into one: pick the surviving name, every note is rewritten and their clocks joined"
 				onclick={() => void runAction(() => mergeTasks(plugin, selected))}
 			>
 				Merge…
@@ -328,7 +328,7 @@
 		{/if}
 		<button
 			disabled={busy}
-			title="Set the tags of every line of the selected tasks, in every daily note, to the ones you pick"
+			title="Set the tags of every line of the selected tasks, in every note, to the ones you pick"
 			onclick={() => void runAction(() => changeTags(plugin, selected))}
 		>
 			Change tags…
@@ -358,7 +358,7 @@
 		<button
 			class="mod-warning"
 			disabled={busy}
-			title="Remove the selected tasks and their clocks from every daily note; asks for confirmation, cannot be undone"
+			title="Remove the selected tasks and their clocks from every note; asks for confirmation, cannot be undone"
 			onclick={() => void runAction(() => deleteTasks(plugin, selected))}
 		>
 			Delete…

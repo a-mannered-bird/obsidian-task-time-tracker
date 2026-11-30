@@ -40,7 +40,7 @@ describe('describeTagConsolidation', () => {
 		expect(
 			describeTagConsolidation(['#job'], '#fitness', preview, false)
 		).toEqual([
-			'Rename #job to #fitness on 4 task lines and 1 tag goal across 3 daily notes.',
+			'Rename #job to #fitness on 4 task lines and 1 tag goal across 3 notes.',
 		])
 		expect(
 			describeTagConsolidation(['#job'], '#work', preview, true)[0]
@@ -52,7 +52,7 @@ describe('describeTagConsolidation', () => {
 		expect(
 			describeTagConsolidation(['#a', '#b'], null, combining, true)
 		).toEqual([
-			'Merge #a, #b into the surviving tag on 4 task lines and 1 tag goal across 3 daily notes. A line carrying several of them keeps the tag once.',
+			'Merge #a, #b into the surviving tag on 4 task lines and 1 tag goal across 3 notes. A line carrying several of them keeps the tag once.',
 			"Tag goals meet on 2 days: targets of the same kind add up, otherwise the surviving tag's goal is kept.",
 		])
 	})
@@ -70,7 +70,7 @@ describe('metric confirmations', () => {
 		expect(
 			describeMetricConsolidation(['distnce'], 'distance', preview, false)
 		).toEqual([
-			'Rename "distnce" to "distance" on 14 goal lines across 9 daily notes.',
+			'Rename "distnce" to "distance" on 14 goal lines across 9 notes.',
 		])
 		expect(
 			describeMetricConsolidation(['km'], 'distance', preview, true)[0]
@@ -97,7 +97,7 @@ describe('metric confirmations', () => {
 			'No goal line uses "steps": only its settings are deleted.'
 		)
 		expect(describeMetricDeletion(['km'], preview)).toMatch(
-			/^Delete 14 goal lines of "km" across 9 daily notes, results included/
+			/^Delete 14 goal lines of "km" across 9 notes, results included/
 		)
 	})
 
@@ -105,7 +105,7 @@ describe('metric confirmations', () => {
 		expect(
 			describeUnitChange('pace', ['', 'mn/km'], 'min/km', preview)
 		).toEqual([
-			'Change the unit of "pace" from no unit, mn/km to min/km on 14 goal lines across 9 daily notes. Values are not converted.',
+			'Change the unit of "pace" from no unit, mn/km to min/km on 14 goal lines across 9 notes. Values are not converted.',
 		])
 	})
 })
@@ -120,7 +120,7 @@ describe('describeConsolidation', () => {
 				combinedGoalLines: 0,
 				notesCombiningGoals: 0,
 			})
-		).toEqual(['Rename "Deep wok" to "Deep work" across 1 daily note.'])
+		).toEqual(['Rename "Deep wok" to "Deep work" across 1 note.'])
 	})
 
 	it('describes a merge with its line effects', () => {
@@ -133,7 +133,7 @@ describe('describeConsolidation', () => {
 				notesCombiningGoals: 0,
 			})
 		).toEqual([
-			'Merge "Task A", "Task B" into the surviving name across 12 daily notes.',
+			'Merge "Task A", "Task B" into the surviving name across 12 notes.',
 			'12 task lines merged into a single line per note; 3 clock lines removed by joining overlapping, touching or empty clocks.',
 		])
 	})
@@ -168,7 +168,7 @@ describe('describeDeletion / describeRetag', () => {
 		expect(
 			describeDeletion(['Deep wok'], { notes: 3, taskLines: 3, clockLines: 1 })
 		).toBe(
-			'Delete "Deep wok" from 3 daily notes: 3 task lines and 1 clock line are removed.'
+			'Delete "Deep wok" from 3 notes: 3 task lines and 1 clock line are removed.'
 		)
 	})
 
@@ -180,7 +180,7 @@ describe('describeDeletion / describeRetag', () => {
 				{ notes: 2, taskLines: 3 }
 			)
 		).toBe(
-			'Set the tags of "Deep work" to "#focus", "#deep" on 3 task lines across 2 daily notes (removing "#project").'
+			'Set the tags of "Deep work" to "#focus", "#deep" on 3 task lines across 2 notes (removing "#project").'
 		)
 		expect(
 			describeRetag(
@@ -189,7 +189,7 @@ describe('describeDeletion / describeRetag', () => {
 				{ notes: 1, taskLines: 1 }
 			)
 		).toBe(
-			'Remove every tag of "Deep work" on 1 task line across 1 daily note (removing "#focus").'
+			'Remove every tag of "Deep work" on 1 task line across 1 note (removing "#focus").'
 		)
 	})
 })
@@ -197,10 +197,10 @@ describe('describeDeletion / describeRetag', () => {
 describe('describeNoteTaskRemoval', () => {
 	it('counts the clocks going with the task, when it has any', () => {
 		expect(describeNoteTaskRemoval('Email', 2)).toBe(
-			'"Email" and its 2 clocks are removed from this note. Other daily notes keep theirs.'
+			'"Email" and its 2 clocks are removed from this note. Other notes keep theirs.'
 		)
 		expect(describeNoteTaskRemoval('Email', 0)).toBe(
-			'"Email" is removed from this note. Other daily notes keep theirs.'
+			'"Email" is removed from this note. Other notes keep theirs.'
 		)
 	})
 })

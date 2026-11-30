@@ -43,7 +43,7 @@ export async function renameTag(
 	const typed = await promptText(plugin.app, {
 		title: `Rename ${tag}`,
 		description:
-			'Every daily note is updated, task lines and tag goals. Renaming to another tag merges the two.',
+			'Every note is updated, task lines and tag goals. Renaming to another tag merges the two.',
 		label: 'New tag',
 		initialValue: tag,
 		confirmText: 'Rename',

@@ -199,7 +199,7 @@
 {#if loading}
 	<p>Loading…</p>
 {:else if !loaded || !stats}
-	<p>No daily note found for range "{options.range}".</p>
+	<p>No note found for range "{options.range}".</p>
 {:else}
 	<div class="stats-header">
 		<span class="range-nav">
