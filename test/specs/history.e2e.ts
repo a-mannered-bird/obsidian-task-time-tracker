@@ -4,7 +4,7 @@ import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView, selectDailyViewTab } from './support/dailyView'
 import { dayNote } from './support/days'
-import { clickNoticeButton, noticeWith } from './support/notices'
+import { noticeWith } from './support/notices'
 import { resetVault } from './support/vault'
 
 /**
@@ -143,11 +143,11 @@ describe('undo and redo', function () {
 		await expectNote(original)
 		await expect(button('Start Chores')).toBeDisplayed()
 
-		// Redo from the notice, then ⌘⇧Z: the starts come back.
-		await clickNoticeButton(noticeWith('Undid: started "Chores"'), 'Redo')
+		// Redo from the button, then ⌘⇧Z: the starts come back.
+		await expect(noticeWith('Undid: started "Chores"')).toBeDisplayed()
+		await press(redoButton())
 		await expectNote(started)
 		await expect(button('Stop Chores')).toBeDisplayed()
-		// The notice took the focus out of the view: back in it first.
 		await browser.$('button[role="tab"]=Tracker').click()
 		await pressUndoKeys(true)
 		await expectNote(switched)

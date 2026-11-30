@@ -17,8 +17,8 @@ import type TaskTimeTracker from '../main'
 import { historyNotes } from './target'
 
 /**
- * Only the latest action, undo or redo has a notice with buttons: an older
- * one's Undo would no longer act on what it tells.
+ * Only the latest action's notice keeps its buttons: once another action,
+ * an undo or a redo lands, its Undo would no longer act on what it tells.
  */
 let latestNotice: Notice | null = null
 
@@ -61,47 +61,42 @@ export function commitSilently(
 	edit: Edit,
 	message: string
 ): void {
-	if (plugin.history.commit(edit, message)) {
-		latestNotice?.hide()
-		latestNotice = null
-	}
+	if (plugin.history.commit(edit, message)) hideLatestNotice()
 }
 
-/** Revert the latest action on the notes, then offer to redo it. */
+function hideLatestNotice(): void {
+	latestNotice?.hide()
+	latestNotice = null
+}
+
+/** Revert the latest action on the notes. */
 export async function undoLatest(plugin: TaskTimeTracker): Promise<void> {
 	const outcome = await plugin.history.undo(historyNotes(plugin))
-	report(outcome, NOTHING_TO_UNDO, 'reverse', (entry) =>
-		showHistoryNotice(describeUndone(entry), [
-			{ label: 'Redo', run: () => void redoLatest(plugin) },
-		])
-	)
+	report(outcome, NOTHING_TO_UNDO, 'reverse', describeUndone)
 }
 
-/** Apply the latest undone action again, then offer to undo it. */
+/** Apply the latest undone action again. */
 export async function redoLatest(plugin: TaskTimeTracker): Promise<void> {
 	const outcome = await plugin.history.redo(historyNotes(plugin))
-	report(outcome, NOTHING_TO_REDO, 'forward', (entry) =>
-		showHistoryNotice(describeRedone(entry), [
-			{ label: 'Undo', run: () => void undoLatest(plugin) },
-		])
-	)
+	report(outcome, NOTHING_TO_REDO, 'forward', describeRedone)
 }
 
 function report(
 	outcome: HistoryOutcome,
 	nothing: string,
 	direction: 'reverse' | 'forward',
-	done: (entry: HistoryEntry) => void
+	describeDone: (entry: HistoryEntry) => string
 ): void {
 	switch (outcome.kind) {
 		case 'empty':
 			showNotice(nothing)
 			return
 		case 'done':
-			done(outcome.entry)
+			hideLatestNotice()
+			showNotice(describeDone(outcome.entry))
 			return
 		case 'refused':
-			latestNotice?.hide()
+			hideLatestNotice()
 			showNotice(describeRefused(outcome.entry, direction))
 			return
 		case 'busy':
