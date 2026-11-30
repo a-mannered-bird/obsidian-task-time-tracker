@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Platform, prepareFuzzySearch, type SearchResult } from 'obsidian'
+	import { untrack } from 'svelte'
 	import { loadVaultEntries } from 'commands/tracking'
 	import { addToPlan } from 'commands/plan'
 	import { controlHint } from 'commands/shortcuts'
@@ -9,6 +10,7 @@
 	import {
 		groupBreaks,
 		prepareWordSearch,
+		selectionAfter,
 		suggestionChoice,
 		suggestionGroup,
 		suggestionLabel,
@@ -96,7 +98,7 @@
 			// notes' tasks and new ones.
 			tasks: action === 'plan' ? [] : tasks,
 			noteNames: tasks.map((task) => task.name),
-			vault,
+			vault: vault ?? 'loading',
 			match: prepareWordSearch(query, prepareFuzzySearch),
 			otherLimit: OTHER_LIMIT,
 			offersCreate: true,
@@ -106,6 +108,23 @@
 		groupBreaks(options.map(suggestionGroup), noteHeading)
 	)
 	const current = $derived(open ? (options[selected] ?? null) : null)
+
+	/*
+	 * Typing starts from the best match; rows changing under an unchanged
+	 * query (the vault scan ends, the note changes) keep the highlighted one.
+	 */
+	let shown = { query: '', rows: [] as Option[] }
+	$effect.pre(() => {
+		const rows = options
+		const previous = shown
+		shown = { query, rows }
+		untrack(() => {
+			selected =
+				query === previous.query
+					? (selectionAfter(previous.rows, selected, rows) ?? 0)
+					: 0
+		})
+	})
 
 	function optionId(index: number) {
 		return `${LISTBOX_ID}-${index}`
@@ -121,12 +140,12 @@
 	}
 
 	function run(option: Option | null, as: BarAction) {
-		if (!option) {
+		const choice = option ? suggestionChoice(option) : null
+		if (!choice) {
 			input?.focus()
 			return
 		}
 		reset()
-		const choice = suggestionChoice(option)
 		if (as === 'plan') {
 			if (onplan) onplan(choice)
 			else void addToPlan(plugin, choice)
@@ -167,16 +186,14 @@
 		}
 	})
 
+	/** Read again on each focus: other notes' tasks change while the view stays open. */
 	function onFocus() {
 		open = true
-		if (!vault) {
-			void loadVaultEntries(plugin).then((entries) => (vault = entries))
-		}
+		void loadVaultEntries(plugin).then((entries) => (vault = entries))
 	}
 
 	function onInput() {
 		open = true
-		selected = 0
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -258,9 +275,11 @@
 						class="option"
 						class:is-selected={index === selected}
 						class:create={option.kind === 'create'}
+						class:loading={option.kind === 'loading'}
 						class:running={suggestionRunning(option)}
 						role="option"
 						aria-selected={index === selected}
+						aria-disabled={option.kind === 'loading' || undefined}
 						onmousemove={() => onSelect(index)}
 						onclick={() => run(option, action)}
 						onkeydown={() => {}}
@@ -444,6 +463,11 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.option.loading .option-label {
+		color: var(--text-faint);
+		font-style: italic;
 	}
 
 	.option.create .option-label {

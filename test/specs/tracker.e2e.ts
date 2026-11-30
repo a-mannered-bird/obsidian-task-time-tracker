@@ -265,6 +265,62 @@ describe('tracker tab', function () {
 		await expect(option(2)).toHaveText(expect.stringContaining('Breakfast'))
 	})
 
+	it('holds the other notes’ place in the bar while the vault is scanned, offering no creation', async function () {
+		await writeToday(['- [ ] Email'])
+		// The fixture vault scans too fast to see: the scan waits for the
+		// test to release it. The view is opened anew, as a bar keeps the
+		// other notes' tasks it already loaded while it refreshes them.
+		await browser.executeObsidian(({ app, plugins }) => {
+			app.workspace.detachLeavesOfType('task-time-tracker-daily-view')
+			const index = plugins.obsidianTaskTimeTracker.vaultTasks
+			const ensureBuilt = index.ensureBuilt.bind(index)
+			const scan = new Promise<void>((resolve) =>
+				Reflect.set(window, 'releaseScan', resolve)
+			)
+			Reflect.set(window, 'restoreScan', () => {
+				index.ensureBuilt = ensureBuilt
+			})
+			index.ensureBuilt = () => scan.then(ensureBuilt)
+		})
+		await openTracker()
+		try {
+			const bar = browser.$('input[aria-label="Task to start"]')
+			const list = browser.$('[role="listbox"]')
+			const firstOption = browser.$('[role="option"]')
+			await bar.click()
+			await expect(bar).toBeFocused()
+			await expect(list).toBeDisplayed()
+
+			// "Workout" is another note's task: creating it while the scan has
+			// not found it yet would only add a twin line without its tags.
+			await browser.keys([...'Workout'])
+			await expect(bar).toHaveValue('Workout')
+			await expect(list).toHaveChildren(2)
+			await expect(list.$('li=Other notes')).toBeDisplayed()
+			await expect(firstOption).toHaveText('Scanning vault tasks…')
+			await expect(firstOption).toHaveAttribute('aria-disabled', 'true')
+
+			await browser.executeObsidian(() => {
+				const release: unknown = Reflect.get(window, 'releaseScan')
+				const isCallback = (value: unknown): value is () => void =>
+					typeof value === 'function'
+				if (isCallback(release)) release()
+			})
+			await expect(firstOption).toHaveText(expect.stringContaining('Workout'))
+			await expect(list).toHaveChildren(2)
+		} finally {
+			// Closing the view also drops what was typed in its bar, which the
+			// next test would act on.
+			await browser.executeObsidian(({ app }) => {
+				const restore: unknown = Reflect.get(window, 'restoreScan')
+				const isCallback = (value: unknown): value is () => void =>
+					typeof value === 'function'
+				if (isCallback(restore)) restore()
+				app.workspace.detachLeavesOfType('task-time-tracker-daily-view')
+			})
+		}
+	})
+
 	it('starts the tasks picked from the bar alongside until Switch is pressed', async function () {
 		let content = await writeToday([
 			'- [ ] Chores',

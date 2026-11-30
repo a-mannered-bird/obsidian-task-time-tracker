@@ -6,11 +6,13 @@ import {
 	pickerLabel,
 	prepareWordSearch,
 	resurfacedEntry,
+	selectionAfter,
 	sortForPicker,
 	suggestionChoice,
 	tagEmoji,
 	taskSuggestions,
 	type TaskSuggestion,
+	type VaultRows,
 	withoutNoteTasks,
 	groupBreaks,
 } from './taskPicker'
@@ -118,13 +120,17 @@ describe('taskSuggestions', () => {
 			: null
 	const suggest = (
 		query: string,
-		options: Partial<{ otherLimit: number; offersCreate: boolean }> = {}
+		options: Partial<{
+			otherLimit: number
+			offersCreate: boolean
+			vault: VaultRows
+		}> = {}
 	) =>
 		taskSuggestions({
 			query,
 			tasks,
 			noteNames,
-			vault,
+			vault: options.vault === undefined ? vault : options.vault,
 			match: containing(query),
 			otherLimit: options.otherLimit ?? 10,
 			offersCreate: options.offersCreate ?? true,
@@ -134,7 +140,9 @@ describe('taskSuggestions', () => {
 			? `note:${row.task.name}`
 			: row.kind === 'vault'
 				? `vault:${row.info.name}`
-				: `create:${row.name}`
+				: row.kind === 'create'
+					? `create:${row.name}`
+					: 'loading'
 
 	it("lists the note's tasks in picker order, then the other notes' without twins", () => {
 		expect(suggest('')).toEqual([
@@ -172,6 +180,19 @@ describe('taskSuggestions', () => {
 
 	it('resurfaces a hidden task named exactly instead of creating a twin', () => {
 		expect(suggest('old project')).toEqual(['vault:Old project'])
+	})
+
+	it("holds the other notes' place while the vault scans, offering no creation", () => {
+		expect(suggest('', { vault: 'loading' })).toEqual([
+			'note:Running now',
+			'note:Worked on last',
+			'note:Worked on first',
+			'note:Never started',
+			'note:Done early',
+			'loading',
+		])
+		// "Deep work" may well be another note's task, not known yet.
+		expect(suggest('deep work', { vault: 'loading' })).toEqual(['loading'])
 	})
 
 	it("caps the other notes' tasks", () => {
@@ -324,6 +345,28 @@ describe('groupBreaks', () => {
 	})
 })
 
+describe('selectionAfter', () => {
+	const rows: TaskSuggestion<unknown>[] = tasks.map((task) => ({
+		kind: 'note',
+		task,
+		match: null,
+	}))
+	const loading: TaskSuggestion<unknown> = { kind: 'loading' }
+	const deepWork: TaskSuggestion<unknown> = {
+		kind: 'vault',
+		info: info('Deep work'),
+		match: null,
+	}
+
+	it('follows the highlighted task to its new place', () => {
+		expect(selectionAfter([...rows, loading], 1, [deepWork, ...rows])).toBe(2)
+	})
+
+	it('gives null once the highlighted row is gone', () => {
+		expect(selectionAfter([...rows, loading], rows.length, rows)).toBe(null)
+	})
+})
+
 describe('suggestionChoice', () => {
 	it("gives another note's task the tags and goals of its latest occurrence", () => {
 		const [latest] = parseTasks(['- [ ] Run #sport', '  [goal::1h]'])
@@ -332,13 +375,20 @@ describe('suggestionChoice', () => {
 			info: { ...info('Run', latest!.tags), goals: latest!.goals },
 			match: null,
 		})
-		expect(choice).toMatchObject({ name: 'Run', tags: ['#sport'] })
-		expect(choice.goals).toMatchObject([{ kind: 'time', minutes: 60 }])
+		expect(choice).toMatchObject({
+			name: 'Run',
+			tags: ['#sport'],
+			goals: [{ kind: 'time', minutes: 60 }],
+		})
 	})
 
 	it('gives a new task no goal', () => {
 		expect(
-			suggestionChoice({ kind: 'create', name: 'Swim', tags: [] }).goals
-		).toEqual([])
+			suggestionChoice({ kind: 'create', name: 'Swim', tags: [] })
+		).toMatchObject({ goals: [] })
+	})
+
+	it('gives nothing for the loading row', () => {
+		expect(suggestionChoice({ kind: 'loading' })).toBe(null)
 	})
 })

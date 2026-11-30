@@ -10,6 +10,7 @@ import type { Task } from 'types/tasks'
 import {
 	groupBreaks,
 	prepareWordSearch,
+	selectionAfter,
 	suggestionChoice,
 	suggestionGroup,
 	suggestionLabel,
@@ -18,7 +19,6 @@ import {
 	taskSuggestions,
 	VAULT_DISPLAY_LIMIT,
 	type GroupBreak,
-	type RowGroup,
 	type TaskSuggestion,
 	type VaultPickerEntries,
 } from 'core/taskPicker'
@@ -57,9 +57,7 @@ type Options = {
 	noteHeading: string
 }
 
-/** Row shown while the vault index is still scanning; choosing it is a no-op. */
-const LOADING = { kind: 'loading' } as const
-type ModalItem = TaskSuggestion<SearchResult> | typeof LOADING
+type ModalItem = TaskSuggestion<SearchResult>
 
 /**
  * Fuzzy picker over the note's tasks plus the optional vault entries.
@@ -123,7 +121,7 @@ class TaskSuggestModal extends FuzzySuggestModal<ModalItem> {
 	getSuggestions(query: string): FuzzyMatch<ModalItem>[] {
 		const suggestions = this.rankedSuggestions(query)
 		const breaks = groupBreaks(
-			suggestions.map((match) => rowGroup(match.item)),
+			suggestions.map((match) => suggestionGroup(match.item)),
 			this.options.noteHeading
 		)
 		this.breaks = new Map()
@@ -141,32 +139,24 @@ class TaskSuggestModal extends FuzzySuggestModal<ModalItem> {
 			query,
 			tasks: this.note.tasks,
 			noteNames: this.note.names,
-			vault: this.vaultEntries,
+			vault: this.options.vaultEntries
+				? (this.vaultEntries ?? 'loading')
+				: null,
 			match: prepareWordSearch(query, prepareFuzzySearch),
 			otherLimit: VAULT_DISPLAY_LIMIT,
 			offersCreate: this.options.vaultEntries !== undefined,
 		})
-		const matches: FuzzyMatch<ModalItem>[] = rows.map((row) => ({
-			item: row,
-			match: this.highlight(row),
-		}))
-		if (!this.options.vaultEntries || this.vaultEntries) return matches
-		// Where the vault rows will appear, before the create row. Not a
-		// fuzzy item: it would vanish as soon as the query stopped matching
-		// its own text.
-		const last = matches[matches.length - 1]
-		const loading = { item: LOADING, match: NO_MATCH }
-		return last?.item.kind === 'create'
-			? [...matches.slice(0, -1), loading, last]
-			: [...matches, loading]
+		return rows.map((row) => ({ item: row, match: this.highlight(row) }))
 	}
 
 	/**
 	 * The match on the task name, moved past the emoji the shown text
 	 * starts with.
 	 */
-	private highlight(row: TaskSuggestion<SearchResult>): SearchResult {
-		if (row.kind === 'create' || !row.match) return NO_MATCH
+	private highlight(row: ModalItem): SearchResult {
+		if (row.kind === 'create' || row.kind === 'loading' || !row.match) {
+			return NO_MATCH
+		}
 		const name = row.kind === 'note' ? row.task.name : row.info.name
 		const offset = this.getItemText(row).length - name.length
 		return {
@@ -179,14 +169,13 @@ class TaskSuggestModal extends FuzzySuggestModal<ModalItem> {
 	}
 
 	getItemText(item: ModalItem): string {
-		if (item.kind === 'loading') return 'Scanning vault tasks…'
 		return suggestionLabel(item, this.options.tagMappings)
 	}
 
 	renderSuggestion(match: FuzzyMatch<ModalItem>, el: HTMLElement): void {
 		super.renderSuggestion(match, el)
 		const { item } = match
-		if (item.kind !== 'loading' && suggestionRunning(item)) {
+		if (suggestionRunning(item)) {
 			el.addClass('task-time-tracker-running-suggestion')
 		}
 		if (item.kind === 'vault') {
@@ -196,7 +185,7 @@ class TaskSuggestModal extends FuzzySuggestModal<ModalItem> {
 		} else if (item.kind === 'create') {
 			el.addClass('task-time-tracker-create-suggestion')
 		}
-		const meta = item.kind === 'loading' ? null : suggestionMeta(item)
+		const meta = suggestionMeta(item)
 		if (meta) {
 			el.createSpan({ cls: 'task-time-tracker-suggestion-meta', text: meta })
 		}
@@ -205,9 +194,10 @@ class TaskSuggestModal extends FuzzySuggestModal<ModalItem> {
 	}
 
 	onChooseItem(item: ModalItem): void {
-		if (item.kind === 'loading') return
+		const choice = suggestionChoice(item)
+		if (!choice) return
 		this.chosen = true
-		this.resolve(suggestionChoice(item))
+		this.resolve(choice)
 	}
 
 	onClose(): void {
@@ -234,20 +224,17 @@ class TaskSuggestModal extends FuzzySuggestModal<ModalItem> {
 	 */
 	private refreshSuggestions() {
 		const chooser = suggestionChooser(this)
-		const highlighted = chooser?.values?.[chooser.selectedItem]?.item
+		const previous = rowsOf(chooser)
+		const selected = chooser?.selectedItem ?? 0
 		if (hasUpdateSuggestions(this)) this.updateSuggestions()
 		else this.inputEl.dispatchEvent(new Event('input'))
-		if (!chooser?.values || !highlighted) return
-		const key = itemKey(highlighted)
-		const index = chooser.values.findIndex(
-			(match) => itemKey(match.item) === key
-		)
-		if (index >= 0) chooser.setSelectedItem(index, undefined)
+		const index = selectionAfter(previous, selected, rowsOf(chooser))
+		if (chooser && index !== null) chooser.setSelectedItem(index, undefined)
 	}
 }
 
-function rowGroup(item: ModalItem): RowGroup {
-	return item.kind === 'loading' ? 'vault' : suggestionGroup(item)
+function rowsOf(chooser: SuggestionChooser | null): ModalItem[] {
+	return chooser?.values?.map((match) => match.item) ?? []
 }
 
 /**
@@ -265,13 +252,6 @@ function insertBreak(el: HTMLElement, entry: GroupBreak) {
 	}
 	if (el.parentElement) el.before(breakEl)
 	else el.prepend(breakEl)
-}
-
-/** Identity of a row across refreshes: a task by its name. */
-function itemKey(item: ModalItem): string {
-	if (item.kind === 'note') return `task:${item.task.name}`
-	if (item.kind === 'vault') return `task:${item.info.name}`
-	return item.kind
 }
 
 const NO_MATCH: SearchResult = { score: 0, matches: [] }

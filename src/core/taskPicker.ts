@@ -38,11 +38,18 @@ export function withoutNoteTasks(
 	}
 }
 
-/** A picker row: a task of the note, another note's, or one to create. */
+/**
+ * A picker row: a task of the note, another note's, one to create, or the
+ * placeholder of the other notes' tasks while the vault index scans.
+ */
 export type TaskSuggestion<Match> =
 	| { kind: 'note'; task: Task; match: Match | null }
 	| { kind: 'vault'; info: VaultTaskInfo; match: Match | null }
 	| { kind: 'create'; name: string; tags: string[] }
+	| { kind: 'loading' }
+
+/** The vault's tasks for a picker, still scanning, or not offered (null). */
+export type VaultRows = VaultPickerEntries | 'loading' | null
 
 export type SuggestionRequest<Match> = {
 	query: string
@@ -53,8 +60,7 @@ export type SuggestionRequest<Match> = {
 	 * nor the create row may offer a twin of one left out of `tasks`.
 	 */
 	noteNames: Iterable<string>
-	/** Null while the index loads or when vault tasks are off. */
-	vault: VaultPickerEntries | null
+	vault: VaultRows
 	/** Scores a task name against the query; null when it does not match. */
 	match: (text: string) => Match | null
 	/** Other notes' tasks shown at most (resurfaced one aside). */
@@ -69,14 +75,18 @@ export type SuggestionRequest<Match> = {
  * other notes' (usage-first from the index), each group ranked by match
  * score once something is typed — today's tasks come first however well a
  * vault task scores. Last, a hidden task the query names exactly, or else
- * an offer to create the typed task when it names none.
+ * an offer to create the typed task when it names none. While the vault
+ * scans, a loading row stands where the other notes' tasks will be, and
+ * nothing is offered for creation: the typed task may exist elsewhere.
  */
 export function taskSuggestions<Match extends { score: number }>(
 	request: SuggestionRequest<Match>
 ): TaskSuggestion<Match>[] {
-	const { query, vault, match } = request
+	const { query, match } = request
 	const typed = query.trim() !== ''
 	const noteNames = new Set(request.noteNames)
+	const loading = request.vault === 'loading'
+	const vault = request.vault === 'loading' ? null : request.vault
 	const ranked = <T>(items: T[], name: (item: T) => string) => {
 		if (!typed) return items.map((item) => ({ item, match: null }))
 		return items
@@ -93,7 +103,7 @@ export function taskSuggestions<Match extends { score: number }>(
 	)
 	const resurfaced = typed ? resurfacedEntry(query, hidden) : null
 	const created =
-		typed && request.offersCreate
+		typed && request.offersCreate && !loading
 			? createEntryFromQuery(query, [
 					...noteNames,
 					...visible.map((info) => info.name),
@@ -112,6 +122,7 @@ export function taskSuggestions<Match extends { score: number }>(
 				info: item,
 				match,
 			})),
+		...(loading ? [{ kind: 'loading' as const }] : []),
 		...(resurfaced
 			? [{ kind: 'vault' as const, info: resurfaced, match: null }]
 			: []),
@@ -127,6 +138,7 @@ export function suggestionLabel(
 	if (row.kind === 'create') {
 		return `➕ Create "${[row.name, ...row.tags].join(' ')}"`
 	}
+	if (row.kind === 'loading') return 'Scanning vault tasks…'
 	return entryLabel(row, mappings)
 }
 
@@ -145,8 +157,14 @@ export function suggestionMeta(row: TaskSuggestion<unknown>): string | null {
 	return null
 }
 
-/** The task a row stands for; a vault or created task is not running. */
-export function suggestionChoice(row: TaskSuggestion<unknown>): TaskChoice {
+/**
+ * The task a row stands for, null for the loading row; a vault or created
+ * task is not running.
+ */
+export function suggestionChoice(
+	row: TaskSuggestion<unknown>
+): TaskChoice | null {
+	if (row.kind === 'loading') return null
 	if (row.kind === 'note') return taskChoice(row.task)
 	if (row.kind === 'vault') {
 		return {
@@ -160,7 +178,31 @@ export function suggestionChoice(row: TaskSuggestion<unknown>): TaskChoice {
 }
 
 export function suggestionGroup(row: TaskSuggestion<unknown>): RowGroup {
+	return row.kind === 'loading' ? 'vault' : row.kind
+}
+
+/** Identity of a row across refreshes: a task by its name. */
+function suggestionKey(row: TaskSuggestion<unknown>): string {
+	if (row.kind === 'note') return `task:${row.task.name}`
+	if (row.kind === 'vault') return `task:${row.info.name}`
 	return row.kind
+}
+
+/**
+ * Where the highlight goes once the rows change under it without the query
+ * changing (the vault scan ends, the note changes): on the same row, as the
+ * user may be about to press Enter. Null when that row is gone.
+ */
+export function selectionAfter(
+	previous: TaskSuggestion<unknown>[],
+	selected: number,
+	rows: TaskSuggestion<unknown>[]
+): number | null {
+	const highlighted = previous[selected]
+	if (!highlighted) return null
+	const key = suggestionKey(highlighted)
+	const index = rows.findIndex((row) => suggestionKey(row) === key)
+	return index >= 0 ? index : null
 }
 
 type TextSearch = (text: string) => SearchResult | null
