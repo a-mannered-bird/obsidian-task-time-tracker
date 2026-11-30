@@ -70,7 +70,8 @@ export async function deleteTagGoal(
  * target. Written to the note's `tag_goals`, with Change and Undo.
  */
 export async function setTagGoalFlow(plugin: TaskTimeTracker): Promise<void> {
-	const target = currentTarget(plugin)
+	const target = await currentTarget(plugin)
+	if (!target) return
 	await plugin.vaultTasks.ensureBuilt()
 	const content = target.file ? await readNoteContent(plugin, target.file) : ''
 	const taken = new Set(noteTagGoals(content).map((goal) => goal.tag))
@@ -111,7 +112,8 @@ async function promptTagGoal(
 	if ('error' in time) return
 	const goal: TagGoal = { tag, ...time }
 
-	const target = currentTarget(plugin)
+	const target = await currentTarget(plugin)
+	if (!target) return
 	const io = targetIo(plugin, target)
 	const recorder = recordWrites(io)
 	const outcome = await rewriteNote(recorder.io, (current) =>

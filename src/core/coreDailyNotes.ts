@@ -51,3 +51,20 @@ export function readCoreDailyNotes(app: App): CoreDailyNotes {
 		},
 	}
 }
+
+/**
+ * Calls `listener` whenever a core plugin is turned on or off, once its
+ * settings are loaded (`internalPlugins` triggers `change` at the end of
+ * enable and disable). Returns the unsubscribe; a no-op where the private
+ * API is missing.
+ */
+export function onCorePluginChange(app: App, listener: () => void): () => void {
+	const { internalPlugins } = app as App & { internalPlugins?: unknown }
+	if (!isRecord(internalPlugins)) return () => {}
+	const { on, offref } = internalPlugins
+	if (typeof on !== 'function' || typeof offref !== 'function') return () => {}
+	const ref: unknown = on.call(internalPlugins, 'change', listener)
+	return () => {
+		offref.call(internalPlugins, ref)
+	}
+}

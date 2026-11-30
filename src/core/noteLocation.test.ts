@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { CoreDailyNotes } from './coreDailyNotes'
+import { plainNoticeText } from './noticeText'
 import {
+	choiceMessage,
 	DEFAULT_TRACKING_NOTES,
+	describeTrackingNotesPick,
 	planNoteMoves,
 	readTrackingNotes,
 	resolveNoteSource,
+	switchWarning,
 	trackingNotesError,
+	unavailableStatsText,
 } from './noteLocation'
 
 const journal = { folder: 'Journal', format: 'YYYY-MM-DD', template: '' }
@@ -215,5 +220,33 @@ describe('planNoteMoves', () => {
 				{ from: 'Time tracking/2026-11-30.md', to: 'Tracking/2026-11.md' },
 			],
 		})
+	})
+})
+
+describe('location texts', () => {
+	it('names the tracking notes folder as a plain name in the choice', () => {
+		expect(choiceMessage({ ...tracking, folder: '/Logs/Time/' })).toContain(
+			'"Logs/Time" folder'
+		)
+	})
+
+	it('says where the first tracking note went and how to change it', () => {
+		expect(
+			plainNoticeText(describeTrackingNotesPick('Time tracking/2026-11-30.md'))
+		).toBe(
+			'📁 Your tracking is saved in Time tracking/2026-11-30.md. You can change where tracking notes go in the plugin settings.'
+		)
+	})
+
+	it('warns about the notes the switch leaves behind', () => {
+		expect(switchWarning('daily')).toContain('stays in your daily notes')
+		expect(switchWarning('tracker')).toContain('stays in your tracking notes')
+	})
+
+	it('tells a stats block why it has nothing to show', () => {
+		expect(unavailableStatsText('blocked')).toContain('core plugin is off')
+		expect(unavailableStatsText('unchosen')).toContain(
+			'Choose where your tracking goes'
+		)
 	})
 })

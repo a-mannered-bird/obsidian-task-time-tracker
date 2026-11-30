@@ -6,14 +6,55 @@ import {
 	type DailyTarget,
 } from 'core/dailyNotes'
 import type { StopContext } from 'core/handOff'
+import { BLOCKED_NOTICE, describeTrackingNotesPick } from 'core/noteLocation'
 import { TaskNote } from 'core/note'
 import { parseTasks } from 'core/parser'
 import type { NoteIo } from 'core/trackingRun'
+import { chooseNoteLocation } from 'ui/noteLocationPrompts'
+import { NOTICE_DURATION, showNotice } from 'ui/notice'
 import type TaskTimeTracker from '../main'
 
-/** The daily note commands act on: see resolveTarget. */
-export function currentTarget(plugin: TaskTimeTracker): DailyTarget {
-	return resolveTarget(plugin.app, plugin.getDailyNotesConfig())
+/**
+ * The note commands act on (see resolveTarget), or null when there are no
+ * notes to track in: the location is asked first when nobody chose one,
+ * and a notice says why while the chosen daily notes are off.
+ */
+export async function currentTarget(
+	plugin: TaskTimeTracker
+): Promise<DailyTarget | null> {
+	const source = plugin.getNoteSource()
+	if (source.status === 'ready') return resolveTarget(plugin.app, source.config)
+	if (source.status === 'blocked') {
+		showNotice(BLOCKED_NOTICE)
+		return null
+	}
+	const location = await chooseNoteLocation(
+		plugin.app,
+		plugin.settings.trackingNotes
+	)
+	if (!location) return null
+	await plugin.setNoteLocation(location)
+	return currentTarget(plugin)
+}
+
+/**
+ * Creates the note of a day in the notes tracking goes to. The first one
+ * settles a location nobody chose, and says where it went.
+ */
+export async function createTrackingNote(
+	plugin: TaskTimeTracker,
+	date: Date
+): Promise<TFile> {
+	const source = plugin.getNoteSource()
+	// Callers only get a target from a ready source; it can only have changed
+	// under them if the core plugin was turned off in between.
+	if (source.status !== 'ready') throw new Error(BLOCKED_NOTICE)
+	const file = await createDailyNote(plugin.app, source.config, date)
+	if (!source.chosen) {
+		await plugin.setNoteLocation(source.location)
+		showNotice(describeTrackingNotesPick(file.path), NOTICE_DURATION * 2)
+	}
+	return file
 }
 
 /** The target's file, created when this is its first write. */
@@ -23,7 +64,7 @@ export async function ensureTargetFile(
 ): Promise<TFile> {
 	return (
 		plugin.app.vault.getFileByPath(target.path) ??
-		createDailyNote(plugin.app, plugin.getDailyNotesConfig(), target.date)
+		createTrackingNote(plugin, target.date)
 	)
 }
 
@@ -56,9 +97,15 @@ export function stopContext(
 	const now = new Date()
 	return {
 		tasks: parseTasks(content.split('\n')),
-		day: getDailyNoteDate(plugin.getDailyNotesConfig(), path) ?? now,
+		day: noteDay(plugin, path) ?? now,
 		now,
 	}
+}
+
+/** The day of a note tracking goes to, or null for any other path. */
+export function noteDay(plugin: TaskTimeTracker, path: string): Date | null {
+	const config = plugin.getDailyNotesConfig()
+	return config ? getDailyNoteDate(config, path) : null
 }
 
 /**

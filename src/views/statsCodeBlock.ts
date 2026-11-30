@@ -4,6 +4,7 @@ import {
 	normalizeStatsOptions,
 	type StatsBlockOptions,
 } from 'core/statsOptions'
+import { unavailableStatsText } from 'core/noteLocation'
 import StatsView from '../components/StatsView.svelte'
 import type TaskTimeTracker from '../main'
 
@@ -53,6 +54,14 @@ class StatsRenderChild extends MarkdownRenderChild {
 	}
 
 	onload() {
+		const source = this.plugin.getNoteSource()
+		if (source.status !== 'ready') {
+			this.containerEl.createDiv({
+				cls: 'task-time-tracker-block-unavailable',
+				text: unavailableStatsText(source.status),
+			})
+			return
+		}
 		this.view = mount(StatsView, {
 			target: this.containerEl,
 			props: { plugin: this.plugin, options: this.options },

@@ -14,7 +14,8 @@ export async function addToPlan(
 	plugin: TaskTimeTracker,
 	{ name, tags, goals }: TaskChoice
 ): Promise<void> {
-	const target = currentTarget(plugin)
+	const target = await currentTarget(plugin)
+	if (!target) return
 	const outcome = await rewriteNote(targetIo(plugin, target), (content) =>
 		addTaskLine(content, name, tags, goals)
 	)
@@ -26,7 +27,8 @@ export async function addToPlan(
  * notes' tasks or a new one, as the note's own are already planned.
  */
 async function planTask(plugin: TaskTimeTracker): Promise<void> {
-	const target = currentTarget(plugin)
+	const target = await currentTarget(plugin)
+	if (!target) return
 	const note = target.file ? await readTaskNote(plugin, target.file) : null
 	const picked = await pickTask(plugin.app, {
 		placeholder: 'Which task to plan?',

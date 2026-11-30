@@ -212,6 +212,13 @@
 	padding: 0.5em 1em;
 }
 
+.task-time-tracker-block-unavailable {
+	color: var(--text-muted);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	padding: 0.5em 1em;
+}
+
 .task-time-tracker-vault-suggestion {
 	color: var(--text-muted);
 }

@@ -11,7 +11,6 @@ import {
 	addDays,
 	getDailyNoteDate,
 	getDailyNoteFile,
-	isDailyNote,
 	type DailyNotesConfig,
 } from './dailyNotes'
 import { parseTasks } from './parser'
@@ -58,14 +57,20 @@ export class DailyLogStore {
 
 	constructor(
 		private app: App,
-		private getConfig: () => DailyNotesConfig
+		/** Null while there are no notes to read (see NoteSource). */
+		private getConfig: () => DailyNotesConfig | null
 	) {}
+
+	private dateOf(path: string): Date | null {
+		const config = this.getConfig()
+		return config ? getDailyNoteDate(config, path) : null
+	}
 
 	/** Hook vault/metadata events; call once from the plugin's onload. */
 	register(plugin: Plugin) {
 		plugin.registerEvent(
 			this.app.metadataCache.on('changed', (file, data, cache) => {
-				if (!isDailyNote(this.getConfig(), file)) return
+				if (!this.dateOf(file.path)) return
 				const previous = this.cache.get(file.path) ?? null
 				const log = this.buildDailyLog(file, data, cache)
 				this.cache.set(file.path, { mtime: file.stat.mtime, log })
@@ -81,7 +86,7 @@ export class DailyLogStore {
 				// The metadata cache only fires `changed` on content changes, so
 				// a note renamed into the daily notes folder/format is loaded
 				// here to keep listeners (e.g. the vault task index) complete.
-				if (file instanceof TFile && isDailyNote(this.getConfig(), file)) {
+				if (file instanceof TFile && this.dateOf(file.path)) {
 					void this.loadFile(file).then((log) => {
 						if (log) {
 							this.notifyListeners({ path: file.path, log, previous: null })
@@ -104,7 +109,8 @@ export class DailyLogStore {
 	}
 
 	async loadByDate(date: Date): Promise<DailyLog | null> {
-		const file = getDailyNoteFile(this.app, this.getConfig(), date)
+		const config = this.getConfig()
+		const file = config ? getDailyNoteFile(this.app, config, date) : null
 		return file ? this.loadFile(file) : null
 	}
 
@@ -125,6 +131,7 @@ export class DailyLogStore {
 	 */
 	earliestDate(): Date | null {
 		const config = this.getConfig()
+		if (!config) return null
 		const folder = config.folder
 			? this.app.vault.getFolderByPath(config.folder)
 			: this.app.vault.getRoot()
@@ -143,8 +150,7 @@ export class DailyLogStore {
 		const cached = this.cache.get(file.path)
 		if (cached && cached.mtime === file.stat.mtime) return cached.log
 
-		const date = getDailyNoteDate(this.getConfig(), file.path)
-		if (!date) return null
+		if (!this.dateOf(file.path)) return null
 
 		const content = await this.app.vault.cachedRead(file)
 		const metadata = this.app.metadataCache.getFileCache(file)
@@ -160,7 +166,7 @@ export class DailyLogStore {
 	): DailyLog {
 		const frontmatter = metadata?.frontmatter ?? {}
 		return {
-			date: getDailyNoteDate(this.getConfig(), file.path) ?? new Date(NaN),
+			date: this.dateOf(file.path) ?? new Date(NaN),
 			file,
 			tasks: parseTasks(content.split('\n')),
 			dayStart: readFrontmatterTime(frontmatter[DAY_START_PROPERTY]),

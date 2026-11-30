@@ -1,5 +1,4 @@
 import { type IconName } from 'obsidian'
-import { getDailyNoteDate } from 'core/dailyNotes'
 import { newlyTicked } from 'core/goalCards'
 import { TaskNote } from 'core/note'
 import { noteDayHeading } from 'core/overnight'
@@ -19,7 +18,7 @@ import { promptTime } from 'ui/timePrompt'
 import type TaskTimeTracker from '../main'
 import { askUnmetResults } from './goalActions'
 import { reportRun } from './handOffNotice'
-import { currentTarget, readTaskNote, targetIo } from './target'
+import { currentTarget, noteDay, readTaskNote, targetIo } from './target'
 
 type TrackingCommand = {
 	id: string
@@ -186,7 +185,8 @@ export async function runTrackingSteps(
 	options: { choice?: TaskChoice } = {}
 ) {
 	const { choice } = options
-	const target = currentTarget(plugin)
+	const target = await currentTarget(plugin)
+	if (!target) return
 	const interactive = interactivePrompts(plugin, target.path)
 	const notices: string[] = []
 	const prompts: Prompts = {
@@ -247,7 +247,7 @@ export function pickNoteTask(
 			watchNote(plugin, path, (version) => update(shown(version))),
 		vaultEntries: request.includeVault ? loadVaultEntries(plugin) : undefined,
 		noteHeading: noteDayHeading(
-			getDailyNoteDate(plugin.getDailyNotesConfig(), path) ?? new Date(),
+			noteDay(plugin, path) ?? new Date(),
 			new Date()
 		),
 	})
@@ -299,7 +299,7 @@ export async function setTaskTicked(
 	taskName: string,
 	ticked: boolean
 ) {
-	const { file } = currentTarget(plugin)
+	const file = (await currentTarget(plugin))?.file
 	if (!file) return
 	const note = await readTaskNote(plugin, file)
 	const task = note.findTask(taskName)

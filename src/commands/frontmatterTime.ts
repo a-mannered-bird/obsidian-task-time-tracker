@@ -77,22 +77,27 @@ function markPrompt(
 	target: DailyTarget,
 	endingDay = false
 ): MarkPrompt {
-	const past = isPastDay(plugin.app, plugin.getDailyNotesConfig(), target)
+	const config = plugin.getDailyNotesConfig()
+	const past = config ? isPastDay(plugin.app, config, target) : false
 	return { past, endingDay }
 }
 
 /** Ask for the time and write it; the time written, or null when dismissed. */
-export function runTimeCommand(
+export async function runTimeCommand(
 	plugin: TaskTimeTracker,
 	command: TimeCommand
 ): Promise<Date | null> {
-	const target = currentTarget(plugin)
+	const target = await currentTarget(plugin)
+	if (!target) return null
 	return promptDayMark(plugin, target, command.mark, markPrompt(plugin, target))
 }
 
 /** Ask for the end of day as End day does. */
-export function promptEndOfDay(plugin: TaskTimeTracker): Promise<Date | null> {
-	const target = currentTarget(plugin)
+export async function promptEndOfDay(
+	plugin: TaskTimeTracker
+): Promise<Date | null> {
+	const target = await currentTarget(plugin)
+	if (!target) return null
 	return promptDayMark(plugin, target, 'end', markPrompt(plugin, target, true))
 }
 

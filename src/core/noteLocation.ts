@@ -4,6 +4,7 @@ import {
 	getDailyNotePath,
 	type DailyNotesConfig,
 } from './dailyNotes'
+import { NOTICE_ICON } from './noticeText'
 
 /** Where tracking goes: the core plugin's daily notes or the plugin's own. */
 export type NoteLocation = 'daily' | 'tracker'
@@ -129,4 +130,48 @@ export function planNoteMoves(
 		}
 	}
 	return { moves, conflicts }
+}
+
+/** The tracking notes folder as the user typed it, without the slashes. */
+function folderName(trackingNotes: DailyNotesConfig): string {
+	return trackingNotes.folder.replace(/^\/+|\/+$/g, '')
+}
+
+export const CHOICE_TITLE = 'Where should your tracking go?'
+export const CHOOSE_DAILY = 'In my daily notes'
+export const CHOOSE_TRACKER = 'In separate notes'
+
+export function choiceMessage(trackingNotes: DailyNotesConfig): string {
+	return `Your tasks and clocks can be written into your daily notes, or kept in notes of their own in the "${folderName(trackingNotes)}" folder. You can change this later in the plugin settings.`
+}
+
+const BLOCKED_REASON =
+	'The Daily notes core plugin is off, so tracking has nowhere to go.'
+export const BLOCKED_TITLE = 'Daily notes are off'
+export const BLOCKED_MESSAGE = `${BLOCKED_REASON} Turn it back on, or keep your tracking in separate notes instead.`
+export const OPEN_CORE_PLUGINS = 'Open core plugins'
+export const USE_TRACKER_INSTEAD = 'Use separate notes instead'
+export const USE_DAILY_INSTEAD = 'Use daily notes instead'
+
+/** Shown by the commands, which cannot show the view's buttons. */
+export const BLOCKED_NOTICE = `${NOTICE_ICON.warning} ${BLOCKED_REASON} Turn it back on in Settings → Core plugins, or choose separate notes in the plugin settings.`
+
+/** What a stats block shows while no notes can be read. */
+export function unavailableStatsText(
+	status: Exclude<NoteSource['status'], 'ready'>
+): string {
+	return status === 'blocked'
+		? BLOCKED_REASON
+		: 'Choose where your tracking goes in the daily view to see statistics here.'
+}
+
+/** Told once, when the first tracking note settles a location never chosen. */
+export function describeTrackingNotesPick(path: string): string {
+	return `${NOTICE_ICON.location} Your tracking is saved in ${path}. You can change where tracking notes go in the plugin settings.`
+}
+
+/** The warning before a switch leaves the tracking so far behind. */
+export function switchWarning(from: NoteLocation): string {
+	const where = from === 'daily' ? 'your daily notes' : 'your tracking notes'
+	return `Your existing tracking stays in ${where} and won't appear in stats or task suggestions anymore.`
 }

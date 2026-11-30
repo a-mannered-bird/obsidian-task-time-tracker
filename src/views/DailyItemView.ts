@@ -1,6 +1,7 @@
 import { ItemView, WorkspaceLeaf } from 'obsidian'
 import { mount, unmount } from 'svelte'
 import DailyView from '../components/DailyView.svelte'
+import NoteLocationCard from '../components/NoteLocationCard.svelte'
 import type { DailyViewTab } from '../core/dailyViewTabs'
 import type TaskTimeTracker from '../main'
 
@@ -55,14 +56,19 @@ export class DailyItemView extends ItemView {
 			this.dailyView.select(tab)
 	}
 
+	/** The view, or a card while there are no notes to track in. */
 	private mountView() {
-		this.dailyView = mount(DailyView, {
-			target: this.contentEl,
-			props: {
-				app: this.app,
-				plugin: this.plugin,
-			},
-		})
+		const source = this.plugin.getNoteSource()
+		this.dailyView =
+			source.status === 'ready'
+				? mount(DailyView, {
+						target: this.contentEl,
+						props: { app: this.app, plugin: this.plugin, notes: source.config },
+					})
+				: mount(NoteLocationCard, {
+						target: this.contentEl,
+						props: { plugin: this.plugin, status: source.status },
+					})
 	}
 
 	private async unmountView() {

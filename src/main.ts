@@ -8,11 +8,12 @@ import { registerTagGoalCommands } from './commands/tagGoalActions'
 import { registerTrackingCommands } from './commands/tracking'
 import { registerPlanCommand } from './commands/plan'
 import { registerUserEditLog, type UserEdit } from './commands/userEdits'
-import { DEFAULT_DAILY_NOTES, readCoreDailyNotes } from './core/coreDailyNotes'
+import { onCorePluginChange, readCoreDailyNotes } from './core/coreDailyNotes'
 import {
 	isNoteLocation,
 	readTrackingNotes,
 	resolveNoteSource,
+	type NoteLocation,
 	type NoteSource,
 } from './core/noteLocation'
 import { DailyLogStore } from './core/dailyLogs'
@@ -47,10 +48,13 @@ export default class TaskTimeTracker extends Plugin {
 	)
 	// Field order matters: the index subscribes to dailyLogs on construction.
 	vaultTasks: VaultTaskIndex = new VaultTaskIndex({
-		listFiles: () =>
-			this.app.vault
+		listFiles: () => {
+			const config = this.getDailyNotesConfig()
+			if (!config) return []
+			return this.app.vault
 				.getMarkdownFiles()
-				.filter((file) => isDailyNote(this.getDailyNotesConfig(), file)),
+				.filter((file) => isDailyNote(config, file))
+		},
 		loadFile: (file) => this.dailyLogs.loadFile(file),
 		onChange: (listener) => this.dailyLogs.onChange(listener),
 	})
@@ -90,6 +94,7 @@ export default class TaskTimeTracker extends Plugin {
 		this.register(() => this.sounds.close())
 		this.register(hideCrossingNotices)
 		this.dailyLogs.register(this)
+		this.watchNoteSource()
 		registerUserEditLog(this)
 
 		this.registerView(DAILY_VIEW, (leaf) => new DailyItemView(leaf, this))
@@ -194,25 +199,73 @@ export default class TaskTimeTracker extends Plugin {
 			this.settings.noteLocation,
 			readCoreDailyNotes(this.app),
 			this.settings.trackingNotes,
-			(daily) =>
-				this.app.vault
-					.getMarkdownFiles()
-					.some((file) => isDailyNote(daily, file))
+			(daily) => this.hasDailyNote(daily)
 		)
 	}
 
-	getDailyNotesConfig(): DailyNotesConfig {
+	/** The notes tracking reads and writes; null until there are some. */
+	getDailyNotesConfig(): DailyNotesConfig | null {
 		const source = this.getNoteSource()
-		if (source.status === 'ready') return source.config
-		// Interim until the choice and blocked cards land (Phase 19): an
-		// unchosen location acts as daily notes, a blocked one as the core
-		// plugin's defaults, as before.
-		const core = readCoreDailyNotes(this.app)
-		return core.enabled ? core.config : DEFAULT_DAILY_NOTES
+		return source.status === 'ready' ? source.config : null
+	}
+
+	async setNoteLocation(location: NoteLocation) {
+		this.settings.noteLocation = location
+		await this.saveSettings()
+		if (this.shownSourceKey() !== this.shownSource) await this.refreshViews()
+	}
+
+	/*
+	 * Whether a note matches the daily notes settings, kept until the vault
+	 * gains, loses or renames a file: every read asks for the source while
+	 * no location is chosen, and the answer is a walk over the whole vault.
+	 */
+	private dailyNoteSeen: { settings: string; found: boolean } | null = null
+
+	private hasDailyNote(daily: DailyNotesConfig): boolean {
+		const settings = JSON.stringify(daily)
+		if (this.dailyNoteSeen?.settings !== settings) {
+			const found = this.app.vault
+				.getMarkdownFiles()
+				.some((file) => isDailyNote(daily, file))
+			this.dailyNoteSeen = { settings, found }
+		}
+		return this.dailyNoteSeen.found
+	}
+
+	private shownSource = ''
+
+	/** What the views show: whether a location was chosen changes nothing there. */
+	private shownSourceKey(): string {
+		const source = this.getNoteSource()
+		return JSON.stringify(
+			source.status === 'ready'
+				? [source.status, source.config]
+				: [source.status]
+		)
+	}
+
+	/** Re-mounts the views when the notes to show are no longer the same. */
+	private watchNoteSource() {
+		this.shownSource = this.shownSourceKey()
+		const check = () => {
+			this.dailyNoteSeen = null
+			const source = this.shownSourceKey()
+			if (source === this.shownSource) return
+			this.shownSource = source
+			void this.refreshViews()
+		}
+		this.register(onCorePluginChange(this.app, check))
+		this.app.workspace.onLayoutReady(() => {
+			this.registerEvent(this.app.vault.on('create', check))
+			this.registerEvent(this.app.vault.on('delete', check))
+			this.registerEvent(this.app.vault.on('rename', check))
+		})
 	}
 
 	/** Drop cached data and re-mount every open daily view. */
 	async refreshViews() {
+		this.shownSource = this.shownSourceKey()
 		this.dailyLogs.clear()
 		const views = this.app.workspace
 			.getLeavesOfType(DAILY_VIEW)

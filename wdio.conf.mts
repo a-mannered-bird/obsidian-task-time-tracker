@@ -94,6 +94,8 @@ export const config: WebdriverIO.Config = {
 				await app.vault.adapter.remove(dataPath)
 			}
 			await plugin.loadSettings()
+			// The fixture's notes are daily notes; only the location spec unsets it.
+			plugin.settings.noteLocation = 'daily'
 			// Goals crossed by the specs would chime through the hidden windows.
 			plugin.settings.playSounds = false
 			// The specs' pickers and tracker slots show the fixture's #project emoji.

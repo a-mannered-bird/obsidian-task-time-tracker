@@ -280,9 +280,11 @@ export function suggestionsOf(
 	)
 }
 
-/** The command target's note and its suggestions. */
+/** The command target's note and its suggestions; null without notes. */
 async function targetSuggestions(plugin: TaskTimeTracker) {
-	const { file, date } = currentTarget(plugin)
+	const target = await currentTarget(plugin)
+	if (!target) return null
+	const { file, date } = target
 	const note = file ? await readTaskNote(plugin, file) : null
 	await plugin.vaultTasks.ensureBuilt()
 	return {
@@ -298,7 +300,9 @@ async function targetSuggestions(plugin: TaskTimeTracker) {
 }
 
 async function acceptSuggestionsCommand(plugin: TaskTimeTracker) {
-	const { file, suggestions } = await targetSuggestions(plugin)
+	const target = await targetSuggestions(plugin)
+	if (!target) return
+	const { file, suggestions } = target
 	if (!file || suggestions.offered.length === 0) {
 		showNotice(NO_SUGGESTION_TO_ACCEPT)
 		return
@@ -307,7 +311,9 @@ async function acceptSuggestionsCommand(plugin: TaskTimeTracker) {
 }
 
 async function rejectSuggestionsCommand(plugin: TaskTimeTracker) {
-	const { date, suggestions } = await targetSuggestions(plugin)
+	const target = await targetSuggestions(plugin)
+	if (!target) return
+	const { date, suggestions } = target
 	if (suggestions.offered.length === 0) {
 		showNotice(NO_SUGGESTION_TO_REJECT)
 		return
@@ -316,7 +322,9 @@ async function rejectSuggestionsCommand(plugin: TaskTimeTracker) {
 }
 
 async function resetSuggestionsCommand(plugin: TaskTimeTracker) {
-	const { date, suggestions } = await targetSuggestions(plugin)
+	const target = await targetSuggestions(plugin)
+	if (!target) return
+	const { date, suggestions } = target
 	if (suggestions.rejected.length === 0) {
 		showNotice(NO_SUGGESTION_TO_RESET)
 		return
@@ -447,7 +455,8 @@ export async function setGoalFlow(
 	plugin: TaskTimeTracker,
 	choice?: TaskChoice
 ): Promise<void> {
-	const target = currentTarget(plugin)
+	const target = await currentTarget(plugin)
+	if (!target) return
 	const note = target.file
 		? await readTaskNote(plugin, target.file)
 		: new TaskNote('')
@@ -588,7 +597,9 @@ function errorOf<T extends object>(
 export async function recordGoalResultFlow(
 	plugin: TaskTimeTracker
 ): Promise<void> {
-	const { file } = currentTarget(plugin)
+	const target = await currentTarget(plugin)
+	if (!target) return
+	const { file } = target
 	const note = file ? await readTaskNote(plugin, file) : null
 	const withMetrics = (note?.tasks ?? []).filter((task) =>
 		task.goals.some((goal) => goal.kind === 'metric')

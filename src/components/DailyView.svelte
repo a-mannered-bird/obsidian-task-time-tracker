@@ -11,14 +11,15 @@
 		setShortcutLine,
 		titleWithShortcut,
 	} from 'commands/shortcuts'
+	import { createTrackingNote } from 'commands/target'
 	import {
-		createDailyNote,
 		getAdjacentDailyNoteFile,
 		getDailyNoteFile,
 		isDailyNote,
 		isPastDay,
 		isSameDay,
 		resolveTarget,
+		type DailyNotesConfig,
 		type DailyTarget,
 	} from 'core/dailyNotes'
 	import type { DailyLog } from 'core/dailyLogs'
@@ -52,9 +53,11 @@
 	type Props = {
 		app: App
 		plugin: TaskTimeTracker
+		/** The notes when the view mounted, which only mounts while there are some. */
+		notes: DailyNotesConfig
 	}
 
-	const { app, plugin }: Props = $props()
+	const { app, plugin, notes }: Props = $props()
 
 	// svelte-ignore state_referenced_locally -- deliberately only the initial value
 	let active = $state<DailyViewTab>(plugin.settings.lastDailyViewTab)
@@ -83,9 +86,10 @@
 
 	/**
 	 * Read on every use, not once: the Daily notes settings can change while
-	 * the view stays open, and nothing reactive tracks them.
+	 * the view stays open, and nothing reactive tracks them. The view is
+	 * mounted again when the notes go away, until then the last ones hold.
 	 */
-	const dailyNotes = () => plugin.getDailyNotesConfig()
+	const dailyNotes = () => plugin.getDailyNotesConfig() ?? notes
 	const previousFile = $derived(
 		target ? getAdjacentDailyNoteFile(app, dailyNotes(), target.date, -1) : null
 	)
@@ -204,7 +208,7 @@
 		const today = new Date()
 		const file =
 			getDailyNoteFile(app, dailyNotes(), today) ??
-			(await createDailyNote(app, dailyNotes(), today))
+			(await createTrackingNote(plugin, today))
 		await openNote(file)
 	}
 

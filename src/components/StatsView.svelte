@@ -95,9 +95,9 @@
 		if (!stats) return []
 		return stats.perDay.map((point) => ({
 			label: shortDay(point.date),
-			// Full date, in the same format as the daily note names.
+			// Full date, in the same format as the note names.
 			tooltipLabel: moment(point.date).format(
-				plugin.getDailyNotesConfig().format
+				plugin.getDailyNotesConfig()?.format ?? 'YYYY-MM-DD'
 			),
 			...chartDay(point, keptKeys, hatched),
 		}))

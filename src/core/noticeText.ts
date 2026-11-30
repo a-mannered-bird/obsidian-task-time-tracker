@@ -16,6 +16,7 @@ export const NOTICE_ICON = {
 	progress: '⏳',
 	goal: '🎯',
 	info: 'ℹ️',
+	location: '📁',
 	warning: '⚠️',
 } as const
 

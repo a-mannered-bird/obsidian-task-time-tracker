@@ -51,7 +51,9 @@ export function registerCompleteJournalCommand(plugin: TaskTimeTracker) {
  */
 export async function endDay(plugin: TaskTimeTracker) {
 	const { app } = plugin
-	const { file } = currentTarget(plugin)
+	const target = await currentTarget(plugin)
+	if (!target) return
+	const { file } = target
 	if (!file || isEmptyPlan(planCompletion(await readTaskNote(plugin, file)))) {
 		showNotice(NOTHING_TO_COMPLETE)
 		return
