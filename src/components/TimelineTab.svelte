@@ -1334,9 +1334,11 @@
 		z-index: 3;
 	}
 
-	/* Under the blocks, which may cross it: only the empty space shows it. */
+	/* Over the blocks it crosses, so the whole clock a click adds shows; under
+	   the sticky toolbar (4) and a dragged block (5). */
 	.click-slot {
 		position: absolute;
+		z-index: 3;
 		left: 0;
 		right: 0;
 		box-sizing: border-box;
