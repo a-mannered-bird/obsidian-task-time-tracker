@@ -63,7 +63,12 @@ export class DailyItemView extends ItemView {
 			source.status === 'ready'
 				? mount(DailyView, {
 						target: this.contentEl,
-						props: { app: this.app, plugin: this.plugin, notes: source.config },
+						props: {
+							app: this.app,
+							plugin: this.plugin,
+							notes: source.config,
+							leaf: this.leaf,
+						},
 					})
 				: mount(NoteLocationCard, {
 						target: this.contentEl,

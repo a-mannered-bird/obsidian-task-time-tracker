@@ -1,5 +1,12 @@
 <script lang="ts">
-	import { Menu, TFile, moment, type App, type TAbstractFile } from 'obsidian'
+	import {
+		Menu,
+		TFile,
+		moment,
+		type App,
+		type TAbstractFile,
+		type WorkspaceLeaf,
+	} from 'obsidian'
 	import {
 		DAY_END_COMMAND,
 		runTimeCommand,
@@ -55,9 +62,11 @@
 		plugin: TaskTimeTracker
 		/** The notes when the view mounted, which only mounts while there are some. */
 		notes: DailyNotesConfig
+		/** The leaf showing this view. */
+		leaf: WorkspaceLeaf
 	}
 
-	const { app, plugin, notes }: Props = $props()
+	const { app, plugin, notes, leaf }: Props = $props()
 
 	// svelte-ignore state_referenced_locally -- deliberately only the initial value
 	let active = $state<DailyViewTab>(plugin.settings.lastDailyViewTab)
@@ -178,7 +187,21 @@
 	async function openNote(file: TFile | null) {
 		if (!file) return
 		await app.workspace.getLeaf(false).openFile(file)
+		keepSidebarOpen()
 		await reload()
+	}
+
+	/**
+	 * On mobile, opening a note folds the drawer holding the view, so paging
+	 * through days would close it on every step. Opening without the focus
+	 * does not help: Obsidian activates the note's leaf anyway.
+	 */
+	function keepSidebarOpen() {
+		const { leftSplit, rightSplit } = app.workspace
+		const sidebar = [leftSplit, rightSplit].find(
+			(split) => split === leaf.getRoot()
+		)
+		if (sidebar?.collapsed) sidebar.expand()
 	}
 
 	function openMoreMenu(event: MouseEvent) {
