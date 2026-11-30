@@ -5,6 +5,7 @@ import { registerDailyViewTabCommands } from './commands/dailyViewTabs'
 import { registerFrontmatterTimeCommands } from './commands/frontmatterTime'
 import { registerGoalCommands } from './commands/goalActions'
 import { registerTagGoalCommands } from './commands/tagGoalActions'
+import { registerNoteNavigationCommands } from './commands/noteNavigation'
 import { registerTrackingCommands } from './commands/tracking'
 import { registerPlanCommand } from './commands/plan'
 import { registerUserEditLog, type UserEdit } from './commands/userEdits'
@@ -141,6 +142,7 @@ export default class TaskTimeTracker extends Plugin {
 		registerCompleteJournalCommand(this)
 		registerGoalCommands(this)
 		registerTagGoalCommands(this)
+		registerNoteNavigationCommands(this)
 		registerStatsCodeBlock(this)
 
 		this.addSettingTab(new TaskTimeTrackerSettingTab(this.app, this))

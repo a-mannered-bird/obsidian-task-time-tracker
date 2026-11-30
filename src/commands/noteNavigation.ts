@@ -1,0 +1,68 @@
+import type { TFile } from 'obsidian'
+import {
+	getAdjacentDailyNoteFile,
+	getDailyNoteFile,
+	type DailyNotesConfig,
+} from 'core/dailyNotes'
+import { NO_NEXT_NOTE, NO_PREVIOUS_NOTE } from 'core/noteLocation'
+import { showNotice } from 'ui/notice'
+import type TaskTimeTracker from '../main'
+import { createTrackingNote, currentTarget } from './target'
+
+/** Today's note, created when it does not exist yet. */
+export async function todayNote(
+	plugin: TaskTimeTracker,
+	config: DailyNotesConfig
+): Promise<TFile> {
+	const today = new Date()
+	return (
+		getDailyNoteFile(plugin.app, config, today) ??
+		(await createTrackingNote(plugin, today))
+	)
+}
+
+async function openInWorkspace(plugin: TaskTimeTracker, file: TFile) {
+	await plugin.app.workspace.getLeaf(false).openFile(file)
+}
+
+/** The note before or after the one commands act on (see currentTarget). */
+async function openAdjacentNote(plugin: TaskTimeTracker, direction: -1 | 1) {
+	const target = await currentTarget(plugin)
+	const config = plugin.getDailyNotesConfig()
+	if (!target || !config) return
+	const file = getAdjacentDailyNoteFile(
+		plugin.app,
+		config,
+		target.date,
+		direction
+	)
+	if (file) await openInWorkspace(plugin, file)
+	else showNotice(direction === -1 ? NO_PREVIOUS_NOTE : NO_NEXT_NOTE)
+}
+
+async function openTodayNote(plugin: TaskTimeTracker) {
+	if (!(await currentTarget(plugin))) return
+	const config = plugin.getDailyNotesConfig()
+	if (config) await openInWorkspace(plugin, await todayNote(plugin, config))
+}
+
+export function registerNoteNavigationCommands(plugin: TaskTimeTracker) {
+	plugin.addCommand({
+		id: 'open-previous-note',
+		name: 'Open previous note',
+		icon: 'chevron-left',
+		callback: () => void openAdjacentNote(plugin, -1),
+	})
+	plugin.addCommand({
+		id: 'open-next-note',
+		name: 'Open next note',
+		icon: 'chevron-right',
+		callback: () => void openAdjacentNote(plugin, 1),
+	})
+	plugin.addCommand({
+		id: 'open-today-note',
+		name: "Open today's note",
+		icon: 'calendar',
+		callback: () => void openTodayNote(plugin),
+	})
+}

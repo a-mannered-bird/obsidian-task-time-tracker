@@ -3,7 +3,7 @@ import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView, selectDailyViewTab } from './support/dailyView'
 import { dayNote, isoDateTime, promptDay } from './support/days'
-import { clickNoticeButton } from './support/notices'
+import { clickNoticeButton, noticeWith } from './support/notices'
 import { minutesField, typeMinutes, typeTime } from './support/timePrompt'
 import { relaunchObsidian } from './support/settings'
 import { resetVault } from './support/vault'
@@ -304,5 +304,40 @@ describe('daily target', function () {
 		await relaunchObsidian()
 
 		await expect(browser.$('span=08-03')).toBeDisplayed()
+	})
+
+	it("pages through the notes and back to today's with the commands", async function () {
+		const today = dayNote(0)
+		const command = (id: string) =>
+			browser.executeObsidianCommand(`obsidian-task-time-tracker:${id}`)
+		const header = (date: string) => browser.$(`span=${headerDate(date)}`)
+		await obsidianPage.openFile('2026-08-02.md')
+		await openTrackerTab()
+		await expect(header('2026-08-02')).toBeDisplayed()
+
+		await command('open-previous-note')
+		await expect(header('2026-08-01')).toBeDisplayed()
+		await command('open-previous-note')
+		await expect(noticeWith('There is no earlier note.')).toBeDisplayed()
+		await expect(header('2026-08-01')).toBeDisplayed()
+
+		// Next skips nothing missing in between: 08-02, then 08-03, the latest.
+		await command('open-next-note')
+		await expect(header('2026-08-02')).toBeDisplayed()
+		await command('open-next-note')
+		await expect(header('2026-08-03')).toBeDisplayed()
+		await command('open-next-note')
+		await expect(noticeWith('There is no later note.')).toBeDisplayed()
+
+		assert.strictEqual(await noteExists(today.path), false)
+		await command('open-today-note')
+		await expect(header(today.date)).toBeDisplayed()
+		assert.strictEqual(await noteExists(today.path), true)
+		assert.strictEqual(
+			await browser.executeObsidian(
+				({ app }) => app.workspace.getActiveFile()?.path
+			),
+			today.path
+		)
 	})
 })

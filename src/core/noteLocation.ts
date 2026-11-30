@@ -156,6 +156,9 @@ export const USE_DAILY_INSTEAD = 'Use daily notes instead'
 /** Shown by the commands, which cannot show the view's buttons. */
 export const BLOCKED_NOTICE = `${NOTICE_ICON.warning} ${BLOCKED_REASON} Turn it back on in Settings → Core plugins, or choose separate notes in the plugin settings.`
 
+export const NO_PREVIOUS_NOTE = `${NOTICE_ICON.info} There is no earlier note.`
+export const NO_NEXT_NOTE = `${NOTICE_ICON.info} There is no later note.`
+
 /** What a stats block shows while no notes can be read. */
 export function unavailableStatsText(
 	status: Exclude<NoteSource['status'], 'ready'>

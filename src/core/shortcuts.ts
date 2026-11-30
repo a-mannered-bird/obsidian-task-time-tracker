@@ -20,6 +20,8 @@ export const CONTROL_COMMANDS = {
 	dayStart: 'set-day-start',
 	dayEnd: 'set-day-end',
 	endDay: 'complete-journal-entry',
+	previousNote: 'open-previous-note',
+	nextNote: 'open-next-note',
 	manageTasks: 'manage-tasks',
 	manageTags: 'manage-tags',
 	manageMetrics: 'manage-metrics',

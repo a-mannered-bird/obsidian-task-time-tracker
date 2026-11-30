@@ -18,7 +18,7 @@
 		setShortcutLine,
 		titleWithShortcut,
 	} from 'commands/shortcuts'
-	import { createTrackingNote } from 'commands/target'
+	import { todayNote } from 'commands/noteNavigation'
 	import {
 		getAdjacentDailyNoteFile,
 		getDailyNoteFile,
@@ -228,11 +228,7 @@
 	}
 
 	async function openToday() {
-		const today = new Date()
-		const file =
-			getDailyNoteFile(app, dailyNotes(), today) ??
-			(await createTrackingNote(plugin, today))
-		await openNote(file)
+		await openNote(await todayNote(plugin, dailyNotes()))
 	}
 
 	onMount(() => {
@@ -268,7 +264,7 @@
 		<button
 			class="icon-button"
 			aria-label="Previous note"
-			use:instantTooltip
+			use:instantTooltip={() => [controlHint(plugin, 'previousNote')]}
 			use:icon={'chevron-left'}
 			disabled={!previousFile}
 			onclick={() => void openNote(previousFile)}
@@ -279,7 +275,7 @@
 		<button
 			class="icon-button"
 			aria-label="Next note"
-			use:instantTooltip
+			use:instantTooltip={() => [controlHint(plugin, 'nextNote')]}
 			use:icon={'chevron-right'}
 			disabled={!nextFile}
 			onclick={() => void openNote(nextFile)}

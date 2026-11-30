@@ -406,6 +406,8 @@ Goals: start tracking without setting up another plugin; reuse the user's daily 
 - [x] Neutral wording across the UI ("note" instead of "daily note"): confirmations, bulk action tooltips and descriptions, row menu items, empty states, note navigation labels.
 - [x] E2E (`noteLocation.e2e.ts`, same fixture vault, core plugin toggled in the spec; the settings reset sets `'daily'` so other specs never see the card): choice card → separate notes (exact markdown with template, notice), daily chosen then core plugin off → blocked card → switch, core plugin off and unset → silent separate notes, and the distinction the detection rests on, as two tests side by side with the core plugin on and nothing chosen: a fresh vault without any daily note (fixture notes removed in the spec) tracks silently into separate notes, while the same vault with one daily note shows the choice card, folder change → Move them (preview, rename, conflict reported). (2026-11-30: Obsidian 1.15 opens Settings in a window of its own, so the move test switches to it and back.)
 
+- [x] Note navigation commands, as the core Daily notes plugin has: Open previous note, Open next note, Open today's note (`commands/noteNavigation.ts`). (2026-11-30: relative to the note commands act on, i.e. the active note or today; a notice says when there is no earlier or later note; today's is created when missing, the first one settling an unchosen location; the view's arrows teach the shortcuts.)
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
