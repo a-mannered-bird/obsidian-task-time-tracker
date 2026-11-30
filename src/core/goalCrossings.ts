@@ -64,6 +64,31 @@ export function goalCrossings(
 }
 
 /**
+ * The crossings worth a notice: only time goals, whose progress comes from
+ * the clocks. A metric result is typed by the user, who needs no telling.
+ * An "at most" goal only warns when it goes over: ending the day under its
+ * limit is no news.
+ */
+export function noticedCrossings(crossings: GoalCrossing[]): GoalCrossing[] {
+	return crossings.filter(isNoticed)
+}
+
+function isNoticed({ card, sound }: GoalCrossing): boolean {
+	return card.goal.kind === 'time' && (sound === 'over' || !card.goal.atMost)
+}
+
+/**
+ * The crossings worth a sound: every goal reached or gone over, even a
+ * metric result just typed, as a reward or a warning. Only an "at most"
+ * goal ending its day under the limit stays silent.
+ */
+export function soundedCrossings(crossings: GoalCrossing[]): GoalCrossing[] {
+	return crossings.filter(
+		({ card, sound }) => sound === 'over' || !card.goal.atMost
+	)
+}
+
+/**
  * The one sound a change of the note's goals plays, if any: the warning wins
  * over the success when both happen at once.
  */

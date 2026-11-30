@@ -34,7 +34,9 @@
 		crossingSound,
 		goalCrossings,
 		goalStates,
+		noticedCrossings,
 		noteGoalCards,
+		soundedCrossings,
 		type GoalStates,
 	} from 'core/goalCrossings'
 	import {
@@ -141,9 +143,9 @@
 		const cards = log ? noteGoalCards(log, now) : []
 		if (path !== null && path === soundPath) {
 			const crossings = goalCrossings(soundStates, cards)
-			const sound = crossingSound(crossings)
+			const sound = crossingSound(soundedCrossings(crossings))
 			if (sound) plugin.sounds.play(sound)
-			showCrossingNotices(crossings)
+			showCrossingNotices(noticedCrossings(crossings))
 		}
 		soundPath = path
 		soundStates = goalStates(cards)

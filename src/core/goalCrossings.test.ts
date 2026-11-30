@@ -7,6 +7,8 @@ import {
 	goalCrossings,
 	goalStates,
 	noteGoalCards,
+	noticedCrossings,
+	soundedCrossings,
 } from './goalCrossings'
 import { plainNoticeText } from './noticeText'
 import { parseTasks } from './parser'
@@ -30,12 +32,14 @@ function note(
 }
 
 function soundOf(before: GoalCard[], after: GoalCard[]) {
-	return crossingSound(goalCrossings(goalStates(before), after))
+	return crossingSound(
+		soundedCrossings(goalCrossings(goalStates(before), after))
+	)
 }
 
 function noticesOf(before: GoalCard[], after: GoalCard[]) {
-	return goalCrossings(goalStates(before), after).map((crossing) =>
-		plainNoticeText(describeCrossing(crossing))
+	return noticedCrossings(goalCrossings(goalStates(before), after)).map(
+		(crossing) => plainNoticeText(describeCrossing(crossing))
 	)
 }
 
@@ -101,7 +105,7 @@ describe('goalCrossings', () => {
 		])
 	})
 
-	it('plays the success sound when a metric result reaches its target', () => {
+	it('plays the success sound without a notice when a metric result reaches its target', () => {
 		const before = noteGoalCards(
 			note(['- [ ] Run', '      [goal::distance 8/10 km]']),
 			at(12)
@@ -111,12 +115,10 @@ describe('goalCrossings', () => {
 			at(12)
 		)
 		expect(soundOf(before, after)).toBe('reached')
-		expect(noticesOf(before, after)).toEqual([
-			'🎯 Goal reached: "Run" · distance 10/10 km.',
-		])
+		expect(noticesOf(before, after)).toEqual([])
 	})
 
-	it('warns when a metric result goes over an "at most" target', () => {
+	it('warns without a notice when a metric result goes over an "at most" target', () => {
 		const before = noteGoalCards(
 			note(['- [ ] Snacks', '      [goal::cookies 2/<2]']),
 			at(12)
@@ -125,19 +127,20 @@ describe('goalCrossings', () => {
 			note(['- [ ] Snacks', '      [goal::cookies 3/<2]']),
 			at(12)
 		)
-		expect(noticesOf(before, after)).toEqual([
-			'⚠️ Over the limit: "Snacks" · cookies 3/<2.',
-		])
+		expect(soundOf(before, after)).toBe('over')
+		expect(noticesOf(before, after)).toEqual([])
 	})
 
-	it('plays the success sound when ending the day under an "at most" limit', () => {
-		const lines = ['- [x] Snacks', '      [goal::cookies 1/<2]']
-		expect(
-			soundOf(
-				noteGoalCards(note(lines), at(20)),
-				noteGoalCards(note(lines, [], at(22)), at(22))
-			)
-		).toBe('reached')
+	it('stays silent when ending the day under an "at most" limit', () => {
+		const lines = [
+			'- [x] Social media',
+			'      [goal::<30m]',
+			'      [clock::2026-08-16T09:30:00--2026-08-16T09:50:00]',
+		]
+		const before = noteGoalCards(note(lines), at(20))
+		const after = noteGoalCards(note(lines, [], at(22)), at(22))
+		expect(cardsReached(goalStates(before), after)).toEqual([after[0]?.id])
+		expect(soundOf(before, after)).toBe(null)
 	})
 
 	it('plays nothing when an "at most" limit is raised above the result', () => {
@@ -154,12 +157,19 @@ describe('goalCrossings', () => {
 	})
 
 	it('plays again after a goal fell back under its target and crossed anew', () => {
+		const lines = ['- [ ] Write', '      [goal::1h]']
 		const reached = noteGoalCards(
-			note(['- [ ] Run', '      [goal::distance 10/10 km]']),
+			note([
+				...lines,
+				'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+			]),
 			at(12)
 		)
 		const lowered = noteGoalCards(
-			note(['- [ ] Run', '      [goal::distance 9/10 km]']),
+			note([
+				...lines,
+				'      [clock::2026-08-16T09:00:00--2026-08-16T09:50:00]',
+			]),
 			at(12)
 		)
 		expect(soundOf(lowered, reached)).toBe('reached')
