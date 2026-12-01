@@ -29,7 +29,11 @@ jobs:
             - run: npm test
 
     e2e:
-        runs-on: ubuntu-latest
+        # Not ubuntu-latest: its 26.04 image installs amd64v3 packages, and
+        # the runners' Ubuntu mirror has none from universe (herbstluftwm,
+        # dzen2), leaving the install to fail over to overloaded hosts
+        # (2026-12-01). 24.04 ran this job until November 2026.
+        runs-on: ubuntu-24.04
 
         steps:
             - uses: actions/checkout@v4
