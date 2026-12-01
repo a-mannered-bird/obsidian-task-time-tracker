@@ -24,8 +24,32 @@ export async function hoverForTooltip(target: ChainablePromiseElement) {
 			const listening = new AbortController()
 			const { signal } = listening
 			for (const type of ['pointerover', 'pointerleave', 'pointerdown']) {
-				el.addEventListener(type, () => note(type), { signal })
+				el.addEventListener(
+					type,
+					(event) =>
+						note(
+							event instanceof PointerEvent
+								? `${type} at ${event.clientX},${event.clientY}`
+								: type
+						),
+					{ signal }
+				)
 			}
+			// Where the pointer goes once it leaves the button.
+			document.addEventListener(
+				'pointerover',
+				(event) => {
+					if (event.target === el || !(event.target instanceof Element)) return
+					const target = event.target
+					const label = target
+						.closest('[aria-label]')
+						?.getAttribute('aria-label')
+					note(
+						`pointer over ${target.tagName.toLowerCase()}${label ? `[aria-label="${label}"]` : ''} at ${event.clientX},${event.clientY}`
+					)
+				},
+				{ signal }
+			)
 			// Another Obsidian opening or closing on the same screen: the
 			// window losing the focus, or the pointer, closes tooltips.
 			window.addEventListener('blur', () => note('window blur'), { signal })

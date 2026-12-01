@@ -79,9 +79,10 @@ jobs:
               env:
                   WDIO_MAX_INSTANCES: 2
             # Parallel jobs may race to save the same key: only one needs to.
-            # Nothing is saved without an installer (its download failed).
+            # Nothing is saved when a download failed, which leaves no
+            # installer or no chromedriver: the newest entry is the one restored.
             - name: Save Obsidian downloads
-              if: always() && hashFiles('.obsidian-cache/obsidian-installer/**') != ''
+              if: always() && hashFiles('.obsidian-cache/obsidian-installer/**') != '' && hashFiles('.obsidian-cache/electron-chromedriver/**') != ''
               continue-on-error: true
               uses: actions/cache/save@v4
               with:
