@@ -20,7 +20,7 @@
 		toggleGoalBar,
 		toggleStreakSkip,
 	} from './goalActions'
-	import { controlHint } from 'app/tracking/shortcuts'
+	import { controlHint } from 'app/kit/shortcuts'
 	import {
 		deleteTagGoal,
 		setTagGoalFlow,

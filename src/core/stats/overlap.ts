@@ -1,5 +1,5 @@
 import type { Interval, MinutesByKey } from 'core/model/types/tasks'
-import { toEpochMinute } from './time'
+import { toEpochMinute } from 'core/model/time'
 
 /** A clock of a task, with the row keys (task, tags…) it counts towards. */
 export type TaskSpan = {

@@ -1,5 +1,5 @@
 import { TIME_GOAL_LABEL } from 'core/goals/goalCards'
-import { filterByGoalQuery } from 'core/goals/goalQuery'
+import { filterByGoalQuery } from './goalQuery'
 import { tagCoveredMinutes } from 'core/model/tagGoals'
 import type { IndexedNote } from 'core/index/vaultTaskIndex'
 

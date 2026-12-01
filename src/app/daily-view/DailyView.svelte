@@ -11,13 +11,13 @@
 		DAY_END_COMMAND,
 		runTimeCommand,
 		DAY_START_COMMAND,
-	} from 'app/timeline/frontmatterTime'
+	} from 'app/tracking/frontmatterTime'
 	import { onMount } from 'svelte'
 	import {
 		controlHint,
 		setShortcutLine,
 		titleWithShortcut,
-	} from 'app/tracking/shortcuts'
+	} from 'app/kit/shortcuts'
 	import { todayNote } from 'app/notes/noteNavigation'
 	import { noteDay } from 'app/vault/target'
 	import { redoLatest, undoLatest } from 'app/vault/editHistory'

@@ -40,7 +40,7 @@
 		type MetricSortKey,
 		type NamedMetricInfo,
 	} from 'core/manage/metricManager'
-	import { metricQuery } from 'core/goals/goalQuery'
+	import { metricQuery } from 'core/manage/goalQuery'
 	import { formatLocalDateTime } from 'core/model/time'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'

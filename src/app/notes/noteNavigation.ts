@@ -5,6 +5,7 @@ import {
 	type DailyNotesConfig,
 } from 'core/notes/dailyNotes'
 import { NO_NEXT_NOTE, NO_PREVIOUS_NOTE } from 'core/notes/noteLocation'
+import { NOTICE_ICON } from 'core/model/noticeText'
 import { showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
 import { createTrackingNote, currentTarget } from 'app/vault/target'
@@ -65,4 +66,18 @@ export function registerNoteNavigationCommands(plugin: TaskTimeTracker) {
 		icon: 'calendar',
 		callback: () => void openTodayNote(plugin),
 	})
+}
+
+/** Open the note in the current leaf, scrolled to and highlighting the line. */
+export async function openNoteAtLine(
+	plugin: TaskTimeTracker,
+	path: string,
+	line: number
+): Promise<void> {
+	const file = plugin.app.vault.getFileByPath(path)
+	if (!file) {
+		showNotice(`${NOTICE_ICON.warning} ${path} no longer exists.`)
+		return
+	}
+	await plugin.app.workspace.getLeaf(false).openFile(file, { eState: { line } })
 }

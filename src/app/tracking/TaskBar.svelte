@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte'
 	import { loadVaultEntries } from 'app/vault/notePicker'
 	import { addToPlan } from './plan'
-	import { controlHint } from './shortcuts'
+	import { controlHint } from 'app/kit/shortcuts'
 	import { startTask } from './trackerActions'
 	import { isRunning } from 'core/model/note'
 	import { strong } from 'core/model/richText'

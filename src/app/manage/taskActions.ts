@@ -293,20 +293,6 @@ export async function joinOverlappingClocks(
 	return true
 }
 
-/** Open the note in the current leaf, scrolled to and highlighting the line. */
-export async function openNoteAtLine(
-	plugin: TaskTimeTracker,
-	path: string,
-	line: number
-): Promise<void> {
-	const file = plugin.app.vault.getFileByPath(path)
-	if (!file) {
-		showNotice(`${NOTICE_ICON.warning} ${path} no longer exists.`)
-		return
-	}
-	await plugin.app.workspace.getLeaf(false).openFile(file, { eState: { line } })
-}
-
 /** The notices after a bulk run: notes updated, then any that failed. */
 export function reportOutcome(
 	report: BulkEditReport<BulkTransformResult>,

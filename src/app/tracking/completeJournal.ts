@@ -18,7 +18,7 @@ import { describeCompletion } from 'core/tracking/tracker'
 import { confirmChoosing } from 'app/kit/ConfirmModal'
 import { showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
-import { promptEndOfDay } from 'app/timeline/frontmatterTime'
+import { promptEndOfDay } from './frontmatterTime'
 import { askUnmetResults } from 'app/goals/goalActions'
 import {
 	currentTarget,

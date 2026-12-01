@@ -22,7 +22,7 @@ src/
     notes/           daily notes config, note location, DailyLog
     goals/  stats/  index/  manage/  tracking/  history/
   app/               Obsidian side, grouped by feature; bottom up:
-    kit/             shared widgets (modals, prompts, pickers, notices); import core only, never the app
+    kit/             shared widgets (modals, prompts, pickers, notices, shortcut hints); import core only, never the app
     vault/           how commands reach notes: target, noteIo / targetIo, editHistory, DailyLogStore, notePicker
     tracking/  timeline/  goals/  stats/  manage/  notes/  history/   features: commands, modals, Svelte, flat
     daily-view/  settings/                                            shell: assembles the features

@@ -5,8 +5,8 @@
 	import { endDay } from './completeJournal'
 	import { recordGoalResult } from 'app/goals/goalActions'
 	import { promptOvernightStop, stopOvernightClock } from './overnight'
-	import { controlHint, titleWithShortcut } from './shortcuts'
-	import { openNoteAtLine } from 'app/manage/taskActions'
+	import { controlHint, titleWithShortcut } from 'app/kit/shortcuts'
+	import { openNoteAtLine } from 'app/notes/noteNavigation'
 	import { deleteClockLine } from 'app/timeline/timelineEdits'
 	import {
 		changeStart,
@@ -71,7 +71,7 @@
 	import { openTaskManager } from 'app/manage/TaskManagerModal'
 	import { rowMotion } from 'app/kit/rowMotion'
 	import { instantTooltip } from 'app/kit/tooltip'
-	import { showActionNotice } from 'app/vault/undoNotice'
+	import { showActionNotice } from 'app/kit/undoNotice'
 	import type TaskTimeTracker from 'main'
 	import GoalBars from 'app/goals/GoalBars.svelte'
 	import TagEditor from './TagEditor.svelte'

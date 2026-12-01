@@ -16,10 +16,10 @@ Each stack is read bottom up: a folder imports only the folders below it, never 
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `history`  | Undo / redo: the history of edits and its line patches.                                                                                                                                                                  |
 | `tracking` | Clocks: the toggle engine (start, stop, switch, interruption), tracking runs, the tracker tab's layout, the timeline, start / end of day, overnight clocks, hand-off notices, shortcuts.                                 |
-| `manage`   | Vault-wide operations: rename / merge (`consolidate`), delete, retag, the task, tag and metric managers, bulk edits, settings migration, confirmations.                                                                  |
+| `manage`   | Vault-wide operations: rename / merge (`consolidate`), delete, retag, the task, tag and metric managers, bulk edits, the managers' search filter (`goalQuery`), settings migration, confirmations.                       |
 | `index`    | `VaultTaskIndex` (lazy vault-wide aggregates) and issue detection.                                                                                                                                                       |
 | `stats`    | The `task-stats` block and stats views: ranges, tables, overlap, progression, goal stats.                                                                                                                                |
-| `goals`    | Goal cards, goal crossings (alerts), goal edits, goal queries and styles.                                                                                                                                                |
+| `goals`    | Goal cards, goal crossings (alerts), goal edits and goal styles.                                                                                                                                                         |
 | `notes`    | Where notes live and how they are read and written: daily notes config, note location, the `DailyLog` built from a note, `NoteIo` and the compare-and-swap `rewriteNote`.                                                |
 | `model`    | The note format and the data parsed from it: the parser, `TaskNote`, the goal and tag-goal grammars, time and intervals, frontmatter, how tags look (emoji, colors), notice text, and the domain types (`model/types/`). |
 
@@ -73,7 +73,7 @@ src_core_tracking-->src_core_index
 | Shell    | `daily-view`, `settings` (+ `main.ts`)                                 | Assembles the features: the daily view and its tabs, the settings tab, plugin startup.                                                                                                                                                        |
 | Features | `tracking`, `timeline`, `goals`, `stats`, `manage`, `notes`, `history` | One folder per user-facing feature: its commands, modals and Svelte components, flat. Features may import each other, never in a cycle.                                                                                                       |
 | `vault`  |                                                                        | How commands reach notes: finding and creating the target note, compare-and-swap reads and writes (`noteIo`, `targetIo`), recording each write for undo (`editHistory`), the `DailyLogStore`, the live task picker, the user's unsaved edits. |
-| `kit`    |                                                                        | Shared widgets: modals, prompts, the task picker, suggesters, notices, tooltips. They import only core, never the app, so vault and every feature can use them; some know tasks and times.                                                    |
+| `kit`    |                                                                        | Shared widgets: modals, prompts, the task picker, suggesters, notices (with or without buttons), tooltips and their shortcut hints. They import only core, never the app, so vault and every feature can use them; some know tasks and times. |
 
 `import type TaskTimeTracker from 'main'` is allowed everywhere: it is erased at build time.
 
@@ -106,24 +106,26 @@ src_app_daily_view-->src_app_timeline
 src_app_daily_view-->src_app_tracking
 src_app_goals-->src_app_kit
 src_app_goals-->src_app_manage
-src_app_goals-->src_app_tracking
 src_app_goals-->src_app_vault
 src_app_history-->src_app_vault
 src_app_manage-->src_app_kit
 src_app_manage-->src_app_vault
+src_app_manage-->src_app_notes
 src_app_notes-->src_app_kit
 src_app_notes-->src_app_vault
 src_app_settings-->src_app_manage
 src_app_settings-->src_app_notes
 src_app_stats-->src_app_kit
 src_app_timeline-->src_app_kit
+src_app_timeline-->src_app_notes
+src_app_timeline-->src_app_tracking
 src_app_timeline-->src_app_vault
-src_app_timeline-->src_app_manage
 src_app_tracking-->src_app_kit
+src_app_tracking-->src_app_vault
 src_app_tracking-->src_app_goals
 src_app_tracking-->src_app_manage
+src_app_tracking-->src_app_notes
 src_app_tracking-->src_app_timeline
-src_app_tracking-->src_app_vault
 src_app_vault-->src_app_kit
 ```
 

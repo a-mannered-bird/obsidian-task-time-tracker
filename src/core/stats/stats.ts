@@ -13,7 +13,7 @@ import {
 	emptyOverlap,
 	type TaskOverlap,
 	type TaskSpan,
-} from 'core/model/overlap'
+} from './overlap'
 import { computeGoalStats, type GoalStatsRow } from './goalStats'
 import {
 	defaultAggregationRuleOf,

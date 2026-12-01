@@ -5,8 +5,8 @@ import {
 	shortcutHint,
 	type ViewControl,
 } from 'core/tracking/shortcuts'
-import { printHotkey } from 'app/kit/hotkeys'
-import type { TooltipAside } from 'app/kit/tooltip'
+import { printHotkey } from './hotkeys'
+import type { TooltipAside } from './tooltip'
 import type TaskTimeTracker from 'main'
 
 /**

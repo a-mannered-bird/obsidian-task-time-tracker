@@ -1,5 +1,5 @@
 import type { MinutesByKey } from 'core/model/types/tasks'
-import type { TaskOverlap } from 'core/model/overlap'
+import type { TaskOverlap } from './overlap'
 import {
 	deltaTone,
 	durationDelta,

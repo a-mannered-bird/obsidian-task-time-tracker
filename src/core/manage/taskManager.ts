@@ -1,4 +1,4 @@
-import { filterByGoalQuery } from 'core/goals/goalQuery'
+import { filterByGoalQuery } from './goalQuery'
 import { isTag } from './taskEdits'
 import type { VaultTaskInfo } from 'core/index/vaultTaskIndex'
 

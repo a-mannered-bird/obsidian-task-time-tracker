@@ -1,6 +1,6 @@
 import type { Notice } from 'obsidian'
 import { describeCrossing, type GoalCrossing } from 'core/goals/goalCrossings'
-import { showActionNotice } from 'app/vault/undoNotice'
+import { showActionNotice } from 'app/kit/undoNotice'
 
 /** The notice of each goal by card id: a goal crossing again replaces its own. */
 const shown = new Map<string, Notice>()

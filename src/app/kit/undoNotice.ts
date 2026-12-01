@@ -1,5 +1,5 @@
 import { Notice } from 'obsidian'
-import { appendNoticeText, NOTICE_DURATION } from 'app/kit/notice'
+import { appendNoticeText, NOTICE_DURATION } from './notice'
 
 export type NoticeAction = { label: string; run: () => void }
 

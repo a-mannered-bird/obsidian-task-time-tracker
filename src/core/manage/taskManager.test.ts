@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { metricQuery } from 'core/goals/goalQuery'
+import { metricQuery } from './goalQuery'
 import { exactNameQuery, filterTaskInfos, sortTaskInfos } from './taskManager'
 import type { VaultTaskInfo } from 'core/index/vaultTaskIndex'
 

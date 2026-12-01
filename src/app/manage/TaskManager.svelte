@@ -6,9 +6,9 @@
 		deleteTasks,
 		joinOverlappingClocks,
 		mergeTasks,
-		openNoteAtLine,
 		renameTask,
 	} from './taskActions'
+	import { openNoteAtLine } from 'app/notes/noteNavigation'
 	import {
 		describeIssue,
 		detectIssues,

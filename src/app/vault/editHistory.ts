@@ -11,7 +11,7 @@ import {
 } from 'core/history/history'
 import type { Notice } from 'obsidian'
 import { showNotice } from 'app/kit/notice'
-import { showActionNotice, type NoticeAction } from './undoNotice'
+import { showActionNotice, type NoticeAction } from 'app/kit/undoNotice'
 import type TaskTimeTracker from 'main'
 import { historyNotes } from './target'
 

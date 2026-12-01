@@ -7,8 +7,8 @@
 		DAY_START_COMMAND,
 		runTimeCommand,
 		writeDayTime,
-	} from './frontmatterTime'
-	import { openNoteAtLine } from 'app/manage/taskActions'
+	} from 'app/tracking/frontmatterTime'
+	import { openNoteAtLine } from 'app/notes/noteNavigation'
 	import {
 		addClockLine,
 		deleteClockLine,
