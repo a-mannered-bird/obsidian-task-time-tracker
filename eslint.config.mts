@@ -28,6 +28,37 @@ export default tseslint.config(
 		},
 	},
 	{
+		// Core purity (AGENTS.md, Layout). Lives here rather than in
+		// .dependency-cruiser.cjs because only ESLint sees import names. The
+		// typescript-eslint rule keeps obsidianmd's own no-restricted-imports.
+		files: ['src/core/**/*.ts'],
+		ignores: ['src/core/**/*.test.ts'],
+		rules: {
+			'@typescript-eslint/no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: 'obsidian',
+							allowTypeImports: true,
+							allowImportNames: ['moment', 'normalizePath'],
+							message:
+								'core runs without Obsidian: import types only, or the pure helpers moment and normalizePath (mocked in src/test/obsidian-mock.ts).',
+						},
+					],
+				},
+			],
+		},
+	},
+	{
+		// Temporary: DailyLogStore listens to vault events, so it moves out of
+		// core in the prep step of PLAN.md Phase 21. Delete this block then.
+		files: ['src/core/dailyLogs.ts'],
+		rules: {
+			'@typescript-eslint/no-restricted-imports': 'off',
+		},
+	},
+	{
 		// Test stubs build fake Obsidian objects; casting is the point there.
 		files: ['src/**/*.test.ts', 'src/test/**/*.ts'],
 		rules: {

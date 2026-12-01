@@ -11,12 +11,12 @@ const APP = '^src/(commands|ui|components|views|main\\.ts|settings\\.ts)'
 module.exports = {
 	forbidden: [
 		{
-			name: 'core-no-runtime',
+			name: 'core-no-svelte',
 			comment:
-				'core is pure TypeScript, unit-tested without Obsidian: no obsidian, no Svelte (AGENTS.md, Layout).',
+				'core is pure TypeScript, unit-tested without a UI (AGENTS.md, Layout). Which obsidian imports core may use is checked by ESLint, which sees import names.',
 			severity: 'error',
-			from: { path: CORE, pathNot: '\\.test\\.ts$' },
-			to: { path: '^(obsidian|svelte)($|/)|node_modules/(obsidian|svelte)/' },
+			from: { path: CORE },
+			to: { path: '^svelte($|/)|node_modules/svelte/' },
 		},
 		{
 			name: 'core-no-app',

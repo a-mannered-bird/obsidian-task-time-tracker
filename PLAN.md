@@ -453,7 +453,7 @@ From the plugin health diagnostic of 2026-12-01: `src/core/` holds 120 files in 
 
 ## Phase 21: Source layout
 
-- [ ] Baseline: dependency-cruiser with core purity as errors and cycles as warnings (lists the existing module cycles); `baseUrl` → explicit `paths`; `npm run lint:deps` in CI.
+- [x] Baseline: dependency-cruiser with core purity as errors and cycles as warnings (lists the existing module cycles); `baseUrl` → explicit `paths`; `npm run lint:deps` in CI. (2026-12-01: core may import from `obsidian` only types and the pure helpers `moment` and `normalizePath`, checked by ESLint since dependency-cruiser does not see import names; `DailyLogStore` is the one exception, moved out of core in the prep step. Two cycles found, both through `commands/tracking.ts`: with `goalActions` and with `timelineEdits` (`wrote`). The CI matrix moves to Node 22 / 24, which dependency-cruiser 18 requires.)
 - [ ] Prep, in the current layout: `wrote` out of `timelineEdits`, `undo.ts` split into plumbing and commands, `INTERRUPTION_TASK` out of `toggle`, `notePicker` extracted, every cycle the baseline listed fixed; cycles become errors.
 - [ ] Move: a script driven by a mapping file (every file placed explicitly) runs `git mv` and rewrites the imports, no logic change; build, lint, svelte-check, unit and E2E green.
 - [ ] Enforce: both stacks as errors; `AGENTS.md` (Layout, where new code goes), `ARCHITECTURE.md` with the generated diagram.
