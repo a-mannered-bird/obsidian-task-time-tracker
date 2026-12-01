@@ -1,6 +1,6 @@
 import type { Goal } from 'types/goals'
 import type { Clock, Task } from 'types/tasks'
-import { getLastEnd, isRunning, type TaskNote } from './note'
+import { getLastEnd, INTERRUPTION_TASK, isRunning, type TaskNote } from './note'
 import { addMinutes } from './time'
 import { describeStoppedClock } from './handOff'
 import { NOTICE_ICON, noticeTask } from './noticeText'
@@ -115,9 +115,6 @@ export type Prompts = {
 	promptTime(request: TimeRequest): Promise<Date | null>
 	notify(message: string): void
 }
-
-/** The task a quick interruption records its time in until it is assigned. */
-export const INTERRUPTION_TASK = 'Interruption'
 
 export type ToggleContext = {
 	prompts: Prompts

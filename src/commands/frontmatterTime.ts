@@ -22,7 +22,7 @@ import { showNotice } from 'ui/notice'
 import { promptTime } from 'ui/timePrompt'
 import type TaskTimeTracker from '../main'
 import { currentTarget, readTaskNote, targetIo } from './target'
-import { showUndoNotice } from './undo'
+import { showUndoNotice } from './editHistory'
 
 export type TimeCommand = {
 	id: string

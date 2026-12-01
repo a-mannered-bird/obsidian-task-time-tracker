@@ -10,7 +10,8 @@ import { BLOCKED_NOTICE, describeTrackingNotesPick } from 'core/noteLocation'
 import { TaskNote } from 'core/note'
 import { parseTasks } from 'core/parser'
 import type { Edit, HistoryNotes } from 'core/history'
-import type { NoteIo } from 'core/trackingRun'
+import type { RewriteOutcome } from 'core/noteRewrite'
+import { BUSY_NOTICE, GONE_NOTICE, type NoteIo } from 'core/trackingRun'
 import { chooseNoteLocation } from 'ui/noteLocationPrompts'
 import { NOTICE_DURATION, showNotice } from 'ui/notice'
 import type TaskTimeTracker from '../main'
@@ -91,6 +92,13 @@ export function targetIo(
 			return noteIo(plugin, written, edit).replace(expected, next)
 		},
 	}
+}
+
+/** Tell about a write that did not happen; true when it did. */
+export function wrote(outcome: RewriteOutcome): boolean {
+	if (outcome === 'gone') showNotice(GONE_NOTICE)
+	if (outcome === 'busy') showNotice(BUSY_NOTICE)
+	return outcome === 'written'
 }
 
 /** What a notice about clocks stopped in `content` measures them against. */

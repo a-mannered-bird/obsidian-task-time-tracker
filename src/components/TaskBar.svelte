@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Platform, prepareFuzzySearch, type SearchResult } from 'obsidian'
 	import { untrack } from 'svelte'
-	import { loadVaultEntries } from 'commands/tracking'
+	import { loadVaultEntries } from 'commands/notePicker'
 	import { addToPlan } from 'commands/plan'
 	import { controlHint } from 'commands/shortcuts'
 	import { startTask } from 'commands/trackerActions'

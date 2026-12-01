@@ -1,27 +1,19 @@
 import { type IconName } from 'obsidian'
 import { newlyTicked } from 'core/goalCards'
 import { TaskNote } from 'core/note'
-import { noteDayHeading } from 'core/overnight'
-import type {
-	PickTaskRequest,
-	Prompts,
-	TaskChoice,
-	ToggleOptions,
-} from 'core/toggle'
-import type { VaultPickerEntries } from 'core/taskPicker'
+import type { Prompts, TaskChoice, ToggleOptions } from 'core/toggle'
 import { recordWrites, rewriteNote } from 'core/noteRewrite'
 import { describeTicked } from 'core/tracker'
 import { applyTrackingSteps } from 'core/trackingRun'
-import { pickTask, type PickerNote } from 'ui/TaskSuggestModal'
 import { promptMinutes } from 'ui/MinutesPromptModal'
 import { showNotice } from 'ui/notice'
 import { promptTime } from 'ui/timePrompt'
 import type TaskTimeTracker from '../main'
 import { askUnmetResults } from './goalActions'
 import { reportRun } from './handOffNotice'
-import { currentTarget, noteDay, noteIo, targetIo } from './target'
-import { commitSilently } from './undo'
-import { wrote } from './timelineEdits'
+import { pickNoteTask } from './notePicker'
+import { currentTarget, noteIo, targetIo, wrote } from './target'
+import { commitSilently } from './editHistory'
 
 type TrackingCommand = {
 	id: string
@@ -225,76 +217,6 @@ function interactivePrompts(plugin: TaskTimeTracker, path: string): Prompts {
 		promptTime: (request) => promptTime(app, request),
 		notify: (message) => showNotice(message),
 	}
-}
-
-/**
- * The task picker over the request's choices of the note, kept current
- * while the note changes, followed (when asked)
- * by the vault's other tasks, and creating one from the typed text.
- */
-export function pickNoteTask(
-	plugin: TaskTimeTracker,
-	path: string,
-	note: TaskNote,
-	request: PickTaskRequest
-): Promise<TaskChoice | null> {
-	const { app, settings } = plugin
-	const shown = (version: TaskNote): PickerNote => ({
-		tasks: request.choices(version),
-		names: version.tasks.map((task) => task.name),
-	})
-	return pickTask(app, {
-		placeholder: request.placeholder,
-		tagMappings: settings.tagMappings,
-		note: shown(note),
-		watch: (update) =>
-			watchNote(plugin, path, (version) => update(shown(version))),
-		vaultEntries: request.includeVault ? loadVaultEntries(plugin) : undefined,
-		noteHeading: noteDayHeading(
-			noteDay(plugin, path) ?? new Date(),
-			new Date()
-		),
-	})
-}
-
-/** The vault's tasks for a picker, split by the hide flags. */
-export async function loadVaultEntries(
-	plugin: TaskTimeTracker
-): Promise<VaultPickerEntries> {
-	const { settings, vaultTasks } = plugin
-	await vaultTasks.ensureBuilt()
-	const hidden = new Set(settings.hiddenTasks)
-	const infos = vaultTasks.snapshot()
-	return {
-		visible: infos.filter((info) => !hidden.has(info.name)),
-		hidden: infos.filter((info) => hidden.has(info.name)),
-	}
-}
-
-/**
- * Call `onNote` with each new version of the note until unsubscribed. Reads
- * can resolve out of order, so only the newest one is passed on.
- */
-function watchNote(
-	plugin: TaskTimeTracker,
-	path: string,
-	onNote: (note: TaskNote) => void
-): () => void {
-	let latest = 0
-	return plugin.dailyLogs.onChange((change) => {
-		if (change && change.path !== path) return
-		// Looked up on each change: the note may only be created meanwhile.
-		const file = plugin.app.vault.getFileByPath(path)
-		if (!file) return
-		const read = ++latest
-		plugin.app.vault.cachedRead(file).then(
-			(content) => {
-				if (read === latest) onNote(new TaskNote(content))
-			},
-			// Deleted or renamed meanwhile: the picker keeps the last version.
-			() => {}
-		)
-	})
 }
 
 /** Tick or untick one task without touching its clocks. */

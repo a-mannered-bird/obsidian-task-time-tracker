@@ -38,6 +38,8 @@ export const STALE_NOTICE = `${NOTICE_ICON.warning} The note changed while you w
 export const CLOCKS_CHANGED_NOTICE = `${NOTICE_ICON.warning} The clocks changed elsewhere, nothing was written.`
 export const BUSY_NOTICE = `${NOTICE_ICON.warning} The note kept changing while the action was written. Nothing was written, try again.`
 
+export const GONE_NOTICE = `${NOTICE_ICON.warning} The clock changed elsewhere, nothing was written.`
+
 /**
  * Run tracking steps on the note and write the result back. The user may sit
  * in a prompt for a while, so the note can change underneath (sync). The

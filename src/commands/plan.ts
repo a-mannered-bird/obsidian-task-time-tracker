@@ -7,8 +7,8 @@ import { pickTask } from 'ui/TaskSuggestModal'
 import { showNotice } from 'ui/notice'
 import type TaskTimeTracker from '../main'
 import { currentTarget, readTaskNote, targetIo } from './target'
-import { loadVaultEntries } from './tracking'
-import { commitSilently } from './undo'
+import { loadVaultEntries } from './notePicker'
+import { commitSilently } from './editHistory'
 
 /** Add a task to the note's plan without starting it. */
 export async function addToPlan(

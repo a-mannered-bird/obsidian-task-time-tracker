@@ -19,9 +19,14 @@ import { pickOption } from 'ui/OptionSuggestModal'
 import { promptText } from 'ui/TextPromptModal'
 import { showNotice } from 'ui/notice'
 import type TaskTimeTracker from '../main'
-import { currentTarget, noteIo, readNoteContent, targetIo } from './target'
-import { wrote } from './timelineEdits'
-import { commitSilently, showUndoNotice } from './undo'
+import {
+	currentTarget,
+	noteIo,
+	readNoteContent,
+	targetIo,
+	wrote,
+} from './target'
+import { commitSilently, showUndoNotice } from './editHistory'
 
 /** Set a tag goal's target typed in its card: a duration, `<` for at most. */
 export async function setTagGoalTarget(

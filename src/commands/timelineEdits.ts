@@ -1,10 +1,6 @@
 import { type TFile } from 'obsidian'
 import { describeRetime } from 'core/handOff'
-import {
-	recordWrites,
-	rewriteNote,
-	type RewriteOutcome,
-} from 'core/noteRewrite'
+import { recordWrites, rewriteNote } from 'core/noteRewrite'
 import {
 	addClock,
 	describeClockAdded,
@@ -16,16 +12,11 @@ import {
 	retimeClock,
 	type ClockTarget,
 } from 'core/timeline'
-import { NOTICE_ICON } from 'core/noticeText'
-import { BUSY_NOTICE } from 'core/trackingRun'
 import type { ClockKey, ClockTimes, FinishedClockTimes } from 'types/tasks'
-import { showNotice } from 'ui/notice'
 import type TaskTimeTracker from '../main'
-import { noteIo, readTaskNote, stopContext } from './target'
-import { pickNoteTask } from './tracking'
-import { showUndoNotice } from './undo'
-
-const GONE_NOTICE = `${NOTICE_ICON.warning} The clock changed elsewhere, nothing was written.`
+import { noteIo, readTaskNote, stopContext, wrote } from './target'
+import { pickNoteTask } from './notePicker'
+import { showUndoNotice } from './editHistory'
 
 /**
  * Write new times to one clock line, found by what it held when the
@@ -148,11 +139,4 @@ export async function deleteClockLine(
 	if (!wrote(outcome)) return false
 	showUndoNotice(plugin, edit, describeClockDeleted(key.taskName, key))
 	return true
-}
-
-/** Tell about a write that did not happen; true when it did. */
-export function wrote(outcome: RewriteOutcome): boolean {
-	if (outcome === 'gone') showNotice(GONE_NOTICE)
-	if (outcome === 'busy') showNotice(BUSY_NOTICE)
-	return outcome === 'written'
 }

@@ -6,7 +6,7 @@ import type {
 	DeletionPreview,
 	RetagPreview,
 } from './taskOperations'
-import { INTERRUPTION_TASK } from './toggle'
+import { INTERRUPTION_TASK } from './note'
 
 /** Shown by every irreversible operation; the plugin keeps no undo. */
 export const IRREVERSIBLE_NOTE =

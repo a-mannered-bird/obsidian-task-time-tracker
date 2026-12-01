@@ -1,11 +1,10 @@
 /**
  * Import rules for src/ (PLAN.md, "Decisions (2026-12-01): source layout").
- * Baseline for the current layout: core purity is enforced, cycles are only
- * reported until the prep step fixes them; the folder stacks land with the
- * move to src/core/<domain>/ and src/app/<feature>/.
+ * Core purity and the absence of cycles are enforced; the folder stacks land
+ * with the move to src/core/<domain>/ and src/app/<feature>/.
  */
 const CORE = '^src/core/'
-const APP = '^src/(commands|ui|components|views|main\\.ts|settings\\.ts)'
+const APP = '^src/(app|commands|ui|components|views|main\\.ts|settings\\.ts)'
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -29,7 +28,7 @@ module.exports = {
 			name: 'no-circular',
 			comment:
 				'Two modules in a cycle cannot be read, moved or tested apart. Type-only imports (import type TaskTimeTracker from main) are erased at build time and do not count.',
-			severity: 'warn',
+			severity: 'error',
 			from: { path: '^src/' },
 			to: {
 				circular: true,

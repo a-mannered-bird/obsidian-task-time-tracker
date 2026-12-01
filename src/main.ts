@@ -18,7 +18,7 @@ import {
 	type NoteLocation,
 	type NoteSource,
 } from './core/noteLocation'
-import { DailyLogStore } from './core/dailyLogs'
+import { DailyLogStore } from 'app/vault/dailyLogStore'
 import { UndoHistory } from './core/history'
 import { isDailyViewTab, type DailyViewTab } from './core/dailyViewTabs'
 import { isDailyNote, type DailyNotesConfig } from './core/dailyNotes'

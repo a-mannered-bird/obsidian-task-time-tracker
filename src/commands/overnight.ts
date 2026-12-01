@@ -8,9 +8,8 @@ import { describeStart, parseEndTime } from 'core/typedTime'
 import type { ClockKey } from 'types/tasks'
 import { promptTime } from 'ui/timePrompt'
 import type TaskTimeTracker from '../main'
-import { noteIo, stopContext } from './target'
-import { wrote } from './timelineEdits'
-import { showUndoNotice } from './undo'
+import { noteIo, stopContext, wrote } from './target'
+import { showUndoNotice } from './editHistory'
 
 /** End a clock left running in an earlier note. */
 export function stopOvernightClock(

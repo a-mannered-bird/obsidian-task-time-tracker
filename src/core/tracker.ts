@@ -2,11 +2,11 @@ import type { Goal } from 'types/goals'
 import type { Clock, Task } from 'types/tasks'
 import type { CompletionPlan } from './complete'
 import { isSameDay } from './dailyNotes'
-import { getLastEnd, isRunning, TaskNote } from './note'
+import { getLastEnd, INTERRUPTION_TASK, isRunning, TaskNote } from './note'
 import { NOTICE_ICON, noticeTask } from './noticeText'
 import { formatHoursMinutes, getMinutesBetween } from './time'
 import { formatTimeOfDay } from './timeline'
-import { getLastEndedTasks, INTERRUPTION_TASK } from './toggle'
+import { getLastEndedTasks } from './toggle'
 
 /** The tracker tab's sections, each in the note's order. */
 export type TrackerLayout = {

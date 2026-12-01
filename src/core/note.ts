@@ -10,6 +10,9 @@ import {
 	taskBlockEnd,
 } from './parser'
 
+/** The task a quick interruption records its time in until it is assigned. */
+export const INTERRUPTION_TASK = 'Interruption'
+
 export function isRunning(task: Task): boolean {
 	return task.clocks.some((clock) => clock.end === null)
 }

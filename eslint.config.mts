@@ -51,14 +51,6 @@ export default tseslint.config(
 		},
 	},
 	{
-		// Temporary: DailyLogStore listens to vault events, so it moves out of
-		// core in the prep step of PLAN.md Phase 21. Delete this block then.
-		files: ['src/core/dailyLogs.ts'],
-		rules: {
-			'@typescript-eslint/no-restricted-imports': 'off',
-		},
-	},
-	{
 		// Test stubs build fake Obsidian objects; casting is the point there.
 		files: ['src/**/*.test.ts', 'src/test/**/*.ts'],
 		rules: {

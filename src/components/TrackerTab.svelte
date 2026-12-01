@@ -38,7 +38,8 @@
 	import type { ViewControl } from 'core/shortcuts'
 	import { formatTimeOfDay } from 'core/timeline'
 	import { formatHoursMinutes } from 'core/time'
-	import { INTERRUPTION_TASK, taskChoice } from 'core/toggle'
+	import { INTERRUPTION_TASK } from 'core/note'
+	import { taskChoice } from 'core/toggle'
 	import {
 		describeClockStart,
 		describeElapsed,

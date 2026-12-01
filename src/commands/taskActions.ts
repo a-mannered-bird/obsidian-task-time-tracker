@@ -29,7 +29,7 @@ import { promptRetag } from 'ui/RetagModal'
 import { promptText } from 'ui/TextPromptModal'
 import type TaskTimeTracker from '../main'
 import { noteIo } from './target'
-import { showUndoNotice } from './undo'
+import { showUndoNotice } from './editHistory'
 
 /**
  * Rename a task across every daily note: ask for the new name, show what

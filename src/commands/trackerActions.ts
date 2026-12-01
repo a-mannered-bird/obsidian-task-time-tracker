@@ -31,7 +31,7 @@ import { promptFirstDayStart } from './frontmatterTime'
 import { addClockTo, retimeClockLine } from './timelineEdits'
 import { noteIo, readNoteContent } from './target'
 import { runTrackingSteps } from './tracking'
-import { commitSilently, showUndoNotice } from './undo'
+import { commitSilently, showUndoNotice } from './editHistory'
 
 /**
  * How the user started a task in the tracker tab: Start while nothing ran,

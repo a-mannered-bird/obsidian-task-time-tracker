@@ -2,7 +2,7 @@ import { ItemView, Scope, WorkspaceLeaf, type Modifier } from 'obsidian'
 import { mount, unmount } from 'svelte'
 import DailyView from '../components/DailyView.svelte'
 import NoteLocationCard from '../components/NoteLocationCard.svelte'
-import { redoLatest, undoLatest } from '../commands/undo'
+import { redoLatest, undoLatest } from '../commands/editHistory'
 import type { DailyViewTab } from '../core/dailyViewTabs'
 import type TaskTimeTracker from '../main'
 

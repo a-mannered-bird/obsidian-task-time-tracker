@@ -1,5 +1,5 @@
 import { addDays } from './dailyNotes'
-import type { DailyLog, DailyLogStore } from './dailyLogs'
+import type { DailyLog, DailyLogSource } from './dailyLogs'
 import type { AggregationRuleOf } from './goals'
 import {
 	buildComparison,
@@ -30,7 +30,7 @@ export type LoadedRangeStats = {
  * no note at all.
  */
 export async function loadRangeStats(
-	store: DailyLogStore,
+	store: DailyLogSource,
 	options: StatsBlockOptions,
 	offset = 0,
 	now = new Date(),
@@ -74,7 +74,7 @@ export function latestTaskTags(logs: DailyLog[]): Record<string, string[]> {
  * compare with them. Null when the block compares with nothing.
  */
 export async function loadComparison(
-	store: DailyLogStore,
+	store: DailyLogSource,
 	options: StatsBlockOptions,
 	offset = 0,
 	now = new Date(),

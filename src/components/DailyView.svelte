@@ -20,7 +20,7 @@
 	} from 'commands/shortcuts'
 	import { todayNote } from 'commands/noteNavigation'
 	import { noteDay } from 'commands/target'
-	import { redoLatest, undoLatest } from 'commands/undo'
+	import { redoLatest, undoLatest } from 'commands/editHistory'
 	import {
 		getAdjacentDailyNoteFile,
 		getDailyNoteFile,

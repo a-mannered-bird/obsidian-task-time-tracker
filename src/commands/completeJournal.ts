@@ -27,7 +27,7 @@ import {
 	readNoteContent,
 	readTaskNote,
 } from './target'
-import { showUndoNotice } from './undo'
+import { showUndoNotice } from './editHistory'
 
 const CHANGED_MEANWHILE = `${NOTICE_ICON.warning} The note changed meanwhile, the day was not ended.`
 

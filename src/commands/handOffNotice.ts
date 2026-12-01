@@ -20,7 +20,7 @@ import { showNotice } from 'ui/notice'
 import { promptTime } from 'ui/timePrompt'
 import type TaskTimeTracker from '../main'
 import { stopContext, targetIo } from './target'
-import { showUndoNotice } from './undo'
+import { showUndoNotice } from './editHistory'
 
 /**
  * Tell what a tracking run did. A single run that started or stopped

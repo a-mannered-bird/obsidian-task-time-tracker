@@ -62,11 +62,10 @@ import { promptText, type PromptCheckbox } from 'ui/TextPromptModal'
 import { showNotice } from 'ui/notice'
 import type TaskTimeTracker from '../main'
 import { chooseMetricEmoji } from './metricActions'
-import { currentTarget, noteIo, readTaskNote, targetIo } from './target'
-import { wrote } from './timelineEdits'
+import { currentTarget, noteIo, readTaskNote, targetIo, wrote } from './target'
 import { chooseTagEmoji } from './tagActions'
-import { pickNoteTask } from './tracking'
-import { commitSilently, showUndoNotice } from './undo'
+import { pickNoteTask } from './notePicker'
+import { commitSilently, showUndoNotice } from './editHistory'
 
 /** Record the achieved value of a metric goal typed in a card; null clears it. */
 export async function setGoalAchieved(
