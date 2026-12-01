@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
 	clockChanges,
 	describeHandOff,
+	describeHandOffChange,
 	describeRetime,
 	moveHandOff,
 	type HandOff,
@@ -90,6 +91,64 @@ describe('describeHandOff', () => {
 
 	it('has nothing to say when nothing started or stopped', () => {
 		expect(say({ stopped: [], started: [] })).toBeNull()
+	})
+})
+
+describe('describeHandOffChange', () => {
+	const now = at(11, 0)
+
+	it('names both sides of a switch, and when the stopped clock started', () => {
+		expect(
+			describeHandOffChange(
+				{
+					stopped: [{ taskName: 'Chores', start: at(10, 0), end: at(10, 42) }],
+					started: [{ taskName: 'Email', start: at(10, 42), end: null }],
+				},
+				now
+			)
+		).toBe(
+			'Switched from "Chores" to "Email" at 10:42. "Chores" started at 10:00.'
+		)
+	})
+
+	it('leaves out when the clocks started when several stopped', () => {
+		expect(
+			describeHandOffChange(
+				{
+					stopped: [
+						{ taskName: 'Getting up', start: at(10, 12), end: at(10, 39) },
+						{ taskName: 'Brief me', start: at(10, 39), end: at(10, 39) },
+					],
+					started: [
+						{ taskName: 'Walking Bonnie', start: at(10, 39), end: null },
+					],
+				},
+				now
+			)
+		).toBe(
+			'Switched from "Getting up" and "Brief me" to "Walking Bonnie" at 10:39.'
+		)
+	})
+
+	it('says a mere stop or start as such', () => {
+		expect(
+			describeHandOffChange(
+				{
+					stopped: [{ taskName: 'Chores', start: at(10, 0), end: at(10, 42) }],
+					started: [],
+				},
+				now
+			)
+		).toBe('Stopped "Chores" at 10:42. "Chores" started at 10:00.')
+		expect(
+			describeHandOffChange(
+				{
+					stopped: [],
+					started: [{ taskName: 'Email', start: at(10, 42), end: null }],
+				},
+				now
+			)
+		).toBe('Started "Email" at 10:42.')
 	})
 })
 

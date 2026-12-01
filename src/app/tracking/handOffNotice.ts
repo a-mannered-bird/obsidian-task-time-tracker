@@ -6,6 +6,7 @@ import {
 import {
 	clockChanges,
 	describeHandOff,
+	describeHandOffChange,
 	moveHandOff,
 	type HandOff,
 } from 'core/tracking/handOff'
@@ -15,15 +16,11 @@ import {
 	rewriteNote,
 	type NoteWrite,
 } from 'core/notes/noteRewrite'
-import { NOTICE_ICON, plainNoticeText } from 'core/model/noticeText'
+import { NOTICE_ICON } from 'core/model/noticeText'
 import { parseTasks } from 'core/model/parser'
 import { isToggleNotice } from 'core/tracking/toggle'
 import { BUSY_NOTICE, CLOCKS_CHANGED_NOTICE } from 'core/tracking/trackingRun'
-import {
-	describeStart,
-	parseEndTime,
-	parseStartTime,
-} from 'core/tracking/typedTime'
+import { parseEndTime, parseStartTime } from 'core/tracking/typedTime'
 import { showNotice } from 'app/kit/notice'
 import { promptTime } from 'app/kit/timePrompt'
 import type TaskTimeTracker from 'main'
@@ -103,7 +100,7 @@ async function changeHandOff(
 	handOff: HandOff,
 	message: string
 ): Promise<void> {
-	const at = await promptHandOffTime(plugin, handOff, message)
+	const at = await promptHandOffTime(plugin, handOff)
 	if (!at) return
 	const edit = plugin.history.begin()
 	const recorder = recordWrites(targetIo(plugin, target, edit))
@@ -129,11 +126,11 @@ async function changeHandOff(
  */
 function promptHandOffTime(
 	plugin: TaskTimeTracker,
-	handOff: HandOff,
-	message: string
+	handOff: HandOff
 ): Promise<Date | null> {
 	const request = {
 		title: 'Change the time',
+		description: describeHandOffChange(handOff, new Date()),
 		confirmText: 'Change',
 	}
 	if (handOff.stopped.length > 0) {
@@ -142,7 +139,6 @@ function promptHandOffTime(
 		)
 		return promptTime(plugin.app, {
 			...request,
-			description: `${plainNoticeText(message)}. ${describeStart(latestStart, new Date())}`,
 			verb: handOff.started.length > 0 ? 'Switches' : 'Stops',
 			parse: (text, now) => parseEndTime(text, latestStart, now),
 		})
@@ -151,7 +147,6 @@ function promptHandOffTime(
 	if (!started) return Promise.resolve(null)
 	return promptTime(plugin.app, {
 		...request,
-		description: `${plainNoticeText(message)}.`,
 		verb: 'Starts',
 		parse: (text, now) => parseStartTime(text, started.start, now),
 	})

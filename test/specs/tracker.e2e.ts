@@ -728,6 +728,13 @@ describe('tracker tab', function () {
 		const notice = noticeWith('Started "Email" at')
 		await clickNoticeButton(notice, 'Change')
 		const modal = await modalTitled('Change the time')
+		// The prompt names the switch and the stopped clock's start, without
+		// the notice's durations.
+		await expect(modal.$('p*=Switched from')).toHaveText(
+			expect.stringMatching(
+				/^Switched from "Chores" to "Email" at \d\d:\d\d\. "Chores" started at 00:00\.$/
+			)
+		)
 		await typeTime(modal, '00:01')
 		await modal.$('button=Change').click()
 

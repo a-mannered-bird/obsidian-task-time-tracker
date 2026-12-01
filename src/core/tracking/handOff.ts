@@ -6,6 +6,7 @@ import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import { describeDay } from './overnight'
 import { formatHoursMinutes, getMinutesBetween } from 'core/model/time'
 import { describeClockEdit, formatTimeOfDay } from './timeline'
+import { atTime } from './typedTime'
 
 /**
  * What one tracker action did to the clocks: those it stopped (with the
@@ -89,6 +90,38 @@ export function describeHandOff(
 		),
 	]
 	return lines.length > 0 ? lines.join('\n') : null
+}
+
+/**
+ * What the prompt changing a hand-off's time recalls: between which tasks
+ * it happened and when, without the notice's durations, which the change
+ * makes wrong. A single stopped clock also says when it started, the
+ * earliest the hand-off can move to.
+ */
+export function describeHandOffChange(handOff: HandOff, now: Date): string {
+	const { stopped, started } = handOff
+	const at = stopped[0]?.end ?? started[0]?.start
+	if (!at) return ''
+	const when = atTime(at, now)
+	const stoppedNames = quotedNames(stopped)
+	const startedNames = quotedNames(started)
+	const what =
+		stopped.length === 0
+			? `Started ${startedNames} ${when}.`
+			: started.length === 0
+				? `Stopped ${stoppedNames} ${when}.`
+				: `Switched from ${stoppedNames} to ${startedNames} ${when}.`
+	const [only] = stopped
+	return stopped.length === 1 && only
+		? `${what} "${only.taskName}" started ${atTime(only.start, now)}.`
+		: what
+}
+
+/** `"A"`, `"A" and "B"`, `"A", "B" and "C"`. */
+function quotedNames(clocks: ClockKey[]): string {
+	const names = clocks.map((clock) => `"${clock.taskName}"`)
+	const last = names.pop()
+	return names.length > 0 ? `${names.join(', ')} and ${last}` : (last ?? '')
 }
 
 /** `⏹️ Stopped "Chores" (25m / 1h 10m) at 10:42`, one line each; null for none. */
