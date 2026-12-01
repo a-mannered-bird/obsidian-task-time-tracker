@@ -9,7 +9,6 @@ type DailyViewTab = 'Tracker' | 'Goals' | 'Timeline'
  * is shown is what the specs depend on, not how the tab was reached.
  */
 export async function selectDailyViewTab(name: DailyViewTab) {
-	await parkPointer()
 	const tab = browser.$(`button[role="tab"]=${name}`)
 	await browser.execute((el) => el.click(), await tab.getElement())
 	await expect(tab).toHaveAttribute('aria-selected', 'true')
@@ -159,22 +158,7 @@ function explain(previous: Sample | null, last: Sample): string {
 	return `${why}${frozen} (${last.page})`
 }
 
-/**
- * The pointer stays where the previous test left it. A view drawn under it
- * there is hovered without a `pointerover` (seen on CI only), so hovering
- * the button now under the pointer opens no tooltip: the specs that check
- * one failed when it followed another tooltip test. Parked on the ribbon,
- * outside the view and on no button, every hover enters its button.
- */
-async function parkPointer() {
-	await browser
-		.action('pointer')
-		.move({ x: 1, y: 1, origin: 'viewport' })
-		.perform()
-}
-
 export async function openDailyView(tab: DailyViewTab) {
-	await parkPointer()
 	await browser.executeObsidianCommand(
 		'obsidian-task-time-tracker:open-daily-view'
 	)

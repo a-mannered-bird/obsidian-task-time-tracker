@@ -62,7 +62,7 @@ jobs:
                   # The Ubuntu mirrors answer 503 now and then (seen
                   # 2026-12-01): retry each download instead of failing.
                   sudo apt-get update -q -o Acquire::Retries=5
-                  sudo apt-get install -q -y --no-install-recommends -o Acquire::Retries=5 herbstluftwm dzen2 x11-xserver-utils
+                  sudo apt-get install -q -y --no-install-recommends -o Acquire::Retries=5 herbstluftwm dzen2 x11-xserver-utils xdotool
                   export DISPLAY=:99
                   echo "DISPLAY=$DISPLAY" >> "$GITHUB_ENV"
                   Xvfb $DISPLAY -screen 0 1280x1024x24 +extension GLX -noreset &
@@ -75,6 +75,12 @@ jobs:
                   chmod +x "$RUNNER_TEMP/hlwm-autostart"
                   herbstluftwm --autostart "$RUNNER_TEMP/hlwm-autostart" &
                   sleep 1
+                  # The real pointer starts in the middle of the screen, inside
+                  # every (centred) Obsidian window: whenever X reports it,
+                  # Chromium moves the page's pointer there, off the button
+                  # WebDriver hovered, and its tooltip closes (2026-12-01).
+                  # This corner is outside every window.
+                  xdotool mousemove 1279 1023
             - run: npm run test:e2e
               env:
                   WDIO_MAX_INSTANCES: 2
