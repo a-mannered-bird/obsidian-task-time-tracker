@@ -4,7 +4,7 @@ An [Obsidian](https://obsidian.md) plugin to track the time you spend on your ta
 
 Everything is stored as plain text in your daily notes: a task is a checkbox line with tags, and every work session is a `[clock::start--end]` line under it. No database, no external service, and the data stays readable and editable by hand.
 
-> **Status:** early development. Tracking commands, the daily view and the `task-stats` range statistics work. See [PLAN.md](PLAN.md) for the roadmap.
+> **Status:** early development. See [PLAN.md](PLAN.md) for the roadmap.
 
 ## The daily note format
 

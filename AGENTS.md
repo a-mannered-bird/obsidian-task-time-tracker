@@ -6,18 +6,37 @@ Tracks time on the tasks of daily notes (`- [ ] Task #tag` lines with `[clock::s
 
 - TypeScript (strict) + Svelte 5 (runes) bundled by esbuild into `main.js`; npm is the package manager.
 - `src/styles.css` is imported by `main.ts` and bundled with the Svelte component CSS into the generated `styles.css` at the root (gitignored, like `main.js`). Never edit the root `styles.css`.
-- Scripts: `npm run dev` (watch), `npm run build` (tsc + esbuild), `npm run lint` (eslint incl. the `obsidianmd` rules: sentence-case UI text, no `TFile` casts…), `npm run lint:deps` (dependency-cruiser, `.dependency-cruiser.cjs`: no import cycles, core never imports the app layer or Svelte), `npm run svelte-check`, `npm test` / `npm run test:watch` (Vitest), `npm run test:e2e`, `npm run typecheck:e2e`, `npm run test:e2e:debug` / `test:e2e:trace` / `test:e2e:trace:open`, `npm run deploy` (copies the release files to the vault named by `OBSIDIAN_VAULT` in `.env`).
-- CI (`.github/workflows/lint.yml`) runs build, lint, unit tests and the E2E suite (Linux needs Xvfb + a window manager, already set up there).
+- Scripts: `npm run dev` (watch), `npm run build` (tsc + esbuild), `npm run lint` (eslint incl. the `obsidianmd` rules: sentence-case UI text, no `TFile` casts…), `npm run lint:deps` (dependency-cruiser, `.dependency-cruiser.cjs`: the folder stacks of Layout, no import cycles), `npm run docs:graph` (regenerates the folder graphs of `ARCHITECTURE.md`; CI fails when they are stale), `npm run svelte-check`, `npm test` / `npm run test:watch` (Vitest), `npm run test:e2e`, `npm run typecheck:e2e`, `npm run test:e2e:debug` / `test:e2e:trace` / `test:e2e:trace:open`, `npm run deploy` (copies the release files to the vault named by `OBSIDIAN_VAULT` in `.env`).
+- CI (`.github/workflows/lint.yml`) runs build, lint, `lint:deps`, the graph check, unit tests and the E2E suite (Linux needs Xvfb + a window manager, already set up there).
 - Release artifacts: `main.js`, `manifest.json`, `styles.css`. Bump with `npm version` (runs `version-bump.mjs`); the release tag equals `manifest.json`'s version, without a leading `v`. Never change the plugin `id` or a command id once released.
 
 ## Layout
 
-- `src/core/` — pure TypeScript, no Obsidian runtime: from `obsidian` only type imports and the pure helpers `moment` and `normalizePath` (ESLint enforces it), no Svelte. Contents: parser, note editor (`TaskNote`), the daily logs (`DailyLog`, built from a note's content and frontmatter; the vault-side `DailyLogStore` in `src/app/vault/dailyLogStore.ts` caches them by path + mtime and emits change events), `VaultTaskIndex` (lazy vault-wide aggregates), the toggle engine, stats, and the bulk operations (`consolidate`, `taskEdits`, `bulkEdit`, `taskOperations`, `settingsMigration`, `confirmations`). Everything here has unit tests next to it.
-- `src/commands/` — command registration and the orchestration of user flows (prompts → previews → confirmations → runs).
-- `src/ui/` — modals in plain TypeScript on Obsidian's `Modal`/`Setting`; `src/components/` — Svelte components (daily view tabs, stats, task manager); `src/views/` — Obsidian views and the `task-stats` code block.
-- `src/test/` — test doubles shared by several test files (`obsidian-mock.ts` aliases the `obsidian` package in Vitest; `fakeVault.ts` is an in-memory vault serving both the index and the bulk runner).
-- `test/specs/` + `test/vaults/daily/` — E2E specs and their fixture vault; `test/tsconfig.json` types them (the root tsconfig excludes `test/`).
-- `PLAN.md` — roadmap and the recorded design decisions, dated. Read it before starting a phase and tick its checkboxes as work lands.
+`ARCHITECTURE.md` is the map (what each folder owns, how data flows, the graphs). The rules:
+
+```
+src/
+  main.ts            plugin entry: wires core and app together
+  core/              pure TypeScript, grouped by domain; a strict stack, bottom up:
+    model/           note format, parser, TaskNote, grammars, time, tag emoji / colors, notice text, types/
+    notes/           daily notes config, note location, DailyLog
+    goals/  stats/  index/  manage/  tracking/  history/
+  app/               Obsidian side, grouped by feature; bottom up:
+    kit/             generic widgets (modals, prompts, suggesters, notices); imports core only
+    vault/           how commands reach notes: target, noteIo / targetIo, editHistory, DailyLogStore, notePicker
+    tracking/  timeline/  goals/  stats/  manage/  notes/  history/   features: commands, modals, Svelte, flat
+    daily-view/  settings/                                            shell: assembles the features
+  test/              test doubles shared by several test files
+  types/global.d.ts  ambient declarations
+```
+
+- **A folder imports only the folders below it in its stack** (core: model → notes → goals → stats → index → manage → tracking → history; app: kit → vault → features → shell). Features may import each other, never in a cycle. Core never imports `app/`, `main` or Svelte. `npm run lint:deps` enforces all of it, and any file outside these folders; `import type TaskTimeTracker from 'main'` is the one exception, allowed everywhere.
+- **Core runs without Obsidian:** from `obsidian` only type imports and the pure helpers `moment` and `normalizePath` (ESLint enforces it). Core modules have their unit tests next to them.
+- **Where new code goes:** logic without Obsidian in `core/`, in the lowest folder whose imports it needs (not next to its callers); code that reads, writes or watches a note in `app/vault/`; a widget that knows nothing of tasks in `app/kit/`; the rest in its feature's folder. When `lint:deps` refuses an import, move the module down or split it; never add an exception.
+- **Imports:** same folder relative (`./parser`), anything else from the root of `src` through the tsconfig `paths` (`core/model/parser`, `app/vault/target`, `main`).
+- `src/test/`: `obsidian-mock.ts` aliases the `obsidian` package in Vitest; `fakeVault.ts` is an in-memory vault serving both the index and the bulk runner.
+- `test/specs/` + `test/vaults/daily/`: E2E specs and their fixture vault; `test/tsconfig.json` types them (the root tsconfig excludes `test/`).
+- `PLAN.md`: roadmap and the recorded design decisions, dated. Read it before starting a phase and tick its checkboxes as work lands.
 
 ## Architecture rules
 
@@ -25,7 +44,7 @@ Tracks time on the tasks of daily notes (`- [ ] Task #tag` lines with `[clock::s
 - **Decision logic lives in core, UI stays dumb.** Sorting, filtering, previews, confirmation gating, text of confirmations: pure functions with tests. Components and modals only render and call them.
 - **Bulk rewrites go through `runBulkEdit`** (`vault.process` per file, unchanged files skipped, failures reported and skipped — every transform is idempotent, so re-running is the recovery) behind `withProgressNotice`, and are previewed from the index alone (no file reads) before confirmation. Destructive ones (delete, merge) require the type-the-name ritual and mention File recovery; they have no undo.
 - **Rename and merge are one engine** (`consolidateTasks`): the line already bearing the target name survives with its position and tags, other lines fold into it, clocks are unioned (overlapping and touching merge, zero-length dropped, a running clock only ever extends).
-- **Every single-note write is undoable.** `noteIo` / `targetIo` take the action's history `Edit` (`plugin.history.begin()`); the action then commits it with `showUndoNotice(plugin, edit, message)` or, without a notice of its own, `commitSilently` (`commands/editHistory.ts`). Undo and redo apply the recorded line patches to the notes as they are now (`core/patch.ts`, `core/history.ts`), refusing an entry whose lines were edited since. The history is in memory only.
+- **Every single-note write is undoable.** `noteIo` / `targetIo` take the action's history `Edit` (`plugin.history.begin()`); the action then commits it with `showUndoNotice(plugin, edit, message)` or, without a notice of its own, `commitSilently` (`app/vault/editHistory.ts`). Undo and redo apply the recorded line patches to the notes as they are now (`core/history/patch.ts`, `core/history/history.ts`), refusing an entry whose lines were edited since. The history is in memory only.
 - **Never write a note from a stale read.** Tracking writes go through `applyTrackingSteps` (compare-and-swap, redo with the recorded answers); commands read through `readTaskNote`, which first saves the user's unsaved editor changes.
 - Keep startup light: the vault index is built lazily on first use, never in `onload`. Register every listener with the `register*` helpers. No network calls.
 
@@ -36,7 +55,7 @@ Tracks time on the tasks of daily notes (`- [ ] Task #tag` lines with `[clock::s
 - Shared test doubles go to `src/test/` once a second test file needs them; fixtures (note contents, expected outputs) stay inside their test file, written as literal note lines — never hidden behind helpers.
 - Tests assert behavior; no tests for constants or mock functions; select elements by role/label, not by class, where a11y attributes exist.
 - UI text in sentence case; no emoji in UI strings unless it is part of the design (pickers use tag emojis by design, notices start with one).
-- Notices: the text is built in core and starts with an emoji from `NOTICE_ICON`; task names go through `noticeTask()` so they show bold and quoted; show it with `showNotice` (`ui/notice.ts`) or `showUndoNotice` (`commands/editHistory.ts`), never `new Notice` on a raw string. A notice about a stopped clock says how long it ran out of its task's time that day (`describeStops`, `describeRetime`). Tests compare `plainNoticeText(...)`; E2E specs find notices with `noticeWith` (the `*=` selector cannot take the quotes).
+- Notices: the text is built in core and starts with an emoji from `NOTICE_ICON`; task names go through `noticeTask()` so they show bold and quoted; show it with `showNotice` (`app/kit/notice.ts`) or `showUndoNotice` (`app/vault/editHistory.ts`), never `new Notice` on a raw string. A notice about a stopped clock says how long it ran out of its task's time that day (`describeStops`, `describeRetime`). Tests compare `plainNoticeText(...)`; E2E specs find notices with `noticeWith` (the `*=` selector cannot take the quotes).
 
 ## Testing
 

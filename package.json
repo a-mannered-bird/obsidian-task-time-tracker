@@ -10,6 +10,7 @@
 		"dev": "node esbuild.config.mjs",
 		"lint": "eslint .",
 		"lint:deps": "depcruise src --config .dependency-cruiser.cjs --output-type err-long",
+		"docs:graph": "node scripts/architecture-graph.mjs",
 		"svelte-check": "svelte-check --tsconfig tsconfig.json",
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
 		"test": "vitest run",

@@ -233,7 +233,7 @@ describe('daily target', function () {
 
 	it('gives the start and end of day the date and time property type', async function () {
 		// Obsidian's property type registry is private API (see
-		// src/ui/propertyTypes.ts); read it the way the plugin does.
+		// src/app/kit/propertyTypes.ts); read it the way the plugin does.
 		const types = await browser.executeObsidian(({ app }) => {
 			const manager = Reflect.get(app, 'metadataTypeManager') as {
 				getAssignedWidget(name: string): string | null

@@ -83,6 +83,8 @@ export default tseslint.config(
 		},
 	},
 	globalIgnores([
+		// Claude Code worktrees: full copies of the repository.
+		'.claude',
 		'node_modules',
 		'dist',
 		'esbuild.config.mjs',

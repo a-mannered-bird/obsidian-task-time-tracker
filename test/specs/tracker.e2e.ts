@@ -148,7 +148,7 @@ async function dragName(name: string, onto: string, offset: number) {
 
 /**
  * Obsidian's private hotkey manager, as verified on 1.15.1 (see
- * src/ui/hotkeys.ts). Asserted: the callbacks run inside Obsidian, out of
+ * src/app/kit/hotkeys.ts). Asserted: the callbacks run inside Obsidian, out of
  * reach of a guard written here, and a test sets the shortcut a user would.
  */
 type WithHotkeys = {
