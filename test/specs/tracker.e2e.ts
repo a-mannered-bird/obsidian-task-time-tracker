@@ -13,7 +13,7 @@ import {
 	typeMinutes,
 	typeTime,
 } from './support/timePrompt'
-import { hoverForTooltip } from './support/tooltip'
+import { hoverForTooltip, lastHoverLog } from './support/tooltip'
 import { resetVault } from './support/vault'
 
 /**
@@ -162,6 +162,12 @@ type WithHotkeys = {
 describe('tracker tab', function () {
 	beforeEach(async function () {
 		await resetVault()
+	})
+
+	afterEach(async function () {
+		if (this.currentTest?.state === 'failed') {
+			console.warn(`Last hover: ${await lastHoverLog()}`)
+		}
 	})
 
 	it('starts a task, adds one alongside, then switches to a third', async function () {
