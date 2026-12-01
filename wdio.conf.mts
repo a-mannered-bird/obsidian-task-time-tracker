@@ -46,9 +46,8 @@ export async function setWindowSize() {
  * A window Chromium deems in the background pauses its timers, animation
  * frames and CSS transitions, which the views (and the tests waiting on
  * them) rely on. Hidden on macOS, or under the other instance's window on
- * CI, where two Obsidians share one screen: there the sidebar can stall
- * mid-slide, its view laid out but not displayed (suspected cause of CI
- * flakes on the first opening of the daily view of a spec).
+ * CI, where two Obsidians share one screen. That alone did not stop the
+ * stalls at startup on CI: see `waitForFrames`.
  */
 async function prepareWindow() {
 	await setWindowSize()
@@ -61,6 +60,43 @@ async function prepareWindow() {
 		electron.remote.getCurrentWebContents().setBackgroundThrottling(false)
 		if (hide) electron.remote.app.hide()
 	}, inBackground)
+	await waitForFrames()
+}
+
+/**
+ * On CI the two Obsidians that start together can draw no frame for their
+ * first ~15 s: every animation stands at 0 ms (the sidebar's slide, CSS
+ * animations, CodeMirror's cursor blink), so the sidebar stays collapsed and
+ * the daily view sits off-screen until the clock starts. Seen in the settle
+ * diagnostics of `test/specs/support/dailyView.ts` (2026-12-01). The specs
+ * start once animation frames come.
+ */
+async function waitForFrames() {
+	const started = Date.now()
+	await browser.waitUntil(
+		() =>
+			browser.execute(
+				() =>
+					new Promise<boolean>((resolve) => {
+						const timer = setTimeout(() => resolve(false), 500)
+						requestAnimationFrame(() =>
+							requestAnimationFrame(() => {
+								clearTimeout(timer)
+								resolve(true)
+							})
+						)
+					})
+			),
+		{
+			timeout: 60000,
+			interval: 100,
+			timeoutMsg: 'Obsidian drew no frame for 60 s',
+		}
+	)
+	const waited = Date.now() - started
+	if (waited > 1000) {
+		console.log(`Obsidian drew its first frames after ${waited} ms`)
+	}
 }
 
 export const config: WebdriverIO.Config = {
