@@ -22,7 +22,7 @@ src/
     notes/           daily notes config, note location, DailyLog
     goals/  stats/  index/  manage/  tracking/  history/
   app/               Obsidian side, grouped by feature; bottom up:
-    kit/             shared widgets (modals, prompts, pickers, notices, shortcut hints); import core only, never the app
+    kit/             shared building blocks: widgets (modals, prompts, pickers, notices) and small helpers (hotkeys, icons, minute clock); import core only
     vault/           how commands reach notes: target, noteIo / targetIo, editHistory, DailyLogStore, notePicker
     tracking/  timeline/  goals/  stats/  manage/  notes/  history/   features: commands, modals, Svelte, flat
     daily-view/  settings/                                            shell: assembles the features
@@ -32,7 +32,7 @@ src/
 
 - **A folder imports only the folders below it in its stack** (core: model → notes → goals → stats → index → manage → tracking → history; app: kit → vault → features → shell). Features may import each other, never in a cycle. Core never imports `app/`, `main` or Svelte. `npm run lint:deps` enforces all of it, and any file outside these folders; `import type TaskTimeTracker from 'main'` is the one exception, allowed everywhere.
 - **Core runs without Obsidian:** from `obsidian` only type imports and the pure helpers `moment` and `normalizePath` (ESLint enforces it). Core modules have their unit tests next to them.
-- **Where new code goes:** logic without Obsidian in `core/`, in the lowest folder whose imports it needs (not next to its callers); code that reads, writes or watches a note in `app/vault/`; a widget shared by several features or by `app/vault/` in `app/kit/`, as long as it imports only core (it may know tasks: the task picker, the time prompt); the rest in its feature's folder. When `lint:deps` refuses an import, move the module down or split it; never add an exception.
+- **Where new code goes:** logic without Obsidian in `core/`, in the lowest folder whose imports it needs (not next to its callers); code that reads, writes or watches a note in `app/vault/`; a widget or small helper shared by several features or by `app/vault/` in `app/kit/`, as long as it imports only core (it may know tasks: the task picker, the time prompt); the rest in its feature's folder. When `lint:deps` refuses an import, move the module down or split it; never add an exception.
 - **Imports:** same folder relative (`./parser`), anything else from the root of `src` through the tsconfig `paths` (`core/model/parser`, `app/vault/target`, `main`).
 - `src/test/`: `obsidian-mock.ts` aliases the `obsidian` package in Vitest; `fakeVault.ts` is an in-memory vault serving both the index and the bulk runner.
 - `test/specs/` + `test/vaults/daily/`: E2E specs and their fixture vault; `test/tsconfig.json` types them (the root tsconfig excludes `test/`).

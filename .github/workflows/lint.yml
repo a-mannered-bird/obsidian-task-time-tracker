@@ -9,17 +9,14 @@ jobs:
     build:
         runs-on: ubuntu-latest
 
-        strategy:
-            matrix:
-                node-version: [22.x, 24.x]
-                # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-
         steps:
             - uses: actions/checkout@v4
-            - name: Use Node.js ${{ matrix.node-version }}
-              uses: actions/setup-node@v4
+            # One Node version, the one used locally and by the e2e job: it
+            # only runs the build tooling, Obsidian runs the plugin in its own
+            # Electron.
+            - uses: actions/setup-node@v4
               with:
-                  node-version: ${{ matrix.node-version }}
+                  node-version: 22.x
                   cache: "npm"
             - run: npm ci
             - run: npm run build --if-present

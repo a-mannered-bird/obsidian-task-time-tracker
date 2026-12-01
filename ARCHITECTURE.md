@@ -68,12 +68,12 @@ src_core_tracking-->src_core_index
 
 ### `src/app/`, by feature
 
-| Layer    | Folders                                                                | Owns                                                                                                                                                                                                                                          |
-| -------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shell    | `daily-view`, `settings` (+ `main.ts`)                                 | Assembles the features: the daily view and its tabs, the settings tab, plugin startup.                                                                                                                                                        |
-| Features | `tracking`, `timeline`, `goals`, `stats`, `manage`, `notes`, `history` | One folder per user-facing feature: its commands, modals and Svelte components, flat. Features may import each other, never in a cycle.                                                                                                       |
-| `vault`  |                                                                        | How commands reach notes: finding and creating the target note, compare-and-swap reads and writes (`noteIo`, `targetIo`), recording each write for undo (`editHistory`), the `DailyLogStore`, the live task picker, the user's unsaved edits. |
-| `kit`    |                                                                        | Shared widgets: modals, prompts, the task picker, suggesters, notices (with or without buttons), tooltips and their shortcut hints. They import only core, never the app, so vault and every feature can use them; some know tasks and times. |
+| Layer    | Folders                                                                | Owns                                                                                                                                                                                                                                                                                                                                                                     |
+| -------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Shell    | `daily-view`, `settings` (+ `main.ts`)                                 | Assembles the features: the daily view and its tabs, the settings tab, plugin startup.                                                                                                                                                                                                                                                                                   |
+| Features | `tracking`, `timeline`, `goals`, `stats`, `manage`, `notes`, `history` | One folder per user-facing feature: its commands, modals and Svelte components, flat. Features may import each other, never in a cycle.                                                                                                                                                                                                                                  |
+| `vault`  |                                                                        | How commands reach notes: finding and creating the target note, compare-and-swap reads and writes (`noteIo`, `targetIo`), recording each write for undo (`editHistory`), the `DailyLogStore`, the live task picker, the user's unsaved edits.                                                                                                                            |
+| `kit`    |                                                                        | Shared building blocks. Widgets: modals, prompts, the task picker, suggesters, notices (with or without buttons), tooltips and their shortcut hints. Small helpers: hotkeys, custom icons, the plugin-wide minute clock, frontmatter property types, test ids. They import only core, never the app, so vault and every feature can use them; some know tasks and times. |
 
 `import type TaskTimeTracker from 'main'` is allowed everywhere: it is erased at build time.
 
@@ -143,7 +143,7 @@ Writing: a command in `app/<feature>` → `app/vault` reads the note (saving the
 
 1. Logic that needs no Obsidian goes in `core/`, in the **lowest** folder whose imports it needs (not next to whoever calls it).
 2. Code that reads, writes or watches a note goes in `app/vault/`.
-3. A widget shared by several features, or needed by `app/vault/`, goes in `app/kit/` as long as it imports only core.
+3. A widget or small helper shared by several features, or needed by `app/vault/`, goes in `app/kit/` as long as it imports only core.
 4. Everything else goes in the feature's folder in `app/`.
 5. When `npm run lint:deps` refuses an import, move the module down or split it; do not add an exception.
 
