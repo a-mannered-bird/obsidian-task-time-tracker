@@ -8,7 +8,6 @@ import {
 	streakDots,
 	timeGoalRow,
 } from './goalStats'
-import { buildGoalsTable } from './goalsTable'
 import { metricRuleOf } from 'core/goals/goalStyle'
 import { parseTasks } from 'core/model/parser'
 import {
@@ -188,71 +187,6 @@ function mondayWeeks(range: { start: Date; end: Date }): number {
 		) + 1
 	)
 }
-
-describe('buildGoalsTable', () => {
-	const stats = computeRangeStats(logs, {
-		range,
-		groupBy: 'task',
-		now,
-		ruleOf: metricRuleOf({}),
-	})
-	const earlier = computeRangeStats(
-		[
-			log(8, [
-				'- [ ] Run',
-				'      [goal::distance 20/10 km]',
-				'- [ ] Snacks',
-				'      [goal::cookies 6/<2]',
-			]),
-		],
-		{ range: { start: d(8), end: d(11) }, groupBy: 'task', now }
-	)
-	const comparison: ReadyComparison = {
-		status: 'ready',
-		previous: periodValues(earlier),
-		usual: null,
-	}
-
-	it('shows each goal with its values, days met and streak', () => {
-		const table = buildGoalsTable(stats.goals)
-		expect(table.columns.map((column) => column.label)).toEqual([
-			'Goal',
-			'Achieved',
-			'%',
-			'Days met',
-			'Streak',
-		])
-		expect(table.rows[1]?.cells.map((cell) => cell.text)).toEqual([
-			'Run · distance',
-			'17 / 30 km',
-			'57%',
-			'1 / 3',
-			'1 of 4 met',
-		])
-	})
-
-	it('colors a change its goal calls good: a fall under a limit, not a fall of a minimum', () => {
-		const table = buildGoalsTable(stats.goals, comparison)
-		const trend = (title: string) =>
-			table.rows.find((row) => row.cells[0]?.text === title)?.cells[5]
-		// Distance fell from 20 to 17 km, an "at least" goal: neutral.
-		expect(trend('Run · distance')).toMatchObject({
-			text: '▼ 3 km · −15%',
-		})
-		expect(trend('Run · distance')?.tone).toBeUndefined()
-		// Cookies fell from 6 to 2 under an "at most" goal: good.
-		expect(trend('Snacks · cookies')).toMatchObject({
-			text: '▼ 4 · −67%',
-			tone: 'good',
-		})
-		expect(trend('Run · time')?.text).toBe('–')
-		expect(trend('Run · distance')?.tooltip?.map(plainLine)).toEqual([
-			'Run · distance',
-			'This period · 17 · met on 1 day',
-			'Previous · 20 · met on 1 day',
-		])
-	})
-})
 
 describe('main table with goals', () => {
 	it("adds a task's time goal progress, and colors its trend by direction", () => {

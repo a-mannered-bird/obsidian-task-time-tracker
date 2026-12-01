@@ -1,0 +1,131 @@
+import type { TFile } from 'obsidian'
+import { describe, expect, it } from 'vitest'
+import type { DailyLog } from 'core/notes/dailyLogs'
+import { metricRuleOf } from 'core/goals/goalStyle'
+import { parseTasks } from 'core/model/parser'
+import { plainLine } from 'core/model/richText'
+import { readTagGoals } from 'core/model/tagGoals'
+import { buildGoalsTable } from './goalsTable'
+import { periodValues, type ReadyComparison } from './progression'
+import { computeRangeStats } from './stats'
+
+const d = (day: number) => new Date(2026, 7, day)
+// The 18th is today and not ended: its "at most" goals are not judged yet.
+const now = new Date(2026, 7, 18, 12, 0)
+
+const log = (
+	day: number,
+	lines: string[],
+	tagGoals: string[] = [],
+	dayEnd: Date | null = null
+): DailyLog => ({
+	date: d(day),
+	file: { path: `2026-08-${day}.md` } as TFile,
+	tasks: parseTasks(lines),
+	tagGoals: readTagGoals(tagGoals),
+	dayStart: null,
+	dayEnd,
+})
+
+const clock = (day: number, from: string, to: string) =>
+	`      [clock::2026-08-${day}T${from}:00--2026-08-${day}T${to}:00]`
+
+const logs = [
+	log(
+		15,
+		[
+			'- [ ] Run #sport',
+			'      [goal::1h]',
+			'      [goal::distance 5/10 km]',
+			'      [goal::speed 10/12 km/h]',
+			clock(15, '07:00', '08:00'),
+		],
+		['#sport 1h']
+	),
+	log(16, ['- [ ] Email']),
+	log(
+		17,
+		[
+			'- [ ] Run #sport',
+			'      [goal::1h]',
+			'      [goal::distance 12/10 km]',
+			'      [goal::speed 11/12 km/h]',
+			clock(17, '07:00', '07:30'),
+			'- [ ] Snacks',
+			'      [goal::cookies 1/<2]',
+		],
+		['#sport 1h']
+	),
+	log(18, [
+		'- [ ] Run #sport',
+		'      [goal::distance /10 km]',
+		'- [ ] Snacks',
+		'      [goal::cookies 1/<2]',
+	]),
+]
+const range = { start: d(15), end: d(18) }
+
+describe('buildGoalsTable', () => {
+	const stats = computeRangeStats(logs, {
+		range,
+		groupBy: 'task',
+		now,
+		ruleOf: metricRuleOf({}),
+	})
+	const earlier = computeRangeStats(
+		[
+			log(8, [
+				'- [ ] Run',
+				'      [goal::distance 20/10 km]',
+				'- [ ] Snacks',
+				'      [goal::cookies 6/<2]',
+			]),
+		],
+		{ range: { start: d(8), end: d(11) }, groupBy: 'task', now }
+	)
+	const comparison: ReadyComparison = {
+		status: 'ready',
+		previous: periodValues(earlier),
+		usual: null,
+	}
+
+	it('shows each goal with its values, days met and streak', () => {
+		const table = buildGoalsTable(stats.goals)
+		expect(table.columns.map((column) => column.label)).toEqual([
+			'Goal',
+			'Achieved',
+			'%',
+			'Days met',
+			'Streak',
+		])
+		expect(table.rows[1]?.cells.map((cell) => cell.text)).toEqual([
+			'Run · distance',
+			'17 / 30 km',
+			'57%',
+			'1 / 3',
+			'1 of 4 met',
+		])
+	})
+
+	it('colors a change its goal calls good: a fall under a limit, not a fall of a minimum', () => {
+		const table = buildGoalsTable(stats.goals, comparison)
+		const trend = (title: string) =>
+			table.rows.find((row) => row.cells[0]?.text === title)?.cells[5]
+		// Distance fell from 20 to 17 km, an "at least" goal: neutral.
+		expect(trend('Run · distance')).toMatchObject({
+			text: '▼ 3 km · −15%',
+		})
+		expect(trend('Run · distance')?.tone).toBeUndefined()
+		// Cookies fell from 6 to 2 under an "at most" goal: good.
+		expect(trend('Snacks · cookies')).toMatchObject({
+			text: '▼ 4 · −67%',
+			tone: 'good',
+		})
+		expect(trend('Run · time')?.text).toBe('–')
+		expect(trend('Run · distance')?.tooltip?.map(plainLine)).toEqual([
+			'Run · distance',
+			'This period · 17 · met on 1 day',
+			'Previous · 20 · met on 1 day',
+		])
+	})
+})

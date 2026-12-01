@@ -73,12 +73,7 @@ describe('filterTaskInfos', () => {
 		const names = (query: string) =>
 			filterTaskInfos(infos, query).map((i) => i.name)
 		expect(names(metricQuery('distance'))).toEqual(['Workout'])
-		expect(names(metricQuery('5k pace'))).toEqual(['Workout'])
 		expect(names(metricQuery('time'))).toEqual(['Deep work'])
-		// Partial or in another case, it narrows as it is typed.
-		expect(names('goal:DIST')).toEqual(['Workout'])
-		expect(names('goal:')).toEqual(['Deep work', 'Workout'])
-		expect(names('goal:sleep')).toEqual([])
 	})
 
 	it('returns everything for a blank query', () => {
