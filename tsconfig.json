@@ -2,7 +2,17 @@
 	"compilerOptions": {
 		"verbatimModuleSyntax": true,
 		"skipLibCheck": true,
-		"baseUrl": "src",
+		"paths": {
+			"core/*": ["./src/core/*"],
+			"app/*": ["./src/app/*"],
+			"types/*": ["./src/types/*"],
+			"test/*": ["./src/test/*"],
+			"main": ["./src/main"],
+			"commands/*": ["./src/commands/*"],
+			"ui/*": ["./src/ui/*"],
+			"components/*": ["./src/components/*"],
+			"views/*": ["./src/views/*"]
+		},
 		"inlineSourceMap": true,
 		"inlineSources": true,
 		"module": "ESNext",

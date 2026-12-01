@@ -438,6 +438,26 @@ Replaces the single Undo slot (only the latest change, its notice gone once anot
 - [x] E2E (`history.e2e.ts`): start, switch, two goal + steps (one entry), then undo ×3 and redo ×2 through the button, ⌘Z, the command, the notice's Redo and ⌘⇧Z, asserting the exact markdown after each step, and a new action clearing redo; a clock line edited by hand, then undo refused with its notice, the next undo applying. (2026-11-30: no timeline drag, the timeline's own spec covers its writes and they share the path; the keys are dispatched in the page, as WebDriver sends the QWERTY Z position, which an AZERTY Mac reads as ⌘W.)
 - [x] Update `AGENTS.md` once landed (only the vault-wide operations have no undo).
 
+## Decisions (2026-12-01): source layout
+
+From the plugin health diagnostic of 2026-12-01: `src/core/` holds 120 files in one folder, and one feature is spread over `core`, `commands`, `ui` and `components`. Pain ranked: the flat `core/` first, finding a feature's files second, a newcomer reading the tree third. Folders are not meant to map 1:1 to a feature registry.
+
+- **Pure core grouped by domain, app grouped by feature.** Pure feature-first (`features/<x>/{core,commands,ui}` + `shared/`) was rejected: about 25 of the 62 core modules are imported from three feature areas or more (`parser`, `note`, `toggle`, `trackingRun`, `noteRewrite`, `goalCards`…), so `shared/` would hold the most important 40% of core and become the new flat folder. Read / write folders (`queries/`, `edits/`) were rejected too: they split goals and tags again.
+- **Core is a strict stack**, each folder importing only the ones before it: `model → notes → goals → stats → index → manage → tracking → history`. `model/` is the note format and the data it parses into: `parser`, `note`, `goals` (the goal-line grammar, which the parser uses), `tagGoals`, `aggregate`, `time`, `intervals`, `overlap`, `frontmatter`, `richText`, `emoji`, `lineDiff`, `noticeText` and the types of `src/types/` (`global.d.ts` stays there). The grouping first had four folder-level loops, all from modules filed by name rather than by what they import: `typedTime` and `dayBoundaries` go to `tracking/`, `tagGoals` and `aggregate` to `model/`, `goalStats` and `goalsTable` to `stats/`, `chartColors` to `goals/`, and `INTERRUPTION_TASK` leaves `toggle` for `model/`.
+- **App:** `app/kit/` (generic widgets, `timePrompt`, `TaskSuggestModal`; imports core only) `< app/vault/` (how commands reach notes: `target`, `wrote`, the undo plumbing `showUndoNotice` / `commitSilently`, `noteLocationPrompts`, the live task picker `notePicker`) `<` the features `tracking`, `timeline`, `goals`, `stats`, `manage` (one folder for tasks, tags and metrics: they share `Manager.svelte` and the bulk engine), `notes`, `history` `<` the shell `daily-view`, `settings`, `main.ts`. Feature folders are flat (file names already tell the layer) and import each other directly, without barrels; cycles are forbidden. `import type TaskTimeTracker from 'main'` is allowed everywhere (erased at build time).
+- **The tracking ↔ goals cycle** (`tracking` asks unmet goal results after a tick, goals reuses `pickNoteTask`) is broken by moving the picker (`pickNoteTask`, `watchNote`, `loadVaultEntries`) down to `app/vault/notePicker.ts`, not by a tick hook: one call site does not justify the indirection.
+- **Imports:** same folder relative (`./x`), anything else absolute. `baseUrl` (deprecated by TypeScript 6.0, removed in 7.0) is replaced by explicit `paths` (`core/*`, `app/*`, `types/*`, `test/*`, `main`), no `*` catch-all.
+- **Enforced by dependency-cruiser in CI**: core purity (no `obsidian`, Svelte or app), both stacks, no cycles. When it refuses an import, the module moves down; no exceptions added.
+- **Docs:** the config is the source of truth; `AGENTS.md` gets the tree and a "where does new code go" checklist; `ARCHITECTURE.md` (for humans) the two stacks as a generated mermaid diagram, what each folder owns, the data flow and why it is layered.
+- Splitting the three large tabs (`TimelineTab`, `TrackerTab`, `GoalsTab`) is a separate job.
+
+## Phase 21: Source layout
+
+- [ ] Baseline: dependency-cruiser with core purity as errors and cycles as warnings (lists the existing module cycles); `baseUrl` → explicit `paths`; `npm run lint:deps` in CI.
+- [ ] Prep, in the current layout: `wrote` out of `timelineEdits`, `undo.ts` split into plumbing and commands, `INTERRUPTION_TASK` out of `toggle`, `notePicker` extracted, every cycle the baseline listed fixed; cycles become errors.
+- [ ] Move: a script driven by a mapping file (every file placed explicitly) runs `git mv` and rewrites the imports, no logic change; build, lint, svelte-check, unit and E2E green.
+- [ ] Enforce: both stacks as errors; `AGENTS.md` (Layout, where new code goes), `ARCHITECTURE.md` with the generated diagram.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
