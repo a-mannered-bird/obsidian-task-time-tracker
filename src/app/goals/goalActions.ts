@@ -52,7 +52,7 @@ import {
 	type DoneBadgeChoice,
 } from 'core/goals/goalStyle'
 import { TaskNote } from 'core/model/note'
-import { recordWrites, rewriteNote } from 'core/history/noteRewrite'
+import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import { NOTICE_ICON } from 'core/model/noticeText'
 import { noteTagGoals, setTagGoals } from 'core/model/tagGoals'
 import { formatLocalDate } from 'core/model/time'

@@ -6,7 +6,7 @@ import {
 	type HistoryNotes,
 } from './history'
 import { noticeTask } from 'core/model/noticeText'
-import type { NoteIo } from 'core/tracking/trackingRun'
+import type { NoteIo } from 'core/notes/noteRewrite'
 
 /** Notes in memory, by path; `busy` makes every write of a path fail. */
 function memoryNotes(initial: Record<string, string>) {

@@ -11,7 +11,7 @@ import {
 import { MISSING_RESULTS_MESSAGE } from 'core/goals/goalCards'
 import { clockChanges, describeStops } from 'core/tracking/handOff'
 import { TaskNote } from 'core/model/note'
-import { recordWrites, rewriteNote } from 'core/history/noteRewrite'
+import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import { NOTICE_ICON } from 'core/model/noticeText'
 import { BUSY_NOTICE } from 'core/tracking/trackingRun'
 import { describeCompletion } from 'core/tracking/tracker'

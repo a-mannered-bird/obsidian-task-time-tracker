@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { TaskNote } from 'core/model/note'
 import { taskChoice, type Prompts, type ToggleOptions } from './toggle'
-import { applyTrackingSteps, STALE_NOTICE, type NoteIo } from './trackingRun'
+import type { NoteIo } from 'core/notes/noteRewrite'
+import { applyTrackingSteps, STALE_NOTICE } from './trackingRun'
 import { plainNoticeText } from 'core/model/noticeText'
 
 const now = new Date(2026, 7, 16, 12, 0, 0)

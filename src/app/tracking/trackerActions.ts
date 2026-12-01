@@ -2,7 +2,7 @@ import { type TFile } from 'obsidian'
 import { describeNoteTaskRemoval } from 'core/manage/confirmations'
 import { extractTaskBlocks } from 'core/manage/consolidate'
 import type { DailyLog } from 'core/notes/dailyLogs'
-import { rewriteNote, type RewriteOutcome } from 'core/history/noteRewrite'
+import { rewriteNote, type RewriteOutcome } from 'core/notes/noteRewrite'
 import { setNoteTaskTags } from 'core/tracking/rowTags'
 import type { ClockTarget } from 'core/tracking/timeline'
 import {

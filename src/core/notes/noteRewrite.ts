@@ -1,4 +1,15 @@
-import type { NoteIo } from 'core/tracking/trackingRun'
+/**
+ * How core reaches a note's text; app/vault wires it to the vault. Every
+ * writer goes through it so that a write never lands on a stale read.
+ */
+export type NoteIo = {
+	read(): Promise<string>
+	/**
+	 * Write `next` only if the note still holds `expected`; false when it
+	 * changed in the meantime (sync, another command) and nothing was written.
+	 */
+	replace(expected: string, next: string): Promise<boolean>
+}
 
 export type RewriteOutcome = 'written' | 'unchanged' | 'gone' | 'busy'
 

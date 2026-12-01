@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { TFile } from 'obsidian'
 	import { onMount } from 'svelte'
-	import { setTaskTags } from 'app/tracking/trackerActions'
+	import { setTaskTags } from './trackerActions'
 	import { tagSuggestions } from 'core/tracking/rowTags'
 	import { TAG_FORMAT_HELP, typedTag } from 'core/manage/taskEdits'
 	import type { Task } from 'core/model/types/tasks'

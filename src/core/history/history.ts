@@ -1,10 +1,9 @@
-import { rewriteNote } from './noteRewrite'
 import { isSameDay } from 'core/notes/dailyNotes'
 import { NOTICE_ICON, noticeSegments } from 'core/model/noticeText'
 import { describeDay } from 'core/tracking/overnight'
 import type { RichLine } from 'core/model/richText'
 import { applyPatch, makePatch, type Patch, type PatchDirection } from './patch'
-import type { NoteIo } from 'core/tracking/trackingRun'
+import { rewriteNote, type NoteIo } from 'core/notes/noteRewrite'
 
 export const HISTORY_LIMIT = 100
 /** How close consecutive edits with the same key must be to make one entry. */

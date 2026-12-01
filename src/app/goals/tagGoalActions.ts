@@ -9,7 +9,7 @@ import {
 	parseTypedTimeTargetEdit,
 	timeTargetAfter,
 } from 'core/goals/goalEdits'
-import { recordWrites, rewriteNote } from 'core/history/noteRewrite'
+import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import { NOTICE_ICON } from 'core/model/noticeText'
 import {
 	noteTagGoals,

@@ -10,16 +10,7 @@ import {
 } from './toggle'
 import { NOTICE_ICON } from 'core/model/noticeText'
 import { parseFirstDayStart } from './typedTime'
-
-/** How the runner reaches the note; the commands wire it to the vault. */
-export type NoteIo = {
-	read(): Promise<string>
-	/**
-	 * Write `next` only if the note still holds `expected`; false when it
-	 * changed in the meantime (sync, another command) and nothing was written.
-	 */
-	replace(expected: string, next: string): Promise<boolean>
-}
+import type { NoteIo } from 'core/notes/noteRewrite'
 
 type Answer =
 	| { kind: 'task'; picked: TaskChoice | null }

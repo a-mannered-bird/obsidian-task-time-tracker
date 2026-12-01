@@ -74,7 +74,7 @@
 	import { showActionNotice } from 'app/vault/undoNotice'
 	import type TaskTimeTracker from 'main'
 	import GoalBars from 'app/goals/GoalBars.svelte'
-	import TagEditor from 'app/manage/TagEditor.svelte'
+	import TagEditor from './TagEditor.svelte'
 	import TaskBar from './TaskBar.svelte'
 
 	type Props = {

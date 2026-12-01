@@ -20,7 +20,7 @@ import {
 	previewRetag,
 	retagInVault,
 } from 'core/manage/taskOperations'
-import { recordWrites, rewriteNote } from 'core/history/noteRewrite'
+import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import { BUSY_NOTICE } from 'core/tracking/trackingRun'
 import { confirmAction } from 'app/kit/ConfirmActionModal'
 import { showNotice } from 'app/kit/notice'

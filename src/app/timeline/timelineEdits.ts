@@ -1,6 +1,6 @@
 import { type TFile } from 'obsidian'
 import { describeRetime } from 'core/tracking/handOff'
-import { recordWrites, rewriteNote } from 'core/history/noteRewrite'
+import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import {
 	addClock,
 	describeClockAdded,

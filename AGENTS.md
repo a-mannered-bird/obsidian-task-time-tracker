@@ -22,7 +22,7 @@ src/
     notes/           daily notes config, note location, DailyLog
     goals/  stats/  index/  manage/  tracking/  history/
   app/               Obsidian side, grouped by feature; bottom up:
-    kit/             generic widgets (modals, prompts, suggesters, notices); imports core only
+    kit/             shared widgets (modals, prompts, pickers, notices); import core only, never the app
     vault/           how commands reach notes: target, noteIo / targetIo, editHistory, DailyLogStore, notePicker
     tracking/  timeline/  goals/  stats/  manage/  notes/  history/   features: commands, modals, Svelte, flat
     daily-view/  settings/                                            shell: assembles the features
@@ -32,7 +32,7 @@ src/
 
 - **A folder imports only the folders below it in its stack** (core: model → notes → goals → stats → index → manage → tracking → history; app: kit → vault → features → shell). Features may import each other, never in a cycle. Core never imports `app/`, `main` or Svelte. `npm run lint:deps` enforces all of it, and any file outside these folders; `import type TaskTimeTracker from 'main'` is the one exception, allowed everywhere.
 - **Core runs without Obsidian:** from `obsidian` only type imports and the pure helpers `moment` and `normalizePath` (ESLint enforces it). Core modules have their unit tests next to them.
-- **Where new code goes:** logic without Obsidian in `core/`, in the lowest folder whose imports it needs (not next to its callers); code that reads, writes or watches a note in `app/vault/`; a widget that knows nothing of tasks in `app/kit/`; the rest in its feature's folder. When `lint:deps` refuses an import, move the module down or split it; never add an exception.
+- **Where new code goes:** logic without Obsidian in `core/`, in the lowest folder whose imports it needs (not next to its callers); code that reads, writes or watches a note in `app/vault/`; a widget shared by several features or by `app/vault/` in `app/kit/`, as long as it imports only core (it may know tasks: the task picker, the time prompt); the rest in its feature's folder. When `lint:deps` refuses an import, move the module down or split it; never add an exception.
 - **Imports:** same folder relative (`./parser`), anything else from the root of `src` through the tsconfig `paths` (`core/model/parser`, `app/vault/target`, `main`).
 - `src/test/`: `obsidian-mock.ts` aliases the `obsidian` package in Vitest; `fakeVault.ts` is an in-memory vault serving both the index and the bulk runner.
 - `test/specs/` + `test/vaults/daily/`: E2E specs and their fixture vault; `test/tsconfig.json` types them (the root tsconfig excludes `test/`).
@@ -45,7 +45,7 @@ src/
 - **Bulk rewrites go through `runBulkEdit`** (`vault.process` per file, unchanged files skipped, failures reported and skipped — every transform is idempotent, so re-running is the recovery) behind `withProgressNotice`, and are previewed from the index alone (no file reads) before confirmation. Destructive ones (delete, merge) require the type-the-name ritual and mention File recovery; they have no undo.
 - **Rename and merge are one engine** (`consolidateTasks`): the line already bearing the target name survives with its position and tags, other lines fold into it, clocks are unioned (overlapping and touching merge, zero-length dropped, a running clock only ever extends).
 - **Every single-note write is undoable.** `noteIo` / `targetIo` take the action's history `Edit` (`plugin.history.begin()`); the action then commits it with `showUndoNotice(plugin, edit, message)` or, without a notice of its own, `commitSilently` (`app/vault/editHistory.ts`). Undo and redo apply the recorded line patches to the notes as they are now (`core/history/patch.ts`, `core/history/history.ts`), refusing an entry whose lines were edited since. The history is in memory only.
-- **Never write a note from a stale read.** Tracking writes go through `applyTrackingSteps` (compare-and-swap, redo with the recorded answers); commands read through `readTaskNote`, which first saves the user's unsaved editor changes.
+- **Never write a note from a stale read.** Core reaches notes only through `NoteIo`, whose `replace` writes only if the note still holds what was read (`core/notes/noteRewrite.ts`, `rewriteNote`); tracking writes go through `applyTrackingSteps` (compare-and-swap, redo with the recorded answers); commands read through `readTaskNote`, which first saves the user's unsaved editor changes.
 - Keep startup light: the vault index is built lazily on first use, never in `onload`. Register every listener with the `register*` helpers. No network calls.
 
 ## Conventions

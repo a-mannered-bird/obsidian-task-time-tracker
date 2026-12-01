@@ -1,7 +1,7 @@
 import { type IconName } from 'obsidian'
 import { isPastDay, type DailyTarget } from 'core/notes/dailyNotes'
 import { setFrontmatterValue } from 'core/model/frontmatter'
-import { rewriteNote } from 'core/history/noteRewrite'
+import { rewriteNote } from 'core/notes/noteRewrite'
 import { BUSY_NOTICE } from 'core/tracking/trackingRun'
 import {
 	DAY_END_PROPERTY,

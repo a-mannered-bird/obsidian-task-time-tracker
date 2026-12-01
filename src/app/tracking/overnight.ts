@@ -3,7 +3,7 @@ import {
 	describeMarkChanges,
 	endDayWithLastClock,
 } from 'core/tracking/dayBoundaries'
-import { recordWrites, rewriteNote } from 'core/history/noteRewrite'
+import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import type { OvernightClock } from 'core/tracking/overnight'
 import { describeRetime } from 'core/tracking/handOff'
 import { retimeClock } from 'core/tracking/timeline'

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { recordWrites, rewriteNote } from './noteRewrite'
-import type { NoteIo } from 'core/tracking/trackingRun'
+import { recordWrites, rewriteNote, type NoteIo } from './noteRewrite'
 
 /** A note whose content `changes` replaces right after each of the first reads. */
 function noteWithChanges(initial: string, changes: string[] = []) {

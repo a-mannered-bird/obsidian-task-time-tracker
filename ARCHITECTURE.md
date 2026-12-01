@@ -14,13 +14,13 @@ Each stack is read bottom up: a folder imports only the folders below it, never 
 
 | Folder     | Owns                                                                                                                                                                                                                     |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `history`  | Undo / redo: the history of edits, line patches, the compare-and-swap note rewrite.                                                                                                                                      |
+| `history`  | Undo / redo: the history of edits and its line patches.                                                                                                                                                                  |
 | `tracking` | Clocks: the toggle engine (start, stop, switch, interruption), tracking runs, the tracker tab's layout, the timeline, start / end of day, overnight clocks, hand-off notices, shortcuts.                                 |
 | `manage`   | Vault-wide operations: rename / merge (`consolidate`), delete, retag, the task, tag and metric managers, bulk edits, settings migration, confirmations.                                                                  |
 | `index`    | `VaultTaskIndex` (lazy vault-wide aggregates) and issue detection.                                                                                                                                                       |
 | `stats`    | The `task-stats` block and stats views: ranges, tables, overlap, progression, goal stats.                                                                                                                                |
 | `goals`    | Goal cards, goal crossings (alerts), goal edits, goal queries and styles.                                                                                                                                                |
-| `notes`    | Where notes live: daily notes config, note location, and the `DailyLog` built from a note.                                                                                                                               |
+| `notes`    | Where notes live and how they are read and written: daily notes config, note location, the `DailyLog` built from a note, `NoteIo` and the compare-and-swap `rewriteNote`.                                                |
 | `model`    | The note format and the data parsed from it: the parser, `TaskNote`, the goal and tag-goal grammars, time and intervals, frontmatter, how tags look (emoji, colors), notice text, and the domain types (`model/types/`). |
 
 <!-- graph:core -->
@@ -58,8 +58,8 @@ src_core_stats-->src_core_goals
 src_core_stats-->src_core_model
 src_core_tracking-->src_core_model
 src_core_tracking-->src_core_notes
-src_core_tracking-->src_core_stats
 src_core_tracking-->src_core_goals
+src_core_tracking-->src_core_stats
 src_core_tracking-->src_core_manage
 src_core_tracking-->src_core_index
 ```
@@ -73,7 +73,7 @@ src_core_tracking-->src_core_index
 | Shell    | `daily-view`, `settings` (+ `main.ts`)                                 | Assembles the features: the daily view and its tabs, the settings tab, plugin startup.                                                                                                                                                        |
 | Features | `tracking`, `timeline`, `goals`, `stats`, `manage`, `notes`, `history` | One folder per user-facing feature: its commands, modals and Svelte components, flat. Features may import each other, never in a cycle.                                                                                                       |
 | `vault`  |                                                                        | How commands reach notes: finding and creating the target note, compare-and-swap reads and writes (`noteIo`, `targetIo`), recording each write for undo (`editHistory`), the `DailyLogStore`, the live task picker, the user's unsaved edits. |
-| `kit`    |                                                                        | Generic widgets: modals, prompts, suggesters, notices, tooltips. They import only core.                                                                                                                                                       |
+| `kit`    |                                                                        | Shared widgets: modals, prompts, the task picker, suggesters, notices, tooltips. They import only core, never the app, so vault and every feature can use them; some know tasks and times.                                                    |
 
 `import type TaskTimeTracker from 'main'` is allowed everywhere: it is erased at build time.
 
@@ -111,7 +111,6 @@ src_app_goals-->src_app_vault
 src_app_history-->src_app_vault
 src_app_manage-->src_app_kit
 src_app_manage-->src_app_vault
-src_app_manage-->src_app_tracking
 src_app_notes-->src_app_kit
 src_app_notes-->src_app_vault
 src_app_settings-->src_app_manage
@@ -142,7 +141,7 @@ Writing: a command in `app/<feature>` → `app/vault` reads the note (saving the
 
 1. Logic that needs no Obsidian goes in `core/`, in the **lowest** folder whose imports it needs (not next to whoever calls it).
 2. Code that reads, writes or watches a note goes in `app/vault/`.
-3. A widget that knows nothing of tasks goes in `app/kit/`.
+3. A widget shared by several features, or needed by `app/vault/`, goes in `app/kit/` as long as it imports only core.
 4. Everything else goes in the feature's folder in `app/`.
 5. When `npm run lint:deps` refuses an import, move the module down or split it; do not add an exception.
 

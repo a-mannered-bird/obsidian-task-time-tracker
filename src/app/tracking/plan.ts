@@ -1,4 +1,4 @@
-import { rewriteNote } from 'core/history/noteRewrite'
+import { rewriteNote } from 'core/notes/noteRewrite'
 import { noteDayHeading } from 'core/tracking/overnight'
 import type { TaskChoice } from 'core/tracking/toggle'
 import { addTaskLine, describeTaskPlanned } from 'core/tracking/tracker'

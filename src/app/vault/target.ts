@@ -13,12 +13,8 @@ import {
 import { TaskNote } from 'core/model/note'
 import { parseTasks } from 'core/model/parser'
 import type { Edit, HistoryNotes } from 'core/history/history'
-import type { RewriteOutcome } from 'core/history/noteRewrite'
-import {
-	BUSY_NOTICE,
-	GONE_NOTICE,
-	type NoteIo,
-} from 'core/tracking/trackingRun'
+import type { NoteIo, RewriteOutcome } from 'core/notes/noteRewrite'
+import { BUSY_NOTICE, GONE_NOTICE } from 'core/tracking/trackingRun'
 import { chooseNoteLocation } from './noteLocationPrompts'
 import { NOTICE_DURATION, showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'

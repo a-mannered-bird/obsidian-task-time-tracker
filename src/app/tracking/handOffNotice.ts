@@ -14,7 +14,7 @@ import {
 	recordWrites,
 	rewriteNote,
 	type NoteWrite,
-} from 'core/history/noteRewrite'
+} from 'core/notes/noteRewrite'
 import { NOTICE_ICON, plainNoticeText } from 'core/model/noticeText'
 import { parseTasks } from 'core/model/parser'
 import { isToggleNotice } from 'core/tracking/toggle'
