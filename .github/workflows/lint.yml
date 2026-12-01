@@ -51,8 +51,10 @@ jobs:
             # pull time than this install saves.
             - name: Set up virtual graphics
               run: |
-                  sudo apt-get update -q
-                  sudo apt-get install -q -y --no-install-recommends herbstluftwm dzen2 x11-xserver-utils
+                  # The Ubuntu mirrors answer 503 now and then (seen
+                  # 2026-12-01): retry each download instead of failing.
+                  sudo apt-get update -q -o Acquire::Retries=5
+                  sudo apt-get install -q -y --no-install-recommends -o Acquire::Retries=5 herbstluftwm dzen2 x11-xserver-utils
                   export DISPLAY=:99
                   echo "DISPLAY=$DISPLAY" >> "$GITHUB_ENV"
                   Xvfb $DISPLAY -screen 0 1280x1024x24 +extension GLX -noreset &
