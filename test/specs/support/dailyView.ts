@@ -18,7 +18,7 @@ export async function selectDailyViewTab(name: DailyViewTab) {
 type Box = { name: string; rect: string }
 
 /** What the view looked like at one poll, and the page around it. */
-type Sample = { page: string } & (
+type Sample = { page: string; clock: number | null } & (
 	| { kind: 'missing' }
 	| { kind: 'busy' }
 	| { kind: 'covered'; by: string }
@@ -103,10 +103,12 @@ function sampleView(): Promise<Sample> {
 				: 'no sidebar',
 			`running animations: ${animations.slice(0, 5).join('; ') || 'none'}`,
 		].join(', ')
+		const time = document.timeline.currentTime
+		const clock = time === null ? null : Number(time)
 
-		if (!panel) return { page, kind: 'missing' }
+		if (!panel) return { page, clock, kind: 'missing' }
 		if (panel.getAttribute('aria-busy') !== 'false')
-			return { page, kind: 'busy' }
+			return { page, clock, kind: 'busy' }
 		// A sidebar stalled while sliding open keeps the view laid out
 		// but clipped away, standing still: not a view to point at yet.
 		const box = panel.getBoundingClientRect()
@@ -115,12 +117,17 @@ function sampleView(): Promise<Sample> {
 			box.top + box.height / 2
 		)
 		if (!hit || !panel.contains(hit)) {
-			return { page, kind: 'covered', by: `${describe(hit)} at ${rect(panel)}` }
+			return {
+				page,
+				clock,
+				kind: 'covered',
+				by: `${hit ? describe(hit) : 'nothing, off-screen'} at ${rect(panel)}`,
+			}
 		}
 		const boxes = [panel, ...Array.from(panel.querySelectorAll('button'))].map(
 			(el) => ({ name: describe(el), rect: rect(el) })
 		)
-		return { page, kind: 'shown', boxes }
+		return { page, clock, kind: 'shown', boxes }
 	})
 }
 
@@ -144,7 +151,11 @@ function explain(previous: Sample | null, last: Sample): string {
 			}
 		}
 	})()
-	return `${why} (${last.page})`
+	const frozen =
+		previous !== null && last.clock !== null && previous.clock === last.clock
+			? `; the animation clock stood still at ${Math.round(last.clock)} ms`
+			: ''
+	return `${why}${frozen} (${last.page})`
 }
 
 export async function openDailyView(tab: DailyViewTab) {
