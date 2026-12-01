@@ -61,7 +61,7 @@ jobs:
             # needrestart hook.
             - name: Restore window manager packages
               id: wm-debs
-              uses: actions/cache@v4
+              uses: actions/cache/restore@v4
               with:
                   path: ~/wm-debs
                   key: wm-debs-ubuntu-24.04-herbstluftwm-xdotool-v1
@@ -75,6 +75,14 @@ jobs:
                   # Downloads only what the image lacks, dependencies included.
                   sudo apt-get install -q -y -d --no-install-recommends -o Acquire::Retries=5 -o Dir::Cache::archives="$HOME/wm-debs" herbstluftwm xdotool
                   sudo rm -rf ~/wm-debs/partial ~/wm-debs/lock
+            # Saved now rather than in a post step, which actions/cache skips
+            # when the job fails: a flaky test would keep the cache empty.
+            - name: Save window manager packages
+              if: steps.wm-debs.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v4
+              with:
+                  path: ~/wm-debs
+                  key: ${{ steps.wm-debs.outputs.cache-primary-key }}
             - name: Set up virtual graphics
               run: |
                   # A newer runner image may lack a dependency the cached
