@@ -42,13 +42,17 @@ jobs:
                   node-version: 22.x
                   cache: "npm"
             - run: npm ci
-            # A stale cache only means the service re-downloads a newer
-            # "latest" Obsidian; runs stay correct either way.
-            - name: Cache Obsidian downloads
-              uses: actions/cache@v4
+            # Saved under a key made from the downloads, so a new "latest"
+            # Obsidian or its chromedriver is kept once fetched. A fixed key
+            # is never overwritten: the cache stayed at the 2026-11-10
+            # versions and every job fetched the rest from GitHub releases,
+            # failing when they answered 618 (2026-12-01).
+            - name: Restore Obsidian downloads
+              uses: actions/cache/restore@v4
               with:
                   path: .obsidian-cache
-                  key: obsidian-cache-${{ runner.os }}
+                  key: obsidian-cache-${{ runner.os }}-
+                  restore-keys: obsidian-cache-${{ runner.os }}-
             # Obsidian needs a display server and a window manager on Linux.
             # Xvfb is preinstalled on the runner image; only the window
             # manager is missing, so a container image would cost more in
@@ -74,4 +78,13 @@ jobs:
             - run: npm run test:e2e
               env:
                   WDIO_MAX_INSTANCES: 2
+            # Parallel jobs may race to save the same key: only one needs to.
+            # Nothing is saved without an installer (its download failed).
+            - name: Save Obsidian downloads
+              if: always() && hashFiles('.obsidian-cache/obsidian-installer/**') != ''
+              continue-on-error: true
+              uses: actions/cache/save@v4
+              with:
+                  path: .obsidian-cache
+                  key: obsidian-cache-${{ runner.os }}-${{ hashFiles('.obsidian-cache/obsidian-installer/**', '.obsidian-cache/obsidian-app/**', '.obsidian-cache/electron-chromedriver/**') }}
 
