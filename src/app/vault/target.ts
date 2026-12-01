@@ -1,0 +1,209 @@
+import { MarkdownView, type TFile } from 'obsidian'
+import {
+	createDailyNote,
+	getDailyNoteDate,
+	resolveTarget,
+	type DailyTarget,
+} from 'core/notes/dailyNotes'
+import type { StopContext } from 'core/tracking/handOff'
+import {
+	BLOCKED_NOTICE,
+	describeTrackingNotesPick,
+} from 'core/notes/noteLocation'
+import { TaskNote } from 'core/model/note'
+import { parseTasks } from 'core/model/parser'
+import type { Edit, HistoryNotes } from 'core/history/history'
+import type { RewriteOutcome } from 'core/history/noteRewrite'
+import {
+	BUSY_NOTICE,
+	GONE_NOTICE,
+	type NoteIo,
+} from 'core/tracking/trackingRun'
+import { chooseNoteLocation } from './noteLocationPrompts'
+import { NOTICE_DURATION, showNotice } from 'app/kit/notice'
+import type TaskTimeTracker from 'main'
+
+/**
+ * The note commands act on (see resolveTarget), or null when there are no
+ * notes to track in: the location is asked first when nobody chose one,
+ * and a notice says why while the chosen daily notes are off.
+ */
+export async function currentTarget(
+	plugin: TaskTimeTracker
+): Promise<DailyTarget | null> {
+	const source = plugin.getNoteSource()
+	if (source.status === 'ready') return resolveTarget(plugin.app, source.config)
+	if (source.status === 'blocked') {
+		showNotice(BLOCKED_NOTICE)
+		return null
+	}
+	const location = await chooseNoteLocation(
+		plugin.app,
+		plugin.settings.trackingNotes
+	)
+	if (!location) return null
+	await plugin.setNoteLocation(location)
+	return currentTarget(plugin)
+}
+
+/**
+ * Creates the note of a day in the notes tracking goes to. The first one
+ * settles a location nobody chose, and says where it went.
+ */
+export async function createTrackingNote(
+	plugin: TaskTimeTracker,
+	date: Date
+): Promise<TFile> {
+	const source = plugin.getNoteSource()
+	// Callers only get a target from a ready source; it can only have changed
+	// under them if the core plugin was turned off in between.
+	if (source.status !== 'ready') throw new Error(BLOCKED_NOTICE)
+	const file = await createDailyNote(plugin.app, source.config, date)
+	if (!source.chosen) {
+		await plugin.setNoteLocation(source.location)
+		showNotice(describeTrackingNotesPick(file.path), NOTICE_DURATION * 2)
+	}
+	return file
+}
+
+/** The target's file, created when this is its first write. */
+export async function ensureTargetFile(
+	plugin: TaskTimeTracker,
+	target: DailyTarget
+): Promise<TFile> {
+	return (
+		plugin.app.vault.getFileByPath(target.path) ??
+		createTrackingNote(plugin, target.date)
+	)
+}
+
+/**
+ * noteIo for a target that may not exist yet: it reads as empty, and a
+ * write over that empty content creates it.
+ */
+export function targetIo(
+	plugin: TaskTimeTracker,
+	target: DailyTarget,
+	edit: Edit
+): NoteIo {
+	const file = () => plugin.app.vault.getFileByPath(target.path)
+	return {
+		read: async () => {
+			const existing = file()
+			return existing ? readNoteContent(plugin, existing) : ''
+		},
+		replace: async (expected, next) => {
+			const existing = file()
+			if (!existing && expected !== '') return false
+			const written = existing ?? (await ensureTargetFile(plugin, target))
+			return noteIo(plugin, written, edit).replace(expected, next)
+		},
+	}
+}
+
+/** Tell about a write that did not happen; true when it did. */
+export function wrote(outcome: RewriteOutcome): boolean {
+	if (outcome === 'gone') showNotice(GONE_NOTICE)
+	if (outcome === 'busy') showNotice(BUSY_NOTICE)
+	return outcome === 'written'
+}
+
+/** What a notice about clocks stopped in `content` measures them against. */
+export function stopContext(
+	plugin: TaskTimeTracker,
+	path: string,
+	content: string
+): StopContext {
+	const now = new Date()
+	return {
+		tasks: parseTasks(content.split('\n')),
+		day: noteDay(plugin, path) ?? now,
+		now,
+	}
+}
+
+/** The day of a note tracking goes to, or null for any other path. */
+export function noteDay(plugin: TaskTimeTracker, path: string): Date | null {
+	const config = plugin.getDailyNotesConfig()
+	return config ? getDailyNoteDate(config, path) : null
+}
+
+/**
+ * The note as the user sees it right now. An open editor only writes to disk
+ * two seconds after the last change, so a command run right after an edit or
+ * an undo would otherwise act on the previous content, and its write would
+ * then discard that edit.
+ */
+export async function readNoteContent(
+	plugin: TaskTimeTracker,
+	file: TFile
+): Promise<string> {
+	await saveOpenEditors(plugin, file)
+	return plugin.app.vault.read(file)
+}
+
+export async function readTaskNote(
+	plugin: TaskTimeTracker,
+	file: TFile
+): Promise<TaskNote> {
+	return new TaskNote(await readNoteContent(plugin, file))
+}
+
+/**
+ * Compare-and-swap access to the note for writers that must not overwrite
+ * a change made since their read. Every write lands on `edit`, the action
+ * it belongs to, for undo and redo.
+ */
+export function noteIo(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	edit: Edit
+): NoteIo {
+	const io = untrackedIo(plugin, file)
+	return {
+		read: () => io.read(),
+		replace: async (expected, next) => {
+			const replaced = await io.replace(expected, next)
+			if (replaced) edit.record(file.path, expected, next)
+			return replaced
+		},
+	}
+}
+
+/** The notes as undo and redo reach them, their writes not recorded again. */
+export function historyNotes(plugin: TaskTimeTracker): HistoryNotes {
+	return {
+		io: (path) => {
+			const file = plugin.app.vault.getFileByPath(path)
+			return file ? untrackedIo(plugin, file) : null
+		},
+	}
+}
+
+function untrackedIo(plugin: TaskTimeTracker, file: TFile): NoteIo {
+	return {
+		read: () => readNoteContent(plugin, file),
+		replace: async (expected, next) => {
+			await saveOpenEditors(plugin, file)
+			let replaced = false
+			await plugin.app.vault.process(file, (current) => {
+				replaced = current === expected
+				return replaced ? next : current
+			})
+			return replaced
+		},
+	}
+}
+
+/** Save the editors of the note holding changes of the user not on disk yet. */
+export async function saveOpenEditors(plugin: TaskTimeTracker, file: TFile) {
+	// Only after an edit of the user newer than the file: an editor can also
+	// differ from the file because Obsidian has not refreshed it yet after an
+	// outside write (sync), and saving that one would overwrite the write.
+	const lastEdit = plugin.userEdits.get(file.path)
+	if (lastEdit === undefined || lastEdit.at <= file.stat.mtime) return
+	for (const leaf of plugin.app.workspace.getLeavesOfType('markdown')) {
+		const { view } = leaf
+		if (view instanceof MarkdownView && view.file === file) await view.save()
+	}
+}

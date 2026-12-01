@@ -10,13 +10,13 @@ import {
 	type DailyLog,
 	type DailyLogChange,
 	type DailyLogSource,
-} from 'core/dailyLogs'
+} from 'core/notes/dailyLogs'
 import {
 	addDays,
 	getDailyNoteDate,
 	getDailyNoteFile,
 	type DailyNotesConfig,
-} from 'core/dailyNotes'
+} from 'core/notes/dailyNotes'
 
 type CacheEntry = { mtime: number; log: DailyLog }
 

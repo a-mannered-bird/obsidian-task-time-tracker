@@ -1,50 +1,53 @@
 import { Plugin, type Command, type WorkspaceLeaf } from 'obsidian'
 import './styles.css'
-import { registerCompleteJournalCommand } from './commands/completeJournal'
-import { registerDailyViewTabCommands } from './commands/dailyViewTabs'
-import { registerFrontmatterTimeCommands } from './commands/frontmatterTime'
-import { registerGoalCommands } from './commands/goalActions'
-import { registerTagGoalCommands } from './commands/tagGoalActions'
-import { registerNoteNavigationCommands } from './commands/noteNavigation'
-import { registerTrackingCommands } from './commands/tracking'
-import { registerPlanCommand } from './commands/plan'
-import { registerHistory } from './commands/undo'
-import { registerUserEditLog, type UserEdit } from './commands/userEdits'
-import { onCorePluginChange, readCoreDailyNotes } from './core/coreDailyNotes'
+import { registerCompleteJournalCommand } from 'app/tracking/completeJournal'
+import { registerDailyViewTabCommands } from 'app/daily-view/dailyViewTabs'
+import { registerFrontmatterTimeCommands } from 'app/timeline/frontmatterTime'
+import { registerGoalCommands } from 'app/goals/goalActions'
+import { registerTagGoalCommands } from 'app/goals/tagGoalActions'
+import { registerNoteNavigationCommands } from 'app/notes/noteNavigation'
+import { registerTrackingCommands } from 'app/tracking/tracking'
+import { registerPlanCommand } from 'app/tracking/plan'
+import { registerHistory } from 'app/history/undo'
+import { registerUserEditLog, type UserEdit } from 'app/vault/userEdits'
+import {
+	onCorePluginChange,
+	readCoreDailyNotes,
+} from 'core/notes/coreDailyNotes'
 import {
 	isNoteLocation,
 	readTrackingNotes,
 	resolveNoteSource,
 	type NoteLocation,
 	type NoteSource,
-} from './core/noteLocation'
+} from 'core/notes/noteLocation'
 import { DailyLogStore } from 'app/vault/dailyLogStore'
-import { UndoHistory } from './core/history'
-import { isDailyViewTab, type DailyViewTab } from './core/dailyViewTabs'
-import { isDailyNote, type DailyNotesConfig } from './core/dailyNotes'
-import { readGoalGroupings } from './core/goalCards'
-import { readNoteViews } from './core/timeline'
-import { isDoneBadgeChoice } from './core/goalStyle'
-import { VaultTaskIndex } from './core/vaultTaskIndex'
+import { UndoHistory } from 'core/history/history'
+import { isDailyViewTab, type DailyViewTab } from 'core/tracking/dailyViewTabs'
+import { isDailyNote, type DailyNotesConfig } from 'core/notes/dailyNotes'
+import { readGoalGroupings } from 'core/goals/goalCards'
+import { readNoteViews } from 'core/tracking/timeline'
+import { isDoneBadgeChoice } from 'core/goals/goalStyle'
+import { VaultTaskIndex } from 'core/index/vaultTaskIndex'
 import {
 	DEFAULT_SETTINGS,
 	TaskTimeTrackerSettingTab,
 	type TaskTimeTrackerSettings,
-} from './settings'
-import { registerCustomIcons } from './ui/customIcons'
-import { registerGoalAlerts } from './ui/goalAlerts'
-import { MinuteClock } from './ui/minuteClock'
-import { hideCrossingNotices } from './ui/goalNotices'
-import { SoundPlayer } from './ui/goalSounds'
+} from 'app/settings/settings'
+import { registerCustomIcons } from 'app/kit/customIcons'
+import { registerGoalAlerts } from 'app/goals/goalAlerts'
+import { MinuteClock } from 'app/kit/minuteClock'
+import { hideCrossingNotices } from 'app/goals/goalNotices'
+import { SoundPlayer } from 'app/goals/goalSounds'
 import {
 	openMetricManager,
 	openTagManager,
 	openTaskManager,
-} from './ui/TaskManagerModal'
-import { assignDateTimeType } from './ui/propertyTypes'
-import { DAY_END_PROPERTY, DAY_START_PROPERTY } from './core/time'
-import { DailyItemView, DAILY_VIEW } from './views/DailyItemView'
-import { registerStatsCodeBlock } from './views/statsCodeBlock'
+} from 'app/manage/TaskManagerModal'
+import { assignDateTimeType } from 'app/kit/propertyTypes'
+import { DAY_END_PROPERTY, DAY_START_PROPERTY } from 'core/model/time'
+import { DailyItemView, DAILY_VIEW } from 'app/daily-view/DailyItemView'
+import { registerStatsCodeBlock } from 'app/stats/statsCodeBlock'
 
 export default class TaskTimeTracker extends Plugin {
 	settings: TaskTimeTrackerSettings = DEFAULT_SETTINGS

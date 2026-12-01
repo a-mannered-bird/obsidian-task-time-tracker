@@ -1,0 +1,303 @@
+import { type TFile } from 'obsidian'
+import { describeNoteTaskRemoval } from 'core/manage/confirmations'
+import { extractTaskBlocks } from 'core/manage/consolidate'
+import type { DailyLog } from 'core/notes/dailyLogs'
+import { rewriteNote, type RewriteOutcome } from 'core/history/noteRewrite'
+import { setNoteTaskTags } from 'core/tracking/rowTags'
+import type { ClockTarget } from 'core/tracking/timeline'
+import {
+	defaultClockTimes,
+	describeClockDay,
+	parseClockTimes,
+} from 'core/tracking/setClock'
+import {
+	describeTagsChanged,
+	describeTaskMove,
+	moveTaskLine,
+	removeTaskLine,
+	stopPromptInitial,
+	type TaskMove,
+} from 'core/tracking/tracker'
+import {
+	askingTime,
+	type TaskChoice,
+	type ToggleOptions,
+} from 'core/tracking/toggle'
+import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
+import { BUSY_NOTICE, CLOCKS_CHANGED_NOTICE } from 'core/tracking/trackingRun'
+import {
+	describeStart,
+	parseEndTime,
+	parseStartTime,
+} from 'core/tracking/typedTime'
+import { confirmAction } from 'app/kit/ConfirmActionModal'
+import { promptClock } from './SetClockModal'
+import { showNotice } from 'app/kit/notice'
+import { promptTime } from 'app/kit/timePrompt'
+import type TaskTimeTracker from 'main'
+import { promptFirstDayStart } from 'app/timeline/frontmatterTime'
+import { addClockTo, retimeClockLine } from 'app/timeline/timelineEdits'
+import { noteIo, readNoteContent } from 'app/vault/target'
+import { runTrackingSteps } from './tracking'
+import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
+
+/**
+ * How the user started a task in the tracker tab: Start while nothing ran,
+ * Switch (stopping what runs), alongside what runs, or alongside from when
+ * the last task ended (the row menu).
+ */
+export type StartMode = 'start' | 'switch' | 'alongside' | 'fromLastEnd'
+
+/**
+ * Start the chosen task, added to the note when it is new. Start and
+ * alongside only ever start it: something may have started elsewhere since
+ * the tab showed nothing running, and the user did not ask to stop it.
+ */
+export function startTask(
+	plugin: TaskTimeTracker,
+	choice: TaskChoice,
+	mode: StartMode
+): Promise<void> {
+	return runFromTab(plugin, [startStep(mode)], choice)
+}
+
+/** Start the chosen task like `startTask`, at a time asked first. */
+export function startTaskAt(
+	plugin: TaskTimeTracker,
+	choice: TaskChoice,
+	mode: Exclude<StartMode, 'fromLastEnd'>
+): Promise<void> {
+	return runFromTab(plugin, [askingTime(startStep(mode))], choice)
+}
+
+function startStep(mode: StartMode): ToggleOptions {
+	return mode === 'switch'
+		? { switch: true }
+		: { targetState: 'on', fromLastTask: mode === 'fromLastEnd' }
+}
+
+/** Stop running tasks at one time; `done` also ticks them. */
+export function stopTasks(
+	plugin: TaskTimeTracker,
+	names: string[],
+	done: boolean
+): Promise<void> {
+	return runFromTab(plugin, [
+		{ taskNames: names, targetState: 'off', tick: done },
+	])
+}
+
+/** Start the interruption, or end it and say what it was. */
+export function toggleInterruption(plugin: TaskTimeTracker): Promise<void> {
+	return runFromTab(plugin, [{ switch: true, interruption: true }])
+}
+
+/**
+ * End the interruption after a duration typed from its start, then say
+ * what it was; the paused tasks resume at that time.
+ */
+export function setInterruptionDuration(
+	plugin: TaskTimeTracker
+): Promise<void> {
+	return runFromTab(plugin, [
+		{ switch: true, interruption: true, setDuration: true },
+	])
+}
+
+/**
+ * End the interruption at a typed time, then say what it was; the paused
+ * tasks resume at that time.
+ */
+export function setInterruptionStop(plugin: TaskTimeTracker): Promise<void> {
+	return runFromTab(plugin, [
+		{ switch: true, interruption: true, timeTravel: true },
+	])
+}
+
+/** Stop a running task at the moment the last stopped task ended. */
+export function stopFromLastEnd(
+	plugin: TaskTimeTracker,
+	taskName: string
+): Promise<void> {
+	return runFromTab(plugin, [
+		{ taskName, targetState: 'off', fromLastTask: true },
+	])
+}
+
+/** Ask how long the running clock lasted and stop it there. */
+export function setDuration(
+	plugin: TaskTimeTracker,
+	taskName: string
+): Promise<void> {
+	return runFromTab(plugin, [{ taskName, setDuration: true }])
+}
+
+/** Move the task's last clock (running or not) to a task picked next. */
+export async function migrateLastClock(
+	plugin: TaskTimeTracker,
+	taskName: string
+): Promise<void> {
+	await runTrackingSteps(plugin, [
+		{ taskName, migrate: true, placeholder: 'Which task to migrate to?' },
+	])
+}
+
+/** Move the task's lines up or down among the tasks of its section. */
+export async function moveTask(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	taskName: string,
+	move: TaskMove
+): Promise<void> {
+	const edit = plugin.history.begin()
+	wrote(
+		await rewriteNote(noteIo(plugin, file, edit), (content) =>
+			moveTaskLine(content, taskName, move)
+		)
+	)
+	commitSilently(plugin, edit, describeTaskMove(taskName, move))
+}
+
+/** Give the task's line in this note exactly these tags. */
+export async function setTaskTags(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	taskName: string,
+	tags: string[]
+): Promise<void> {
+	const edit = plugin.history.begin()
+	wrote(
+		await rewriteNote(noteIo(plugin, file, edit), (content) =>
+			setNoteTaskTags(content, taskName, tags)
+		)
+	)
+	commitSilently(plugin, edit, describeTagsChanged(taskName))
+}
+
+/**
+ * Remove the task line and its clocks from this note only, after a
+ * confirmation showing the lines, with Undo; the vault-wide deletion is in
+ * Manage tasks.
+ */
+export async function deleteTaskFromNote(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	taskName: string,
+	clocks: number
+): Promise<void> {
+	const content = await readNoteContent(plugin, file)
+	const confirmed = await confirmAction(plugin.app, {
+		title: `Delete "${taskName}"`,
+		message: [describeNoteTaskRemoval(taskName, clocks)],
+		diff: { before: extractTaskBlocks(content, taskName), after: [] },
+		confirmText: 'Delete',
+	})
+	if (!confirmed) return
+	const edit = plugin.history.begin()
+	wrote(
+		await rewriteNote(noteIo(plugin, file, edit), (current) =>
+			removeTaskLine(current, taskName)
+		)
+	)
+	showUndoNotice(
+		plugin,
+		edit,
+		`${NOTICE_ICON.remove} Deleted ${noticeTask(taskName)} from this note.`
+	)
+}
+
+/**
+ * Run the steps from the tab. Never on a past day, where the tab only sets
+ * clocks (`isPastDay`): the latest note tracks at now, even past midnight.
+ */
+function runFromTab(
+	plugin: TaskTimeTracker,
+	steps: ToggleOptions[],
+	choice?: TaskChoice
+): Promise<void> {
+	return runTrackingSteps(plugin, steps, { choice })
+}
+
+/** Ask when a running clock really started and move its start there. */
+export async function changeStart(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	taskName: string,
+	start: Date
+): Promise<void> {
+	const at = await promptTime(plugin.app, {
+		title: `Change when ${taskName} started`,
+		description: describeStart(start, new Date()),
+		verb: 'Starts',
+		parse: (text, now) => parseStartTime(text, start, now),
+		confirmText: 'Change',
+	})
+	if (!at) return
+	await retimeClockLine(
+		plugin,
+		file,
+		{ taskName, start, end: null },
+		{ start: at, end: null }
+	)
+}
+
+/** Ask when a running clock stopped and close it there. */
+export async function setStop(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	taskName: string,
+	start: Date,
+	noteDate: Date
+): Promise<void> {
+	const now = new Date()
+	const at = await promptTime(plugin.app, {
+		title: `When does "${taskName}" stop?`,
+		description: describeStart(start, now),
+		verb: 'Stops',
+		parse: (text, now) => parseEndTime(text, start, now),
+		initial: stopPromptInitial(start, noteDate, now),
+		confirmText: 'Stop',
+	})
+	if (!at) return
+	await retimeClockLine(
+		plugin,
+		file,
+		{ taskName, start, end: null },
+		{ start, end: at }
+	)
+}
+
+/**
+ * Ask for a clock's start and end on the note's day and give it to the
+ * task, added to the note when new (Undo takes both back): how a past
+ * day's tasks get their time, as nothing runs there. Dismissed, nothing
+ * is written. The day's first clock then asks when the day started, when
+ * the note does not say, as starting the first task does.
+ */
+export async function setClock(
+	plugin: TaskTimeTracker,
+	log: DailyLog,
+	target: ClockTarget
+): Promise<void> {
+	const clocks =
+		log.tasks.find((task) => task.name === target.name)?.clocks ?? []
+	const times = await promptClock(plugin.app, {
+		title: `Add a clock to "${target.name}"`,
+		description: describeClockDay(log.date, new Date()),
+		initial: defaultClockTimes(log.tasks, log.date, log.dayStart),
+		parse: (start, end) => parseClockTimes(start, end, log.date, clocks),
+	})
+	if (!times || !(await addClockTo(plugin, log.file, target, times))) return
+	const firstClock = log.tasks.every((task) => task.clocks.length === 0)
+	if (firstClock && !log.dayStart) {
+		const day = { date: log.date, path: log.file.path, file: log.file }
+		await promptFirstDayStart(plugin, day, times.start)
+	}
+}
+
+/** Tell about a write that did not happen; true when it did. */
+function wrote(outcome: RewriteOutcome): boolean {
+	if (outcome === 'gone') showNotice(CLOCKS_CHANGED_NOTICE)
+	if (outcome === 'busy') showNotice(BUSY_NOTICE)
+	return outcome === 'written'
+}

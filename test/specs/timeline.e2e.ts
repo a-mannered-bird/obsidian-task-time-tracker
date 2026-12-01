@@ -1,7 +1,7 @@
 import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
-import { TEST_IDS } from '../../src/components/testIds'
+import { TEST_IDS } from '../../src/app/kit/testIds'
 import { openDailyView } from './support/dailyView'
 import { dayNote, isoDateTime } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'

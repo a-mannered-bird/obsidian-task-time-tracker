@@ -1,13 +1,16 @@
 import type { TFile } from 'obsidian'
-import type { BulkEditVault } from 'core/bulkEdit'
-import { parseTasks } from 'core/parser'
-import { noteTagGoals } from 'core/tagGoals'
+import type { BulkEditVault } from 'core/manage/bulkEdit'
+import { parseTasks } from 'core/model/parser'
+import { noteTagGoals } from 'core/model/tagGoals'
 import {
 	DAY_END_PROPERTY,
 	readFrontmatterTime,
 	DAY_START_PROPERTY,
-} from 'core/time'
-import type { VaultTaskChange, VaultTaskSource } from 'core/vaultTaskIndex'
+} from 'core/model/time'
+import type {
+	VaultTaskChange,
+	VaultTaskSource,
+} from 'core/index/vaultTaskIndex'
 
 /**
  * In-memory daily notes for tests: path → content, the path's basename

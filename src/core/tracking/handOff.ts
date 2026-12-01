@@ -1,0 +1,165 @@
+import type { ClockKey, ClockTimes, Task } from 'core/model/types/tasks'
+import { taskMinutes } from 'core/model/aggregate'
+import { isSameDay } from 'core/notes/dailyNotes'
+import { TaskNote } from 'core/model/note'
+import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
+import { describeDay } from './overnight'
+import { formatHoursMinutes, getMinutesBetween } from 'core/model/time'
+import { describeClockEdit, formatTimeOfDay } from './timeline'
+
+/**
+ * What one tracker action did to the clocks: those it stopped (with the
+ * time they stopped at) and those it started. Fixing that time afterwards
+ * moves both, so a switch stays a clean hand-off.
+ */
+export type HandOff = {
+	stopped: (ClockKey & { end: Date })[]
+	started: ClockKey[]
+}
+
+const clockId = (taskName: string, start: Date) =>
+	`${taskName}|${start.valueOf()}`
+
+/**
+ * The clocks running in `before` and closed in `after`, and the new running
+ * ones. A running clock moved to another task (migrated) keeps its start:
+ * it is no new start.
+ */
+export function clockChanges(before: Task[], after: Task[]): HandOff {
+	const runningBefore = new Set(
+		before.flatMap((task) =>
+			task.clocks
+				.filter((clock) => clock.end === null)
+				.map((clock) => clockId(task.name, clock.start))
+		)
+	)
+	const known = new Set(
+		before.flatMap((task) =>
+			task.clocks.map((clock) => clockId(task.name, clock.start))
+		)
+	)
+	const kept = new Set(
+		after.flatMap((task) =>
+			task.clocks.map((clock) => clockId(task.name, clock.start))
+		)
+	)
+	const vanishedStarts = new Set(
+		before.flatMap((task) =>
+			task.clocks
+				.filter((clock) => !kept.has(clockId(task.name, clock.start)))
+				.map((clock) => clock.start.valueOf())
+		)
+	)
+	const stopped: HandOff['stopped'] = []
+	const started: ClockKey[] = []
+	for (const task of after) {
+		for (const { start, end } of task.clocks) {
+			const id = clockId(task.name, start)
+			if (end && runningBefore.has(id)) {
+				stopped.push({ taskName: task.name, start, end })
+			} else if (
+				!end &&
+				!known.has(id) &&
+				!vanishedStarts.has(start.valueOf())
+			) {
+				started.push({ taskName: task.name, start, end: null })
+			}
+		}
+	}
+	return { stopped, started }
+}
+
+/** The note a stop happened in, as the write left it. */
+export type StopContext = { tasks: Task[]; day: Date; now: Date }
+
+/**
+ * One line per clock: `⏹️ Stopped "Chores" (25m / 1h 10m) at 10:42`, then
+ * `▶️ Started "Email" at 10:42`; null when no clock started or stopped. A
+ * stopped clock tells how long it ran out of its task's time that day.
+ */
+export function describeHandOff(
+	handOff: HandOff,
+	context: StopContext
+): string | null {
+	const lines = [
+		...handOff.stopped.map((clock) => stopLine(clock, context)),
+		...handOff.started.map(
+			(clock) =>
+				`${NOTICE_ICON.start} Started ${noticeTask(clock.taskName)} at ${formatTimeOfDay(clock.start)}`
+		),
+	]
+	return lines.length > 0 ? lines.join('\n') : null
+}
+
+/** `⏹️ Stopped "Chores" (25m / 1h 10m) at 10:42`, one line each; null for none. */
+export function describeStops(
+	stopped: HandOff['stopped'],
+	context: StopContext
+): string | null {
+	return describeHandOff({ stopped, started: [] }, context)
+}
+
+function stopLine(
+	clock: ClockKey & { end: Date },
+	context: StopContext
+): string {
+	return `${NOTICE_ICON.stop} Stopped ${describeStoppedClock(clock, context)} at ${formatTimeOfDay(clock.end)}`
+}
+
+/**
+ * `"Chores" (25m / 1h 10m)`: the clock's length, then its task's day, named
+ * when it is not today.
+ */
+export function describeStoppedClock(
+	clock: ClockKey & { end: Date },
+	context: StopContext
+): string {
+	const task = context.tasks.find((other) => other.name === clock.taskName)
+	const total = task ? taskMinutes(task, context.now) : 0
+	const lasted = getMinutesBetween(clock.start, clock.end)
+	const day = dayPhrase(context.day, context.now)
+	return `${noticeTask(clock.taskName)} (${formatHoursMinutes(lasted)} / ${formatHoursMinutes(total)}${day ? ` ${day}` : ''})`
+}
+
+function dayPhrase(day: Date, now: Date): string | null {
+	if (isSameDay(day, now)) return null
+	const described = describeDay(day, now)
+	return described === 'yesterday' ? described : `on ${described}`
+}
+
+/** A running clock given an end reads as its stop; other edits show both ranges. */
+export function describeRetime(
+	key: ClockKey,
+	times: ClockTimes,
+	context: StopContext
+): string {
+	if (key.end !== null || times.end === null) {
+		return describeClockEdit(key.taskName, key, times)
+	}
+	const clock = { taskName: key.taskName, start: times.start, end: times.end }
+	return stopLine(clock, context)
+}
+
+/**
+ * The note with the hand-off moved to `at`: the stopped clocks end there,
+ * the started ones begin there. Null when one of them is gone or no longer
+ * as the action left it.
+ */
+export function moveHandOff(
+	content: string,
+	handOff: HandOff,
+	at: Date
+): string | null {
+	const note = new TaskNote(content)
+	for (const key of handOff.stopped) {
+		const clock = note.findClock(key)
+		if (!clock) return null
+		note.setClockTimes(clock, { start: clock.start, end: at })
+	}
+	for (const key of handOff.started) {
+		const clock = note.findClock(key)
+		if (!clock) return null
+		note.setClockTimes(clock, { start: at, end: null })
+	}
+	return note.toString()
+}

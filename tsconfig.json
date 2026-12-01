@@ -5,13 +5,8 @@
 		"paths": {
 			"core/*": ["./src/core/*"],
 			"app/*": ["./src/app/*"],
-			"types/*": ["./src/types/*"],
 			"test/*": ["./src/test/*"],
-			"main": ["./src/main"],
-			"commands/*": ["./src/commands/*"],
-			"ui/*": ["./src/ui/*"],
-			"components/*": ["./src/components/*"],
-			"views/*": ["./src/views/*"]
+			"main": ["./src/main"]
 		},
 		"inlineSourceMap": true,
 		"inlineSources": true,
