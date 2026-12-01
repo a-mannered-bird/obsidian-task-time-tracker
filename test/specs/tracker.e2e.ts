@@ -13,6 +13,7 @@ import {
 	typeMinutes,
 	typeTime,
 } from './support/timePrompt'
+import { hoverForTooltip } from './support/tooltip'
 import { resetVault } from './support/vault'
 
 /**
@@ -1294,7 +1295,7 @@ describe('tracker tab', function () {
 		const stopAt = button('Stop Chores at…')
 		await expect(stopAt).toBeDisplayed()
 
-		await stopAt.moveTo()
+		await hoverForTooltip(stopAt)
 		await expect(browser.$('.tooltip')).toHaveText(
 			'Stop Chores at…\nNo shortcut yet: set one for "Toggle task from…" in Settings → Hotkeys'
 		)
@@ -1307,7 +1308,7 @@ describe('tracker tab', function () {
 		const tooltip = browser.$('.tooltip')
 
 		// No shortcut yet: the tooltip names the command to set one for.
-		await start.moveTo()
+		await hoverForTooltip(start)
 		await expect(tooltip).toHaveText(
 			'Start Chores\nNo shortcut yet: set one for "Toggle task" in Settings → Hotkeys'
 		)
@@ -1329,7 +1330,7 @@ describe('tracker tab', function () {
 				{ modifiers: ['Mod', 'Shift'], key: 'T' },
 			])
 		})
-		await start.moveTo()
+		await hoverForTooltip(start)
 		await expect(tooltip).toHaveText(
 			expect.stringMatching(/^Start Chores\nShortcut: \S/)
 		)
@@ -1347,7 +1348,7 @@ describe('tracker tab', function () {
 		await writeToday(['- [ ] Chores', `      [clock::${today.date}T00:00:00]`])
 		await openTracker()
 		await expect(browser.$('button=Interruption')).toBeEnabled()
-		await browser.$('button=Interruption').moveTo()
+		await hoverForTooltip(browser.$('button=Interruption'))
 		await expect(browser.$('.tooltip')).toHaveText(
 			expect.stringMatching(
 				/^Pause the running tasks and count the time until you say what interrupted you\n/
@@ -1364,7 +1365,7 @@ describe('tracker tab', function () {
 		])
 		await openTracker()
 		await expect(browser.$('button=End day')).toBeEnabled()
-		await browser.$('button=End day').moveTo()
+		await hoverForTooltip(browser.$('button=End day'))
 		await expect(browser.$('.tooltip')).toHaveText(
 			expect.stringMatching(
 				/^Set the end of day, stop the running clocks at it, tick the tasks with time and remove the ones without\n/
@@ -1377,21 +1378,21 @@ describe('tracker tab', function () {
 		await openTracker()
 		const tooltip = browser.$('.tooltip')
 
-		await button('Switch mode').moveTo()
+		await hoverForTooltip(button('Switch mode'))
 		await expect(tooltip.$('strong')).toHaveText('Switch mode')
 		await expect(tooltip).toHaveText(
 			expect.stringMatching(
 				/^Switch mode\nStart the task you pick and stop the running ones\n/
 			)
 		)
-		await button('Toggle mode').moveTo()
+		await hoverForTooltip(button('Toggle mode'))
 		await expect(tooltip.$('strong')).toHaveText('Toggle mode')
 		await expect(tooltip).toHaveText(
 			expect.stringMatching(
 				/^Toggle mode\nStart the task you pick alongside the running ones, which keep running\n/
 			)
 		)
-		await button('Plan mode').moveTo()
+		await hoverForTooltip(button('Plan mode'))
 		await expect(tooltip.$('strong')).toHaveText('Plan mode')
 		await expect(tooltip).toHaveText(
 			expect.stringMatching(
@@ -1409,10 +1410,10 @@ describe('tracker tab', function () {
 
 		// Nothing runs and the day has no start: both say why they are off.
 		await expect(interruption).toBeDisabled()
-		await interruption.moveTo()
+		await hoverForTooltip(interruption)
 		await expect(tooltip).toHaveText('Nothing to interrupt: start a task first')
 		await expect(endDay).toBeDisabled()
-		await endDay.moveTo()
+		await hoverForTooltip(endDay)
 		await expect(tooltip).toHaveText(
 			'The day has not started: set its start first'
 		)
