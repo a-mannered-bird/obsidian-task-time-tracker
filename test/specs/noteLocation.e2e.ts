@@ -6,6 +6,7 @@ import type { NoteLocation } from '../../src/core/notes/noteLocation'
 import { dayNote } from './support/days'
 import { noticeWith } from './support/notices'
 import { resetVault } from './support/vault'
+import { hideObsidian } from './support/window'
 
 /**
  * Where tracking goes: the daily notes the user keeps, or notes of the
@@ -247,6 +248,7 @@ describe('note location', function () {
 		try {
 			await card.$('button=Open core plugins').click()
 			await browser.switchWindow(/^Settings/)
+			await hideObsidian()
 			await expect(settingItem('Daily notes')).toBeDisplayedInViewport()
 		} finally {
 			await closeSettings(mainWindow)
@@ -284,6 +286,7 @@ describe('note location', function () {
 			})
 			// Obsidian 1.15 opens Settings in a window of its own.
 			await browser.switchWindow(/^Settings/)
+			await hideObsidian()
 			const folderSetting = settingItem('Folder')
 			await expect(folderSetting).toBeDisplayed()
 			const folder = folderSetting.$('input')

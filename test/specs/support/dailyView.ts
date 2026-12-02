@@ -7,10 +7,23 @@ type DailyViewTab = 'Tracker' | 'Goals' | 'Timeline'
  * previous test can cover the tab bar, or the tab can stay reported "not
  * interactable" past WebDriver's wait while the sidebar settles. Which tab
  * is shown is what the specs depend on, not how the tab was reached.
+ * The tab is looked up inside the page at the moment of the click: the view
+ * can still re-render its tab bar after opening, and a reference fetched a
+ * moment earlier then goes stale (timeline.e2e.ts on CI, 2026-12-02).
  */
 export async function selectDailyViewTab(name: DailyViewTab) {
 	const tab = browser.$(`button[role="tab"]=${name}`)
-	await browser.execute((el) => el.click(), await tab.getElement())
+	await browser.waitUntil(
+		() =>
+			browser.execute((name) => {
+				const button = Array.from(
+					document.querySelectorAll<HTMLElement>('button[role="tab"]')
+				).find((b) => b.textContent?.trim() === name)
+				button?.click()
+				return button !== undefined
+			}, name),
+		{ timeoutMsg: `no daily view tab "${name}"` }
+	)
 	await expect(tab).toHaveAttribute('aria-selected', 'true')
 	await waitForViewToSettle()
 }

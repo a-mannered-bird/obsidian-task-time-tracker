@@ -1,4 +1,5 @@
-import { config as e2eConfig, setWindowSize } from './wdio.conf.mts'
+import { config as e2eConfig } from './wdio.conf.mts'
+import { setWindowSize } from './test/specs/support/window'
 import { DEMO_VAULT, writeDemoVault } from './test/screenshots/demoVault'
 
 /**
