@@ -616,9 +616,9 @@ export type ClockAction = 'open' | 'reopen' | 'duplicate' | 'delete'
  * The actions on a block's clock line. Removing the end (the clock runs
  * again) is offered on the task's latest clock only, while none of its
  * clocks runs: an earlier clock running up to now would cover the later
- * ones, and a task runs once at a time. Duplicating copies a finished
- * clock only: a running one has no end to copy, and a second running copy
- * would make the other task run too.
+ * ones, and a task runs once at a time. Duplicating a running clock copies
+ * it up to now, as a finished clock: a second running one would make the
+ * other task run too.
  */
 export function clockActions(
 	block: TimelineBlock,
@@ -633,7 +633,7 @@ export function clockActions(
 		others.every((other) => !other.running && other.start < block.start)
 	const actions: ClockAction[] = ['open']
 	if (reopenable) actions.push('reopen')
-	if (!block.running) actions.push('duplicate')
+	actions.push('duplicate')
 	actions.push('delete')
 	return actions
 }

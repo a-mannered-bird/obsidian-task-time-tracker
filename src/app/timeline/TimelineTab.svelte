@@ -640,10 +640,11 @@
 				void write(block.id, key, { start: key.start, end: null })
 				break
 			case 'duplicate':
-				if (key.end) {
-					const { taskName, start, end } = key
-					void duplicateClockLine(plugin, log.file, { taskName, start, end })
-				}
+				void duplicateClockLine(plugin, log.file, {
+					taskName: key.taskName,
+					start: key.start,
+					end: block.end,
+				})
 				break
 			case 'delete':
 				void deleteClockLine(plugin, log.file, key)

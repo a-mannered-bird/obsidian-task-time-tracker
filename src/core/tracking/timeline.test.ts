@@ -688,8 +688,8 @@ describe('clockActions', () => {
 		expect(actionsAt('Email', at(10))).toEqual(['open', 'duplicate', 'delete'])
 	})
 
-	it('duplicates finished clocks only: a running one has no end to copy', () => {
-		expect(actionsAt('Email', at(13))).toEqual(['open', 'delete'])
+	it('duplicates a running clock too, but never reopens it', () => {
+		expect(actionsAt('Email', at(13))).toEqual(['open', 'duplicate', 'delete'])
 	})
 })
 

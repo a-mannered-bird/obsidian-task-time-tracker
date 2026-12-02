@@ -26,7 +26,7 @@ The block menu offers:
 
 - **Go to clock line**: open the note at that line.
 - **Remove end time**: make the task's latest clock run again.
-- **Duplicate as…**: copy a finished clock to another task, with the same start and end.
+- **Duplicate as…**: copy a clock to another task, with the same start and end.
 - **Delete clock line**: remove the clock and keep the task.
 
 Every edit is saved when you let go, and its notice has an **Undo** button (see [Undo and redo](undo-redo.md)).
