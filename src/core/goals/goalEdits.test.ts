@@ -17,6 +17,7 @@ import {
 	removeGoal,
 	setGoals,
 	stepAchieved,
+	stepTypedTarget,
 	stepTypedTimeTarget,
 	stepTypedValue,
 	timeTargetAfter,
@@ -261,6 +262,12 @@ describe('stepping', () => {
 		expect(stepTypedValue(cards, 'target', '200', 1)).toBe('201')
 		expect(stepTypedValue(cards, 'target', '0', -1)).toBe('0')
 		expect(stepTypedValue(cards, 'target', '', 1)).toBe('1')
+	})
+
+	it('steps a typed target keeping the < of an at most', () => {
+		const coffee = metric('coffee 2/<3 cups')
+		expect(stepTypedTarget(coffee, '<3', -1)).toBe('<2')
+		expect(stepTypedTarget(coffee, '3', 1)).toBe('4')
 	})
 
 	it('steps a typed time target by 5 minutes, onto a multiple of 5', () => {

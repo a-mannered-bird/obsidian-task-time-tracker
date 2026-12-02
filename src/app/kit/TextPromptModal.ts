@@ -14,18 +14,15 @@ export type PromptCheckbox = {
 	onChange: (checked: boolean) => void
 }
 
-type Options = {
-	title: string
-	description?: string
+export type PromptField = {
 	label: string
 	/** How to fill the input, under its label. */
 	hint?: string
 	initialValue?: string
 	placeholder?: string
-	confirmText?: string
 	/**
 	 * A number field opens the numeric keyboard; it stays a text input so
-	 * that `+2` and `,` can be typed.
+	 * that `+2`, `<` and `,` can be typed.
 	 */
 	inputType?: 'text' | 'number'
 	/**
@@ -37,33 +34,68 @@ type Options = {
 	validate?: (value: string) => string | null
 	/** What the value means, shown under the input as it is typed. */
 	preview?: (value: string) => string | null
-	/** A checkbox under the input, applied as soon as it changes. */
+}
+
+type PromptOptions = {
+	title: string
+	description?: string
+	confirmText?: string
+	/** A checkbox by the buttons, applied as soon as it changes. */
 	checkbox?: PromptCheckbox
 }
+
+type Options = PromptOptions & PromptField
 
 /**
  * Ask for one line of text. Resolves with the trimmed value, or null when
  * dismissed. A value the validator rejects keeps the prompt open.
  */
-export function promptText(app: App, options: Options): Promise<string | null> {
+export async function promptText(
+	app: App,
+	options: Options
+): Promise<string | null> {
+	const { title, description, confirmText, checkbox, ...field } = options
+	const values = await promptFields(app, {
+		title,
+		description,
+		confirmText,
+		checkbox,
+		fields: [field],
+	})
+	return values?.[0] ?? null
+}
+
+/**
+ * Ask for several lines of text at once, the first one focused. Resolves
+ * with the trimmed values in field order, or null when dismissed. Enter in
+ * any field submits; a value a validator rejects keeps the prompt open.
+ */
+export function promptFields(
+	app: App,
+	options: PromptOptions & { fields: PromptField[] }
+): Promise<string[] | null> {
 	return new Promise((resolve) => {
 		new TextPromptModal(app, options, resolve).open()
 	})
 }
 
+type FieldState = {
+	field: PromptField
+	value: string
+	/** The line under the input: the preview, or the error after a submit. */
+	statusEl: HTMLElement
+}
+
 class TextPromptModal extends Modal {
 	private submitted = false
-	private value: string
-	/** The line under the input: the preview, or the error after a submit. */
-	private statusEl: HTMLElement | null = null
+	private states: FieldState[] = []
 
 	constructor(
 		app: App,
-		private options: Options,
-		private resolve: (value: string | null) => void
+		private options: PromptOptions & { fields: PromptField[] },
+		private resolve: (values: string[] | null) => void
 	) {
 		super(app)
-		this.value = options.initialValue ?? ''
 	}
 
 	onOpen(): void {
@@ -73,44 +105,10 @@ class TextPromptModal extends Modal {
 			this.contentEl.createEl('p', { text: this.options.description })
 		}
 
-		const { label, hint, inputType, step, placeholder } = this.options
-		const setting = new Setting(this.contentEl).setName(label)
-		if (hint) setting.setDesc(hint)
-		const control = setting.controlEl
-		const input =
-			inputType === 'number' && step
-				? createStepper(control, {
-						label,
-						lessLabel: `Decrease ${label}`,
-						moreLabel: `Increase ${label}`,
-						onStep: (direction) => {
-							input.value = step(input.value, direction)
-							this.typed(input.value)
-						},
-					})
-				: new TextComponent(control).inputEl
-		if (inputType === 'number') {
-			input.type = 'text'
-			input.inputMode = 'decimal'
-		}
-		input.placeholder = placeholder ?? ''
-		input.value = this.value
-		input.addEventListener('input', () => this.typed(input.value))
-		input.addEventListener('keydown', (event) => {
-			if (event.key === 'Enter') {
-				event.preventDefault()
-				this.submit()
-			}
+		this.options.fields.forEach((field, index) => {
+			const input = this.addField(field)
+			if (index === 0) focusInput(input, { select: true })
 		})
-		focusInput(input, { select: true })
-
-		this.statusEl = this.contentEl.createEl('p', {
-			cls: [
-				'task-time-tracker-prompt-status',
-				...(this.options.preview ? [] : ['mod-errors-only']),
-			],
-		})
-		this.showPreview()
 
 		// Obsidian's own layout for a "don't ask again" box: on the left of
 		// the buttons' row.
@@ -137,27 +135,75 @@ class TextPromptModal extends Modal {
 		if (!this.submitted) this.resolve(null)
 	}
 
-	private typed(value: string): void {
-		this.value = value
-		this.showPreview()
+	private addField(field: PromptField): HTMLInputElement {
+		const { label, hint, inputType, step, placeholder } = field
+		const setting = new Setting(this.contentEl).setName(label)
+		if (hint) setting.setDesc(hint)
+		const control = setting.controlEl
+		const input =
+			inputType === 'number' && step
+				? createStepper(control, {
+						label,
+						lessLabel: `Decrease ${label}`,
+						moreLabel: `Increase ${label}`,
+						onStep: (direction) => {
+							input.value = step(input.value, direction)
+							this.typed(state, input.value)
+						},
+					})
+				: new TextComponent(control).inputEl
+		if (inputType === 'number') {
+			input.type = 'text'
+			input.inputMode = 'decimal'
+		}
+		input.placeholder = placeholder ?? ''
+		input.value = field.initialValue ?? ''
+		input.addEventListener('input', () => this.typed(state, input.value))
+		input.addEventListener('keydown', (event) => {
+			if (event.key === 'Enter') {
+				event.preventDefault()
+				this.submit()
+			}
+		})
+
+		const state: FieldState = {
+			field,
+			value: input.value,
+			statusEl: this.contentEl.createEl('p', {
+				cls: [
+					'task-time-tracker-prompt-status',
+					...(field.preview ? [] : ['mod-errors-only']),
+				],
+			}),
+		}
+		this.states.push(state)
+		this.showPreview(state)
+		return input
 	}
 
-	private showPreview(): void {
-		const text = this.options.preview?.(this.value.trim()) ?? null
-		this.statusEl?.removeClass('is-error')
-		this.statusEl?.setText(text ?? '')
+	private typed(state: FieldState, value: string): void {
+		state.value = value
+		this.showPreview(state)
+	}
+
+	private showPreview({ field, value, statusEl }: FieldState): void {
+		statusEl.removeClass('is-error')
+		statusEl.setText(field.preview?.(value.trim()) ?? '')
 	}
 
 	private submit(): void {
-		const value = this.value.trim()
-		const error = this.options.validate?.(value) ?? null
-		if (error) {
-			this.statusEl?.addClass('is-error')
-			this.statusEl?.setText(error)
-			return
-		}
+		const values = this.states.map((state) => state.value.trim())
+		let valid = true
+		this.states.forEach((state, index) => {
+			const error = state.field.validate?.(values[index]!) ?? null
+			if (!error) return
+			valid = false
+			state.statusEl.addClass('is-error')
+			state.statusEl.setText(error)
+		})
+		if (!valid) return
 		this.submitted = true
-		this.resolve(value)
+		this.resolve(values)
 		this.close()
 	}
 }

@@ -344,6 +344,19 @@ export function stepTypedValue(
 	return formatGoalNumber(Number(next.toFixed(decimals)), typed.includes(','))
 }
 
+/** A typed target one step up or down, keeping the `<` of an at most. */
+export function stepTypedTarget(
+	goal: MetricGoal,
+	typed: string,
+	direction: 1 | -1
+): string {
+	const trimmed = typed.trim()
+	const atMost = trimmed.startsWith('<')
+	const body = atMost ? trimmed.slice(1) : trimmed
+	const stepped = stepTypedValue(goal, 'target', body, direction)
+	return atMost ? `<${stepped}` : stepped
+}
+
 /** A number as a goal's field shows it, with its decimal separator. */
 export function formatGoalNumber(
 	value: number | null,

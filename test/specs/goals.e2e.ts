@@ -543,6 +543,23 @@ describe('goals tab', function () {
 		assert.deepStrictEqual(goalLines(lowered), [
 			'      [goal::weight 79.5/<80 kg]',
 		])
+
+		// The target is edited in the same prompt, its < kept by the steppers.
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:record-goal-result'
+		)
+		await expect(taskPicker.$('.suggestion-item')).toHaveText('Weight')
+		await browser.keys('Enter')
+		const third = await topModal()
+		const target = third.$('input[aria-label="Target (kg)"]')
+		await expect(target).toHaveValue('<80')
+		await third.$('button[aria-label="Decrease Target (kg)"]').click()
+		await expect(target).toHaveValue('<79.9')
+		await typeInto(target, '<78')
+		const retargeted = await waitForChange(lowered)
+		assert.deepStrictEqual(goalLines(retargeted), [
+			'      [goal::weight 79.5/<78 kg]',
+		])
 	})
 
 	it('asks for the unmet results when the day ends, then warns of those still missing', async function () {

@@ -25,7 +25,7 @@ import {
 	achievedField,
 	findGoal,
 	goalKeyId,
-	formatGoalNumber,
+	formatTargetField,
 	hasGoalKey,
 	metricNameProblem,
 	applyChange,
@@ -38,6 +38,7 @@ import {
 	removeGoal,
 	setGoals,
 	stepAchieved,
+	stepTypedTarget,
 	stepTypedValue,
 	timeTargetAfter,
 	toggleGoalKey,
@@ -58,7 +59,11 @@ import { noteTagGoals, setTagGoals } from 'core/model/tagGoals'
 import { formatLocalDate } from 'core/model/time'
 import type { TaskChoice } from 'core/tracking/toggle'
 import { pickOption, type PickerOption } from 'app/kit/OptionSuggestModal'
-import { promptText, type PromptCheckbox } from 'app/kit/TextPromptModal'
+import {
+	promptFields,
+	promptText,
+	type PromptCheckbox,
+} from 'app/kit/TextPromptModal'
 import { showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
 import { chooseMetricEmoji } from 'app/manage/metricActions'
@@ -710,7 +715,11 @@ export async function askUnmetResults(
 	}
 }
 
-/** Ask for a metric goal's result and write it, with Undo. */
+/**
+ * Ask for a metric goal's result, and its target alongside it, and write
+ * them, with Undo. A target left as it was is not written, so a target
+ * changed in the note meanwhile stays.
+ */
 export async function recordGoalResult(
 	plugin: TaskTimeTracker,
 	file: TFile,
@@ -718,23 +727,35 @@ export async function recordGoalResult(
 	goal: MetricGoal,
 	options: { checkbox?: PromptCheckbox } = {}
 ): Promise<void> {
-	const typed = await promptText(plugin.app, {
+	const shownTarget = formatTargetField(goal)
+	const typed = await promptFields(plugin.app, {
 		...options,
 		title: `${taskName} · ${goal.metric}`,
-		description:
-			goal.target === null
-				? undefined
-				: `Target: ${goal.atMost ? 'at most ' : ''}${formatGoalNumber(goal.target, goal.decimalComma)} ${goal.unit}`.trim(),
-		label: goal.unit ? `Result (${goal.unit})` : 'Result',
-		initialValue: achievedField(goal).value,
-		inputType: 'number',
-		step: (text, direction) =>
-			stepTypedValue(goal, 'achieved', text, direction),
-		validate: (text) => errorOf(parseTypedChange(text)),
+		fields: [
+			{
+				label: goal.unit ? `Result (${goal.unit})` : 'Result',
+				initialValue: achievedField(goal).value,
+				inputType: 'number',
+				step: (text, direction) =>
+					stepTypedValue(goal, 'achieved', text, direction),
+				validate: (text) => errorOf(parseTypedChange(text)),
+			},
+			{
+				label: goal.unit ? `Target (${goal.unit})` : 'Target',
+				hint: 'Put < in front for at most, like <80.',
+				initialValue: shownTarget,
+				inputType: 'number',
+				step: (text, direction) => stepTypedTarget(goal, text, direction),
+				validate: (text) => errorOf(parseTypedTargetEdit(text)),
+			},
+		],
 	})
 	if (typed === null) return
-	const change = parseTypedChange(typed)
-	if ('error' in change) return
+	const [typedResult = '', typedTarget = ''] = typed
+	const change = parseTypedChange(typedResult)
+	const target =
+		typedTarget === shownTarget ? null : parseTypedTargetEdit(typedTarget)
+	if ('error' in change || (target && 'error' in target)) return
 	const key = { taskName, metric: goal.metric, unit: goal.unit }
 	let recorded: MetricGoal | null = null
 	const edit = plugin.history.begin()
@@ -745,6 +766,10 @@ export async function recordGoalResult(
 			recorded = {
 				...current,
 				achieved: applyChange(current.achieved, change),
+				...(target && {
+					target: applyChange(current.target, target.change),
+					atMost: target.atMost,
+				}),
 			}
 			return recorded
 		})
