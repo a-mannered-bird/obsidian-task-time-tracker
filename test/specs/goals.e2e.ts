@@ -7,6 +7,7 @@ import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
 import { typeTime } from './support/timePrompt'
+import { tap, waitForNoTooltip } from './support/tooltip'
 import { resetVault } from './support/vault'
 
 /**
@@ -344,9 +345,18 @@ describe('goals tab', function () {
 		await expect(tooltip).toHaveText(
 			'Bring back the suggestions rejected for this day\nNo shortcut yet: set one for "Reset rejected goal suggestions" in Settings → Hotkeys'
 		)
+		// A finger gets it too: disabled, the button has nothing else to do.
+		await tap(toolbar.$('span=Suggestions:'))
+		await waitForNoTooltip()
+		await tap(reset)
+		await expect(tooltip).toHaveText(
+			expect.stringContaining('Bring back the suggestions rejected')
+		)
 
-		await reject.click()
+		// Enabled, a button acts instead.
+		await tap(reject)
 		await expect(noticeWith('2 goal suggestions rejected')).toBeDisplayed()
+		await waitForNoTooltip()
 		// Only the Add goal card and the Tags group are left, and the note is
 		// untouched.
 		await expect(goals).toHaveChildren(4)

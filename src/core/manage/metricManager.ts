@@ -174,7 +174,7 @@ export function filterMetricInfos(
 }
 
 /**
- * Sort for the Metrics tab, the time row always first. `ascending` flips the
+ * Sort for the Metrics tab, the time row among the others. `ascending` flips the
  * natural direction of the key: counts, total and last used biggest/newest
  * first, metrics alphabetical. Metrics without a total come last either way,
  * and ties fall back to the metric, so the order is stable.
@@ -187,15 +187,10 @@ export function sortMetricInfos(
 	const direction = ascending ? 1 : -1
 	return [...infos].sort(
 		(a, b) =>
-			pinned(b) - pinned(a) ||
 			(key === 'total' ? missingTotal(a) - missingTotal(b) : 0) ||
 			direction * compare(a, b, key) ||
 			a.metric.localeCompare(b.metric)
 	)
-}
-
-function pinned(info: MetricInfo): number {
-	return info.kind === 'time' ? 1 : 0
 }
 
 function missingTotal(info: MetricInfo): number {

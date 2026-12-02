@@ -43,6 +43,12 @@
 		{ id: 'metrics', label: 'Goals' },
 	]
 
+	/**
+	 * The panels are named by their tab: Obsidian would show an aria-label of
+	 * theirs as a tooltip wherever nothing else is hovered.
+	 */
+	const tabId = (id: ManagerTab) => `task-time-tracker-manager-tab-${id}`
+
 	function showTasks(query: string) {
 		taskQuery = query
 		shownIssuesOnly.tasks = false
@@ -61,6 +67,7 @@
 		<button
 			type="button"
 			role="tab"
+			id={tabId(entry.id)}
 			aria-selected={tab === entry.id}
 			class:active={tab === entry.id}
 			onclick={() => (tab = entry.id)}
@@ -70,7 +77,7 @@
 	{/each}
 </div>
 
-<div role="tabpanel" aria-label="Tasks" hidden={tab !== 'tasks'}>
+<div role="tabpanel" aria-labelledby={tabId('tasks')} hidden={tab !== 'tasks'}>
 	<TaskManager
 		{plugin}
 		{close}
@@ -78,7 +85,7 @@
 		bind:issuesOnly={shownIssuesOnly.tasks}
 	/>
 </div>
-<div role="tabpanel" aria-label="Tags" hidden={tab !== 'tags'}>
+<div role="tabpanel" aria-labelledby={tabId('tags')} hidden={tab !== 'tags'}>
 	<TagManager
 		{plugin}
 		{showTasks}
@@ -86,7 +93,11 @@
 		bind:issuesOnly={shownIssuesOnly.tags}
 	/>
 </div>
-<div role="tabpanel" aria-label="Goals" hidden={tab !== 'metrics'}>
+<div
+	role="tabpanel"
+	aria-labelledby={tabId('metrics')}
+	hidden={tab !== 'metrics'}
+>
 	<MetricManager
 		{plugin}
 		{showTasks}

@@ -2,7 +2,7 @@ import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { obsidianPage } from 'wdio-obsidian-service'
-import { hoverForTooltip } from './support/tooltip'
+import { hoverForTooltip, tap, waitForNoTooltip } from './support/tooltip'
 import { resetVault } from './support/vault'
 
 /**
@@ -13,7 +13,7 @@ import { resetVault } from './support/vault'
  */
 
 const MODAL = '.task-time-tracker-manager-modal'
-const GOALS_PANEL = '[role="tabpanel"][aria-label="Goals"]'
+const GOALS_PANEL = '[aria-labelledby="task-time-tracker-manager-tab-metrics"]'
 
 /** The modal on its Goals tab, reached by the Manage goals command. */
 async function openMetrics() {
@@ -50,10 +50,11 @@ async function clickButton(scope: ChainablePromiseElement, text: string) {
 
 /**
  * The exact metrics listed, in table order (cells: select, swatch, emoji,
- * metric…); the time goals' row always comes first.
+ * metric…). The time goals' row comes last: no task here has a time goal, and
+ * the table sorts by notes.
  */
 async function expectMetrics(panel: ChainablePromiseElement, names: string[]) {
-	const rows = ['Time goals', ...names]
+	const rows = [...names, 'Time goals']
 	await expect(panel.$('tbody')).toHaveChildren(rows.length)
 	for (const [index, name] of rows.entries()) {
 		await expect(
@@ -188,6 +189,10 @@ describe('metric management', function () {
 		await panel.$('input[aria-label="Select km"]').click()
 		await panel.$('input[aria-label="Select distance"]').click()
 		await expect(panel).toHaveText(expect.stringContaining('2 selected'))
+		await hoverForTooltip(panel.$('button=Merge…'))
+		await expect(browser.$('.tooltip')).toHaveText(
+			'Merge the selected goals into one: pick the surviving goal, every note is rewritten'
+		)
 		await clickButton(panel, 'Merge…')
 
 		const confirm = await expectModal('Merge 2 goals')
@@ -203,7 +208,7 @@ describe('metric management', function () {
 		await waitForChange('2026-08-02.md', before)
 		await expectMetrics(panel, ['distance'])
 		// Run's two lines sum to 8/15 km, Bike adds its 20: 8 + 20.
-		await expectTotal(panel, 2, '28 km')
+		await expectTotal(panel, 1, '28 km')
 
 		assert.strictEqual(
 			await obsidianPage.read('2026-08-02.md'),
@@ -274,7 +279,24 @@ describe('metric management', function () {
 		const panel = await openMetrics()
 		await expectMetrics(panel, ['laps'])
 
-		await panel.$('button[aria-label="Change unit of laps"]').click()
+		const warning = panel.$(
+			'button[aria-label*="is written in different units"]'
+		)
+		await hoverForTooltip(warning)
+		await expect(browser.$('.tooltip')).toHaveText(
+			'"laps" is written in different units: laps (1 goal line), lengths (1 goal line). Its total only counts the latest one.'
+		)
+		// The panel has no tooltip of its own.
+		await panel.$('.table-wrapper').moveTo({ yOffset: 100 })
+		await waitForNoTooltip()
+		// Obsidian's own tooltips wait a second before they show.
+		await browser.pause(1500)
+		assert.strictEqual(await browser.$('.tooltip').isExisting(), false)
+
+		await warning.click()
+		const changeUnit = browser.$('.menu').$('.menu-item-title')
+		await expect(changeUnit).toHaveText('Use one unit for every "laps" goal…')
+		await changeUnit.click()
 		const prompt = await expectModal('Change unit of laps')
 		const input = prompt.$('input[type="text"]')
 		// The unit of the note's first line.
@@ -292,7 +314,7 @@ describe('metric management', function () {
 		await clickButton(confirm, 'Change unit')
 		await waitForChange('2026-08-02.md', before)
 		// One line left, the one already in laps: 10 + 4, 20 + 10.
-		await expectTotal(panel, 2, '14 laps')
+		await expectTotal(panel, 1, '14 laps')
 
 		assert.strictEqual(
 			await obsidianPage.read('2026-08-02.md'),
@@ -316,13 +338,41 @@ describe('metric management', function () {
 		const select = panel.$('select[aria-label="What the total of pace shows"]')
 		// A unit with a "/" is averaged until the user chooses.
 		await expect(select.$('option:checked')).toHaveText('Default (average)')
-		await expectTotal(panel, 2, '5.4 min/km')
+		await expectTotal(panel, 1, '5.4 min/km')
 
 		await select.selectByVisibleText('Lowest result')
 		await expect(select.$('option:checked')).toHaveText('Lowest result')
-		await expectTotal(panel, 2, '5.2 min/km')
+		await expectTotal(panel, 1, '5.2 min/km')
 		await select.selectByVisibleText('Default (average)')
-		await expectTotal(panel, 2, '5.4 min/km')
+		await expectTotal(panel, 1, '5.4 min/km')
+	})
+
+	it('shows a tooltip on tap, except on a control', async function () {
+		await writeNote('2026-08-02.md', [
+			'- [ ] Run',
+			'      [goal::pace 5.6 min/km]',
+		])
+		const panel = await openMetrics()
+		const modal = browser.$(MODAL)
+		const header = panel.$('th [aria-label="Total shows"]')
+		const tooltip = browser.$('.tooltip')
+
+		await tap(header)
+		await expect(tooltip).toHaveText(
+			expect.stringContaining('How several results become one number')
+		)
+		// The next tap closes it.
+		await tap(modal.$('.modal-title'))
+		await waitForNoTooltip()
+
+		// So does scrolling.
+		await tap(header)
+		await expect(tooltip).toBeDisplayed()
+		await browser.execute(
+			(el) => el.dispatchEvent(new Event('scroll')),
+			await panel.$('.table-wrapper').getElement()
+		)
+		await waitForNoTooltip()
 	})
 
 	it('links the time goals to the tags with a time goal', async function () {
@@ -341,8 +391,8 @@ describe('metric management', function () {
 		await expectTotal(panel, 1, '—')
 		const tagLink = panel.$('button[aria-label="Show the tags of Time goals"]')
 		await expect(tagLink).toHaveText('2')
-		await expect(tagLink).toHaveAttribute(
-			'title',
+		await hoverForTooltip(tagLink)
+		await expect(browser.$('.tooltip')).toHaveText(
 			'2 tags with a time goal, on 1 note: #focus, #routine'
 		)
 
@@ -351,7 +401,9 @@ describe('metric management', function () {
 		await expect(modal.$('[role="tab"][aria-selected="true"]')).toHaveText(
 			'Tags'
 		)
-		const tags = modal.$('[role="tabpanel"][aria-label="Tags"]')
+		const tags = modal.$(
+			'[aria-labelledby="task-time-tracker-manager-tab-tags"]'
+		)
 		await expect(tags.$('input[aria-label="Filter tags"]')).toHaveValue(
 			'goal:time'
 		)
@@ -360,7 +412,9 @@ describe('metric management', function () {
 		await expect(tags.$('tbody tr:nth-child(1) .name')).toHaveText('#routine')
 		await expect(tags.$('tbody tr:nth-child(2) .name')).toHaveText('#focus')
 		await expect(
-			tags.$('tbody tr:nth-child(1) [role="img"][title^="Has a time goal"]')
+			tags.$(
+				'tbody tr:nth-child(1) [role="img"][aria-label^="Has a time goal"]'
+			)
 		).toHaveAttribute('aria-label', 'Has a time goal on 1 note')
 	})
 })

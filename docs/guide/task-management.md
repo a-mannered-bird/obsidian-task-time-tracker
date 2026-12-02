@@ -30,7 +30,7 @@ One row per tag used on a task line or given an emoji or a color: its color, emo
 
 ## Goals
 
-One row per goal metric (`distance`, `pages`…), plus a pinned row for time goals: its color, emoji, unit, what its total shows (the sum, the average, the latest…; see [How results combine](goals.md#how-results-combine)), the tasks using it, notes, last use and the total of every recorded result.
+One row per goal metric (`distance`, `pages`…), plus a row for all time goals: its color, emoji, unit, what its total shows (the sum, the average, the latest…; see [How results combine](goals.md#how-results-combine)), the tasks using it, notes, last use and the total of every recorded result.
 
 - **Rename** a metric in every goal line, or **Merge** several into one (goals that meet on a task [combine](goals.md#how-results-combine) as the surviving metric's **Total shows** says).
 - **Change unit…** rewrites the unit of its goal lines. Values are never converted.
@@ -61,7 +61,7 @@ The Issues column flags what looks wrong, and **Issues only** keeps the rows tha
 | Goal written with several units        | The same goal written in `km` one day, `mi` another.                                      |
 | Tag close to another tag               | Probably a typo of another tag: merge them.                                               |
 | Goal close to another goal             | Probably a typo of another metric: merge them.                                            |
-| Goal with several units                | A metric used with several units: change its unit.                                        |
+| Goal with several units                | A metric written in several units, so its total only counts the latest: use one unit.     |
 
 You do not have to come here to look for them. The [daily view](README.md#the-daily-view) shows:
 

@@ -269,9 +269,12 @@ export function describeIssue(issue: TaskIssue): string {
 		case 'similar-metric':
 			return `Goal close to "${issue.other}"`
 		case 'metric-units':
-			return `Units: ${issue.units
-				.map(({ unit, count }) => `${unitName(unit)} (${count})`)
-				.join(', ')}`
+			return `"${issue.name}" is written in different units: ${issue.units
+				.map(
+					({ unit, count }) =>
+						`${unitName(unit)} (${count} goal ${count === 1 ? 'line' : 'lines'})`
+				)
+				.join(', ')}. Its total only counts the latest one.`
 		case 'long-session':
 			return `${formatHoursMinutes(issue.minutes)} session in ${noteName(issue.path)}`
 		case 'tag-drift':
@@ -287,7 +290,7 @@ export function describeIssue(issue: TaskIssue): string {
 		case 'goal-syntax':
 			return `Goal "${issue.text}" in ${noteName(issue.path)}: ${issue.problem}`
 		case 'unit-drift':
-			return `"${issue.metric}" written in ${issue.units.map(unitName).join(', ')}`
+			return `"${issue.metric}" is written in different units: ${issue.units.map(unitName).join(', ')}`
 	}
 }
 

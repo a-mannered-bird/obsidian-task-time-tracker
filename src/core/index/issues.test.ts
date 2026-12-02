@@ -78,7 +78,9 @@ describe('detectMetricIssues', () => {
 				],
 			},
 		])
-		expect(describeIssue(issues[2]!)).toBe('Units: min/km (12), no unit (1)')
+		expect(describeIssue(issues[2]!)).toBe(
+			'"pace" is written in different units: min/km (12 goal lines), no unit (1 goal line). Its total only counts the latest one.'
+		)
 	})
 
 	it('keys the units warning by its units, not their counts', () => {
@@ -496,7 +498,7 @@ describe('describeIssue', () => {
 				path: '2026-08-02.md',
 				lineIndex: 1,
 			})
-		).toBe('"distance" written in no unit, km')
+		).toBe('"distance" is written in different units: no unit, km')
 	})
 })
 

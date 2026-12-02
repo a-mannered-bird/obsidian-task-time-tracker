@@ -910,9 +910,11 @@
 							<span class="row-icon" use:icon={'pause'}></span>
 							<span
 								class="task-name interruption-name"
-								title={paused.length > 0
-									? `Paused: ${paused.map((task) => task.name).join(', ')}. They resume when you end the interruption.`
-									: undefined}
+								use:instantTooltip={() => [
+									paused.length > 0
+										? `Paused: ${paused.map((task) => task.name).join(', ')}. They resume when you end the interruption.`
+										: null,
+								]}
 							>
 								Interruption
 							</span>

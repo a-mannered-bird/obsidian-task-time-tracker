@@ -131,3 +131,22 @@ export async function lastHoverLog(): Promise<string> {
 		return Array.isArray(log) ? log.join(', ') : 'no hover'
 	}, LOG)
 }
+
+/** Taps `target` with a finger. */
+export async function tap(target: ChainablePromiseElement) {
+	await browser
+		.action('pointer', { parameters: { pointerType: 'touch' } })
+		.move({ origin: await target.getElement() })
+		.down()
+		.pause(50)
+		.up()
+		.perform()
+}
+
+/** Waits until no tooltip is open. */
+export async function waitForNoTooltip() {
+	await browser.waitUntil(
+		async () => !(await browser.$('.tooltip').isExisting()),
+		{ timeoutMsg: 'the tooltip stayed open' }
+	)
+}

@@ -293,6 +293,14 @@ body.is-phone
 	color: var(--text-accent);
 }
 
+/* Obsidian keeps the arrow over buttons, as desktop apps do, through this
+   variable. These two show the hand on every button; disabled ones keep
+   Obsidian's not-allowed cursor. */
+.task-time-tracker-manager-modal,
+.workspace-leaf-content[data-type='task-time-tracker-daily-view'] {
+	--cursor: pointer;
+}
+
 .task-time-tracker-manager-modal {
 	width: min(56em, 90vw);
 	max-width: 90vw;
@@ -544,6 +552,11 @@ body.is-phone
 	font-size: var(--font-ui-smaller);
 	padding-inline: 0.5em 1.6em;
 	background-position: right 0.4em center;
+}
+
+/* Obsidian's dropdowns do not follow --cursor. */
+.task-time-tracker-manager-modal .dropdown.rule:enabled {
+	cursor: pointer;
 }
 
 .task-time-tracker-manager-modal .issues-cell {

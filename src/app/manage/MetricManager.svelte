@@ -21,7 +21,6 @@
 		type MetricSettings,
 	} from 'core/goals/goalStyle'
 	import {
-		describeIssue,
 		ISSUE_TITLES,
 		issueKey,
 		type IssueKind,
@@ -37,7 +36,7 @@
 		type MetricSortKey,
 		type NamedMetricInfo,
 	} from 'core/manage/metricManager'
-	import { metricIssues } from 'core/manage/vaultIssues'
+	import { issueLines, metricIssues } from 'core/manage/vaultIssues'
 	import { metricQuery } from 'core/manage/goalQuery'
 	import { formatLocalDateTime } from 'core/model/time'
 	import { openColorMenu } from 'app/kit/colorMenu'
@@ -190,7 +189,7 @@
 			} else if (issue.kind === 'metric-units') {
 				menu.addItem((item) =>
 					item
-						.setTitle('Change unit…')
+						.setTitle(`Use one unit for every "${metric}" goal…`)
 						.setIcon('ruler')
 						.onClick(
 							() => void runAction(() => changeMetricUnit(plugin, metric))
@@ -198,7 +197,7 @@
 				)
 				menu.addItem((item) =>
 					item
-						.setTitle(`Show the tasks with a ${metric} goal`)
+						.setTitle(`Show the tasks with a "${metric}" goal`)
 						.setIcon('search')
 						.onClick(() => showTasks(metricQuery(metric)))
 				)
@@ -267,14 +266,18 @@
 			{@const metric = singleSelected}
 			<button
 				disabled={busy}
-				title="Rename the selected goal on every goal line"
+				use:instantTooltip={() => [
+					'Rename the selected goal on every goal line',
+				]}
 				onclick={() => void runAction(() => renameMetric(plugin, metric))}
 			>
 				Rename…
 			</button>
 			<button
 				disabled={busy}
-				title="Change the unit written on the selected goal's lines; values are not converted"
+				use:instantTooltip={() => [
+					"Change the unit written on the selected goal's lines; values are not converted",
+				]}
 				onclick={() => void runAction(() => changeMetricUnit(plugin, metric))}
 			>
 				Change unit…
@@ -282,7 +285,9 @@
 		{:else}
 			<button
 				disabled={busy}
-				title="Merge the selected goals into one: pick the surviving goal, every note is rewritten"
+				use:instantTooltip={() => [
+					'Merge the selected goals into one: pick the surviving goal, every note is rewritten',
+				]}
 				onclick={() => void runAction(() => mergeMetrics(plugin, selected))}
 			>
 				Merge…
@@ -290,7 +295,9 @@
 		{/if}
 		<button
 			disabled={busy}
-			title="Give the selected goals the same color (or remove their color)"
+			use:instantTooltip={() => [
+				'Give the selected goals the same color (or remove their color)',
+			]}
 			onclick={(event) =>
 				openColorMenu(
 					event,
@@ -304,14 +311,16 @@
 		<button
 			class="mod-warning"
 			disabled={busy}
-			title="Delete every line of the selected goals and their settings; asks for confirmation, cannot be undone"
+			use:instantTooltip={() => [
+				'Delete every line of the selected goals and their settings; asks for confirmation, cannot be undone',
+			]}
 			onclick={() => void runAction(() => deleteMetrics(plugin, selected))}
 		>
 			Delete…
 		</button>
 		<button
 			class="clear"
-			title="Untick every goal"
+			use:instantTooltip={() => ['Untick every goal']}
 			onclick={() => selection.clear()}
 		>
 			Clear
@@ -393,6 +402,7 @@
 								class:unset={own?.color === undefined}
 								style:background={own?.color ?? 'transparent'}
 								aria-label="Set color of {label}"
+								use:instantTooltip
 								onclick={(event) =>
 									openColorMenu(event, own?.color, (color) =>
 										setColor([info.metric], color)
@@ -404,6 +414,7 @@
 								class="emoji"
 								class:unset={!own?.emoji}
 								aria-label="Emoji of {label}"
+								use:instantTooltip={() => [`Emoji of ${label}`]}
 								disabled={busy}
 								onclick={() =>
 									void runAction(() => chooseMetricEmoji(plugin, info.metric))}
@@ -414,15 +425,16 @@
 						<td class="nowrap">
 							{#if info.kind === 'time'}
 								<span
-									class="muted"
-									title="Time goals have no name to rename, merge or delete"
-									>{label}</span
+									class="muted task-time-tracker-has-tooltip"
+									use:instantTooltip={() => [
+										'Time goals have no name to rename, merge or delete',
+									]}>{label}</span
 								>
 							{:else}
 								<button
 									class="name"
 									class:muted={info.noteCount === 0}
-									title="Rename…"
+									use:instantTooltip={() => ['Rename…']}
 									aria-label="Rename {info.metric}"
 									disabled={busy}
 									onclick={() =>
@@ -438,7 +450,7 @@
 							{:else if info.noteCount > 0}
 								<button
 									class="name"
-									title="Change unit…"
+									use:instantTooltip={() => ['Change unit…']}
 									aria-label="Change unit of {info.metric}"
 									disabled={busy}
 									onclick={() =>
@@ -473,7 +485,7 @@
 							{#if info.tags.length > 0}
 								<button
 									class="link tag-goals"
-									title={describeMetricTags(info)}
+									use:instantTooltip={() => [describeMetricTags(info)]}
 									aria-label="Show the tags of {label}"
 									onclick={() => showTags(metricQuery(info.metric))}
 								>
@@ -484,9 +496,11 @@
 							{#if info.taskCount > 0}
 								<button
 									class="link"
-									title="Show the tasks with a {isTime
-										? 'time'
-										: info.metric} goal"
+									use:instantTooltip={() => [
+										isTime
+											? 'Show the tasks with a time goal'
+											: `Show the tasks with a "${info.metric}" goal`,
+									]}
 									aria-label="Show the tasks of {label}"
 									onclick={() => showTasks(metricQuery(info.metric))}
 								>
@@ -498,17 +512,28 @@
 						</td>
 						<td class="numeric">{info.noteCount}</td>
 						<td class="nowrap">{lastUsedLabel(info)}</td>
-						<td class="numeric" title={total.title}>
-							{total.text}{#if total.title}*{/if}
+						<td class="numeric">
+							{#if total.title}
+								<!-- Keyed: the tooltip takes its label from the text once. -->
+								{#key total.text}
+									<span
+										class="task-time-tracker-has-tooltip"
+										use:instantTooltip={() => [total.title]}>{total.text}*</span
+									>
+								{/key}
+							{:else}
+								{total.text}
+							{/if}
 						</td>
 						<td class="issues-cell">
 							{#if issues.has(info.metric)}
 								{@const list = issues.get(info.metric) ?? []}
+								{@const lines = issueLines(list)}
 								{@const kind = list[0]!.kind}
 								<button
 									class="issue"
-									aria-label="{ISSUE_TITLES[kind]}: {list.length}"
-									title={list.map(describeIssue).join('\n')}
+									aria-label={lines.join('\n')}
+									use:instantTooltip={() => lines}
 									onclick={(event) => openIssueMenu(event, info.metric, list)}
 								>
 									<span use:icon={ISSUE_ICON[kind] ?? 'triangle-alert'}></span>

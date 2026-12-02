@@ -62,17 +62,6 @@ describe('metricInfos', () => {
 		)
 		expect(infos).toEqual([
 			{
-				kind: 'time',
-				metric: 'time',
-				taskCount: 1,
-				noteCount: 2,
-				lastUsed: new Date('2026-08-03T00:00:00'),
-				// Counted apart: tag goals do not add to the task notes.
-				tags: ['#sport', '#work'],
-				tagNoteCount: 2,
-				total: null,
-			},
-			{
 				kind: 'metric',
 				metric: 'distance',
 				taskCount: 2,
@@ -102,6 +91,17 @@ describe('metricInfos', () => {
 				// A rate averages by default: (5.5 + 5.2) / 2.
 				total: 5.35,
 				leftOut: 0,
+			},
+			{
+				kind: 'time',
+				metric: 'time',
+				taskCount: 1,
+				noteCount: 2,
+				lastUsed: new Date('2026-08-03T00:00:00'),
+				// Counted apart: tag goals do not add to the task notes.
+				tags: ['#sport', '#work'],
+				tagNoteCount: 2,
+				total: null,
 			},
 			{
 				kind: 'metric',
@@ -141,7 +141,7 @@ describe('filterMetricInfos and sortMetricInfos', () => {
 		expect(filterMetricInfos(infos, ' ')).toEqual(infos)
 	})
 
-	it('keeps the time row first and the metrics without a total last', async () => {
+	it('sorts the time row with the others, the rows without a total last', async () => {
 		const infos = metricInfos(await notes(), ['steps'], metricRuleOf({}))
 		expect(names(sortMetricInfos(infos, 'metric', false))).toEqual([
 			'time',
@@ -149,17 +149,23 @@ describe('filterMetricInfos and sortMetricInfos', () => {
 			'pace',
 			'distance',
 		])
-		expect(names(sortMetricInfos(infos, 'total'))).toEqual([
-			'time',
+		expect(names(sortMetricInfos(infos, 'metric'))).toEqual([
 			'distance',
 			'pace',
 			'steps',
+			'time',
+		])
+		expect(names(sortMetricInfos(infos, 'total'))).toEqual([
+			'distance',
+			'pace',
+			'steps',
+			'time',
 		])
 		expect(names(sortMetricInfos(infos, 'total', true))).toEqual([
-			'time',
 			'pace',
 			'distance',
 			'steps',
+			'time',
 		])
 	})
 })
@@ -181,8 +187,8 @@ describe('describeMetricTotal', () => {
 describe('describeMetricTags', () => {
 	it('counts the tags and the notes setting their goals', async () => {
 		const infos = metricInfos(await notes(), [], metricRuleOf({}))
-		expect(describeMetricTags(infos[0]!)).toBe(
-			'2 tags with a time goal, on 2 notes: #sport, #work'
-		)
+		expect(
+			describeMetricTags(infos.find((info) => info.kind === 'time')!)
+		).toBe('2 tags with a time goal, on 2 notes: #sport, #work')
 	})
 })

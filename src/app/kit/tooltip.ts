@@ -3,6 +3,13 @@ import { plainLine, type RichLine } from 'core/model/richText'
 
 const LABEL = 'aria-label'
 
+/** What a tap acts on, so that it shows no tooltip there. */
+const CONTROLS =
+	'button, a, input, select, textarea, label, [role="button"], [role="option"]'
+/** Beyond these, a touch is a swipe or a long press, not a tap. */
+const TAP_MAX_PX = 10
+const TAP_MAX_MS = 500
+
 /** A tooltip line set apart from the others, smaller and in italics. */
 export type TooltipAside = { aside: string }
 
@@ -24,6 +31,10 @@ export type TooltipHint = () => (TooltipLine | null)[]
  * itself (plain, or rich to show it bold). The lines are read when the pointer enters, so
  * they are current.
  *
+ * On a touch screen a tap shows it, unless the tap acts on a control; a
+ * disabled control does nothing, so it shows its tooltip too. The next tap
+ * anywhere closes it (Obsidian does that), and so does scrolling.
+ *
  * Obsidian's own tooltip shows the aria-label as plain text; this one is
  * built as a fragment, so an aside line can be styled. The element opts
  * out of Obsidian's (`--no-tooltip`, which it checks before showing one)
@@ -32,6 +43,9 @@ export type TooltipHint = () => (TooltipLine | null)[]
 export function instantTooltip(el: HTMLElement, hint?: TooltipHint) {
 	let currentHint = hint
 	let hovered = false
+	let shownLine: Element | null = null
+	let touchStart: PointerEvent | null = null
+	let tapTimer: number | undefined
 	el.addClass('task-time-tracker-own-tooltip')
 	// Obsidian hides tooltips when the pointer leaves an element carrying
 	// an aria-label, and only then: a text button gets its text as one.
@@ -72,6 +86,7 @@ export function instantTooltip(el: HTMLElement, hint?: TooltipHint) {
 					cls: 'task-time-tracker-tooltip-aside',
 				})
 		}
+		shownLine = fragment.firstElementChild
 		// Delay 0 shows it at once, before Obsidian's listener on the body
 		// runs; any delay would be a timer that listener cancels.
 		displayTooltip(el, fragment, { delay: 0 })
@@ -86,7 +101,7 @@ export function instantTooltip(el: HTMLElement, hint?: TooltipHint) {
 	// Not pointerenter: Obsidian handles tooltips from a pointerover
 	// listener on the body, which this one must precede.
 	const enter = (event: PointerEvent) => {
-		// Like Obsidian's own: no tooltip on touch.
+		// A touch shows it on tap instead, see release.
 		if (event.pointerType !== 'mouse') return
 		hovered = true
 		show()
@@ -94,6 +109,40 @@ export function instantTooltip(el: HTMLElement, hint?: TooltipHint) {
 	const leave = () => {
 		hovered = false
 	}
+	const actsOnTap = () =>
+		!el.matches(':disabled') && el.closest(CONTROLS) !== null
+	const press = (event: PointerEvent) => {
+		touchStart = event.pointerType !== 'mouse' && event.isPrimary ? event : null
+	}
+	const release = (event: PointerEvent) => {
+		const start = touchStart
+		touchStart = null
+		if (!start || start.pointerId !== event.pointerId || actsOnTap()) return
+		const moved = Math.hypot(
+			event.clientX - start.clientX,
+			event.clientY - start.clientY
+		)
+		if (moved > TAP_MAX_PX || event.timeStamp - start.timeStamp > TAP_MAX_MS)
+			return
+		// Obsidian closes any tooltip on this same event, once it reaches the
+		// body.
+		tapTimer = window.setTimeout(() => {
+			show()
+			el.doc.addEventListener('scroll', closeTapped, {
+				capture: true,
+				once: true,
+			})
+		})
+	}
+	const closeTapped = () => {
+		window.clearTimeout(tapTimer)
+		el.doc.removeEventListener('scroll', closeTapped, { capture: true })
+		// Obsidian has no call to close a tooltip.
+		shownLine?.closest('.tooltip')?.remove()
+		shownLine = null
+	}
+	el.addEventListener('pointerdown', press)
+	el.addEventListener('pointerup', release)
 	el.addEventListener('pointerover', enter)
 	el.addEventListener('pointerleave', leave)
 	return {
@@ -102,6 +151,9 @@ export function instantTooltip(el: HTMLElement, hint?: TooltipHint) {
 		},
 		destroy() {
 			observer.disconnect()
+			if (tapTimer !== undefined) closeTapped()
+			el.removeEventListener('pointerdown', press)
+			el.removeEventListener('pointerup', release)
 			el.removeEventListener('pointerover', enter)
 			el.removeEventListener('pointerleave', leave)
 		},

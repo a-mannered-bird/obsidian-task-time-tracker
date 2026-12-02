@@ -1,4 +1,5 @@
 import { browser, expect } from '@wdio/globals'
+import { hoverForTooltip } from './support/tooltip'
 
 describe('task time tracker', function () {
 	it('loads the plugin in the fixture vault', async function () {
@@ -36,6 +37,12 @@ describe('task time tracker', function () {
 		await expect(
 			modal.$('button[aria-label="Tags differ between notes: 1"]')
 		).toBeDisplayed()
+		await hoverForTooltip(
+			modal.$('button[aria-label="Tags differ between notes: 1"]')
+		)
+		await expect(browser.$('.tooltip')).toHaveText(
+			'Tags differ between notes: 1'
+		)
 		await modal.$('button=Issues only').click()
 		await expect(modal.$('tbody')).toHaveChildren(4)
 		await browser.keys('Escape')

@@ -9,12 +9,7 @@
 		renameTag,
 		setTagColors,
 	} from './tagActions'
-	import {
-		describeIssue,
-		ISSUE_TITLES,
-		issueKey,
-		type TaskIssue,
-	} from 'core/index/issues'
+	import { ISSUE_TITLES, issueKey, type TaskIssue } from 'core/index/issues'
 	import {
 		describeTagGoals,
 		filterTagInfos,
@@ -23,12 +18,13 @@
 		type TagInfo,
 		type TagSortKey,
 	} from 'core/manage/tagManager'
-	import { tagIssues } from 'core/manage/vaultIssues'
+	import { issueLines, tagIssues } from 'core/manage/vaultIssues'
 	import { formatHoursMinutes, formatLocalDateTime } from 'core/model/time'
 	import { metricEmoji } from 'core/goals/goalStyle'
 	import type { TagMapping } from 'core/model/types/tags'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
+	import { instantTooltip } from 'app/kit/tooltip'
 	import type TaskTimeTracker from 'main'
 	import { RowSelection, searchField, TableSort } from './managerTable.svelte'
 
@@ -210,7 +206,9 @@
 			{@const tag = singleSelected}
 			<button
 				disabled={busy}
-				title="Rename the selected tag on every task line and tag goal"
+				use:instantTooltip={() => [
+					'Rename the selected tag on every task line and tag goal',
+				]}
 				onclick={() => void runAction(() => renameTag(plugin, tag))}
 			>
 				Rename…
@@ -218,7 +216,9 @@
 		{:else}
 			<button
 				disabled={busy}
-				title="Merge the selected tags into one: pick the surviving tag, every note is rewritten"
+				use:instantTooltip={() => [
+					'Merge the selected tags into one: pick the surviving tag, every note is rewritten',
+				]}
 				onclick={() => void runAction(() => mergeTags(plugin, selected))}
 			>
 				Merge…
@@ -226,7 +226,9 @@
 		{/if}
 		<button
 			disabled={busy}
-			title="Give the selected tags the same color (or remove their color)"
+			use:instantTooltip={() => [
+				'Give the selected tags the same color (or remove their color)',
+			]}
 			onclick={(event) =>
 				openColorMenu(
 					event,
@@ -240,14 +242,16 @@
 		<button
 			class="mod-warning"
 			disabled={busy}
-			title="Remove the selected tags and their tag goals from every note; asks for confirmation, cannot be undone"
+			use:instantTooltip={() => [
+				'Remove the selected tags and their tag goals from every note; asks for confirmation, cannot be undone',
+			]}
 			onclick={() => void runAction(() => deleteTags(plugin, selected))}
 		>
 			Delete…
 		</button>
 		<button
 			class="clear"
-			title="Untick every tag"
+			use:instantTooltip={() => ['Untick every tag']}
 			onclick={() => selection.clear()}
 		>
 			Clear
@@ -315,6 +319,7 @@
 								class:unset={mapping?.color === undefined}
 								style:background={mapping?.color ?? 'transparent'}
 								aria-label="Set color of {info.tag}"
+								use:instantTooltip
 								onclick={(event) =>
 									openColorMenu(event, mapping?.color, (color) =>
 										setColor([info.tag], color)
@@ -326,6 +331,7 @@
 								class="emoji"
 								class:unset={!mapping?.emoji}
 								aria-label="Emoji of {info.tag}"
+								use:instantTooltip={() => [`Emoji of ${info.tag}`]}
 								disabled={busy}
 								onclick={() =>
 									void runAction(() => chooseTagEmoji(plugin, info.tag))}
@@ -340,7 +346,7 @@
 							<button
 								class="name"
 								class:muted={info.noteCount === 0}
-								title="Rename…"
+								use:instantTooltip={() => ['Rename…']}
 								aria-label="Rename {info.tag}"
 								disabled={busy}
 								onclick={() =>
@@ -353,7 +359,7 @@
 									class="tag-goal-marker muted"
 									role="img"
 									aria-label={describeTagGoals(info)}
-									title={describeTagGoals(info)}
+									use:instantTooltip={() => [describeTagGoals(info)]}
 									>{info.goals
 										.map((goal) => metricEmoji(goal.metric, metricSettings))
 										.join('')}</span
@@ -364,7 +370,9 @@
 							{#if info.taskCount > 0}
 								<button
 									class="link"
-									title="Show the tasks carrying {info.tag}"
+									use:instantTooltip={() => [
+										`Show the tasks carrying ${info.tag}`,
+									]}
 									aria-label="Show the tasks of {info.tag}"
 									onclick={() => showTasks(info.tag)}
 								>
@@ -380,10 +388,11 @@
 						<td class="issues-cell">
 							{#if issues.has(info.tag)}
 								{@const list = issues.get(info.tag) ?? []}
+								{@const lines = issueLines(list)}
 								<button
 									class="issue"
-									aria-label="{ISSUE_TITLES['similar-tag']}: {list.length}"
-									title={list.map(describeIssue).join('\n')}
+									aria-label={lines.join('. ')}
+									use:instantTooltip={() => lines}
 									onclick={(event) => openIssueMenu(event, list)}
 								>
 									<span use:icon={'spell-check'}></span>

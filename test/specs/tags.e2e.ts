@@ -12,8 +12,8 @@ import { resetVault } from './support/vault'
  */
 
 const MODAL = '.task-time-tracker-manager-modal'
-const TAGS_PANEL = '[role="tabpanel"][aria-label="Tags"]'
-const TASKS_PANEL = '[role="tabpanel"][aria-label="Tasks"]'
+const TAGS_PANEL = '[aria-labelledby="task-time-tracker-manager-tab-tags"]'
+const TASKS_PANEL = '[aria-labelledby="task-time-tracker-manager-tab-tasks"]'
 
 /** The modal on its Tags tab, reached by the Manage tags command. */
 async function openTags() {

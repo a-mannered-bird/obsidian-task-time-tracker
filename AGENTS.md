@@ -56,6 +56,7 @@ src/
 - Shared test doubles go to `src/test/` once a second test file needs them; fixtures (note contents, expected outputs) stay inside their test file, written as literal note lines — never hidden behind helpers.
 - Tests assert behavior; no tests for constants or mock functions; select elements by role/label, not by class, where a11y attributes exist.
 - UI text in sentence case; no emoji in UI strings unless it is part of the design (pickers use tag emojis by design, notices start with one).
+- Tooltips: help on anything that is not a control (a header, a total, a marker) uses `instantTooltip` (`app/kit/tooltip.ts`), never `title`, which shows late and never on touch screens; plain text also gets the `task-time-tracker-has-tooltip` class, its dotted underline. On touch, a tap that triggers no action shows the tooltip, disabled buttons included; a tap on a working control only acts, so its tooltip must not hold anything needed to use it.
 - Notices: the text is built in core and starts with an emoji from `NOTICE_ICON`; task names go through `noticeTask()` so they show bold and quoted; show it with `showNotice` (`app/kit/notice.ts`) or `showUndoNotice` (`app/vault/editHistory.ts`), never `new Notice` on a raw string. A notice about a stopped clock says how long it ran out of its task's time that day (`describeStops`, `describeRetime`). Tests compare `plainNoticeText(...)`; E2E specs find notices with `noticeWith` (the `*=` selector cannot take the quotes).
 
 ## Testing

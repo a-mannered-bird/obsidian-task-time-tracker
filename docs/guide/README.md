@@ -55,4 +55,4 @@ The top row also holds the start and end of day, [Undo and Redo](undo-redo.md), 
 
 ## Commands and hotkeys
 
-Every action has a command, so the whole plugin can be driven from the command palette. Commands ship without hotkeys: assign your own under Settings → Hotkeys. Buttons in the daily view show the hotkey of their command in their tooltip, or tell you which command to give one. On mobile, each command has an icon for the toolbar.
+Every action has a command, so the whole plugin can be driven from the command palette. Commands ship without hotkeys: assign your own under Settings → Hotkeys. Buttons in the daily view show the hotkey of their command in their tooltip, or tell you which command to give one. On a touch screen, tap underlined text or a greyed-out button to see its tooltip. On mobile, each command has an icon for the toolbar.

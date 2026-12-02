@@ -30,6 +30,7 @@
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
 	import { showNotice } from 'app/kit/notice'
+	import { instantTooltip } from 'app/kit/tooltip'
 	import type TaskTimeTracker from 'main'
 	import { RowSelection, searchField, TableSort } from './managerTable.svelte'
 
@@ -311,7 +312,7 @@
 			{@const name = singleSelected}
 			<button
 				disabled={busy}
-				title="Rename the selected task in every note"
+				use:instantTooltip={() => ['Rename the selected task in every note']}
 				onclick={() => void runAction(() => renameTask(plugin, name))}
 			>
 				Rename…
@@ -319,7 +320,9 @@
 		{:else}
 			<button
 				disabled={busy}
-				title="Merge the selected tasks into one: pick the surviving name, every note is rewritten and their clocks joined"
+				use:instantTooltip={() => [
+					'Merge the selected tasks into one: pick the surviving name, every note is rewritten and their clocks joined',
+				]}
 				onclick={() => void runAction(() => mergeTasks(plugin, selected))}
 			>
 				Merge…
@@ -327,14 +330,18 @@
 		{/if}
 		<button
 			disabled={busy}
-			title="Set the tags of every line of the selected tasks, in every note, to the ones you pick"
+			use:instantTooltip={() => [
+				'Set the tags of every line of the selected tasks, in every note, to the ones you pick',
+			]}
 			onclick={() => void runAction(() => changeTags(plugin, selected))}
 		>
 			Change tags…
 		</button>
 		<button
 			disabled={busy}
-			title="Give the selected tasks the same chart color (or remove their custom color)"
+			use:instantTooltip={() => [
+				'Give the selected tasks the same chart color (or remove their custom color)',
+			]}
 			onclick={(event) =>
 				openColorMenu(
 					event,
@@ -347,9 +354,12 @@
 		</button>
 		<button
 			disabled={busy}
-			title={selectedHidden
-				? 'Offer the selected tasks again in the task pickers'
-				: 'Stop offering the selected tasks in the task pickers (typing their exact name still finds them)'}
+			aria-label={selectedHidden ? 'Show in picker' : 'Hide from picker'}
+			use:instantTooltip={() => [
+				selectedHidden
+					? 'Offer the selected tasks again in the task pickers'
+					: 'Stop offering the selected tasks in the task pickers (typing their exact name still finds them)',
+			]}
 			onclick={() => setHiddenAll(selected, !selectedHidden)}
 		>
 			{selectedHidden ? 'Show in picker' : 'Hide from picker'}
@@ -357,14 +367,16 @@
 		<button
 			class="mod-warning"
 			disabled={busy}
-			title="Remove the selected tasks and their clocks from every note; asks for confirmation, cannot be undone"
+			use:instantTooltip={() => [
+				'Remove the selected tasks and their clocks from every note; asks for confirmation, cannot be undone',
+			]}
 			onclick={() => void runAction(() => deleteTasks(plugin, selected))}
 		>
 			Delete…
 		</button>
 		<button
 			class="clear"
-			title="Untick every task"
+			use:instantTooltip={() => ['Untick every task']}
 			onclick={() => selection.clear()}
 		>
 			Clear
@@ -434,6 +446,7 @@
 								class:unset={taskColors[info.name] === undefined}
 								style:background={taskColors[info.name] ?? 'transparent'}
 								aria-label="Set color of {info.name}"
+								use:instantTooltip
 								onclick={(event) =>
 									openColorMenu(event, taskColors[info.name], (color) =>
 										setColorAll([info.name], color)
@@ -444,7 +457,7 @@
 							<button
 								class="name"
 								class:muted={isHidden(info.name)}
-								title="Rename…"
+								use:instantTooltip={() => ['Rename…']}
 								aria-label="Rename {info.name}"
 								disabled={busy}
 								onclick={() =>
@@ -457,11 +470,12 @@
 									class="hidden-marker"
 									aria-label="Hidden from picker"
 									use:icon={'eye-off'}
+									use:instantTooltip
 								></span>
 							{/if}
 							<button
 								class="tags"
-								title="Change tags…"
+								use:instantTooltip={() => ['Change tags…']}
 								aria-label="Change tags of {info.name}"
 								disabled={busy}
 								onclick={() =>
@@ -479,10 +493,11 @@
 						<td class="numeric">{formatHoursMinutes(info.totalMinutes)}</td>
 						<td class="issues-cell">
 							{#each issueGroups(info.name) as [kind, list] (kind)}
+								{@const label = `${ISSUE_TITLES[kind]}: ${list.length}`}
 								<button
 									class="issue"
-									aria-label="{ISSUE_TITLES[kind]}: {list.length}"
-									title={ISSUE_TITLES[kind]}
+									aria-label={label}
+									use:instantTooltip={() => [label]}
 									onclick={(event) => openIssueMenu(event, kind, list)}
 								>
 									<span use:icon={ISSUE_ICON[kind]}></span>
