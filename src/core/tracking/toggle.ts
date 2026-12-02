@@ -123,7 +123,11 @@ export type Prompts = {
 
 export type ToggleContext = {
 	prompts: Prompts
-	now: Date
+	/**
+	 * Read when a time is needed, not when the command started: a picker may
+	 * stay open for minutes before the user answers.
+	 */
+	now: () => Date
 	/** The note's day, where a typed time of day lands; now's by default. */
 	day?: Date
 }
@@ -325,7 +329,8 @@ async function resolveTime(
 	context: ToggleContext,
 	timed: Task | undefined
 ): Promise<Date | null> {
-	const { prompts, now } = context
+	const { prompts } = context
+	const now = context.now()
 
 	if (options.setDuration) {
 		const running = timed?.clocks.find((clock) => clock.end === null)
@@ -505,9 +510,10 @@ function toggleOne(
 		context.prompts.notify(`${started} ${noticeTask(task.name)} at ${time}.`)
 		return
 	}
+	const now = context.now()
 	const stopped = describeStoppedClock(
 		{ taskName: task.name, start: running.start, end: at },
-		{ tasks: note.tasks, day: context.day ?? context.now, now: context.now }
+		{ tasks: note.tasks, day: context.day ?? now, now }
 	)
 	const verb = tick
 		? `${NOTICE_ICON.done} Finished`

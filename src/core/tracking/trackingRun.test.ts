@@ -67,7 +67,7 @@ function fakeNote(lines: string[]) {
 	const run = (prompts: Prompts, steps: ToggleOptions[] = [{}]) =>
 		applyTrackingSteps(io, steps, {
 			prompts,
-			now,
+			now: () => now,
 		})
 	return {
 		io,

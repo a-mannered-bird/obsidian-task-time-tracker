@@ -88,7 +88,7 @@ export async function applyTrackingSteps(
 		if (firstClock) {
 			if (!dayStart) {
 				dayStart = await context.prompts.promptTime(
-					firstDayStartRequest(firstClock, context.day ?? context.now)
+					firstDayStartRequest(firstClock, context.day ?? firstClock)
 				)
 				if (!dayStart) return
 				if ((await io.read()) !== base) continue

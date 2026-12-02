@@ -195,7 +195,7 @@ export async function runTrackingSteps(
 	const recorder = recordWrites(targetIo(plugin, target, edit))
 	await applyTrackingSteps(recorder.io, steps, {
 		prompts,
-		now: new Date(),
+		now: () => new Date(),
 		day: target.date,
 	})
 	const write = recorder.written()

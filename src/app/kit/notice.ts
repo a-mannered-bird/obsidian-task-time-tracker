@@ -1,12 +1,11 @@
 import { Notice } from 'obsidian'
 import { noticeSegments } from 'core/model/noticeText'
 
-/**
- * How long every notice about the clocks stays, buttons or not: long
- * enough to reach Change or Undo, and the same for all so none of them
- * reads as more or less important.
- */
-export const NOTICE_DURATION = 8000
+/** How long a notice without buttons stays: there is nothing to reach. */
+export const NOTICE_DURATION = 4000
+
+/** How long a notice with buttons stays: long enough to reach Change or Undo. */
+export const ACTION_NOTICE_DURATION = 8000
 
 /** The notice text into `parent`, task names in bold. */
 export function appendNoticeText(

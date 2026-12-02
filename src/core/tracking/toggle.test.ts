@@ -89,7 +89,7 @@ async function run(
 	} = scripted(script)
 	const changed = await toggleTasks(note, options, {
 		prompts,
-		now,
+		now: () => now,
 	})
 	return {
 		changed,
@@ -129,7 +129,7 @@ describe('toggleTasks', () => {
 		await toggleTasks(
 			note,
 			{ taskNames: ['Meeting'], targetState: 'off' },
-			{ prompts, now }
+			{ prompts, now: () => now }
 		)
 		expect(note.toString()).toBe('- [ ] Meeting')
 		expect(notices).toEqual([
@@ -145,7 +145,7 @@ describe('toggleTasks', () => {
 		await toggleTasks(
 			note,
 			{ taskNames: ['Meeting'], targetState: 'off', tick: true },
-			{ prompts, now }
+			{ prompts, now: () => now }
 		)
 		expect(note.toString()).toBe('- [x] Meeting')
 		expect(notices).toEqual([
@@ -161,7 +161,7 @@ describe('toggleTasks', () => {
 		const { prompts } = scripted()
 		prompts.pickTask = () =>
 			Promise.resolve({ ...taskChoice(earlier!), running: false })
-		expect(await toggleTasks(note, {}, { prompts, now })).toBe(true)
+		expect(await toggleTasks(note, {}, { prompts, now: () => now })).toBe(true)
 		expect(note.toString().split('\n').slice(8)).toEqual([
 			'- [ ] Run #sport',
 			'      [goal::distance /10 km]',
@@ -314,9 +314,9 @@ describe('toggleTasks', () => {
 		const { prompts, offered, vaultFlags } = scripted({
 			pick: ['Write plugin', 'Walk the dog'],
 		})
-		expect(await toggleTasks(note, { migrate: true }, { prompts, now })).toBe(
-			true
-		)
+		expect(
+			await toggleTasks(note, { migrate: true }, { prompts, now: () => now })
+		).toBe(true)
 		// First the running tasks only, then where to move the picked clock.
 		expect(offered).toEqual([['Write plugin', 'Emails'], ['Walk the dog']])
 		expect(vaultFlags[0]).toBe(false)
@@ -339,9 +339,9 @@ describe('toggleTasks', () => {
 			].join('\n')
 		)
 		const { prompts, offered } = scripted({ pick: [null] })
-		expect(await toggleTasks(note, { migrate: true }, { prompts, now })).toBe(
-			false
-		)
+		expect(
+			await toggleTasks(note, { migrate: true }, { prompts, now: () => now })
+		).toBe(false)
 		expect(offered).toHaveLength(1)
 	})
 
@@ -383,7 +383,7 @@ describe('toggleTasks', () => {
 		await toggleTasks(
 			note,
 			{ interruption: true, switch: true },
-			{ prompts, now: later }
+			{ prompts, now: () => later }
 		)
 		expect(offered[0]).toEqual(['Write plugin', 'Walk the dog'])
 		expect(note.toString().split('\n')).toEqual([
@@ -413,7 +413,7 @@ describe('toggleTasks', () => {
 		await toggleTasks(
 			note,
 			{ interruption: true, switch: true, setDuration: true },
-			{ prompts, now }
+			{ prompts, now: () => now }
 		)
 		// 11:30 + 15 minutes: Emails resumes at 11:45, not at now (12:00).
 		expect(note.toString().split('\n')).toEqual([
@@ -443,7 +443,7 @@ describe('toggleTasks', () => {
 		await toggleTasks(
 			note,
 			{ interruption: true, switch: true, timeTravel: true },
-			{ prompts, now }
+			{ prompts, now: () => now }
 		)
 		expect(timeTitles).toEqual(['When did the interruption end?'])
 		expect(note.toString().split('\n')).toEqual([
@@ -466,7 +466,7 @@ describe('quick interruption on a note without the interruption task', () => {
 		const changed = await toggleTasks(
 			note,
 			{ interruption: true, switch: true },
-			{ prompts, now }
+			{ prompts, now: () => now }
 		)
 		expect(changed).toBe(true)
 		expect(note.toString().split('\n')).toEqual([
@@ -504,6 +504,29 @@ describe('vault-wide picking', () => {
 		expect(duration.vaultFlags).toEqual([false])
 	})
 
+	it('switches at the time the pick is made, not when the picker opened', async () => {
+		const note = new TaskNote(content)
+		const script = scripted({ pick: ['Walk the dog'] }).prompts
+		let clock = now
+		const prompts: Prompts = {
+			...script,
+			pickTask: (picked, request) => {
+				clock = new Date(2026, 7, 16, 12, 7, 0)
+				return script.pickTask(picked, request)
+			},
+		}
+		await toggleTasks(note, { switch: true }, { prompts, now: () => clock })
+		expect(note.toString().split('\n').slice(3, 7)).toEqual([
+			'- [ ] Walk the dog #routine',
+			'      [goal::distance /3 km]',
+			'      [clock::2026-08-16T12:07:00]',
+			'- [ ] Emails',
+		])
+		expect(note.toString().split('\n')[7]).toBe(
+			'      [clock::2026-08-16T11:00:00--2026-08-16T12:07:00]'
+		)
+	})
+
 	it("still opens the picker on an empty note, for other notes' tasks or a new one", async () => {
 		const note = new TaskNote('')
 		const { prompts, notices, offered } = scripted({ pick: [null] })
@@ -512,7 +535,7 @@ describe('vault-wide picking', () => {
 			{},
 			{
 				prompts,
-				now,
+				now: () => now,
 			}
 		)
 		expect(changed).toBe(false)
@@ -545,7 +568,7 @@ describe('tracking on a past note', () => {
 		await toggleTasks(
 			note,
 			askingTime({ taskName: 'Walk the dog', targetState: 'on' }),
-			{ prompts, now, day }
+			{ prompts, now: () => now, day }
 		)
 		expect(note.toString().split('\n')[5]).toBe(
 			'      [clock::2026-08-14T14:30:00]'
@@ -558,7 +581,7 @@ describe('tracking on a past note', () => {
 		await toggleTasks(
 			note,
 			askingTime({ taskNames: ['Write plugin', 'Emails'], targetState: 'off' }),
-			{ prompts, now, day }
+			{ prompts, now: () => now, day }
 		)
 		expect(note.toString()).toBe(
 			[

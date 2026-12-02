@@ -1,5 +1,5 @@
 import { Notice } from 'obsidian'
-import { appendNoticeText, NOTICE_DURATION } from './notice'
+import { ACTION_NOTICE_DURATION, appendNoticeText } from './notice'
 
 export type NoticeAction = { label: string; run: () => void }
 
@@ -7,7 +7,7 @@ export type NoticeAction = { label: string; run: () => void }
 export function showActionNotice(
 	message: string,
 	actions: NoticeAction[],
-	duration = NOTICE_DURATION
+	duration = ACTION_NOTICE_DURATION
 ): Notice {
 	const fragment = new DocumentFragment()
 	appendNoticeText(fragment.createDiv(), message)
