@@ -82,6 +82,10 @@
 	const selection = new RowSelection()
 
 	type Header = { key: MetricSortKey; label: string; numeric?: boolean }
+	const TIME_GOALS_HELP = [
+		'All the goals on time spent, like 2h of reading or less than 1h of email, whatever the task.',
+		'They are built in: you can change their color and emoji, but not rename, merge or delete them.',
+	]
 	const TOTAL_SHOWS_HELP = [
 		'How several results become one number: in the Total column, in statistics and when goals merge.',
 		'By default, units with a "/" (like min/km) are averaged and others are summed.',
@@ -426,9 +430,7 @@
 							{#if info.kind === 'time'}
 								<span
 									class="muted task-time-tracker-has-tooltip"
-									use:instantTooltip={() => [
-										'Time goals have no name to rename, merge or delete',
-									]}>{label}</span
+									use:instantTooltip={() => TIME_GOALS_HELP}>{label}</span
 								>
 							{:else}
 								<button

@@ -389,6 +389,10 @@ describe('metric management', function () {
 		await expectMetrics(panel, [])
 		// Time against goals of different tasks and days adds up to nothing.
 		await expectTotal(panel, 1, '—')
+		await hoverForTooltip(panel.$('tbody [aria-label="Time goals"]'))
+		await expect(browser.$('.tooltip')).toHaveText(
+			expect.stringContaining('All the goals on time spent')
+		)
 		const tagLink = panel.$('button[aria-label="Show the tags of Time goals"]')
 		await expect(tagLink).toHaveText('2')
 		await hoverForTooltip(tagLink)
