@@ -1,4 +1,5 @@
 import { browser } from '@wdio/globals'
+import { prepareWindow } from './window'
 
 /**
  * The launcher copies the plugin folder's data.json (the developer's own
@@ -27,10 +28,12 @@ export async function resetPluginSettings() {
 
 /**
  * Relaunches Obsidian on the same vault, with the test settings back: the
- * relaunch installs the plugin again, with the developer's data.json.
+ * relaunch installs the plugin again, with the developer's data.json, in a
+ * new window that needs preparing like the first one.
  * (`afterCommand` never sees the service's `reloadObsidian`.)
  */
 export async function relaunchObsidian() {
 	await browser.reloadObsidian()
+	await prepareWindow()
 	await resetPluginSettings()
 }
