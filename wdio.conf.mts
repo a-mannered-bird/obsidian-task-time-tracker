@@ -24,7 +24,7 @@ type ElectronRemote = {
  */
 export const WINDOW_SIZE = { width: 1024, height: 800 }
 
-export async function setWindowSize() {
+export async function setWindowSize(size = WINDOW_SIZE) {
 	await browser.execute(({ width, height }) => {
 		const electron = (
 			window as unknown as {
@@ -32,12 +32,12 @@ export async function setWindowSize() {
 			}
 		).require('electron')
 		electron.remote.getCurrentWindow().setSize(width, height)
-	}, WINDOW_SIZE)
+	}, size)
 	await browser.waitUntil(() =>
 		browser.execute(
 			({ width, height }) =>
 				window.outerWidth === width && window.outerHeight === height,
-			WINDOW_SIZE
+			size
 		)
 	)
 }

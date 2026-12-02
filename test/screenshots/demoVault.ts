@@ -1,0 +1,211 @@
+import * as fs from 'fs'
+import * as path from 'path'
+
+/**
+ * The vault the documentation screenshots are taken in: two weeks of
+ * realistic tracking ending today. It is written before each run rather
+ * than committed, because the daily view always opens on today: fixed dates
+ * would show an empty day. Today's clocks are placed relative to now, so the
+ * running task and the goals' progress look the same at any time of day.
+ */
+export const DEMO_VAULT = path.resolve('test-results/demo-vault')
+
+export const REVIEW_NOTE = 'Weekly review.md'
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+function day(date: Date): string {
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+function stamp(date: Date): string {
+	return `${day(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}:00`
+}
+
+/** A past day's clock, from times of day: `clock('09:00', '10:30')`. */
+function pastClock(date: Date, start: string, end: string): string {
+	return `      [clock::${day(date)}T${start}:00--${day(date)}T${end}:00]`
+}
+
+/**
+ * Past days, cycled from the oldest. Each line is a note line; `{c a b}`
+ * stands for a clock from a to b on that day.
+ */
+const PAST_DAYS: { start: string; end: string; lines: string[] }[] = [
+	{
+		start: '07:05',
+		end: '22:40',
+		lines: [
+			'- [x] Run #sport',
+			'      [goal::distance 8/10 km]',
+			'{c 07:20 08:10}',
+			'- [x] Deep work #work',
+			'      [goal::3h]',
+			'{c 08:45 10:30}',
+			'{c 14:00 15:40}',
+			'- [x] Email #work #admin',
+			'      [goal::<30m]',
+			'{c 10:30 10:55}',
+			'- [x] Team meeting #work',
+			'{c 11:00 12:00}',
+			'- [x] Reading #leisure',
+			'      [goal::pages 30/30]',
+			'{c 21:00 21:50}',
+		],
+	},
+	{
+		start: '07:30',
+		end: '23:10',
+		lines: [
+			'- [x] Deep work #work',
+			'      [goal::3h]',
+			'{c 09:00 11:45}',
+			'{c 13:30 14:15}',
+			'- [x] Email #work #admin',
+			'      [goal::<30m]',
+			'{c 11:45 12:20}',
+			'- [x] Spanish lesson #learning',
+			'      [goal::words 20/20]',
+			'{c 18:00 18:45}',
+			'- [x] Cooking #home',
+			'{c 19:00 19:50}',
+		],
+	},
+	{
+		start: '06:50',
+		end: '22:15',
+		lines: [
+			'- [x] Run #sport',
+			'      [goal::distance 10/10 km]',
+			'{c 07:00 08:05}',
+			'- [x] Deep work #work',
+			'      [goal::3h]',
+			'{c 08:30 10:00}',
+			'{c 15:00 16:45}',
+			'- [x] Team meeting #work',
+			'{c 10:00 11:15}',
+			'- [x] Emial #work',
+			'{c 11:15 11:30}',
+			'- [x] Reading #leisure',
+			'      [goal::pages 30/30]',
+			'{c 21:15 21:55}',
+		],
+	},
+	{
+		start: '08:40',
+		end: '23:30',
+		lines: [
+			'- [x] Cooking #home',
+			'{c 11:30 13:00}',
+			'- [x] Reading #leisure',
+			'      [goal::pages 22/30]',
+			'{c 15:00 16:30}',
+			'- [x] Spanish lesson #learning',
+			'      [goal::words 15/20]',
+			'{c 17:00 17:40}',
+			'- [x] Run #sport',
+			'      [goal::distance 12/10 km]',
+			'{c 09:10 10:20}',
+		],
+	},
+]
+
+function pastNote(date: Date, template: (typeof PAST_DAYS)[number]): string {
+	const body = template.lines.map((line) => {
+		const clock = /^\{c (\S+) (\S+)\}$/.exec(line)
+		return clock ? pastClock(date, clock[1]!, clock[2]!) : line
+	})
+	return [
+		'---',
+		`day_start: ${day(date)}T${template.start}:00`,
+		`day_end: ${day(date)}T${template.end}:00`,
+		'---',
+		'',
+		...body,
+		'',
+	].join('\n')
+}
+
+function todayNote(now: Date): string {
+	// Round times read better in the screenshots than 10:37.
+	const anchor = Math.floor(now.getTime() / 300_000) * 300_000
+	const ago = (minutes: number) => stamp(new Date(anchor - minutes * 60_000))
+	const clock = (from: number, to: number) =>
+		`      [clock::${ago(from)}--${ago(to)}]`
+	return [
+		'---',
+		`day_start: ${ago(380)}`,
+		'tag_goals:',
+		'  - "#work 6h"',
+		'  - "#leisure <2h"',
+		'---',
+		'',
+		'- [x] Run #sport',
+		'      [goal::distance 10/10 km]',
+		clock(365, 300),
+		'- [ ] Deep work #work',
+		'      [goal::3h]',
+		clock(285, 180),
+		`      [clock::${ago(40)}]`,
+		'- [x] Email #work #admin',
+		'      [goal::<30m]',
+		clock(180, 165),
+		clock(140, 128),
+		'- [x] Team meeting #work',
+		clock(160, 110),
+		'- [ ] Spanish lesson #learning',
+		'      [goal::words 12/20]',
+		clock(100, 70),
+		'- [ ] Reading #leisure',
+		'      [goal::pages 30]',
+		'- [ ] Cooking #home',
+		'',
+	].join('\n')
+}
+
+const REVIEW = [
+	// Holds the editor's cursor: inside the code block, Live Preview would
+	// show its source.
+	'# Weekly review',
+	'',
+	'```task-stats',
+	'range: last-7-days',
+	'metrics: [total, per-day]',
+	'top: 6',
+	'```',
+	'',
+].join('\n')
+
+/** Today's note, as the screenshots open it. */
+export function demoTodayNote(now = new Date()): string {
+	return `${day(now)}.md`
+}
+
+/** Writes the demo vault, replacing any earlier one. */
+export function writeDemoVault(now = new Date()) {
+	fs.rmSync(DEMO_VAULT, { recursive: true, force: true })
+	fs.mkdirSync(path.join(DEMO_VAULT, '.obsidian'), { recursive: true })
+	const write = (file: string, content: string) =>
+		fs.writeFileSync(path.join(DEMO_VAULT, file), content)
+
+	write(
+		'.obsidian/app.json',
+		JSON.stringify({ nativeMenus: false }, null, '\t')
+	)
+	write(
+		'.obsidian/appearance.json',
+		JSON.stringify({ theme: 'moonstone' }, null, '\t')
+	)
+
+	const pastDays = 13
+	for (let back = pastDays; back >= 1; back--) {
+		const date = new Date(now)
+		date.setDate(now.getDate() - back)
+		write(
+			`${day(date)}.md`,
+			pastNote(date, PAST_DAYS[back % PAST_DAYS.length]!)
+		)
+	}
+	write(demoTodayNote(now), todayNote(now))
+	write(REVIEW_NOTE, REVIEW)
+}

@@ -1,0 +1,25 @@
+# Decisions
+
+Why the plugin is the way it is: one file per decision, named after the day it was taken, with the reasoning and the options left aside. Later changes are recorded in the same file, dated, rather than rewriting it. The [plan](../../PLAN.md) links each phase to the decisions behind it.
+
+- 2026-08-16: [Foundations](2026-08-16-foundations.md)
+- 2026-08-30: [Vault-wide picker and task management](2026-08-30-vault-wide-picker-and-task-management.md)
+- 2026-11-10: [Notes changing underneath the commands](2026-11-10-notes-changing-underneath-the-commands.md)
+- 2026-11-11: [Timeline tab](2026-11-11-timeline-tab.md)
+- 2026-11-12: [Tracker tab redesign](2026-11-12-tracker-tab-redesign.md)
+- 2026-11-13: [Clock lines stay in time order](2026-11-13-clock-lines-stay-in-time-order.md)
+- 2026-11-13: [Tags in the tracker tab](2026-11-13-tags-in-the-tracker-tab.md)
+- 2026-11-18: [Goals](2026-11-18-goals.md)
+- 2026-11-18: [Notice wording](2026-11-18-notice-wording.md)
+- 2026-11-18: [Overlap in the stats](2026-11-18-overlap-in-the-stats.md)
+- 2026-11-18: [Progression](2026-11-18-progression.md)
+- 2026-11-18: [Timeline on touch, Duplicate as…](2026-11-18-timeline-on-touch-duplicate-as.md)
+- 2026-11-26: [Metric management](2026-11-26-metric-management.md)
+- 2026-11-26: [Settings without Apply](2026-11-26-settings-without-apply.md)
+- 2026-11-26: [Tag management](2026-11-26-tag-management.md)
+- 2026-11-26: [Timeline zoom and scroll per note, adding clocks by click](2026-11-26-timeline-zoom-and-scroll-per-note.md)
+- 2026-11-27: [Tags with goals in the Goals tab](2026-11-27-tags-with-goals-in-the-goals-tab.md)
+- 2026-11-30: [Undo / redo history](2026-11-30-undo-redo-history.md)
+- 2026-11-30: [Where tracking goes (onboarding)](2026-11-30-where-tracking-goes.md)
+- 2026-12-01: [Documentation](2026-12-01-documentation.md)
+- 2026-12-01: [Source layout](2026-12-01-source-layout.md)

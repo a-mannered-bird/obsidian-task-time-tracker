@@ -69,8 +69,9 @@ export default tseslint.config(
 		},
 	},
 	{
-		// E2E specs: mocha globals via @wdio/mocha-framework, dev-only deps.
-		files: ['test/specs/**/*.ts'],
+		// E2E specs and the documentation screenshots: mocha globals via
+		// @wdio/mocha-framework, dev-only deps.
+		files: ['test/specs/**/*.ts', 'test/screenshots/**/*.ts'],
 		languageOptions: {
 			globals: {
 				...globals.mocha,
@@ -80,6 +81,13 @@ export default tseslint.config(
 			'import/no-extraneous-dependencies': 'off',
 			// Specs run in Node; the rule guards the plugin bundle (mobile).
 			'import/no-nodejs-modules': 'off',
+		},
+	},
+	{
+		// Writes a new vault from Node, whose config folder is `.obsidian`.
+		files: ['test/screenshots/demoVault.ts'],
+		rules: {
+			'obsidianmd/hardcoded-config-path': 'off',
 		},
 	},
 	globalIgnores([

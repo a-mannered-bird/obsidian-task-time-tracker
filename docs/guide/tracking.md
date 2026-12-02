@@ -1,0 +1,123 @@
+# Tracking
+
+Tracking means starting and stopping clocks on tasks. You can do it from the **Tracker tab** of the daily view, which is the easiest place to start, or from **commands**, which you can bind to hotkeys and never leave the keyboard.
+
+![The Tracker tab with a running task, the plan and the done tasks](../assets/tracker-tab.png)
+
+## The Tracker tab
+
+From top to bottom:
+
+- **The day:** the arrows to the previous and next note, the start and end of day (click either to change it), Undo and Redo, and the ⋯ menu.
+- **The bar:** a text field to type what you are working on, with suggestions from today's note, then from your other notes, then a row to create a new task.
+- **Interruption** and **End day** buttons, next to the bar.
+- **Now:** the tasks running at the moment, with the time of the current session.
+- **Plan:** today's tasks not done yet, in the note's order.
+- **Done:** the ticked tasks.
+
+When the note has no task yet, a line under the bar explains where to start.
+
+### Starting, switching, running alongside
+
+Type in the bar, pick a suggestion or keep your own text, and press Enter. Three buttons next to the field choose what Enter does:
+
+- **Start**, or **Switch** while something runs: the running tasks stop and the new one starts, at the same second, so no time is lost between them.
+- **Alongside** (＋, shown while something runs): the running tasks keep going and the new one starts too, for background work such as a call while you cook.
+- **Plan**: the task is added to today's plan without starting any clock.
+
+The bar remembers the button you pressed, and the start buttons of the plan and Done rows follow it. Ctrl+Enter (⌘+Enter on macOS) starts alongside once, and holding Alt swaps switching and running alongside while you pick. A new task typed with tags (`Write report #work`) is created with them. Each row also has a second button that starts the task at a time you type.
+
+### Running tasks
+
+Each running task shows the time of its current session; its tooltip gives the start and the task's total for the day.
+
+- **Tick the checkbox** to stop the task and mark it done.
+- **Stop** stops it now; **Stop at…** stops it at a time you type.
+- **Click the session time** to set how long the session lasted.
+- With two tasks or more running, **Stop all** sits in the section header.
+
+### Times typed afterwards
+
+Every prompt asking for a time takes either a **time of day** or **minutes ago**, side by side: type `14:30` in Time, or `15` in Minutes ago (a negative number is in the future). The line under the fields always shows the full date and time you are about to set. A stop time earlier than the clock's start means the next day, for work past midnight.
+
+After a start, a stop or a switch, a notice says what happened (`⏹️ Stopped "Chores" (25m of 1h 10m today) at 10:42`) with two buttons: **Change** moves that start or stop to another time, **Undo** reverts it.
+
+### Interruptions
+
+**Interruption** stops whatever runs and starts a task named `Interruption`. Press it again (now **End interruption**) when you are back: the paused tasks start again, and the plugin asks which task the interruption time belonged to (a new one, or one you already had). The Interruption row only shows while it runs.
+
+### The row menu
+
+Every row ends with a ⋯ button for the actions that do not need a button of their own:
+
+- **Running tasks:** stop when the last task ended, change the clock's start time, set its stop time, move the clock to another task (you clocked the wrong one), show the task or clock line in the note, delete the clock, delete the task and all its clocks.
+- **Other tasks:** switch to it or start it alongside, start it from when the last task ended, move its last clock to another task, move it up, down, to the top or the bottom, show it in the note, show it in the task manager, delete its last clock, delete the task.
+
+Deleting a task here removes it from this note only; [Task management](task-management.md) deletes a task everywhere. You can also drag a task's name to reorder the plan or the Done list (a long press first on touch screens).
+
+### Tags
+
+Before each name, a small slot shows the emoji of the task's first tag that has one, with `+n` for the other tags, or `#` when none has an emoji. Click it to add or remove tags on that task's line in this note. Other notes keep their tags; [Manage tasks](task-management.md) changes a task's tags everywhere. Emojis and colors for tags are set in [Manage tags](task-management.md#tags).
+
+### Goals in the tracker
+
+A task with [goals](goals.md) shows one thin bar per goal under its row, filling up as you go. Hover it for the numbers; click it to record a result.
+
+## The day
+
+### Start and end of day
+
+The start and end of day frame your day for the statistics (see [Note format](note-format.md#day-properties)). Starting the first task of a note without a start of day asks when your day started. **End day**:
+
+1. asks when the day ended;
+2. stops the clocks still running at that time;
+3. ticks every task that has a clock;
+4. removes the tasks never clocked, after a confirmation listing them. Tasks with goals are listed apart and kept unless you tick them;
+5. asks for the results of goals you have not filled in yet (this can be turned off in [Settings](settings.md#goals)).
+
+### Another day
+
+Use the arrows to go to another day; a strip shows which day you are on, with **Back to today**.
+
+- **Yesterday's note while it is still the latest** works like today, for work past midnight.
+- **Days that are over** cannot start or stop clocks: each row has an **Add a clock** button instead, asking for its start and end, and the bar only adds tasks (each new task asks for its clock right away).
+- **A clock still running from an earlier day** shows on today's Tracker tab as a card, with buttons to stop it at that day's end or at a time you type.
+
+When today's note does not exist yet, the first action creates it, from your template when you have one.
+
+## Commands
+
+All commands act on the note you are in when it is a tracking note, otherwise on today's note. Task pickers sort running tasks first, then the tasks not ticked, then the most recently worked on; below the note's tasks they list the tasks of your other notes (picking one adds it to the note), and last they offer to create the task you typed.
+
+| Command                    | What it does                                                                                             |
+| -------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Toggle task                | Pick a task; start a clock on it if it is off, stop it if it is on.                                      |
+| Toggle task from…          | Same, at a time you type: a time of day or minutes ago.                                                  |
+| Toggle task from last      | Same, at the moment the last finished task ended (no gap between tasks).                                 |
+| Toggle and tick task       | Toggle, and mark the task as done.                                                                       |
+| Toggle and tick task from… | Toggle and tick, at a time you type.                                                                     |
+| Switch task                | Stop every running clock and start the picked task.                                                      |
+| Switch task from…          | Switch, at a time you type.                                                                              |
+| Switch and tick task       | Stop and tick every running task, then start the picked one.                                             |
+| Switch and tick task from… | Same, at a time you type.                                                                                |
+| Switch to previous task(s) | Stop every running clock and restart the task or tasks that ended last.                                  |
+| Log interruption from…     | "I was interrupted at 14:30 by X": switch to X at that time, then back to what was running.              |
+| Toggle interruption        | Start the `Interruption` task; run it again to stop it and pick which task the time belongs to.          |
+| Migrate current task       | Move the running clock to another task (you clocked the wrong one), asking which clock when several run. |
+| Set task duration          | Stop a running task so that its session lasted the number of minutes you type.                           |
+| Plan a task                | Add a task to the note without starting it.                                                              |
+| Set start of day           | Set when the day started.                                                                                |
+| Set end of day             | Set when the day ended.                                                                                  |
+| End day                    | The end-of-day cleanup described [above](#start-and-end-of-day).                                         |
+
+To move around without the mouse:
+
+| Command            | What it does                                               |
+| ------------------ | ---------------------------------------------------------- |
+| Open daily view    | Open the daily view, or show it when it is already open.   |
+| Open tracker tab   | Open the daily view on the Tracker tab.                    |
+| Open goals tab     | Open the daily view on the Goals tab.                      |
+| Open timeline tab  | Open the daily view on the Timeline tab.                   |
+| Open previous note | Open the tracking note before the current one.             |
+| Open next note     | Open the tracking note after the current one.              |
+| Open today's note  | Open today's note, creating it when it does not exist yet. |

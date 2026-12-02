@@ -1,147 +1,100 @@
 # Task Time Tracker
 
-An [Obsidian](https://obsidian.md) plugin to track the time you spend on your tasks directly in your daily notes, and to build statistics out of that data.
+[![CI](https://github.com/a-mannered-bird/obsidian-task-time-tracker/actions/workflows/lint.yml/badge.svg)](https://github.com/a-mannered-bird/obsidian-task-time-tracker/actions/workflows/lint.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Everything is stored as plain text in your daily notes: a task is a checkbox line with tags, and every work session is a `[clock::start--end]` line under it. No database, no external service, and the data stays readable and editable by hand.
+**Time tracking that lives in your notes.** Start a clock on a task, switch when you move on, and see where your day went: a timeline, goals and weekly statistics. You work from a side panel and commands; the plugin keeps the log for you, as plain text in your notes.
 
-> **Status:** early development. See [PLAN.md](PLAN.md) for the roadmap.
+It is a plugin for [Obsidian](https://obsidian.md), a note-taking app that keeps your notes as Markdown files on your own device. The plugin turns one note per day into a time log.
 
-## The daily note format
+![The plugin's daily view next to today's note: a task running, the day's plan and goal progress bars](docs/assets/hero.png)
 
-```markdown
----
-day_start: 2026-08-16T07:12:00
-day_end: 2026-08-16T23:40:00
----
+> **Status:** early development, not in Obsidian's plugin directory yet. Feedback and bug reports are welcome in the [issues](https://github.com/a-mannered-bird/obsidian-task-time-tracker/issues).
 
-- [ ] Write obsidian plugin #project #selfDev
-      [clock::2026-08-16T09:00:00--2026-08-16T10:15:00]
-      [clock::2026-08-16T14:00:00]
-- [x] Walk the dog #routine
-      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]
-- [ ] Interruption
-```
+## Why
 
-- A **task** is a top-level checkbox line: `- [ ]` / `- [x]`, followed by the task name and any number of `#tags`.
-- A **clock line** is an indented `[clock::START]` (running) or `[clock::START--END]` (finished) line right below its task. Timestamps are local `YYYY-MM-DDTHH:mm:ss`.
-- A task can have several clock lines (several sessions in a day). Several tasks can be running at the same time; overlapping time is detected in the statistics.
-- `day_start` and `day_end` frontmatter properties ("Date & time" type) bound the "loggable" part of the day (waking hours, a work day…) and are used for off-time / unlogged-time statistics. Starting the first clock of a note sets its `day_start` when it has none; stopping the last clock still running from an earlier day sets that note's `day_end` to its last clock's end. Each change says so in a notice with Change and Undo.
-- The plugin only looks at files inside the configured daily notes folder whose name matches the configured date format (defaults: vault root, `YYYY-MM-DD`, same as the core Daily Notes plugin).
+- **Never write the log yourself.** Start, switch and stop from one field in a side panel, fix a forgotten clock by dragging it on a timeline or typing a time, and bind any action to a hotkey. The plugin writes the lines; you never need to learn their syntax.
+- **Your data stays yours.** The log is plain Markdown in your own notes: no database, no account, no server. It syncs, searches and backs up like any other note, and it will still be readable in twenty years.
+- **Undo everything.** Every change the plugin makes to a note can be undone, so you can try things out.
+- **Desktop and mobile**, with the same panel and commands on both.
+- **Coming next: statistics your way.** Flexible stats for anything you track, with a wide choice of charts: build the dashboard you want out of building blocks.
 
-## Tracking commands
+## A tour
 
-All commands act on the daily note you are currently in, or on today's daily note if the active file is not a daily note. Task pickers use Obsidian's fuzzy search and sort running tasks first, then unticked, then most recently worked on. Below the note's tasks they list the tasks of every other daily note (picking one adds it to the note), and last they offer to create the task you typed.
+### Track as you go
 
-| Command                    | What it does                                                                                                                                                                  |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Toggle task                | Pick a task; starts a clock on it if it is off, closes the running clock if it is on.                                                                                         |
-| Toggle task from…          | Same, but asks when the toggle happened: a time of day (`14:30`) or minutes ago (`15`; negative for later).                                                                   |
-| Toggle task from last      | Same, but the toggle happens at the moment the last finished task ended (no gap between tasks).                                                                               |
-| Toggle and tick task       | Toggle, and mark the task as done (`- [x]`).                                                                                                                                  |
-| Toggle and tick task from… | Toggle and tick, at a chosen time in the past.                                                                                                                                |
-| Switch task                | Close every running clock and start the picked task.                                                                                                                          |
-| Switch task from…          | Switch, at a chosen time in the past.                                                                                                                                         |
-| Switch and tick task       | Close and tick every running task, then start the picked one.                                                                                                                 |
-| Switch and tick task from… | Same, at a chosen time in the past.                                                                                                                                           |
-| Switch to previous task(s) | Close every running clock and restart the task(s) that ended last.                                                                                                            |
-| Log interruption from…     | "I was interrupted at 14:30 (or N minutes ago) by X": switch to X at that time, then switch back to what was running before.                                                  |
-| Toggle interruption        | Start the `Interruption` task; run again to stop it and pick which task the time actually belongs to. The tracker tab lists that task only while it runs.                     |
-| Migrate current task       | Move the running clock line to another task (you clocked the wrong task), asking which one when several run.                                                                  |
-| Set task duration          | For a running task, close its clock so that the session lasted the given number of minutes.                                                                                   |
-| Plan a task                | Add a task from another daily note, or a new one, to the note without starting it.                                                                                            |
-| Set start of day           | Set the `day_start` property: a time of day (07:30) or minutes ago (15).                                                                                                      |
-| Set end of day             | Set the `day_end` property: a time of day (23:30; one before the start of day or the end of the last clock is on the next day) or minutes ago.                                |
-| End day                    | End-of-day cleanup: ask for the end of day (even when already set), close still-running clocks at it, tick every task that has a clock, remove tasks that were never clocked. |
+Type what you are working on and press Start. Switching stops the previous task at the same minute, so there are no gaps to fill in later. Run tasks alongside each other, log an interruption, plan the day, and fix times afterwards when you forget.
 
-In the daily view's tracker tab, each row's ⋯ menu runs these actions on that task directly: for a running task, stop it when the last task ended, change its start, set its stop time or duration, migrate its clock, show the task or clock line, show the task in the task manager, delete the clock or the task; for an idle one, start it from when the last task ended, migrate its last clock, move it up, down, to the top or bottom of its list, show it in the note or the task manager, delete its last clock or the task. Deleting a task there removes it from that note only.
+<img src="docs/assets/tracker-tab.png" alt="The Tracker tab: a running task, today's plan and the done tasks" width="320">
 
-Before each name, a tag slot shows the emojis of the task's tags (with `+n` for tags without an emoji, `#` when it has none). Click it to add or remove tags on that task's line in this note; other notes are left as they are (Manage tasks changes a task's tags everywhere).
+[Tracking guide →](docs/guide/tracking.md)
 
-Commands ship without default hotkeys; assign your own in Obsidian's Hotkeys settings. On mobile, each command has an icon for the toolbar.
+### See the day as a calendar
 
-## Statistics
+The Timeline tab draws each work session as a block. Drag it to move it, pull its edges to change the times, or draw on empty space to log something you forgot. Every edit rewrites one line of the note.
 
-### Daily view
+<img src="docs/assets/timeline-tab.png" alt="The Timeline tab: a day of work sessions, two of them side by side" width="320">
 
-A side panel (ribbon icon or command "Open daily view") that follows the daily note you are looking at and shows:
+[Timeline guide →](docs/guide/timeline.md)
 
-- loggable time (start → end of day), total logged, remaining, off time, unlogged so far;
-- tasks by time spent;
-- tags by time spent.
+### Set goals
 
-### Range statistics
+"At least 3 hours of deep work", "at most 30 minutes of email", "run 10 km": goals per task or per tag, with rings filling up as the day goes, streaks, badges and a chime when you reach them.
 
-A `task-stats` code block renders statistics for a date range inside any note, so a weekly or monthly review template can embed its own charts. All options are optional; invalid ones are listed in an error box in the note.
+<img src="docs/assets/goals-tab.png" alt="The Goals tab: a reached distance goal with its streak badge, and a time goal in progress" width="320">
 
-````markdown
-```task-stats
-range: last-7-days      # today | yesterday | this-week | last-week | this-month | last-month | this-year | last-year | all | last-N-days/weeks/months/years (any N) | 2026-08-01..2026-08-16
-groupBy: tag            # task (default) | tag | filter (one entry per filter item; requires a filter)
-filter: ["#project"]    # only these task names / #tags
-metrics: [total, average, per-day, time-of-day]   # default: all
-skipEmptyDays: true     # average only over days where something was logged
-top: 5                  # keep the N biggest entries, fold the rest into "Other"
-compare: both           # both (default) | previous | usual | none
-compareWith: 4          # earlier periods with logged time averaged into the usual level
-```
-````
+[Goals guide →](docs/guide/goals.md)
 
-The metrics:
+### Review your weeks
 
-- **total**: total time over the range, plus a table of tasks (or tags) with time spent and share.
-- **average**: per-day average, or per-logged-day with `skipEmptyDays`.
-- **per-day**: a stacked bar chart, one bar per calendar day, colored by task/tag with the theme's colors; hover a bar for the full date and its per-task breakdown. A plain per-day table sits underneath, collapsed.
-- **time-of-day**: average off time, unlogged time (time within the day with no clock running, always computed from all tasks even with a `filter`), start and end of day.
+Drop a `task-stats` block into a weekly or monthly review note and it renders the time per task or tag, a chart per day, and how this period compares with the last one and with your usual level.
 
-Weeks start on Monday. The `all` range starts at your oldest daily note. Everything refreshes live when a note changes.
+![A task-stats block: time per task with trends, and a stacked bar chart per day](docs/assets/stats-block.png)
 
-Each range is compared with the period right before it and with your usual level, the average of the last `compareWith` periods in which something was logged (periods without any clock are skipped). The comparison loads after the stats are drawn. The table gets a Trend column with each row's change against usual (hover it for this period, the previous one and usual), and covered time, off time and unlogged time show their change; start and end of day show how far they moved. Calendar ranges compare with the same calendar unit, and while one is still running (this month on the 19th) the earlier ones are cut to as many days; rolling windows and custom spans compare with the same number of days before. `all` has nothing to compare with.
+[Statistics guide →](docs/guide/stats.md)
 
-Arrows next to the rendered date range step to the previous or next period (a month for `this-month`, 7 days for `last-7-days`, …), never into the future. The navigation is view-only: the block's `range` is untouched and a re-render starts back at it.
+### Keep your data tidy
 
-## Settings
+Months of tracking bring typos and drifting tags. The task manager renames, merges, retags and deletes tasks, tags and goals across every note at once, after a preview, and flags what looks wrong: near-duplicate names, sessions of 16 hours, clocks left running.
 
-- The daily notes folder and date format are inherited from the core Daily notes plugin.
-- Tag mapping: for each tag, an emoji shown in pickers and in the tracker tab's tag slots.
-- Changes reach the open views when the settings close.
+![Manage tracking data: tasks with their notes, total time and two near-duplicate names flagged](docs/assets/task-manager.png)
 
-## Development
+[Task management guide →](docs/guide/task-management.md)
+
+## Install
+
+The plugin has no published release yet. To try it, build it from the source with [Node.js](https://nodejs.org) 22 or later:
 
 ```bash
+cd <your vault>/.obsidian/plugins
+git clone https://github.com/a-mannered-bird/obsidian-task-time-tracker.git
+cd obsidian-task-time-tracker
 npm install
-npm run dev      # watch build to main.js
-npm run build    # type-check + production build
-npm run lint
-npm test
+npm run build
 ```
 
-Clone the repository into `<vault>/.obsidian/plugins/obsidian-task-time-tracker`, run `npm run dev`, then enable the plugin in Obsidian and reload it after changes.
+Then reload Obsidian and enable **Task Time Tracker** under Settings → Community plugins.
 
-Stack: TypeScript, Svelte 5 for views, esbuild, Vitest for the pure logic (parser, interval math, aggregation, range resolution).
+## Quick start
 
-### End-to-end tests
+1. Click the timer icon in the left ribbon to open the daily view.
+2. If you already keep daily notes, choose whether tracking goes into them or into separate notes.
+3. Type a task in the Tracker tab, for example `Write report #work`, and press Start.
+4. Type the next one and press Switch. Open today's note to see what was written.
 
-The end-to-end suite drives a real Obsidian against the fixture vault in `test/vaults/daily/`. Obsidian windows open during a run; keep your hands off the keyboard until they close.
+The [user guide](docs/guide/README.md) covers everything else: the [note format](docs/guide/note-format.md), every command, [settings](docs/guide/settings.md) and [undo](docs/guide/undo-redo.md).
 
-```bash
-npm run test:e2e              # run the whole suite
-npm run test:e2e:trace        # run it and record a trace
-npm run test:e2e:trace:open   # replay the latest trace step by step
-npm run test:e2e:debug        # run it with the live DevTools dashboard open
-```
+## How it's built
 
-To watch a test step by step, record a trace and then open it. The player shows one step per command or assertion, with the page rebuilt from the recorded DOM at that moment. Traces are written to `test-results/trace-<session>.zip` (gitignored); `test:e2e:trace:open` opens the most recent one, and `npm run test:e2e:trace:open -- <file>` opens any other.
+- **TypeScript (strict) and Svelte 5**, bundled with esbuild.
+- **A pure core:** every decision (what a button does, how clocks merge, what a statistic counts) lives in `src/core/`, plain TypeScript with no Obsidian dependency, covered by **800+ unit tests** (Vitest) that run in seconds.
+- **End-to-end tests in a real Obsidian:** WebdriverIO drives the plugin through its UI on a fixture vault and asserts the exact Markdown of the notes afterwards, in CI on every push.
+- **Layers enforced in CI:** dependency-cruiser keeps the core free of Obsidian and the folders free of import cycles. See [ARCHITECTURE.md](ARCHITECTURE.md).
+- **Safe writes:** every write checks the note still holds what was read (compare-and-swap), and every single-note change goes through an undo history of line patches.
+- **Generated documentation screenshots**, taken by the same test tooling on a demo vault, so they never go stale.
 
-The player cannot rebuild the page once a test edits a note in the editor (the preview goes blank from that step on), so for those runs `test:e2e:trace:open` shows the screenshot taken at each step instead. Opening such a trace directly with `npx show-trace` gives the blank preview.
-
-Every script accepts a spec filter after `--`, which keeps the trace short:
-
-```bash
-npm run test:e2e:trace -- --spec test/specs/tracking.e2e.ts
-```
-
-[AGENTS.md](AGENTS.md) lists the rules for writing specs whose every step shows up in the trace.
+Want to contribute? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-0-BSD, see [LICENSE](LICENSE).
+[MIT](LICENSE)

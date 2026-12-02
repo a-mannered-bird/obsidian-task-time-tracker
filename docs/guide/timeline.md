@@ -1,0 +1,54 @@
+# Timeline
+
+The Timeline tab shows the day as a calendar: one block per clock line, from midnight to midnight. Blocks move and resize like events in a calendar app, and each change rewrites that one clock line in the note. It is the quickest way to fix a day you forgot to track as it happened.
+
+![The Timeline tab showing a day of clocks, two of them side by side](../assets/timeline-tab.png)
+
+## Reading the timeline
+
+- Each **block** is one clock: the task's tag emoji and name, then its times and duration, shortened as the block gets smaller. Hover a block for the full text.
+- Blocks take the **task's color** (set in [Manage tasks](task-management.md)), or the color of its first tag that has one, or the theme's accent color.
+- Clocks of **different tasks** running at the same time sit side by side. Two clocks of the **same task** overlapping get a warning outline, since the time would count twice.
+- A **running clock** grows with the time and has a dashed bottom edge.
+- The **start and end of day** are drawn as lines, with the day between them shaded. Drag them, or click them to type a time.
+- The axis stretches past midnight when a clock or the end of day goes there.
+
+## Editing clocks
+
+| To…                     | Do this                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| Move a clock            | Drag the block. It keeps its duration.                                                            |
+| Change its start or end | Drag the top or bottom edge.                                                                      |
+| Add a clock             | Drag over empty space to draw it, or click empty space for a 30-minute clock, then pick the task. |
+| Open its menu           | Click the block, right-click it, or use its ⋯ button.                                             |
+
+The block menu offers:
+
+- **Go to clock line**: open the note at that line.
+- **Remove end time**: make the task's latest clock run again.
+- **Duplicate as…**: copy a finished clock to another task, with the same start and end.
+- **Delete clock line**: remove the clock and keep the task.
+
+Every edit is saved when you let go, and its notice has an **Undo** button (see [Undo and redo](undo-redo.md)).
+
+### Snapping
+
+Dragged edges snap to a step that follows the zoom: 15, 5 or 1 minute. Within a few pixels they also stick to the edge of another block, to now, and to the start and end of day, so tasks follow each other without gaps. Hold **Alt** to move freely, minute by minute. A block is never shorter than one step.
+
+### Running clocks
+
+Dragging the start of a running clock keeps it running. Moving the block or dragging its end finishes it where you drop it, which also lets you plan time ahead past now. Drop the end right on now (where it snaps) to keep it running.
+
+### Adding a clock
+
+A drawn or clicked clock opens the task picker: today's tasks, then the tasks of your other notes, then a row to create the task you type. The clock goes among that task's clocks in time order, and the task line is added to the note when it is missing. A dashed outline shows where a click would add a clock before you click. Blocks leave a free strip on the right, so you can always draw beside a busy hour.
+
+## Zoom and scroll
+
+- **Zoom** with the − and + buttons, Ctrl or ⌘ with the mouse wheel, or a pinch on a trackpad or a touch screen. **Fit the day** zooms to the start and end of day, or to the clocks when they are not set.
+- Each note remembers its own zoom and scroll. A note you never zoomed opens fitted to its day.
+
+## Keyboard and touch
+
+- **Keyboard:** Tab through the blocks in time order. Enter opens the block menu. ↑ / ↓ moves a block by one step, Shift+↑ / ↓ moves its end, Alt+↑ / ↓ its start. Repeated keys are saved as one edit.
+- **Touch:** a swipe scrolls. Press and hold a block to select it (its handles grow to finger size), then move or resize it. Press and hold on empty space to draw a clock, or tap it to add one. Each block has a ⋯ button for its menu.

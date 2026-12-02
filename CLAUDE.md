@@ -5,5 +5,6 @@ same file; it is imported here so Claude Code loads it automatically.
 
 @AGENTS.md
 
-Roadmap and recorded design decisions: PLAN.md (read it before starting a
-phase; tick its checkboxes as work lands).
+Roadmap: PLAN.md (read it before starting a phase; tick its checkboxes as
+work lands). Design decisions: docs/decisions/, one dated file each, linked
+from the phases.

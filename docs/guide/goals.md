@@ -1,0 +1,90 @@
+# Goals
+
+A goal is a target for a task or a tag on a given day: "at least 3h of deep work", "at most 30 minutes of social media", "run 10 km". Goals live in the note, as lines under their task, so each day has its own and the history stays readable.
+
+![The Goals tab with rings for time and distance goals, one of them done](../assets/goals-tab.png)
+
+## Kinds of goals
+
+- **Time goals** measure the time tracked on the task that day: `3h` (at least) or `<30m` (at most). Their progress comes from the clocks; there is nothing to fill in.
+- **Goals of your own** (a metric) measure anything with a number and a unit: `distance 10 km`, `pages 30`, `5k pace <5 min/km`. You record the result yourself.
+- **Tag goals** are time goals over every task carrying a tag: `#work 6h`, `#leisure <2h`.
+
+A target starting with `<` is a maximum; anything else is a minimum. An "at least" goal is done once reached; an "at most" goal turns red as soon as it is over its limit, and counts as met when the day ends under it.
+
+## The Goals tab
+
+The Goals tab of the daily view shows one card per goal of the day, grouped by task. Each card has a ring filling up in the goal's color, its result and target as fields you can type in, and − / + buttons to step the result. Typing `+2` or `-1` adds to or takes from the value already there. A goal that is done closes its ring and gets a green tint and a badge.
+
+- **Add goal**, the first card, adds a goal: pick a task or a tag, then a metric (or a new one, or time), then the target.
+- **Suggestions:** for every task of the day, the goals of the last day it had some are offered as faded cards. Nothing is written until you accept a card; ✕ dismisses it for the day. The toolbar above the cards accepts or rejects them all at once, or brings back those you rejected.
+- **Group by** shows the cards by task (the default), by first tag, or side by side.
+- **Tags**, the last group, holds the tag goals, with its own Add tag goal card.
+
+Each card's ⋯ menu holds **Edit unit…**, **Skip days without it in streaks**, **Hide bar in tracker**, **Done badge…**, **Manage goal** and **Delete goal**. The emoji inside the ring is a button that changes the emoji of every goal of that metric.
+
+### In the tracker
+
+Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its emoji to open the card on the Goals tab.
+
+### Results asked when you tick
+
+When you tick a task from the plugin (its checkbox, Done, a "tick" command, End day), the plugin asks for the result of each of its goals not reached yet, one after another. Dismiss a prompt to skip that goal. End day lists the goals still without a result in its confirmation.
+
+### Done badges and sounds
+
+A goal reaching its target stamps a badge on its card (a tick, a gold star, a rosette, a rubber stamp with a text of yours, a trophy, a streak flame showing the days in a row, or a random one) and plays a short chime. A goal going over its limit plays two falling notes. Each also shows a notice naming the goal. Badges and sounds are chosen in [Settings](settings.md#goals); a goal can have a badge of its own from its ⋯ menu.
+
+## Goal lines in the note
+
+The Goals tab, the tracker bars and the commands write goals for you. In the note, they are lines under the task line, before its clocks:
+
+```markdown
+- [ ] Deep work #work
+      [goal::3h]
+      [clock::2026-11-30T09:00:00--2026-11-30T11:15:00]
+- [x] Run #sport
+      [goal::distance 10/10 km]
+- [ ] Social media
+      [goal::<30m]
+```
+
+The format is `[goal::<metric> <result>/<target> <unit>]`:
+
+- the **metric** is the text before the first number; when its name contains a digit, end it with a colon: `[goal::5k pace: 5.2/<5 min/km]`;
+- the **result** and the **target** are optional numbers, with `.` or `,` as decimal separator;
+- the **unit** is free text, kept as written and never converted;
+- a **time goal** has no metric and a duration with `h` or `m`: `[goal::1h30m]`. Its result comes from the clocks and is never written.
+
+Tag goals go in the note's frontmatter:
+
+```yaml
+tag_goals:
+  - '#work 6h'
+  - '#leisure <2h'
+```
+
+A task line the plugin adds to a note brings the targets of that task's most recent goals with it. Lines already in a note are never rewritten, and goals from your note template win.
+
+## Tag goals
+
+A tag goal counts the time covered by every task carrying the tag that day; two of those tasks running at once count once. Add one from the Tags group of the Goals tab, or with **Set tag goal…**. Its card uses the tag's emoji and color, set in [Manage tags](task-management.md#tags).
+
+## Metrics and how they add up
+
+Each metric has settings shared by all its goals: a color, an emoji, and how results combine over several values (sum, average, last, min or max; units with a `/` such as `min/km` average by default). They are edited in **Manage goals** ([Task management](task-management.md#goals)), where a metric can also be renamed, merged with another one or deleted across all notes.
+
+## Goals in statistics
+
+The `goals` metric of a [`task-stats` block](stats.md) adds a Goals table: each goal's result against its target over the range, the share of the target, the days it was met, and a streak with one dot per day (met, missed, no goal; today's dot stays pending). Rows of the main table with a time goal also show how much of it was reached.
+
+## Commands
+
+| Command                         | What it does                                           |
+| ------------------------------- | ------------------------------------------------------ |
+| Set goal…                       | Pick a task, a metric (or a new one) and a target.     |
+| Record goal result…             | Pick a task and one of its goals, and type the result. |
+| Set tag goal…                   | Pick a tag and type its time target.                   |
+| Accept all goal suggestions     | Add every suggested goal of the day.                   |
+| Reject all goal suggestions     | Dismiss every suggested goal of the day.               |
+| Reset rejected goal suggestions | Bring back the suggestions rejected for the day.       |

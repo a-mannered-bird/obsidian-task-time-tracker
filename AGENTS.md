@@ -6,8 +6,8 @@ Tracks time on the tasks of daily notes (`- [ ] Task #tag` lines with `[clock::s
 
 - TypeScript (strict) + Svelte 5 (runes) bundled by esbuild into `main.js`; npm is the package manager.
 - `src/styles.css` is imported by `main.ts` and bundled with the Svelte component CSS into the generated `styles.css` at the root (gitignored, like `main.js`). Never edit the root `styles.css`.
-- Scripts: `npm run dev` (watch), `npm run build` (tsc + esbuild), `npm run lint` (eslint incl. the `obsidianmd` rules: sentence-case UI text, no `TFile` casts…), `npm run lint:deps` (dependency-cruiser, `.dependency-cruiser.cjs`: the folder stacks of Layout, no import cycles), `npm run docs:graph` (regenerates the folder graphs of `ARCHITECTURE.md`; CI fails when they are stale), `npm run svelte-check`, `npm test` / `npm run test:watch` (Vitest), `npm run test:e2e`, `npm run typecheck:e2e`, `npm run test:e2e:debug` / `test:e2e:trace` / `test:e2e:trace:open`, `npm run deploy` (copies the release files to the vault named by `OBSIDIAN_VAULT` in `.env`).
-- CI (`.github/workflows/lint.yml`) runs build, lint, `lint:deps`, the graph check, unit tests and the E2E suite (Linux needs Xvfb + a window manager, already set up there).
+- Scripts: `npm run dev` (watch), `npm run build` (tsc + esbuild), `npm run lint` (eslint incl. the `obsidianmd` rules: sentence-case UI text, no `TFile` casts…), `npm run lint:deps` (dependency-cruiser, `.dependency-cruiser.cjs`: the folder stacks of Layout, no import cycles), `npm run docs:graph` (regenerates the folder graphs of `ARCHITECTURE.md`; CI fails when they are stale), `npm run docs:links` (relative links and images of the Markdown docs), `npm run docs:screenshots` (regenerates `docs/assets/` from the demo vault), `npm run svelte-check`, `npm test` / `npm run test:watch` (Vitest), `npm run test:e2e`, `npm run typecheck:e2e`, `npm run test:e2e:debug` / `test:e2e:trace` / `test:e2e:trace:open`, `npm run deploy` (copies the release files to the vault named by `OBSIDIAN_VAULT` in `.env`).
+- CI (`.github/workflows/lint.yml`) runs build, lint, `lint:deps`, the graph check, the link check, unit tests and the E2E suite (Linux needs Xvfb + a window manager, already set up there).
 - Release artifacts: `main.js`, `manifest.json`, `styles.css`. Bump with `npm version` (runs `version-bump.mjs`); the release tag equals `manifest.json`'s version, without a leading `v`. Never change the plugin `id` or a command id once released.
 
 ## Layout
@@ -36,7 +36,8 @@ src/
 - **Imports:** same folder relative (`./parser`), anything else from the root of `src` through the tsconfig `paths` (`core/model/parser`, `app/vault/target`, `main`).
 - `src/test/`: `obsidian-mock.ts` aliases the `obsidian` package in Vitest; `fakeVault.ts` is an in-memory vault serving both the index and the bulk runner.
 - `test/specs/` + `test/vaults/daily/`: E2E specs and their fixture vault; `test/tsconfig.json` types them (the root tsconfig excludes `test/`).
-- `PLAN.md`: roadmap and the recorded design decisions, dated. Read it before starting a phase and tick its checkboxes as work lands.
+- `PLAN.md`: the roadmap, one phase per piece of work. Read it before starting a phase and tick its checkboxes as work lands.
+- `docs/decisions/`: the design decisions, one file per decision named `<date>-<slug>.md`, linked from the phases they shaped. Read the ones a phase links to before working on it. A new decision gets a file of its own and a line in `docs/decisions/README.md`; a later change to a decision goes into its file, dated ("Changed 2026-12-03: …"), never as a silent rewrite.
 
 ## Architecture rules
 
@@ -76,6 +77,16 @@ Three layers, each with its own job:
 - **The fixture vault must keep `nativeMenus: false`** (`test/vaults/daily/.obsidian/app.json`): Obsidian's native macOS menus do not exist in the DOM, so WebDriver cannot open the issue and color menus without it.
 - **Reset in `beforeEach`, expect the last frame to lie.** `obsidianPage.resetVault()` runs before each test and is not a recorded command, so the screenshot of a test's final step may already show the restored vault. That is snapshot latency, not a failing assertion.
 - Real Obsidian windows open during a local run. On macOS, `wdio.conf.mts` hides each one as soon as it starts (`app.hide()`, with background throttling off so a hidden window keeps its timers and animation frames), handing the focus back to the app you were using; each launch can still flash it for a moment. `E2E_FOREGROUND=1 npm run test:e2e` keeps them visible to watch; the debug and trace configs never hide them.
+
+## Documentation
+
+- **Where things go:** `README.md` is the front page (pitch, feature tour, install, how it's built): no reference tables, nothing a guide page already says. `docs/guide/` is the user guide, one page per feature. `CONTRIBUTING.md` (setup, scripts, tests) and `ARCHITECTURE.md` are for developers. `PLAN.md` holds the roadmap, `docs/decisions/` the decisions.
+- **A change users can see updates its guide page in the same change.** Feature folder to page: `app/tracking` → `tracking.md`, `app/timeline` → `timeline.md`, `app/stats` → `stats.md`, `app/goals` → `goals.md`, `app/manage` → `task-management.md`, `app/history` → `undo-redo.md`, `app/settings` and `app/notes` → `settings.md`, the note syntax (`core/model`, `core/notes`) → `note-format.md`, the daily view shell → `docs/guide/README.md`.
+- **Commands:** a command added or renamed appears by its exact name in its page's command table. The `docs.e2e.ts` spec fails otherwise.
+- **README:** a new headline feature gets a block in its feature tour; keep it short and link to the guide.
+- **Screenshots** are generated, never taken by hand: after a visible UI change, run `npm run docs:screenshots` and commit the changed images of `docs/assets/`. A new view gets a shot in `test/screenshots/docs.shots.ts`, and the demo data it needs in `test/screenshots/demoVault.ts`.
+- **Developer docs:** a script or tooling change updates `CONTRIBUTING.md`; a folder change updates `ARCHITECTURE.md` (see Layout).
+- **Guide style:** the daily view and the commands are how users work; the note syntax is reference for the curious and for small fixes, never a way the docs ask users to track. Second person, plain words, UI labels exactly as on screen, no internal names (`DailyLogStore`, `consolidateTasks`), sentence-case headings. Links between pages are relative; `npm run docs:links` checks them.
 
 ## References
 

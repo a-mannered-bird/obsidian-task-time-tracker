@@ -1,0 +1,66 @@
+# Task management
+
+Over months of tracking, the same task ends up written three ways, tags drift apart, and a clock gets left running. **Manage tracking data** is the place to tidy that up across every note at once: rename, merge, retag and delete tasks, tags and goals, and review the warnings the plugin found.
+
+![Manage tracking data: the Tasks tab with its columns, a selection and a warning](../assets/task-manager.png)
+
+Open it with the commands **Manage tasks**, **Manage tags** and **Manage goals**, from the daily view's ⋯ menu, from a task row's ⋯ menu (Show in task manager), or from the plugin's settings. It has three tabs, **Tasks**, **Tags** and **Goals**, each with its own filter, sort and selection.
+
+## Tasks
+
+One row per task name found in your notes, with its color, tags, number of notes, total time, last use and warnings. Click a column header to sort.
+
+- **Filter** by text. `"Email"` in double quotes matches that exact name only (not `Emails`); `#work` matches the tasks carrying that tag on any line; `goal:distance` the tasks with a goal of that metric.
+- **Select** rows with their checkboxes; the header checkbox selects every task matching the filter, and Shift-click selects a range.
+- **Actions** on the selection:
+  - **Rename…** one task in every note. Renaming onto an existing name merges the two.
+  - **Merge** several tasks into one, picking the name that stays. On a day where both appear, their lines become one: their clocks are joined (overlapping time counts once) and their goals combined.
+  - **Change tags…** to give every line of the tasks exactly the tags you choose, which settles tags drifting between notes.
+  - **Color**, used in the timeline, the statistics and the tracker.
+  - **Hide** from the task pickers, for tasks you no longer use. Typing a hidden task's exact name brings it back.
+  - **Delete** the tasks and all their clocks from every note.
+
+## Tags
+
+One row per tag used on a task line or given an emoji or a color: its color, emoji, the tasks carrying it, notes, last use and total time. A `⏱` after a tag means it has a time goal.
+
+- **Emoji and color:** click them to set them. The emoji shows in the task pickers and the Tracker tab, the color on tag goals and on tasks without a color of their own. This is the only place where tags get an emoji or a color.
+- **Rename** a tag on every task line and in the `tag_goals` of every note; renaming onto an existing tag merges them. Nested tags are tags of their own: renaming `#work` leaves `#work/meeting` alone.
+- **Merge** several tags into one, **Color** several at once, or **Delete** tags from every line, with their tag goals.
+
+## Goals
+
+One row per goal metric (`distance`, `pages`…), plus a pinned row for time goals: its color, emoji, unit, how results add up (sum, average, last, min, max), the tasks using it, notes, last use and the total of every recorded result.
+
+- **Rename** a metric in every goal line, or **Merge** several into one (results combine with the metric's rule).
+- **Change unit…** rewrites the unit of its goal lines. Values are never converted.
+- **Delete** removes every goal line of the metric from every note.
+
+## Safety
+
+These operations rewrite many notes at once, so they work differently from the rest of the plugin:
+
+- **A preview first.** Every operation says how many notes and lines it will touch before anything is written.
+- **Type the name to confirm** a merge or a delete (the number of items when several are selected).
+- **No undo.** Vault-wide changes are not in the [undo history](undo-redo.md). Obsidian's core **File recovery** plugin keeps snapshots of your notes if you need to go back.
+- **Each note is written on its own.** A note that fails is skipped and reported, and running the operation again finishes the job without doing anything twice.
+
+## Warnings
+
+The Issues column flags what looks wrong, and **Issues only** keeps the rows that have some:
+
+| Warning                                | What it means and the fix offered                                                         |
+| -------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Name close to another task             | Probably a typo of another task (`Emial`, `Email`): merge them.                           |
+| Unusually long session                 | A clock of 16 hours or more, or far longer than the task's usual sessions: open the line. |
+| Tags differ between notes              | The task carries different tags on different days: change its tags.                       |
+| Overlapping clocks                     | Two clocks of the same task overlap, so the time counts twice: join them in one click.    |
+| Clock still running in a past note     | A clock was never stopped: open the line.                                                 |
+| Clock outside the start and end of day | The clock belongs to another day, or its times are wrong: open the line.                  |
+| Goal line not understood               | A `[goal::…]` line the plugin cannot read: open the line.                                 |
+| Goal written with several units        | The same goal written in `km` one day, `mi` another.                                      |
+| Tag close to another tag               | Probably a typo of another tag: merge them.                                               |
+| Goal close to another goal             | Probably a typo of another metric: merge them.                                            |
+| Goal with several units                | A metric used with several units: change its unit.                                        |
+
+A warning that is not a problem (you really did cook all day) can be ignored from its menu, one at a time or the whole kind. Ignored kinds and dismissed warnings are managed in [Settings](settings.md#warnings).
