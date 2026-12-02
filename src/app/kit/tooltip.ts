@@ -18,7 +18,7 @@ export type TooltipHint = () => (TooltipLine | null)[]
  * A button showing text shows the hint alone, its text already saying what
  * it is; an icon-only button shows its aria-label above the hint, being
  * otherwise unnamed on screen, unless the hint starts with that label
- * itself (to show it bold). The lines are read when the pointer enters, so
+ * itself (plain, or rich to show it bold). The lines are read when the pointer enters, so
  * they are current.
  *
  * Obsidian's own tooltip shows the aria-label as plain text; this one is
@@ -42,7 +42,13 @@ export function instantTooltip(el: HTMLElement, hint?: TooltipHint) {
 		const showsText = Boolean(el.textContent?.trim())
 		const label = el.getAttribute(LABEL)
 		const [first] = extra
-		const startsWithLabel = Array.isArray(first) && plainLine(first) === label
+		const firstText =
+			typeof first === 'string'
+				? first
+				: Array.isArray(first)
+					? plainLine(first)
+					: null
+		const startsWithLabel = firstText === label
 		return showsText || !label || startsWithLabel ? extra : [label, ...extra]
 	}
 	const show = () => {
