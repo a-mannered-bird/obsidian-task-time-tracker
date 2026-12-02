@@ -29,7 +29,7 @@ The plugin asks once, the first time you use it, when you already keep daily not
 | Play sounds                              | A chime when a goal is reached, a warning when an "at most" goal goes over its limit, while the daily view is open.                |
 | Ask for goal results when ending a day   | End day asks for the result of each goal of the tasks it ticks that is not reached yet.                                            |
 | Always delete unclocked tasks with goals | End day pre-selects the never-clocked tasks that have goals for removal, instead of keeping them.                                  |
-| Manage goals                             | Opens the goals tab of [Manage tracking data](task-management.md#goals): color, emoji, unit and rule of each metric.               |
+| Manage goals                             | Opens the goals tab of [Manage tracking data](task-management.md#goals): color, emoji, unit and total of each metric.              |
 
 ## Task management
 

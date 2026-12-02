@@ -147,7 +147,10 @@ export function describeMetricConsolidation(
 		sourceMetrics.length === 1 && !targetExists
 			? `Rename ${quote(sourceMetrics[0]!)} to ${target} on ${scope}.`
 			: `Merge ${sourceMetrics.map(quote).join(', ')} into ${target} on ${scope}. Units are never converted.`,
-		...combinedGoals(preview, "the surviving goal's rule"),
+		...combinedGoals(
+			preview,
+			'the "Total shows" setting of the surviving goal'
+		),
 	]
 }
 
@@ -175,7 +178,7 @@ export function describeUnitChange(
 	const from = fromUnits.map(unitName).join(', ')
 	return [
 		`Change the unit of ${quote(metric)} from ${from} to ${unitName(toUnit)} on ${goalLineScope(preview)}. Values are not converted.`,
-		...combinedGoals(preview, `the rule of ${quote(metric)}`),
+		...combinedGoals(preview, `the "Total shows" setting of ${quote(metric)}`),
 	]
 }
 

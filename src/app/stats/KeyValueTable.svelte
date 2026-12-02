@@ -31,7 +31,7 @@
 		</span>
 	{:else if cell.tooltip}
 		<span
-			class="has-tooltip"
+			class="task-time-tracker-has-tooltip"
 			class:is-good={cell.tone === 'good'}
 			use:instantTooltip={() => cell.tooltip ?? []}>{cell.text}</span
 		>
@@ -48,7 +48,7 @@
 					<th class:numeric={column.numeric} class:centered={column.centered}>
 						{#if column.tooltip}
 							<span
-								class="has-tooltip"
+								class="task-time-tracker-has-tooltip"
 								use:instantTooltip={() => column.tooltip ?? []}
 								>{column.label}</span
 							>
@@ -205,11 +205,5 @@
 		border-radius: 2px;
 		flex: none;
 		margin-right: var(--size-4-2);
-	}
-
-	.has-tooltip {
-		text-decoration: underline dotted var(--text-faint);
-		text-underline-offset: 3px;
-		cursor: help;
 	}
 </style>

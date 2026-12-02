@@ -70,9 +70,33 @@ A task line the plugin adds to a note brings the targets of that task's most rec
 
 A tag goal counts the time covered by every task carrying the tag that day; two of those tasks running at once count once. Add one from the Tags group of the Goals tab, or with **Set tag goal…**. Its card uses the tag's emoji and color, set in [Manage tags](task-management.md#tags).
 
-## Metrics and how they add up
+## Metric settings
 
-Each metric has settings shared by all its goals: a color, an emoji, and how results combine over several values (sum, average, last, min or max; units with a `/` such as `min/km` average by default). They are edited in **Manage goals** ([Task management](task-management.md#goals)), where a metric can also be renamed, merged with another one or deleted across all notes.
+Each metric has settings shared by all its goals: a color, an emoji, and [how its results combine](#how-results-combine). They are edited in **Manage goals** ([Task management](task-management.md#goals)), where a metric can also be renamed, merged with another one or deleted across all notes.
+
+## How results combine
+
+You run 5, 8 and 6 km this week: your distance is the sum, 19 km. But paces of 5.6, 5.4 and 5.2 min/km do not add up to 16.2: there you want the average, 5.4 min/km. **Total shows**, in **Manage goals**, sets this for each metric:
+
+| Total shows    | What you get                               | Good for                          |
+| -------------- | ------------------------------------------ | --------------------------------- |
+| Sum of results | Everything added up                        | Distance, pages, glasses of water |
+| Average result | The average, each result counting the same | Pace, speed, a mood score         |
+| Latest result  | The most recent one                        | Body weight, the page you are on  |
+| Lowest result  | The smallest one                           | Best time, resting heart rate     |
+| Highest result | The largest one                            | Heaviest lift, longest run        |
+
+Until you choose, units with a `/` (`min/km`, `pages/day`) show the average and all others the sum. Units such as `kg`, `bpm` or `%` are therefore summed: pick another option for them.
+
+The choice applies to:
+
+- the **Total** column of **Manage goals**;
+- the Goals table of your [statistics](#goals-in-statistics), for results and targets alike: 5, 8 and 6 km against 6 km a day show as 19 of 18 km;
+- merges and unit changes that leave a task with two goals of the same metric and unit on one day: they become one goal.
+
+You can change it at any time: totals and statistics follow, and your notes stay as they are. Only merges and unit changes write the combined result into your notes, so check the setting before you run one.
+
+Time goals have no such setting: statistics add up their time.
 
 ## Goals in statistics
 

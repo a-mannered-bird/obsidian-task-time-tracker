@@ -48,7 +48,7 @@ export function buildGoalsTable(
 			tooltip: [
 				[
 					{
-						text: "Over the days with a target, combined with the metric's rule: added up, averaged, the last one, the lowest or the highest.",
+						text: 'Over the days with a target, combined as "Total shows" says in Manage goals: the sum, the average, the latest, the lowest or the highest.',
 					},
 				],
 			],

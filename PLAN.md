@@ -303,5 +303,5 @@ Decisions: [Issues in the daily view](docs/decisions/2026-12-02-issues-in-the-da
 - [x] Rename a metric across the vault (bulk operation, migrating its settings). Done in Phase 17.
 - [ ] Reading view and Live Preview rendering of clock and goal lines as chips.
 - [ ] Rethink the note syntax for clocks and goals, free of any Dataview compatibility constraint (vault-wide migration).
-- [ ] A documentation link in the merge preview explaining how goals combine. The page exists since Phase 22: `docs/guide/goals.md`, "Metrics and how they add up" (the preview already names the rule in one line).
+- [ ] A documentation link in the merge preview explaining how goals combine. The page exists since Phase 22: `docs/guide/goals.md`, "How results combine" (the preview already names the rule in one line).
 - [ ] Split the three large daily view tabs (`TimelineTab`, `TrackerTab`, `GoalsTab`, 1,300 to 1,500 lines each) into subcomponents (left out of Phase 21).

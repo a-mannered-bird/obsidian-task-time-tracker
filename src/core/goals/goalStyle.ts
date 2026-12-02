@@ -48,11 +48,11 @@ export const AGGREGATION_RULES: AggregationRule[] = [
 ]
 
 export const AGGREGATION_RULE_NAMES: Record<AggregationRule, string> = {
-	sum: 'Sum',
-	average: 'Average',
-	last: 'Last',
-	min: 'Minimum',
-	max: 'Maximum',
+	sum: 'Sum of results',
+	average: 'Average result',
+	last: 'Latest result',
+	min: 'Lowest result',
+	max: 'Highest result',
 }
 
 export function isAggregationRule(value: unknown): value is AggregationRule {

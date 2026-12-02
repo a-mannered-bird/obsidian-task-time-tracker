@@ -30,9 +30,9 @@ One row per tag used on a task line or given an emoji or a color: its color, emo
 
 ## Goals
 
-One row per goal metric (`distance`, `pages`…), plus a pinned row for time goals: its color, emoji, unit, how results add up (sum, average, last, min, max), the tasks using it, notes, last use and the total of every recorded result.
+One row per goal metric (`distance`, `pages`…), plus a pinned row for time goals: its color, emoji, unit, what its total shows (the sum, the average, the latest…; see [How results combine](goals.md#how-results-combine)), the tasks using it, notes, last use and the total of every recorded result.
 
-- **Rename** a metric in every goal line, or **Merge** several into one (results combine with the metric's rule).
+- **Rename** a metric in every goal line, or **Merge** several into one (goals that meet on a task [combine](goals.md#how-results-combine) as the surviving metric's **Total shows** says).
 - **Change unit…** rewrites the unit of its goal lines. Values are never converted.
 - **Delete** removes every goal line of the metric from every note.
 

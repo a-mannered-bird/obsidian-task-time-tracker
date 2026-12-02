@@ -744,6 +744,13 @@ body.is-phone
 	--no-tooltip: true;
 }
 
+/* Text that is not a control, marked as having a tooltip. */
+.task-time-tracker-has-tooltip {
+	text-decoration: underline dotted var(--text-faint);
+	text-underline-offset: 3px;
+	cursor: help;
+}
+
 .task-time-tracker-tooltip-warning {
 	color: var(--color-orange);
 }

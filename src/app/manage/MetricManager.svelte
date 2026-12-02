@@ -42,6 +42,7 @@
 	import { formatLocalDateTime } from 'core/model/time'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
+	import { instantTooltip } from 'app/kit/tooltip'
 	import type { IconName } from 'obsidian'
 	import type TaskTimeTracker from 'main'
 	import { RowSelection, searchField, TableSort } from './managerTable.svelte'
@@ -82,6 +83,10 @@
 	const selection = new RowSelection()
 
 	type Header = { key: MetricSortKey; label: string; numeric?: boolean }
+	const TOTAL_SHOWS_HELP = [
+		'How several results become one number: in the Total column, in statistics and when goals merge.',
+		'By default, units with a "/" (like min/km) are averaged and others are summed.',
+	]
 	const NAME_HEADER: Header = { key: 'metric', label: 'Goal' }
 	const COUNT_HEADERS: Header[] = [
 		{ key: 'tasks', label: 'Tasks', numeric: true },
@@ -121,7 +126,7 @@
 	}
 
 	function defaultRuleName(info: NamedMetricInfo): string {
-		return `Default (${AGGREGATION_RULE_NAMES[defaultAggregation(info.unit)]})`
+		return `Default (${defaultAggregation(info.unit)})`
 	}
 
 	async function load() {
@@ -352,7 +357,12 @@
 					<th class="emoji-cell"></th>
 					{@render sortHeader(NAME_HEADER)}
 					<th>Unit</th>
-					<th>Adds up</th>
+					<th>
+						<span
+							class="task-time-tracker-has-tooltip"
+							use:instantTooltip={() => TOTAL_SHOWS_HELP}>Total shows</span
+						>
+					</th>
 					{#each COUNT_HEADERS as header (header.key)}
 						{@render sortHeader(header)}
 					{/each}
@@ -446,7 +456,7 @@
 							{:else}
 								<select
 									class="dropdown rule"
-									aria-label="How {info.metric} adds up"
+									aria-label="What the total of {info.metric} shows"
 									disabled={busy}
 									value={own?.rule ?? ''}
 									onchange={(event) =>

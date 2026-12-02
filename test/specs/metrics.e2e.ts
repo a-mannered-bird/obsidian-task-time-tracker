@@ -2,6 +2,7 @@ import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { obsidianPage } from 'wdio-obsidian-service'
+import { hoverForTooltip } from './support/tooltip'
 import { resetVault } from './support/vault'
 
 /**
@@ -297,6 +298,31 @@ describe('metric management', function () {
 			await obsidianPage.read('2026-08-02.md'),
 			['- [ ] Swim', '      [goal::laps 14/30 laps]', ''].join('\n')
 		)
+	})
+
+	it('shows the total each goal is set to show', async function () {
+		await writeNote('2026-08-02.md', [
+			'- [ ] Run',
+			'      [goal::pace 5.6 min/km]',
+			'- [ ] Race',
+			'      [goal::pace 5.2 min/km]',
+		])
+		const panel = await openMetrics()
+		await expectMetrics(panel, ['pace'])
+		await hoverForTooltip(panel.$('th [aria-label="Total shows"]'))
+		await expect(browser.$('.tooltip')).toHaveText(
+			expect.stringContaining('How several results become one number')
+		)
+		const select = panel.$('select[aria-label="What the total of pace shows"]')
+		// A unit with a "/" is averaged until the user chooses.
+		await expect(select.$('option:checked')).toHaveText('Default (average)')
+		await expectTotal(panel, 2, '5.4 min/km')
+
+		await select.selectByVisibleText('Lowest result')
+		await expect(select.$('option:checked')).toHaveText('Lowest result')
+		await expectTotal(panel, 2, '5.2 min/km')
+		await select.selectByVisibleText('Default (average)')
+		await expectTotal(panel, 2, '5.4 min/km')
 	})
 
 	it('links the time goals to the tags with a time goal', async function () {
