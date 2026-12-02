@@ -209,6 +209,16 @@ export default class TaskTimeTracker extends Plugin {
 		await this.saveData(this.settings)
 	}
 
+	/*
+	 * Obsidian Sync rewrote data.json from another device. Without reloading,
+	 * the next save here writes the stale copy back over it: a location
+	 * chosen elsewhere reverts to unchosen and the choice card returns.
+	 */
+	async onExternalSettingsChange() {
+		await this.loadSettings()
+		await this.refreshViews()
+	}
+
 	/** Read at each use: the core plugin may be turned on or off any time. */
 	getNoteSource(): NoteSource {
 		return resolveNoteSource(
