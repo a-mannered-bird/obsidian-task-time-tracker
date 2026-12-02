@@ -11,6 +11,7 @@ const ROOT_DOCS = [
 	'CONTRIBUTING.md',
 	'ARCHITECTURE.md',
 	'AGENTS.md',
+	'PLAN.md',
 ]
 
 function markdownFiles(dir) {

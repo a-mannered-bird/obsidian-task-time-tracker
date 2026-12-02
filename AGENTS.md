@@ -36,7 +36,8 @@ src/
 - **Imports:** same folder relative (`./parser`), anything else from the root of `src` through the tsconfig `paths` (`core/model/parser`, `app/vault/target`, `main`).
 - `src/test/`: `obsidian-mock.ts` aliases the `obsidian` package in Vitest; `fakeVault.ts` is an in-memory vault serving both the index and the bulk runner.
 - `test/specs/` + `test/vaults/daily/`: E2E specs and their fixture vault; `test/tsconfig.json` types them (the root tsconfig excludes `test/`).
-- `PLAN.md`: roadmap and the recorded design decisions, dated. Read it before starting a phase and tick its checkboxes as work lands.
+- `PLAN.md`: the roadmap, one phase per piece of work. Read it before starting a phase and tick its checkboxes as work lands.
+- `docs/decisions/`: the design decisions, one file per decision named `<date>-<slug>.md`, linked from the phases they shaped. Read the ones a phase links to before working on it. A new decision gets a file of its own and a line in `docs/decisions/README.md`; a later change to a decision goes into its file, dated ("Changed 2026-12-03: …"), never as a silent rewrite.
 
 ## Architecture rules
 
@@ -79,7 +80,7 @@ Three layers, each with its own job:
 
 ## Documentation
 
-- **Where things go:** `README.md` is the front page (pitch, feature tour, install, how it's built): no reference tables, nothing a guide page already says. `docs/guide/` is the user guide, one page per feature. `CONTRIBUTING.md` (setup, scripts, tests) and `ARCHITECTURE.md` are for developers. `PLAN.md` holds the roadmap and the decisions.
+- **Where things go:** `README.md` is the front page (pitch, feature tour, install, how it's built): no reference tables, nothing a guide page already says. `docs/guide/` is the user guide, one page per feature. `CONTRIBUTING.md` (setup, scripts, tests) and `ARCHITECTURE.md` are for developers. `PLAN.md` holds the roadmap, `docs/decisions/` the decisions.
 - **A change users can see updates its guide page in the same change.** Feature folder to page: `app/tracking` → `tracking.md`, `app/timeline` → `timeline.md`, `app/stats` → `stats.md`, `app/goals` → `goals.md`, `app/manage` → `task-management.md`, `app/history` → `undo-redo.md`, `app/settings` and `app/notes` → `settings.md`, the note syntax (`core/model`, `core/notes`) → `note-format.md`, the daily view shell → `docs/guide/README.md`.
 - **Commands:** a command added or renamed appears by its exact name in its page's command table. The `docs.e2e.ts` spec fails otherwise.
 - **README:** a new headline feature gets a block in its feature tour; keep it short and link to the guide.
