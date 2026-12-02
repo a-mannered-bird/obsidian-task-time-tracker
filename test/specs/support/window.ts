@@ -13,7 +13,10 @@ const inBackground = () =>
 type ElectronRemote = {
 	app: { hide(): void }
 	getCurrentWebContents(): { setBackgroundThrottling(allowed: boolean): void }
-	getCurrentWindow(): { setSize(width: number, height: number): void }
+	getCurrentWindow(): {
+		setSize(width: number, height: number): void
+		setIgnoreMouseEvents(ignore: boolean): void
+	}
 }
 
 /**
@@ -40,6 +43,26 @@ export async function setWindowSize(size = WINDOW_SIZE) {
 			size
 		)
 	)
+}
+
+/**
+ * Keeps your real mouse out of a visible window: resting over it, it hovers
+ * whatever is drawn there and opens tooltips. Chromium goes on hovering at
+ * the last position it knew, so the pointer is also parked in the corner.
+ */
+export async function ignoreRealPointer() {
+	await browser.execute(() => {
+		const electron = (
+			window as unknown as {
+				require(id: 'electron'): { remote: ElectronRemote }
+			}
+		).require('electron')
+		electron.remote.getCurrentWindow().setIgnoreMouseEvents(true)
+	})
+	await browser
+		.action('pointer')
+		.move({ x: 0, y: 0, origin: 'viewport' })
+		.perform(true)
 }
 
 /**

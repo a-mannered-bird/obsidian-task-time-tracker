@@ -1,5 +1,5 @@
 import { config as e2eConfig } from './wdio.conf.mts'
-import { setWindowSize } from './test/specs/support/window'
+import { ignoreRealPointer, setWindowSize } from './test/specs/support/window'
 import { DEMO_VAULT, writeDemoVault } from './test/screenshots/demoVault'
 
 /**
@@ -34,5 +34,8 @@ export const config: WebdriverIO.Config = {
 	onPrepare: () => writeDemoVault(),
 	// The screenshots set their own settings.
 	beforeSuite: undefined,
-	before: () => setWindowSize({ width: 1280, height: 800 }),
+	before: async () => {
+		await setWindowSize({ width: 1280, height: 800 })
+		await ignoreRealPointer()
+	},
 }
