@@ -49,10 +49,16 @@
 		type DailyViewTab,
 	} from 'core/tracking/dailyViewTabs'
 	import { formatTimeOfDay } from 'core/tracking/timeline'
+	import {
+		describeVaultIssues,
+		managerTitle,
+		NO_VAULT_ISSUES,
+	} from 'core/manage/vaultIssues'
 	import { icon } from 'app/kit/icon'
 	import { openPluginSettings } from 'app/kit/settingsTabs'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import {
+		openManagerIssues,
 		openMetricManager,
 		openTagManager,
 		openTaskManager,
@@ -84,6 +90,10 @@
 	let nextUndo = $state<HistoryEntry | null>(plugin.history.nextUndo)
 	// svelte-ignore state_referenced_locally -- the history tells its changes
 	let nextRedo = $state<HistoryEntry | null>(plugin.history.nextRedo)
+
+	let issues = $state.raw(NO_VAULT_ISSUES)
+	const issuesSummary = $derived(describeVaultIssues(issues))
+	const issuesSummaryId = $props.id()
 
 	let trackerTab = $state<TrackerTab | null>(null)
 
@@ -192,26 +202,46 @@
 		if (sidebar?.collapsed) sidebar.expand()
 	}
 
+	const MANAGERS = [
+		{
+			tab: 'tasks',
+			title: 'Manage tasks',
+			icon: 'list-todo',
+			control: 'manageTasks',
+			open: openTaskManager,
+		},
+		{
+			tab: 'tags',
+			title: 'Manage tags',
+			icon: 'tags',
+			control: 'manageTags',
+			open: openTagManager,
+		},
+		{
+			tab: 'metrics',
+			title: 'Manage goals',
+			icon: 'gauge',
+			control: 'manageMetrics',
+			open: openMetricManager,
+		},
+	] as const
+
+	/** The managers open on their rows with issues, as their entries announce. */
 	function openViewMenu(event: MouseEvent) {
 		const menu = new Menu()
-		menu.addItem((item) =>
-			item
-				.setTitle(titleWithShortcut(plugin, 'Manage tasks', 'manageTasks'))
-				.setIcon('list-todo')
-				.onClick(() => openTaskManager(plugin))
-		)
-		menu.addItem((item) =>
-			item
-				.setTitle(titleWithShortcut(plugin, 'Manage tags', 'manageTags'))
-				.setIcon('tags')
-				.onClick(() => openTagManager(plugin))
-		)
-		menu.addItem((item) =>
-			item
-				.setTitle(titleWithShortcut(plugin, 'Manage goals', 'manageMetrics'))
-				.setIcon('gauge')
-				.onClick(() => openMetricManager(plugin))
-		)
+		for (const { tab, title, icon, control, open } of MANAGERS) {
+			const flagged = issues[tab]
+			menu.addItem((item) =>
+				item
+					.setTitle(
+						titleWithShortcut(plugin, managerTitle(title, flagged), control)
+					)
+					.setIcon(icon)
+					.onClick(() =>
+						flagged.size > 0 ? openManagerIssues(plugin, tab) : open(plugin)
+					)
+			)
+		}
 		menu.addSeparator()
 		menu.addItem((item) =>
 			item
@@ -256,6 +286,7 @@
 			nextRedo = plugin.history.nextRedo
 		})
 		const stopClock = plugin.clock.onTick((tick) => (now = tick))
+		const stopIssues = plugin.issues.watch((next) => (issues = next))
 		const unsubscribe = plugin.dailyLogs.onChange(() => void reload())
 		const leafRef = app.workspace.on('active-leaf-change', () => void reload())
 		// The log store only reports notes it parsed, so a note created or
@@ -272,6 +303,7 @@
 		return () => {
 			stopHistory()
 			stopClock()
+			stopIssues()
 			unsubscribe()
 			app.workspace.offref(leafRef)
 			app.vault.offref(createRef)
@@ -349,11 +381,14 @@
 		</div>
 		<button
 			class="icon-button"
+			class:has-issues={issuesSummary !== null}
 			aria-label="Settings and managers"
-			use:instantTooltip
+			aria-describedby={issuesSummary === null ? undefined : issuesSummaryId}
+			use:instantTooltip={() => [issuesSummary && { warning: issuesSummary }]}
 			use:icon={'settings'}
 			onclick={openViewMenu}
 		></button>
+		<span id={issuesSummaryId} hidden>{issuesSummary}</span>
 	</div>
 
 	{#if otherDay}
@@ -398,6 +433,7 @@
 				{overnight}
 				{otherDay}
 				{past}
+				issues={issues.tasks}
 				{loading}
 				{now}
 				oneditgoal={editGoal}
@@ -406,13 +442,14 @@
 			<GoalsTab
 				{plugin}
 				{log}
+				issues={issues.metrics}
 				{loading}
 				{now}
 				focusGoal={goalToEdit}
 				onfocused={() => (goalToEdit = null)}
 			/>
 		{:else}
-			<TimelineTab {plugin} {log} {loading} {now} />
+			<TimelineTab {plugin} {log} issues={issues.tasks} {loading} {now} />
 		{/if}
 	</div>
 </div>
@@ -447,7 +484,7 @@
 	.note-nav {
 		display: flex;
 		align-items: center;
-		gap: 0.4em;
+		gap: 0.2em;
 		color: var(--text-muted);
 		font-size: var(--font-ui-smaller);
 	}
@@ -460,9 +497,25 @@
 
 	.icon-button {
 		all: unset;
+		flex: none;
 		cursor: pointer;
 		display: inline-flex;
 		color: var(--text-muted);
+	}
+
+	.icon-button.has-issues {
+		position: relative;
+	}
+
+	.icon-button.has-issues::after {
+		content: '';
+		position: absolute;
+		top: -2px;
+		right: -2px;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--color-orange);
 	}
 
 	.icon-button:hover:enabled {
@@ -493,13 +546,15 @@
 	.history-buttons {
 		display: flex;
 		align-items: center;
-		gap: 0.4em;
+		gap: 0.2em;
 	}
 
+	/* Gives way in a narrow sidebar, rather than pushing the gear out of it. */
 	.day-status {
+		min-width: 0;
 		display: flex;
 		align-items: center;
-		gap: 0.3em;
+		gap: 0.1em;
 		color: var(--text-faint);
 	}
 
@@ -513,6 +568,8 @@
 		border-radius: var(--radius-s);
 		color: var(--text-muted);
 		white-space: nowrap;
+		min-width: 0;
+		overflow: hidden;
 	}
 
 	.day-time:hover {
@@ -527,6 +584,10 @@
 
 	.day-time.is-reminder {
 		color: var(--text-accent);
+	}
+
+	.day-time > span {
+		flex: none;
 	}
 
 	.day-time :global(svg) {

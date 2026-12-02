@@ -16,6 +16,12 @@
 		retimeClockLine,
 	} from './timelineEdits'
 	import type { DailyLog } from 'core/notes/dailyLogs'
+	import {
+		clockIssues,
+		issueLines,
+		type IssuesByName,
+	} from 'core/manage/vaultIssues'
+	import type { TaskIssue } from 'core/index/issues'
 	import type { DayMark } from 'core/tracking/dayBoundaries'
 	import { dayEndFloor } from 'core/tracking/typedTime'
 	import { tagEmoji } from 'core/tracking/taskPicker'
@@ -55,6 +61,8 @@
 		ClockTimes,
 		FinishedClockTimes,
 	} from 'core/model/types/tasks'
+	import IssueButton from 'app/manage/IssueButton.svelte'
+	import { openTaskManager } from 'app/manage/TaskManagerModal'
 	import { icon } from 'app/kit/icon'
 	import { findScroller } from 'app/kit/scroller'
 	import { TEST_IDS } from 'app/kit/testIds'
@@ -63,12 +71,14 @@
 	type Props = {
 		plugin: TaskTimeTracker
 		log: DailyLog | null
+		/** What the task manager flags, by task. */
+		issues: IssuesByName
 		loading: boolean
 		/** The view's clock, ticking each minute. */
 		now: Date
 	}
 
-	const { plugin, log, loading, now }: Props = $props()
+	const { plugin, log, issues, loading, now }: Props = $props()
 
 	const HOUR = 60 * 60 * 1000
 	/** Movement before a press becomes a drag, so a click stays a click. */
@@ -241,7 +251,15 @@
 
 	function tooltip(block: TimelineBlock): string {
 		const { range, duration } = blockLabel(block)
-		return `${nameOf(block)}\n${range} · ${duration}`
+		return [
+			nameOf(block),
+			`${range} · ${duration}`,
+			...issueLines(issuesOf(block)),
+		].join('\n')
+	}
+
+	function issuesOf(block: TimelineBlock): TaskIssue[] {
+		return log ? clockIssues(issues, block.key, log.file.path) : []
 	}
 
 	/** Position on the axis, pinned to its ends for times beyond them. */
@@ -624,6 +642,16 @@
 					.setIcon(icon)
 					.setWarning(action === 'delete')
 					.onClick(() => runAction(action, block))
+			)
+		}
+		// The way to them from a block too short for its warning button.
+		if (issuesOf(block).length > 0) {
+			menu.addSeparator()
+			menu.addItem((item) =>
+				item
+					.setTitle('Show issues in task manager')
+					.setIcon('triangle-alert')
+					.onClick(() => openTaskManager(plugin, block.key.taskName))
 			)
 		}
 		menu.showAtPosition(position)
@@ -1076,6 +1104,22 @@
 						></div>
 						{@render content(block, height)}
 						{#if height >= MORE_BUTTON_MIN_PX}
+							{@const found = issuesOf(block)}
+							{#if found.length > 0}
+								<!-- svelte-ignore a11y_no_static_element_interactions -- only keeps presses and keys on the button from reaching the block -->
+								<span
+									class="block-issues"
+									onpointerdown={(event) => event.stopPropagation()}
+									onkeydown={(event) => event.stopPropagation()}
+								>
+									<IssueButton
+										name={ariaLabel(block)}
+										issues={found}
+										opens="the task manager"
+										onclick={() => openTaskManager(plugin, block.key.taskName)}
+									/>
+								</span>
+							{/if}
 							<button
 								class="block-more"
 								tabindex="-1"
@@ -1473,6 +1517,19 @@
 
 	.block:has(.block-more) .block-name {
 		padding-right: 22px;
+	}
+
+	/* Beside the ⋯ button, above the edge handles like it. */
+	.block-issues {
+		position: absolute;
+		top: 3px;
+		right: 24px;
+		z-index: 2;
+		display: inline-flex;
+	}
+
+	.block:has(.block-issues) .block-name {
+		padding-right: 44px;
 	}
 
 	.block.selected .handle {

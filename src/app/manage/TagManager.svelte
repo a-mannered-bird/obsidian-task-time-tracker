@@ -11,11 +11,8 @@
 	} from './tagActions'
 	import {
 		describeIssue,
-		detectTagIssues,
 		ISSUE_TITLES,
 		issueKey,
-		issuesByTask,
-		visibleIssues,
 		type TaskIssue,
 	} from 'core/index/issues'
 	import {
@@ -26,6 +23,7 @@
 		type TagInfo,
 		type TagSortKey,
 	} from 'core/manage/tagManager'
+	import { tagIssues } from 'core/manage/vaultIssues'
 	import { formatHoursMinutes, formatLocalDateTime } from 'core/model/time'
 	import { metricEmoji } from 'core/goals/goalStyle'
 	import type { TagMapping } from 'core/model/types/tags'
@@ -40,9 +38,16 @@
 		showTasks: (tag: string) => void
 		/** The filter, bound so the Goals tab can point at tags with a goal. */
 		query: string
+		/** Only the rows with issues, also set by the opener. */
+		issuesOnly: boolean
 	}
 
-	let { plugin, showTasks, query = $bindable() }: Props = $props()
+	let {
+		plugin,
+		showTasks,
+		query = $bindable(),
+		issuesOnly = $bindable(),
+	}: Props = $props()
 
 	let infos = $state<TagInfo[] | null>(null)
 	// A local mirror of the settings so the rows re-render on change.
@@ -51,7 +56,6 @@
 	// svelte-ignore state_referenced_locally
 	let metricSettings = $state({ ...plugin.settings.metricSettings })
 	let issues = $state<Map<string, TaskIssue[]>>(new Map())
-	let issuesOnly = $state(false)
 	const filtering = $derived(query !== '' || issuesOnly)
 
 	function clearFilters() {
@@ -104,12 +108,7 @@
 			mappings.map((mapping) => mapping.tag),
 			new Date()
 		)
-		issues = issuesByTask(
-			visibleIssues(
-				detectTagIssues(infos.map((info) => info.tag)),
-				plugin.settings
-			)
-		)
+		issues = tagIssues(infos, plugin.settings)
 	}
 
 	/** Run an operation, then refresh from the settings and the index. */

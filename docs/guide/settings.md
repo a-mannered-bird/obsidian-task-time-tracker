@@ -41,7 +41,7 @@ The plugin asks once, the first time you use it, when you already keep daily not
 
 ## Warnings
 
-One switch per kind of [warning](task-management.md#warnings), to stop flagging a whole kind. **Dismissed warnings** counts the warnings you ignored one by one, and **Forget them** brings them all back.
+One switch per kind of [warning](task-management.md#warnings), to stop flagging a whole kind, in the managers and in the daily view. **Dismissed warnings** counts the warnings you ignored one by one, and **Forget them** brings them all back.
 
 ## Hotkeys
 

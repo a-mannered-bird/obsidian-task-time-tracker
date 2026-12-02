@@ -37,6 +37,7 @@ import {
 import { registerCustomIcons } from 'app/kit/customIcons'
 import { registerGoalAlerts } from 'app/goals/goalAlerts'
 import { MinuteClock } from 'app/kit/minuteClock'
+import { IssueWatch } from 'app/manage/issueWatch'
 import { hideCrossingNotices } from 'app/goals/goalNotices'
 import { SoundPlayer } from 'app/goals/goalSounds'
 import {
@@ -72,6 +73,8 @@ export default class TaskTimeTracker extends Plugin {
 	/** The user's actions on the notes, for undo and redo; memory only. */
 	readonly history = new UndoHistory()
 	readonly clock = new MinuteClock()
+	/** What the managers flag, for the daily views. */
+	readonly issues = new IssueWatch(this)
 	/** Goal sounds, silent while the setting is off. */
 	readonly sounds = new SoundPlayer(() => this.settings.playSounds)
 	/** Command names by id within the plugin, for the shortcut tooltips. */
@@ -106,6 +109,7 @@ export default class TaskTimeTracker extends Plugin {
 		this.register(hideCrossingNotices)
 		this.dailyLogs.register(this)
 		this.clock.register(this)
+		this.issues.register()
 		// Before any daily view subscribes: the sound comes with the ring.
 		registerGoalAlerts(this)
 		this.watchNoteSource()

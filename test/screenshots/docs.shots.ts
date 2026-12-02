@@ -90,6 +90,10 @@ describe('Documentation screenshots', () => {
 		})
 		await obsidianPage.openFile(demoTodayNote())
 		await openDailyView('Tracker')
+		// The demo's "Emial": its dot and warning come once the notes settled.
+		await expect(
+			browser.$('[aria-label="Settings and managers"]')
+		).toHaveAttribute('aria-describedby')
 	})
 
 	it('shows a day of tracking next to its note', async () => {

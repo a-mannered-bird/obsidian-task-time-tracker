@@ -66,12 +66,14 @@
 		stampText,
 		tagGoalStreak,
 	} from 'core/goals/goalStyle'
+	import type { IssuesByName } from 'core/manage/vaultIssues'
 	import { formatLocalDate } from 'core/model/time'
 	import { icon } from 'app/kit/icon'
 	import { arrowStep } from 'app/kit/stepper'
 	import { suggestionFlight } from 'app/kit/suggestionFlight'
 	import { selectOnFocus } from 'app/kit/selectOnFocus'
 	import { instantTooltip } from 'app/kit/tooltip'
+	import IssueButton from 'app/manage/IssueButton.svelte'
 	import { openMetricManager } from 'app/manage/TaskManagerModal'
 	import type TaskTimeTracker from 'main'
 
@@ -79,6 +81,8 @@
 		plugin: TaskTimeTracker
 		/** Null until the note's first write creates it. */
 		log: DailyLog | null
+		/** What the goal manager flags, by metric. */
+		issues: IssuesByName
 		loading: boolean
 		/** The view's clock, ticking each minute. */
 		now: Date
@@ -90,6 +94,7 @@
 	const {
 		plugin,
 		log,
+		issues,
 		loading,
 		now,
 		focusGoal = null,
@@ -539,12 +544,14 @@
 	{@const achieved =
 		card.goal.kind === 'metric' ? achievedField(card.goal) : null}
 	{@const target = targetField(card.goal)}
+	{@const found = issues.get(goalLabel(card.goal)) ?? []}
 	<div
 		class="goal-card"
 		class:is-done={card.state === 'done'}
 		class:is-over={card.state === 'over'}
 		class:is-at-most={card.goal.atMost}
 		class:is-highlighted={highlighted === card.id}
+		class:has-issues={found.length > 0}
 		class:is-returned={returned.has(card.id)}
 		role="listitem"
 		aria-label={card.title}
@@ -563,6 +570,14 @@
 			use:icon={'more-horizontal'}
 			onclick={(event) => openMenu(event, card)}
 		></button>
+		<span class="card-issues">
+			<IssueButton
+				name={card.title}
+				issues={found}
+				opens="the goal manager"
+				onclick={() => openMetricManager(plugin, goalLabel(card.goal))}
+			/>
+		</span>
 		<div class="ring-row">
 			{#if card.goal.kind === 'metric'}
 				<button
@@ -1006,6 +1021,13 @@
 		border-radius: var(--radius-s);
 	}
 
+	.card-issues {
+		position: absolute;
+		bottom: 10px;
+		right: 9px;
+		display: inline-flex;
+	}
+
 	.menu-button:hover {
 		color: var(--text-normal);
 	}
@@ -1183,6 +1205,18 @@
 		align-items: center;
 		gap: 4px;
 		font-size: var(--font-ui-small);
+	}
+
+	/* Clear of the warning in the corner; on both sides, to stay centered. */
+	.goal-card.has-issues .values {
+		box-sizing: border-box;
+		max-width: 100%;
+		padding-inline: 22px;
+	}
+
+	.goal-card.has-issues .unit {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.field {

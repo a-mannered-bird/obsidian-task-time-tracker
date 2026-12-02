@@ -6,7 +6,10 @@ const LABEL = 'aria-label'
 /** A tooltip line set apart from the others, smaller and in italics. */
 export type TooltipAside = { aside: string }
 
-type TooltipLine = string | TooltipAside | RichLine
+/** A tooltip line in the warning color. */
+type TooltipWarning = { warning: string }
+
+type TooltipLine = string | TooltipAside | TooltipWarning | RichLine
 
 /** Lines shown in the tooltip; null ones are skipped. */
 export type TooltipHint = () => (TooltipLine | null)[]
@@ -58,6 +61,11 @@ export function instantTooltip(el: HTMLElement, hint?: TooltipHint) {
 		for (const line of shown) {
 			if (typeof line === 'string') fragment.createDiv({ text: line })
 			else if (Array.isArray(line)) appendRichLine(fragment.createDiv(), line)
+			else if ('warning' in line)
+				fragment.createDiv({
+					text: line.warning,
+					cls: 'task-time-tracker-tooltip-warning',
+				})
 			else
 				fragment.createDiv({
 					text: line.aside,

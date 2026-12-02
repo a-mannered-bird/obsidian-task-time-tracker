@@ -28,8 +28,16 @@ export function openMetricManager(
 	new ManagerModal(plugin, 'metrics', { metric: metric ?? '' }).open()
 }
 
-/** The filters the tabs open with. */
-type Queries = { task?: string; metric?: string }
+/** The same panel on one of its tabs, showing only the rows with issues. */
+export function openManagerIssues(
+	plugin: TaskTimeTracker,
+	tab: ManagerTab
+): void {
+	new ManagerModal(plugin, tab, { issuesOnly: true }).open()
+}
+
+/** The filters the panel opens with; `issuesOnly` is the opening tab's. */
+type Filters = { task?: string; metric?: string; issuesOnly?: boolean }
 
 class ManagerModal extends Modal {
 	private view: ReturnType<typeof mount> | undefined
@@ -37,7 +45,7 @@ class ManagerModal extends Modal {
 	constructor(
 		private plugin: TaskTimeTracker,
 		private tab: ManagerTab,
-		private queries: Queries = {}
+		private filters: Filters = {}
 	) {
 		super(plugin.app)
 	}
@@ -51,9 +59,10 @@ class ManagerModal extends Modal {
 				plugin: this.plugin,
 				close: () => this.close(),
 				tab: this.tab,
-				taskQuery: this.queries.task ?? '',
+				taskQuery: this.filters.task ?? '',
 				tagQuery: '',
-				metricQuery: this.queries.metric ?? '',
+				metricQuery: this.filters.metric ?? '',
+				issuesOnly: this.filters.issuesOnly ?? false,
 			},
 		})
 	}
@@ -61,5 +70,7 @@ class ManagerModal extends Modal {
 	onClose(): void {
 		if (this.view) void unmount(this.view)
 		this.contentEl.empty()
+		// Warnings dismissed, tags and goals only the settings know.
+		this.plugin.issues.recheck()
 	}
 }

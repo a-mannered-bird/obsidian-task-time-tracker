@@ -11,12 +11,9 @@
 	import { openNoteAtLine } from 'app/notes/noteNavigation'
 	import {
 		describeIssue,
-		detectIssues,
 		explainOutsideDay,
 		ISSUE_TITLES,
 		issueKey,
-		issuesByTask,
-		visibleIssues,
 		type IssueKind,
 		type TaskIssue,
 	} from 'core/index/issues'
@@ -26,6 +23,7 @@
 		TASK_TABLE_ROW_CAP,
 		type TaskSortKey,
 	} from 'core/manage/taskManager'
+	import { taskIssues } from 'core/manage/vaultIssues'
 	import { formatHoursMinutes, formatLocalDateTime } from 'core/model/time'
 	import type { VaultTaskInfo } from 'core/index/vaultTaskIndex'
 	import { dismissIssues } from './issueActions'
@@ -41,9 +39,16 @@
 		close: () => void
 		/** The filter, also set from the Tags tab. */
 		query: string
+		/** Only the rows with issues, also set by the opener. */
+		issuesOnly: boolean
 	}
 
-	let { plugin, close, query = $bindable() }: Props = $props()
+	let {
+		plugin,
+		close,
+		query = $bindable(),
+		issuesOnly = $bindable(),
+	}: Props = $props()
 
 	let infos = $state<VaultTaskInfo[] | null>(null)
 	// Local mirrors of the settings so the rows re-render on change; the
@@ -57,7 +62,6 @@
 	/** Detected issues per task name, refreshed with the table. */
 	let issues = $state<Map<string, TaskIssue[]>>(new Map())
 	let hiddenOnly = $state(false)
-	let issuesOnly = $state(false)
 	const sort = new TableSort<TaskSortKey>('usage', (key) => key === 'name')
 	const selection = new RowSelection()
 	let busy = $state(false)
@@ -146,12 +150,7 @@
 	async function load() {
 		await plugin.vaultTasks.ensureBuilt()
 		infos = plugin.vaultTasks.snapshot()
-		issues = issuesByTask(
-			visibleIssues(
-				detectIssues(plugin.vaultTasks, new Date()),
-				plugin.settings
-			)
-		)
+		issues = taskIssues(plugin.vaultTasks, plugin.settings, new Date())
 	}
 
 	const ISSUE_ICON: Record<IssueKind, IconName> = {

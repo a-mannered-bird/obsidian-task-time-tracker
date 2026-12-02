@@ -22,11 +22,8 @@
 	} from 'core/goals/goalStyle'
 	import {
 		describeIssue,
-		detectMetricIssues,
 		ISSUE_TITLES,
 		issueKey,
-		issuesByTask,
-		visibleIssues,
 		type IssueKind,
 		type TaskIssue,
 	} from 'core/index/issues'
@@ -40,6 +37,7 @@
 		type MetricSortKey,
 		type NamedMetricInfo,
 	} from 'core/manage/metricManager'
+	import { metricIssues } from 'core/manage/vaultIssues'
 	import { metricQuery } from 'core/manage/goalQuery'
 	import { formatLocalDateTime } from 'core/model/time'
 	import { openColorMenu } from 'app/kit/colorMenu'
@@ -56,16 +54,23 @@
 		showTags: (query: string) => void
 		/** The filter, bound so an opener can point at one metric. */
 		query: string
+		/** Only the rows with issues, also set by the opener. */
+		issuesOnly: boolean
 	}
 
-	let { plugin, showTasks, showTags, query = $bindable() }: Props = $props()
+	let {
+		plugin,
+		showTasks,
+		showTags,
+		query = $bindable(),
+		issuesOnly = $bindable(),
+	}: Props = $props()
 
 	let infos = $state<MetricInfo[] | null>(null)
 	// A local mirror of the settings so the rows re-render on change.
 	// svelte-ignore state_referenced_locally
 	let settings = $state<MetricSettings>({ ...plugin.settings.metricSettings })
 	let issues = $state<Map<string, TaskIssue[]>>(new Map())
-	let issuesOnly = $state(false)
 	const filtering = $derived(query !== '' || issuesOnly)
 
 	function clearFilters() {
@@ -127,12 +132,7 @@
 			Object.keys(settings).filter((name) => name !== TIME_GOAL_LABEL),
 			metricRuleOf(settings)
 		)
-		issues = issuesByTask(
-			visibleIssues(
-				detectMetricIssues(infos.filter((info) => info.kind === 'metric')),
-				plugin.settings
-			)
-		)
+		issues = metricIssues(infos, plugin.settings)
 	}
 
 	/** Run an operation, then refresh from the settings and the index. */

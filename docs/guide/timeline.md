@@ -9,6 +9,7 @@ The Timeline tab shows the day as a calendar: one block per clock line, from mid
 - Each **block** is one clock: the task's tag emoji and name, then its times and duration, shortened as the block gets smaller. Hover a block for the full text.
 - Blocks take the **task's color** (set in [Manage tasks](task-management.md)), or the color of its first tag that has one, or the theme's accent color.
 - Clocks of **different tasks** running at the same time sit side by side. Two clocks of the **same task** overlapping get a warning outline, since the time would count twice.
+- A **warning triangle** marks a clock that overlaps an earlier one of its task or falls outside the start and end of day. Click it to see the fix in [Task management](task-management.md#warnings).
 - A **running clock** grows with the time and has a dashed bottom edge.
 - The **start and end of day** are drawn as lines, with the day between them shaded. Drag them, or click them to type a time.
 - The axis stretches past midnight when a clock or the end of day goes there.
@@ -28,6 +29,7 @@ The block menu offers:
 - **Remove end time**: make the task's latest clock run again.
 - **Duplicate as…**: copy a clock to another task, with the same start and end.
 - **Delete clock line**: remove the clock and keep the task.
+- **Show issues in task manager**, on a clock with a warning.
 
 Every edit is saved when you let go, and its notice has an **Undo** button (see [Undo and redo](undo-redo.md)).
 

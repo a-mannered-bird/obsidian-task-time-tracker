@@ -275,6 +275,15 @@ Left for later sessions:
 - [ ] A docs site (VitePress or MkDocs Material) on GitHub Pages over `docs/`, once the plugin is public.
 - [ ] A feature registry (tests, last manual test, open bugs per feature), linking each feature to its guide page (point 3 of the health diagnostic).
 
+## Phase 23: Issues in the daily view
+
+Decisions: [Issues in the daily view](docs/decisions/2026-12-02-issues-in-the-daily-view.md).
+
+- [x] Core: the issues of tasks, tags and goals gathered once for the managers and the daily view, those of a row, a card and a clock picked out; unit tests.
+- [x] Dot on the gear button, counts in its menu, managers opening on their rows with issues.
+- [x] Warning buttons on tracker rows, goal cards and timeline blocks, opening the manager on the task or goal.
+- [x] E2E: the dot's tooltip and menu, a warning dismissed from the manager leaving the row, a goal card, a timeline block.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.

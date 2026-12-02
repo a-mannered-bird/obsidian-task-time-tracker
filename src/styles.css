@@ -744,6 +744,10 @@ body.is-phone
 	--no-tooltip: true;
 }
 
+.task-time-tracker-tooltip-warning {
+	color: var(--color-orange);
+}
+
 .task-time-tracker-tooltip-aside {
 	font-style: italic;
 	font-size: 0.9em;

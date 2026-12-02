@@ -281,7 +281,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName('Warnings')
 			.setDesc(
-				'Which problems the task manager flags. Individual warnings can be dismissed from their menu; forget them here to see them again.'
+				'Which problems the managers and the daily view flag. Individual warnings can be dismissed from their menu; forget them here to see them again.'
 			)
 			.setHeading()
 
@@ -294,6 +294,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 							? settings.ignoredIssueKinds.filter((k) => k !== kind)
 							: [...settings.ignoredIssueKinds, kind]
 						await this.plugin.saveSettings()
+						this.plugin.issues.recheck()
 					})
 			)
 		}
@@ -308,6 +309,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 					.onClick(async () => {
 						settings.dismissedIssues = []
 						await this.plugin.saveSettings()
+						this.plugin.issues.recheck()
 						this.display()
 					})
 			)

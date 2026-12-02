@@ -21,7 +21,7 @@ The Goals tab of the daily view shows one card per goal of the day, grouped by t
 - **Group by** shows the cards by task (the default), by first tag, or side by side.
 - **Tags**, the last group, holds the tag goals, with its own Add tag goal card.
 
-Each card's ⋯ menu holds **Edit unit…**, **Skip days without it in streaks**, **Hide bar in tracker**, **Done badge…**, **Manage goal** and **Delete goal**. The emoji inside the ring is a button that changes the emoji of every goal of that metric.
+Each card's ⋯ menu holds **Edit unit…**, **Skip days without it in streaks**, **Hide bar in tracker**, **Done badge…**, **Manage goal** and **Delete goal**. The emoji inside the ring is a button that changes the emoji of every goal of that metric. A warning triangle means the metric has several units or a name close to another's; click it to see it in [Manage goals](task-management.md#warnings).
 
 ### In the tracker
 

@@ -34,6 +34,7 @@
 		type OvernightNote,
 	} from 'core/tracking/overnight'
 	import { goalCards, isDayOver } from 'core/goals/goalCards'
+	import { taskIssuesInNote, type IssuesByName } from 'core/manage/vaultIssues'
 	import { tagSlot } from 'core/tracking/rowTags'
 	import type { ViewControl } from 'core/tracking/shortcuts'
 	import { formatTimeOfDay } from 'core/tracking/timeline'
@@ -68,6 +69,7 @@
 		STOP_AT_ICON,
 	} from 'app/kit/customIcons'
 	import { icon } from 'app/kit/icon'
+	import IssueButton from 'app/manage/IssueButton.svelte'
 	import { openTaskManager } from 'app/manage/TaskManagerModal'
 	import { rowMotion } from 'app/kit/rowMotion'
 	import { instantTooltip } from 'app/kit/tooltip'
@@ -86,6 +88,8 @@
 		otherDay: string | null
 		/** The note's day is over: clocks are set there, never started or stopped. */
 		past: boolean
+		/** What the task manager flags, by task. */
+		issues: IssuesByName
 		loading: boolean
 		/** The view's clock, ticking each minute. */
 		now: Date
@@ -99,6 +103,7 @@
 		overnight,
 		otherDay,
 		past,
+		issues,
 		loading,
 		now,
 		oneditgoal,
@@ -594,6 +599,17 @@
 	</span>
 {/snippet}
 
+{#snippet issueButton(task: Task)}
+	{#if log}
+		<IssueButton
+			name={task.name}
+			issues={taskIssuesInNote(issues, task.name, log.file.path)}
+			opens="the task manager"
+			onclick={() => openTaskManager(plugin, task.name)}
+		/>
+	{/if}
+{/snippet}
+
 {#snippet tags(task: Task)}
 	{@const slot = tagSlot(task.tags, plugin.settings.tagMappings)}
 	{@const open = editingTags === task.name}
@@ -900,6 +916,7 @@
 							>
 								Interruption
 							</span>
+							{@render issueButton(task)}
 							{@render elapsedTime(task)}
 							<span class="row-actions">
 								<button
@@ -924,6 +941,7 @@
 							{@render checkbox(task, 'running')}
 							{@render tags(task)}
 							{@render taskName(task)}
+							{@render issueButton(task)}
 							{@render elapsedTime(task)}
 							<span class="row-actions">
 								<button
@@ -973,6 +991,7 @@
 						{/if}
 						{@render tags(task)}
 						{@render taskName(task)}
+						{@render issueButton(task)}
 						{#if since}
 							<span class="muted total">since {formatTimeOfDay(since)}</span>
 						{/if}
@@ -1021,6 +1040,7 @@
 							{@render checkbox(task)}
 							{@render tags(task)}
 							{@render taskName(task, layout.open)}
+							{@render issueButton(task)}
 							{#if paused.includes(task)}
 								<span class="paused-label">paused</span>
 							{/if}
@@ -1058,6 +1078,7 @@
 							{@render checkbox(task)}
 							{@render tags(task)}
 							{@render taskName(task, layout.done)}
+							{@render issueButton(task)}
 							{#if minutes > 0}
 								<span class="muted total">{formatHoursMinutes(minutes)}</span>
 							{/if}

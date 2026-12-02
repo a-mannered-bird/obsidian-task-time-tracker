@@ -28,7 +28,9 @@ export function openCorePluginsSettings(app: App): void {
 	if (!isRecord(tab) || !(tab.containerEl instanceof HTMLElement)) return
 	const { revealPlugin } = tab
 	if (typeof revealPlugin !== 'function') return
-	whenSized(tab.containerEl, () => revealPlugin.call(tab, 'daily-notes'))
+	whenSized(tab.containerEl, () => {
+		revealPlugin.call(tab, 'daily-notes')
+	})
 }
 
 /**

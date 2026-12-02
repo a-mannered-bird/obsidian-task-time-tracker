@@ -53,6 +53,8 @@ Every row ends with a ⋯ button for the actions that do not need a button of th
 - **Running tasks:** stop when the last task ended, change the clock's start time, set its stop time, move the clock to another task (you clocked the wrong one), show the task or clock line in the note, delete the clock, delete the task and all its clocks.
 - **Other tasks:** switch to it or start it alongside, start it from when the last task ended, move its last clock to another task, move it up, down, to the top or the bottom, show it in the note, show it in the task manager, delete its last clock, delete the task.
 
+A warning triangle on a row means something about the task looks wrong, such as a name close to another task's or overlapping clocks. Click it to see the task and the fix in [Task management](task-management.md#warnings).
+
 Deleting a task here removes it from this note only; [Task management](task-management.md) deletes a task everywhere. You can also drag a task's name to reorder the plan or the Done list (a long press first on touch screens).
 
 ### Tags

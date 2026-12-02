@@ -4,7 +4,7 @@ Over months of tracking, the same task ends up written three ways, tags drift ap
 
 ![Manage tracking data: the Tasks tab with its columns, a selection and a warning](../assets/task-manager.png)
 
-Open it with the commands **Manage tasks**, **Manage tags** and **Manage goals**, from the daily view's ⋯ menu, from a task row's ⋯ menu (Show in task manager), or from the plugin's settings. It has three tabs, **Tasks**, **Tags** and **Goals**, each with its own filter, sort and selection.
+Open it with the commands **Manage tasks**, **Manage tags** and **Manage goals**, from the daily view's gear menu, from a task row's ⋯ menu (Show in task manager), or from the plugin's settings. It has three tabs, **Tasks**, **Tags** and **Goals**, each with its own filter, sort and selection.
 
 ## Tasks
 
@@ -62,5 +62,10 @@ The Issues column flags what looks wrong, and **Issues only** keeps the rows tha
 | Tag close to another tag               | Probably a typo of another tag: merge them.                                               |
 | Goal close to another goal             | Probably a typo of another metric: merge them.                                            |
 | Goal with several units                | A metric used with several units: change its unit.                                        |
+
+You do not have to come here to look for them. The [daily view](README.md#the-daily-view) shows:
+
+- **A dot on the gear button** when something in your notes has a warning. Its menu says how many tasks, tags and goals are concerned, and opens the list on those.
+- **A warning triangle** on the tasks of the day, on goal cards, and on the timeline's clocks that overlap or fall outside the day. Point at it to read what is wrong, click it to open that task or goal here.
 
 A warning that is not a problem (you really did cook all day) can be ignored from its menu, one at a time or the whole kind. Ignored kinds and dismissed warnings are managed in [Settings](settings.md#warnings).
