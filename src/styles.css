@@ -25,6 +25,35 @@
 	margin-top: var(--size-4-2);
 }
 
+/*
+ * On a phone Obsidian stacks the buttons full width, pads their row and
+ * keeps a bottom-sheet's safe area under it; this modal is centered, so
+ * the row only needs its gap above.
+ */
+body.is-phone .task-time-tracker-text-prompt .modal-button-container {
+	padding: var(--size-4-2) 0 0;
+	margin-bottom: 0;
+}
+
+/*
+ * A phone stacks each setting's control under its label; a stepper is
+ * narrow enough to stay beside it. Text fields keep the full width.
+ */
+body.is-phone
+	.modal.task-time-tracker-text-prompt
+	.setting-item:has(.task-time-tracker-stepper) {
+	flex-direction: row;
+	align-items: center;
+}
+
+body.is-phone
+	.modal.task-time-tracker-text-prompt
+	.setting-item:has(.task-time-tracker-stepper)
+	.setting-item-control {
+	flex: 0 0 auto;
+	width: auto;
+}
+
 .task-time-tracker-prompt-status.is-error {
 	color: var(--text-error);
 }

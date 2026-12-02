@@ -36,8 +36,17 @@ export function createStepper(
 		attr: { type: 'button', 'aria-label': options.moreLabel },
 	})
 	setIcon(more, 'plus')
-	less.addEventListener('click', (event) => options.onStep(-1, event))
-	more.addEventListener('click', (event) => options.onStep(1, event))
+	for (const [button, direction] of [
+		[less, -1],
+		[more, 1],
+	] as const) {
+		// Taking the focus would blur the input and, on mobile, close the
+		// keyboard, shifting the whole modal under the user's finger.
+		button.addEventListener('mousedown', (event) => event.preventDefault())
+		button.addEventListener('click', (event) =>
+			options.onStep(direction, event)
+		)
+	}
 	// The input may be a text one (to take `+n`), which has no arrow steps.
 	input.addEventListener('keydown', (event) => {
 		const direction = arrowStep(event)
