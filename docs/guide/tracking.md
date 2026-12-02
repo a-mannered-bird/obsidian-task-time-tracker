@@ -38,7 +38,7 @@ Each running task shows the time of its current session; its tooltip gives the s
 
 ### Times typed afterwards
 
-Every prompt asking for a time takes either a **time of day** or **minutes ago**, side by side: type `14:30` in Time, or `15` in Minutes ago (a negative number is in the future). The line under the fields always shows the full date and time you are about to set. A stop time earlier than the clock's start means the next day, for work past midnight.
+Every prompt asking for a time takes either a **time of day** or **minutes ago**, side by side: type `14:30` in Time, or `15` in Minutes ago (a negative number is in the future). The line under the fields shows the full date and time you are about to set when it is not today, and always in a note whose day is over. A stop time earlier than the clock's start means the next day, for work past midnight.
 
 After a start, a stop or a switch, a notice says what happened (`⏹️ Stopped "Chores" (25m of 1h 10m today) at 10:42`) with two buttons: **Change** moves that start or stop to another time, **Undo** reverts it.
 
@@ -80,8 +80,8 @@ The start and end of day frame your day for the statistics (see [Note format](no
 Use the arrows to go to another day; a strip shows which day you are on, with **Back to today**.
 
 - **Yesterday's note while it is still the latest** works like today, for work past midnight.
-- **Days that are over** cannot start or stop clocks: each row has an **Add a clock** button instead, asking for its start and end, and the bar only adds tasks (each new task asks for its clock right away).
-- **A clock still running from an earlier day** shows on today's Tracker tab as a card, with buttons to stop it at that day's end or at a time you type.
+- **Days that are over** cannot start or stop clocks: each row has an **Add a clock** button instead, asking for its start and end, and the bar only adds tasks (each new task asks for its clock right away). Their start and end of day are asked as a time of day; the end opens where the last clock ended, and never on the start of day (an hour after it instead).
+- **A clock still running from an earlier day** shows on today's Tracker tab as a card, with buttons to stop it at that day's end or at a time of day. In a note whose day is over, it is listed under **Still running**, where its stop button asks for a time of day only, opening on that note's end of day, or 30 minutes after the clock started. Its checkbox asks the same, then ticks the task as it stops it. Once the note's last running clock is stopped and the note has no end of day, you are asked for it.
 
 When today's note does not exist yet, the first action creates it, from your template when you have one.
 

@@ -4,7 +4,8 @@ import {
 	pastDayMarkDefault,
 	describeMarkChanges,
 	describeMarkSet,
-	endDayWithLastClock,
+	dayMarkQuestion,
+	lacksDayEnd,
 	keepDayStartOnFirstClock,
 	firstClockOfDay,
 	withDayStart,
@@ -69,50 +70,38 @@ describe('withDayStart', () => {
 	})
 })
 
-describe('endDayWithLastClock', () => {
-	it('ends the day with the last clock once none runs', () => {
-		const content = lines(
-			'- [ ] German listening',
-			'      [clock::2026-11-16T23:03:00--2026-11-17T00:20:00]',
-			'- [ ] Chat with Anne',
-			'      [clock::2026-11-16T22:29:00--2026-11-16T23:45:00]'
-		)
-		const recorded = endDayWithLastClock(content)
-		expect(recorded?.at).toEqual(new Date(2026, 10, 17, 0, 20))
-		expect(recorded?.content.split('\n').slice(0, 3)).toEqual([
-			'---',
-			'day_end: 2026-11-17T00:20:00',
-			'---',
-		])
+describe('lacksDayEnd', () => {
+	it('is true once no clock runs and no end of day is recorded', () => {
+		expect(
+			lacksDayEnd(
+				lines(
+					'- [ ] Chat with Anne',
+					'      [clock::2026-11-16T22:29:00--2026-11-16T23:45:00]'
+				)
+			)
+		).toBe(true)
 	})
 
 	it('waits for the last running clock', () => {
-		const content = lines(
-			'- [ ] German listening',
-			'      [clock::2026-11-16T23:03:00--2026-11-17T00:20:00]',
-			'- [ ] Chat with Anne',
-			'      [clock::2026-11-16T22:29:00]'
-		)
-		expect(endDayWithLastClock(content)).toBeNull()
+		expect(
+			lacksDayEnd(
+				lines('- [ ] Chat with Anne', '      [clock::2026-11-16T22:29:00]')
+			)
+		).toBe(false)
 	})
 
-	it('moves a recorded end of day to the last clock, earlier or later', () => {
-		const ending = (dayEnd: string) =>
-			lines(
-				'---',
-				`day_end: ${dayEnd}`,
-				'---',
-				'- [ ] Chat with Anne',
-				'      [clock::2026-11-16T22:29:00--2026-11-16T23:45:00]'
+	it('is false when the note has its end of day', () => {
+		expect(
+			lacksDayEnd(
+				lines(
+					'---',
+					'day_end: 2026-11-17T00:30:00',
+					'---',
+					'- [ ] Chat with Anne',
+					'      [clock::2026-11-16T22:29:00--2026-11-16T23:45:00]'
+				)
 			)
-		const lastEnd = new Date(2026, 10, 16, 23, 45)
-		expect(endDayWithLastClock(ending('2026-11-17T00:30:00'))?.at).toEqual(
-			lastEnd
-		)
-		expect(endDayWithLastClock(ending('2026-11-16T23:00:00'))?.at).toEqual(
-			lastEnd
-		)
-		expect(endDayWithLastClock(ending('2026-11-16T23:45:00'))).toBeNull()
+		).toBe(false)
 	})
 })
 
@@ -198,6 +187,13 @@ describe('pastDayMarkDefault', () => {
 		expect(pastDayMarkDefault('end', tasks, day, marks)).toEqual(marks.dayEnd)
 	})
 
+	it('opens an end of day set on the start of day an hour later', () => {
+		const sameAsStart = { dayStart: marks.dayStart, dayEnd: marks.dayStart }
+		expect(pastDayMarkDefault('end', tasks, day, sameAsStart)).toEqual(
+			new Date(2026, 10, 11, 8, 30)
+		)
+	})
+
 	it('starts at the first clock, else at 08:00', () => {
 		expect(pastDayMarkDefault('start', tasks, day, none)).toEqual(
 			new Date(2026, 10, 11, 8, 15)
@@ -213,6 +209,25 @@ describe('pastDayMarkDefault', () => {
 		)
 		expect(pastDayMarkDefault('end', tasks, day, marks, true)).toEqual(
 			new Date(2026, 10, 11, 12, 0)
+		)
+	})
+})
+
+describe('dayMarkQuestion', () => {
+	const today = new Date(2026, 11, 2, 9, 0)
+
+	it("names no day for today's note", () => {
+		expect(dayMarkQuestion('end', new Date(2026, 11, 2), today)).toBe(
+			'When does the tracking period end?'
+		)
+	})
+
+	it('names the day of another note, with its year when not this one', () => {
+		expect(dayMarkQuestion('end', new Date(2026, 11, 1), today)).toBe(
+			'When does the tracking period of Tuesday, December 1 end?'
+		)
+		expect(dayMarkQuestion('start', new Date(2025, 11, 31), today)).toBe(
+			'When does the tracking period of Wednesday, December 31, 2025 start?'
 		)
 	})
 })

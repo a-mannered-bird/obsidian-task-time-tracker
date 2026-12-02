@@ -136,7 +136,22 @@ function stopLine(
 	clock: ClockKey & { end: Date },
 	context: StopContext
 ): string {
-	return `${NOTICE_ICON.stop} Stopped ${describeStoppedClock(clock, context)} at ${formatTimeOfDay(clock.end)}`
+	return `${NOTICE_ICON.stop} Stopped ${stoppedAt(clock, context)}`
+}
+
+/** `✅ Finished "Chores" (42m / 1h 12m) at 10:42`: stopped as it was ticked. */
+export function describeFinish(
+	clock: ClockKey & { end: Date },
+	context: StopContext
+): string {
+	return `${NOTICE_ICON.done} Finished ${stoppedAt(clock, context)}`
+}
+
+function stoppedAt(
+	clock: ClockKey & { end: Date },
+	context: StopContext
+): string {
+	return `${describeStoppedClock(clock, context)} at ${formatTimeOfDay(clock.end)}`
 }
 
 /**

@@ -23,3 +23,4 @@ Why the plugin is the way it is: one file per decision, named after the day it w
 - 2026-11-30: [Where tracking goes (onboarding)](2026-11-30-where-tracking-goes.md)
 - 2026-12-01: [Documentation](2026-12-01-documentation.md)
 - 2026-12-01: [Source layout](2026-12-01-source-layout.md)
+- 2026-12-02: [Stopping clocks of earlier days](2026-12-02-stopping-clocks-of-earlier-days.md)

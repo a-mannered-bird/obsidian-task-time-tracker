@@ -215,6 +215,28 @@ describe('pastDayEndDefault', () => {
 		)
 	})
 
+	it('is an hour after the start of day when on its minute', () => {
+		const tasks = parseTasks([
+			'- [ ] Reading',
+			'      [clock::2026-11-11T07:30:41]',
+		])
+		expect(pastDayEndDefault(tasks, day, dayStart)).toEqual(
+			new Date(2026, 10, 11, 8, 30)
+		)
+	})
+
+	it('is an hour after the start of day rather than on it', () => {
+		const tasks = parseTasks([
+			'- [ ] Reading',
+			'      [clock::2026-11-11T07:30:00]',
+			'- [x] Emails',
+			'      [clock::2026-11-11T06:45:00--2026-11-11T07:30:00]',
+		])
+		expect(pastDayEndDefault(tasks, day, dayStart)).toEqual(
+			new Date(2026, 10, 11, 8, 30)
+		)
+	})
+
 	it('is never before a running clock it closes', () => {
 		const tasks = parseTasks([
 			'- [ ] Reading',
@@ -232,6 +254,16 @@ describe('parseDayEnd', () => {
 		at: new Date(2026, 10, 11, 22, 30),
 		what: 'the end of the last clock',
 	}
+
+	it("takes the floor's own minute as the floor, seconds and all", () => {
+		const running = {
+			at: new Date(2026, 10, 11, 18, 23, 41),
+			what: 'the start of a running clock',
+		}
+		expect(parseDayEnd('18:23', day, running, now)).toEqual({
+			at: running.at,
+		})
+	})
 
 	it('moves a time of day before the floor to the next day', () => {
 		expect(parseDayEnd('23:00', day, floor, now)).toEqual({
@@ -344,6 +376,12 @@ describe('describeTypedTime', () => {
 
 	it('says nothing for a time today', () => {
 		expect(at(new Date(2026, 10, 12, 23, 59))).toBeNull()
+	})
+
+	it('names today too when asked, as on a day that is over', () => {
+		expect(
+			describeTypedTime(new Date(2026, 10, 12, 0, 30), now, 'Stops', true)
+		).toBe('Stops on Thursday, November 12 at 00:30')
 	})
 
 	it('gives the full date after the verb, the year only when it differs', () => {

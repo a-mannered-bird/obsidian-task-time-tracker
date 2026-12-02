@@ -11,6 +11,7 @@ import {
 } from 'core/model/time'
 import {
 	DAY_MARK_PROPERTY,
+	dayMarkQuestion,
 	describeMarkSet,
 	pastDayMarkDefault,
 	type DayMark,
@@ -51,11 +52,6 @@ export const DAY_END_COMMAND: TimeCommand = {
 }
 
 export const TIME_COMMANDS: TimeCommand[] = [DAY_START_COMMAND, DAY_END_COMMAND]
-
-const DAY_MARK_QUESTIONS: Record<DayMark, string> = {
-	start: 'When does the tracking period start?',
-	end: 'When does the tracking period end?',
-}
 
 export function registerFrontmatterTimeCommands(plugin: TaskTimeTracker) {
 	for (const command of TIME_COMMANDS) {
@@ -152,7 +148,7 @@ export async function promptDayMark(
 					how.endingDay
 				)
 			: undefined,
-		title: DAY_MARK_QUESTIONS[mark],
+		title: dayMarkQuestion(mark, target.date, new Date()),
 		description:
 			mark === 'start' && dayEnd
 				? `No later than the end of day, ${formatTimeOfDay(dayEnd)}.`

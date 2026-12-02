@@ -120,7 +120,7 @@
 
 	const tasks = $derived(log?.tasks ?? [])
 	const duplicate = $derived(findDuplicateTask(tasks))
-	const layout = $derived(trackerLayout(tasks, past))
+	const layout = $derived(trackerLayout(tasks, past, log?.date ?? null))
 	let barMode = $state<BarMode>(INITIAL_BAR_MODE)
 	const rowStarts = $derived(rowStart(barMode, startActions(layout.running)))
 	const paused = $derived(pausedByInterruption(tasks))
@@ -170,9 +170,9 @@
 		if (log) void changeStart(plugin, log.file, task.name, start)
 	}
 
-	function stopAt(task: Task) {
+	function stopAt(task: Task, tick = false) {
 		const start = runningClockStart(task)
-		if (log && start) void setStop(plugin, log.file, task.name, start, log.date)
+		if (log && start) void setStop(plugin, log, task.name, start, past, tick)
 	}
 
 	/** The task whose tag editor is open, if any: one at a time. */
@@ -484,7 +484,9 @@
 	function openRowMenu(event: MouseEvent, task: Task) {
 		const menu = new Menu()
 		let group: MenuGroup | null = null
-		for (const action of rowActions(task, tasks, past ? null : rowStarts)) {
+		// Like a past day, a clock left running is only stopped at a time of day.
+		const starts = past || layout.ongoing.includes(task) ? null : rowStarts
+		for (const action of rowActions(task, tasks, starts)) {
 			const item = ROW_ITEMS[action]
 			if (group && item.group !== group) menu.addSeparator()
 			group = item.group
@@ -520,7 +522,7 @@
 				if (clock) editStart(task, clock.start)
 				return
 			case 'set-stop':
-				if (clock) void setStop(plugin, file, name, clock.start, log.date)
+				if (clock) void setStop(plugin, log, name, clock.start, past)
 				return
 			case 'migrate-clock':
 			case 'migrate-last-clock':
@@ -714,32 +716,43 @@
 	</span>
 {/snippet}
 
-<!-- A running task's checkbox stops it as it ticks it (Done). -->
-{#snippet checkbox(task: Task, running = false)}
+<!--
+	A running task's checkbox stops it as it ticks it (Done); one left running
+	asks for the time of day first, as its stop button does.
+-->
+{#snippet checkbox(task: Task, kind: 'idle' | 'running' | 'ongoing' = 'idle')}
 	{@const color = taskColor(
 		task.name,
 		task.tags,
 		plugin.settings.taskColors,
 		plugin.settings.tagMappings
 	)}
+	{@const finishes = kind !== 'idle' && !task.ticked}
 	<input
 		type="checkbox"
 		class="task-list-item-checkbox"
 		class:has-task-color={color !== undefined}
 		style:--task-color={color}
-		use:instantTooltip={running
+		use:instantTooltip={kind === 'running'
 			? () => [controlHint(plugin, 'done')]
-			: undefined}
-		aria-label={running
+			: kind === 'ongoing' && finishes
+				? () => ['Stop it at a time of day and tick it']
+				: undefined}
+		aria-label={kind === 'running'
 			? `Done: stop and tick ${task.name}`
-			: task.ticked
-				? `Mark ${task.name} not done`
-				: `Mark ${task.name} done`}
+			: finishes
+				? `Done: stop ${task.name} at… and tick it`
+				: task.ticked
+					? `Mark ${task.name} not done`
+					: `Mark ${task.name} done`}
 		checked={task.ticked}
-		onchange={() =>
-			running
-				? stop([task.name], true)
-				: void setTaskTicked(plugin, task.name, !task.ticked)}
+		onchange={(event) => {
+			if (kind === 'running') return stop([task.name], true)
+			if (!finishes) return void setTaskTicked(plugin, task.name, !task.ticked)
+			// Ticked only once the stop is written: dismissing the prompt keeps it unticked.
+			event.currentTarget.checked = false
+			stopAt(task, true)
+		}}
 	/>
 {/snippet}
 
@@ -765,19 +778,13 @@
 								<button
 									class="mod-cta"
 									onclick={() =>
-										void stopOvernightClock(
-											plugin,
-											earlier.file,
-											clock,
-											dayEnd
-										)}
+										void stopOvernightClock(plugin, earlier, clock, dayEnd)}
 								>
 									Stop at {formatTimeOfDay(dayEnd)}
 								</button>
 							{/if}
 							<button
-								onclick={() =>
-									void promptOvernightStop(plugin, earlier.file, clock)}
+								onclick={() => void promptOvernightStop(plugin, earlier, clock)}
 							>
 								Stop at…
 							</button>
@@ -914,7 +921,7 @@
 								{@render moreButton(task)}
 							</span>
 						{:else}
-							{@render checkbox(task, true)}
+							{@render checkbox(task, 'running')}
 							{@render tags(task)}
 							{@render taskName(task)}
 							{@render elapsedTime(task)}
@@ -938,6 +945,48 @@
 							{@render tagEditor(task)}
 							{@render bars(task)}
 						{/if}
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	{#if !duplicate && layout.ongoing.length > 0}
+		<section
+			class="section"
+			aria-labelledby="ongoing-title"
+			transition:motion.section|global
+		>
+			<h2 id="ongoing-title" class="section-title">Still running</h2>
+			<ul class="rows">
+				{#each layout.ongoing as task (task.name)}
+					{@const since = runningClockStart(task)}
+					<li
+						class="row"
+						class:has-tag-editor={editingTags === task.name}
+						in:motion.receive|global={{ key: task.name }}
+						out:motion.send|global={{ key: task.name }}
+						animate:motion.slide
+					>
+						{#if task.name !== INTERRUPTION_TASK}
+							{@render checkbox(task, 'ongoing')}
+						{/if}
+						{@render tags(task)}
+						{@render taskName(task)}
+						{#if since}
+							<span class="muted total">since {formatTimeOfDay(since)}</span>
+						{/if}
+						<span class="row-actions">
+							<button
+								class="row-button"
+								aria-label={`Stop ${task.name}`}
+								use:instantTooltip={() => ['Stop it at a time of day']}
+								use:icon={'square'}
+								onclick={() => stopAt(task)}
+							></button>
+							{@render moreButton(task)}
+						</span>
+						{@render tagEditor(task)}
 					</li>
 				{/each}
 			</ul>
@@ -1020,7 +1069,7 @@
 				</ul>
 			</section>
 		{/if}
-	{:else if layout.running.length === 0}
+	{:else if layout.running.length === 0 && layout.ongoing.length === 0}
 		<div class="empty">
 			<p class="empty-title">Nothing tracked yet</p>
 			<p>

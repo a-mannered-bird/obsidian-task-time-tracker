@@ -1,7 +1,7 @@
 import type { Goal } from 'core/model/types/goals'
 import type { Clock, Task } from 'core/model/types/tasks'
 import type { CompletionPlan } from './complete'
-import { isSameDay } from 'core/notes/dailyNotes'
+import { startOfDay } from 'core/notes/dailyNotes'
 import {
 	getLastEnd,
 	INTERRUPTION_TASK,
@@ -9,13 +9,19 @@ import {
 	TaskNote,
 } from 'core/model/note'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
-import { formatHoursMinutes, getMinutesBetween } from 'core/model/time'
+import {
+	addMinutes,
+	formatHoursMinutes,
+	getMinutesBetween,
+} from 'core/model/time'
 import { formatTimeOfDay } from './timeline'
 import { getLastEndedTasks } from './toggle'
 
 /** The tracker tab's sections, each in the note's order. */
 export type TrackerLayout = {
 	running: Task[]
+	/** Clocks left running from a day that is over (`isLeftRunning`). */
+	ongoing: Task[]
 	open: Task[]
 	done: Task[]
 }
@@ -23,19 +29,43 @@ export type TrackerLayout = {
 /**
  * The interruption task is listed only while it runs: it is not something
  * the user plans or finishes, and the Interruption button stands for it.
- * On a past day nothing runs any more: a clock left running there keeps
- * its task in the plan or Done, with the others.
+ * A clock left running from a day that is over is listed apart as ongoing,
+ * to be stopped at a time of day: "now" means nothing for it.
  */
-export function trackerLayout(tasks: Task[], past = false): TrackerLayout {
-	const running = past ? [] : tasks.filter(isRunning)
+export function trackerLayout(
+	tasks: Task[],
+	past = false,
+	noteDay: Date | null = null
+): TrackerLayout {
+	const live = tasks.filter(isRunning)
+	const ongoing = live.filter((task) => {
+		const since = task.clocks.find((clock) => clock.end === null)?.start
+		return since !== undefined && isLeftRunning(since, noteDay, past)
+	})
+	const running = live.filter((task) => !ongoing.includes(task))
 	const idle = tasks.filter(
-		(task) => !running.includes(task) && task.name !== INTERRUPTION_TASK
+		(task) => !live.includes(task) && task.name !== INTERRUPTION_TASK
 	)
 	return {
 		running,
+		ongoing,
 		open: idle.filter((task) => !task.ticked),
 		done: idle.filter((task) => task.ticked),
 	}
+}
+
+/**
+ * Whether a running clock belongs to a day that is over: every clock of a
+ * past note, or one that started before its note's day. A clock of the
+ * latest note started on that note's day keeps running past midnight.
+ */
+export function isLeftRunning(
+	clockStart: Date,
+	noteDay: Date | null,
+	past: boolean
+): boolean {
+	if (past) return true
+	return noteDay !== null && clockStart < startOfDay(noteDay)
 }
 
 /**
@@ -485,14 +515,10 @@ function count(n: number, noun: string): string {
 }
 
 /**
- * Where "Stop at…" opens: on now for a clock of today's note, the moment it
- * most likely stops; on the clock's start otherwise, now meaning nothing
- * on another day.
+ * Where "Stop at…" opens for a clock left running (`isLeftRunning`), where
+ * only a time of day means anything: the note's end of day when it falls
+ * after the clock's start, else 30 minutes after it.
  */
-export function stopPromptInitial(
-	clockStart: Date,
-	noteDate: Date,
-	now: Date
-): Date | undefined {
-	return isSameDay(noteDate, now) ? undefined : clockStart
+export function staleStopDefault(clockStart: Date, dayEnd: Date | null): Date {
+	return dayEnd && dayEnd > clockStart ? dayEnd : addMinutes(clockStart, 30)
 }

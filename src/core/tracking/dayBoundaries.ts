@@ -11,10 +11,31 @@ import {
 	formatLocalDateTime,
 	readFrontmatterTime,
 } from 'core/model/time'
-import { atTime, pastDayEndDefault } from './typedTime'
+import {
+	atTime,
+	clearOfDayStart,
+	formatFullDay,
+	pastDayEndDefault,
+} from './typedTime'
+import { isSameDay } from 'core/notes/dailyNotes'
 import { NOTICE_ICON } from 'core/model/noticeText'
 
 export type DayMark = 'start' | 'end'
+
+/**
+ * The title of the start or end of day prompt, naming the note's day when
+ * it is not today's: the time fields alone do not say which day they set.
+ */
+export function dayMarkQuestion(
+	mark: DayMark,
+	noteDay: Date,
+	today: Date
+): string {
+	const period = isSameDay(noteDay, today)
+		? 'the tracking period'
+		: `the tracking period of ${formatFullDay(noteDay, today)}`
+	return `When does ${period} ${mark}?`
+}
 
 /** A note with a start or end of day the plugin recorded on its own. */
 export type RecordedMark = { content: string; mark: DayMark; at: Date }
@@ -70,20 +91,11 @@ export function withDayStart(content: string, at: Date): string {
 }
 
 /**
- * The day ends with its last clock: once no clock of the note runs, the
- * end of day becomes the end of its last clock, earlier or later than a
- * recorded one. Null when nothing is to record.
+ * Whether a note whose clocks all stopped still needs its end of day: no
+ * clock runs and none is recorded.
  */
-export function endDayWithLastClock(content: string): RecordedMark | null {
-	const tasks = tasksOf(content)
-	if (tasks.some(isRunning)) return null
-	const ends = tasks.flatMap((task) =>
-		task.clocks.flatMap((clock) => (clock.end ? [clock.end] : []))
-	)
-	if (ends.length === 0) return null
-	const last = new Date(Math.max(...ends.map((end) => end.valueOf())))
-	if (markOf(content, 'end')?.valueOf() === last.valueOf()) return null
-	return withMark(content, 'end', last)
+export function lacksDayEnd(content: string): boolean {
+	return !tasksOf(content).some(isRunning) && markOf(content, 'end') === null
 }
 
 function firstClockStart(content: string): Date | null {
@@ -151,7 +163,7 @@ export function pastDayMarkDefault(
 	const { dayStart, dayEnd } = marks
 	if (mark === 'end') {
 		return dayEnd && !endingDay
-			? dayEnd
+			? clearOfDayStart(dayEnd, dayStart)
 			: pastDayEndDefault(tasks, day, dayStart)
 	}
 	if (dayStart) return dayStart

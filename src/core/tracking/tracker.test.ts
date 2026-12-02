@@ -22,7 +22,8 @@ import {
 	removeTaskLine,
 	rowActions,
 	startActions,
-	stopPromptInitial,
+	isLeftRunning,
+	staleStopDefault,
 	trackerLayout,
 	type BarMode,
 } from './tracker'
@@ -48,7 +49,7 @@ describe('trackerLayout', () => {
 		expect(names(layout.done)).toEqual(['Breakfast', 'Read news'])
 	})
 
-	it('lists a clock left running on a past day with the idle tasks', () => {
+	it('lists a clock left running on a past day as ongoing', () => {
 		const layout = trackerLayout(
 			parseTasks([
 				'- [x] Chores',
@@ -59,8 +60,24 @@ describe('trackerLayout', () => {
 			true
 		)
 		expect(layout.running).toEqual([])
-		expect(names(layout.open)).toEqual(['Email'])
-		expect(names(layout.done)).toEqual(['Chores'])
+		expect(names(layout.ongoing)).toEqual(['Chores', 'Email'])
+		expect(layout.open).toEqual([])
+		expect(layout.done).toEqual([])
+	})
+
+	it("lists a clock running since before the note's day as ongoing", () => {
+		const layout = trackerLayout(
+			parseTasks([
+				'- [ ] Chores',
+				'      [clock::2026-11-11T22:40:00]',
+				'- [ ] Email',
+				'      [clock::2026-11-12T09:00:00]',
+			]),
+			false,
+			new Date(2026, 10, 12)
+		)
+		expect(names(layout.ongoing)).toEqual(['Chores'])
+		expect(names(layout.running)).toEqual(['Email'])
 	})
 
 	it('keeps a ticked task that still runs among the running ones', () => {
@@ -586,18 +603,41 @@ describe('describeClockStart', () => {
 	})
 })
 
-describe('stopPromptInitial', () => {
-	const start = new Date(2026, 10, 12, 9, 30)
+describe('isLeftRunning', () => {
+	const noteDay = new Date(2026, 10, 12)
 
-	it('opens on now for a clock of today', () => {
-		const now = new Date(2026, 10, 12, 11, 0)
-		expect(stopPromptInitial(start, new Date(2026, 10, 12), now)).toBe(
-			undefined
+	it('keeps a clock of the latest note running past midnight', () => {
+		expect(isLeftRunning(new Date(2026, 10, 12, 23, 0), noteDay, false)).toBe(
+			false
 		)
 	})
 
-	it('opens on the clock start for a clock of another day', () => {
-		const now = new Date(2026, 10, 13, 1, 0)
-		expect(stopPromptInitial(start, new Date(2026, 10, 12), now)).toBe(start)
+	it("is true for a clock started before its note's day", () => {
+		expect(isLeftRunning(new Date(2026, 10, 11, 22, 40), noteDay, false)).toBe(
+			true
+		)
+	})
+
+	it('is true for any clock of a past note, even one started after it', () => {
+		expect(isLeftRunning(new Date(2026, 10, 13, 0, 30), noteDay, true)).toBe(
+			true
+		)
+	})
+})
+
+describe('staleStopDefault', () => {
+	const start = new Date(2026, 10, 12, 22, 40)
+
+	it('opens on the end of day when it is after the start', () => {
+		const dayEnd = new Date(2026, 10, 12, 23, 15)
+		expect(staleStopDefault(start, dayEnd)).toBe(dayEnd)
+	})
+
+	it('opens 30 minutes after the start without a usable end of day', () => {
+		const expected = new Date(2026, 10, 12, 23, 10)
+		expect(staleStopDefault(start, null)).toEqual(expected)
+		expect(staleStopDefault(start, new Date(2026, 10, 12, 20, 0))).toEqual(
+			expected
+		)
 	})
 })

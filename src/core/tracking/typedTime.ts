@@ -115,8 +115,10 @@ export function parseToggleTime(
 		return { at }
 	}
 	const at = onDay(typed, day)
-	// The start's own minute would otherwise read as a full day later.
-	if (after && !touching && toEpochMinute(at) === toEpochMinute(after)) {
+	// The limit's own minute would otherwise read as a full day later, the
+	// limit holding seconds a typed time of day cannot.
+	if (after && toEpochMinute(at) === toEpochMinute(after)) {
+		if (touching) return { at: after }
 		return {
 			error: `That is not after ${afterWhat}, ${formatTimeOfDay(after)}.`,
 		}
@@ -195,6 +197,7 @@ const PAST_DAY_END_HOUR = 18
  * The end of day a past day's End day opens on: the end of its last clock,
  * else an hour after its start of day, else 18:00. Never before the
  * running clocks it closes: that time of day would mean the next day.
+ * Never on the start of day either (`clearOfDayStart`).
  */
 export function pastDayEndDefault(
 	tasks: Task[],
@@ -218,7 +221,19 @@ export function pastDayEndDefault(
 					PAST_DAY_END_HOUR
 				))
 	const floor = dayEndFloor(tasks, dayStart)
-	return floor && floor.at > at ? floor.at : at
+	return clearOfDayStart(floor && floor.at > at ? floor.at : at, dayStart)
+}
+
+/**
+ * An end of day to open a prompt on, an hour later when it falls on the
+ * start of day: a day ending as it starts is never the likely answer.
+ */
+export function clearOfDayStart(at: Date, dayStart: Date | null): Date {
+	// By the minute, as the field shows it: a clock started in the start of
+	// day's minute holds seconds the start of day may not.
+	return dayStart && toEpochMinute(dayStart) === toEpochMinute(at)
+		? addMinutes(dayStart, 60)
+		: at
 }
 
 /**
@@ -262,19 +277,26 @@ export function minutesBefore(at: Date, reference: Date): number {
  * The full date and time a prompt's fields stand for, which the time field
  * alone cannot show, after the verb of what happens then:
  * `Stops on Thursday, November 13 at 00:30`, with the year when it is not
- * this year. Null when it is today: the time field says it all.
+ * this year. Null when it is today, the time field saying it all, unless
+ * `namingToday`: on a day that is over, today is not what one expects.
  */
 export function describeTypedTime(
 	at: Date,
 	today: Date,
-	verb: string
+	verb: string,
+	namingToday = false
 ): string | null {
-	if (isSameDay(at, today)) return null
+	if (!namingToday && isSameDay(at, today)) return null
+	return `${verb} on ${formatFullDay(at, today)} at ${formatTimeOfDay(at)}`
+}
+
+/** `Tuesday, December 1`, with the year when it is not `today`'s. */
+export function formatFullDay(day: Date, today: Date): string {
 	const format =
-		at.getFullYear() === today.getFullYear()
+		day.getFullYear() === today.getFullYear()
 			? 'dddd, MMMM D'
 			: 'dddd, MMMM D, YYYY'
-	return `${verb} on ${moment(at).format(format)} at ${formatTimeOfDay(at)}`
+	return moment(day).format(format)
 }
 
 /**

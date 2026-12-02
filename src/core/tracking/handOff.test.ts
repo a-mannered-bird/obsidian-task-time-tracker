@@ -6,6 +6,7 @@ import {
 	describeRetime,
 	moveHandOff,
 	type HandOff,
+	describeFinish,
 } from './handOff'
 import { plainNoticeText } from 'core/model/noticeText'
 import { parseTasks } from 'core/model/parser'
@@ -177,6 +178,24 @@ describe('describeRetime', () => {
 				)
 			)
 		).toBe('✏️ "Chores" 09:00–09:30 → 09:15–09:30')
+	})
+})
+
+describe('describeFinish', () => {
+	it('tells the stop of a ticked task as finished', () => {
+		const context = {
+			tasks: parseTasks(switched),
+			day: at(0, 0),
+			now: at(11, 0),
+		}
+		expect(
+			plainNoticeText(
+				describeFinish(
+					{ taskName: 'Chores', start: at(10, 0), end: at(10, 42) },
+					context
+				)
+			)
+		).toBe('✅ Finished "Chores" (42m / 1h 12m) at 10:42')
 	})
 })
 

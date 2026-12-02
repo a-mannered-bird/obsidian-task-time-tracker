@@ -2,9 +2,9 @@ import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView, selectDailyViewTab } from './support/dailyView'
-import { dayNote, isoDateTime, promptDay } from './support/days'
-import { clickNoticeButton, noticeWith } from './support/notices'
-import { minutesField, typeMinutes, typeTime } from './support/timePrompt'
+import { dayMarkTitle, dayNote, isoDateTime, promptDay } from './support/days'
+import { noticeWith } from './support/notices'
+import { timeField, typeTime } from './support/timePrompt'
 import { relaunchObsidian } from './support/settings'
 import { resetVault } from './support/vault'
 
@@ -13,6 +13,28 @@ import { resetVault } from './support/vault'
  * never the latest earlier one; clocks left running in the note before
  * today's are offered for stopping; a past note says it is one.
  */
+
+/** The modal on top of the stack, if any. */
+async function topModal() {
+	const containers = await browser.$$('.modal-container').getElements()
+	return containers[containers.length - 1]?.$('.modal')
+}
+
+/**
+ * The top modal once it is the one titled so: a modal opened right after
+ * another one closes takes a moment, and the closing one lingers.
+ */
+async function modalTitled(title: string) {
+	await browser.waitUntil(
+		async () =>
+			(await (await topModal())?.$('.modal-title').getText()) === title,
+		{ timeoutMsg: `no "${title}" modal opened` }
+	)
+	const modal = await topModal()
+	assert.ok(modal)
+	await expect(modal.$('.modal-title')).toHaveText(title)
+	return modal
+}
 
 /** A note that is not a daily note, so nothing pins the tracker to a day. */
 const SCRATCH = 'Scratch.md'
@@ -153,46 +175,39 @@ describe('daily target', function () {
 		await openTrackerTab()
 
 		await expect(browser.$('h2=Still running from yesterday')).toBeDisplayed()
-		// Without a end of day, typing the time is the only way offered.
+		// Without an end of day, the prompt asks for a time of day only.
 		const stop = browser.$('button=Stop at…')
 		await expect(stop).toBeEnabled()
 		await stop.click()
 
-		const modals = await browser.$$('.modal-container').getElements()
-		const modal = modals[modals.length - 1]!.$('.modal')
-		await expect(modal.$('.modal-title')).toHaveText('Stop Write blog post')
-		// It opens on now, its 0 minutes ago selected to type over.
-		const minutes = minutesField(modal)
-		await expect(minutes).toBeFocused()
-		await expect(minutes).toHaveValue('0')
-
-		// Minutes reaching back before the 22:40 start are refused as typed,
-		// and the prompt stays open.
-		await typeMinutes(modal, '100000')
-		const refused = modal.$('p=That is not after the start, 22:40.')
-		await expect(refused).toBeDisplayed()
-		await modal.$('button=Stop').click()
-		await expect(refused).toBeDisplayed()
-
-		// A time of day carries the minutes along; the line names its day.
+		const modal = await modalTitled('Stop Write blog post')
+		// No minutes before now for a clock of yesterday; it opens 30 minutes
+		// after the 22:40 start.
+		const time = timeField(modal)
+		await expect(time).toHaveValue('23:10')
 		await typeTime(modal, '23:30')
 		await expect(
 			modal.$(`p=Stops on ${promptDay(-1)} at 23:30`)
 		).toBeDisplayed()
-		const minutesAgo = Number(await minutes.getValue())
-		assert.ok(minutesAgo > 0, `minutes field shows ${minutesAgo}`)
 		await modal.$('button=Stop').click()
 
 		await browser.waitUntil(
 			async () => (await obsidianPage.read(yesterday.path)) !== note,
 			{ timeoutMsg: "yesterday's clock was not stopped" }
 		)
-		// Its last running clock stopped, yesterday ends when it did.
+		// The day has no end yet, so it is asked for, opening on the last clock.
+		const dayEnd = await modalTitled(dayMarkTitle('end', yesterday.date))
+		await expect(timeField(dayEnd)).toHaveValue('23:30')
+		await typeTime(dayEnd, '23:45')
+		await dayEnd.$('button=OK').click()
+		await expect(
+			browser.$('.notice*=End of day set to yesterday at 23:45.')
+		).toBeDisplayed()
 		assert.strictEqual(
 			await obsidianPage.read(yesterday.path),
 			[
 				'---',
-				`day_end: ${yesterday.date}T23:30:00`,
+				`day_end: ${yesterday.date}T23:45:00`,
 				'---',
 				'- [ ] Write blog post',
 				`      [clock::${yesterday.date}T22:40:00--${yesterday.date}T23:30:00]`,
@@ -200,35 +215,108 @@ describe('daily target', function () {
 			].join('\n')
 		)
 		await expect(browser.$('p=Nothing tracked yet')).toBeDisplayed()
+	})
 
-		// The notice tells the end of day changed; Change moves the stop, and
-		// the end of day follows it.
-		const notice = browser.$('.notice*=End of day set to yesterday at 23:30.')
-		await clickNoticeButton(notice, 'Change')
-		const changes = await browser.$$('.modal-container').getElements()
-		const change = changes[changes.length - 1]!.$('.modal')
-		await expect(change.$('.modal-title')).toHaveText(
-			'Change when Write blog post stopped'
-		)
-		await typeTime(change, '23:50')
+	it('lists a clock left running in a past note apart and stops it at a time of day', async function () {
+		const yesterday = dayNote(-1)
+		const note = [
+			'---',
+			`day_start: ${yesterday.date}T22:00:00`,
+			'---',
+			'- [ ] Write blog post',
+			`      [clock::${yesterday.date}T22:40:00]`,
+			'',
+		].join('\n')
+		await obsidianPage.write(yesterday.path, note)
+		await obsidianPage.openFile(yesterday.path)
+		await openTrackerTab()
+
+		// While yesterday's note is the latest, its day goes on past midnight.
+		await expect(browser.$('h2*=Now')).toBeDisplayed()
 		await expect(
-			change.$(`p=Stops on ${promptDay(-1)} at 23:50`)
-		).toBeDisplayed()
-		await change.$('button=Change').click()
+			browser.$('button[aria-label="Stop Write blog post"]')
+		).toBeExisting()
+
+		// Once today's note exists, yesterday is over and its clock left running.
+		await obsidianPage.write(dayNote(0).path, '')
+		await obsidianPage.openFile(SCRATCH)
+		await obsidianPage.openFile(yesterday.path)
+		await expect(browser.$('h2=Still running')).toBeDisplayed()
+		await browser.$('button[aria-label="Stop Write blog post"]').click()
+
+		const modal = await modalTitled('When does "Write blog post" stop?')
+		await expect(timeField(modal)).toHaveValue('23:10')
+		await modal.$('button=Stop').click()
+
+		// It was the last running clock and the day has no end: asked next.
+		const dayEnd = await modalTitled(dayMarkTitle('end', yesterday.date))
+		await expect(timeField(dayEnd)).toHaveValue('23:10')
+		await dayEnd.$('button=OK').click()
 		await expect(
-			browser.$('.notice*=End of day set to yesterday at 23:50.')
+			browser.$('.notice*=End of day set to yesterday at 23:10.')
 		).toBeDisplayed()
 		assert.strictEqual(
 			await obsidianPage.read(yesterday.path),
 			[
 				'---',
-				`day_end: ${yesterday.date}T23:50:00`,
+				`day_start: ${yesterday.date}T22:00:00`,
+				`day_end: ${yesterday.date}T23:10:00`,
 				'---',
 				'- [ ] Write blog post',
-				`      [clock::${yesterday.date}T22:40:00--${yesterday.date}T23:50:00]`,
+				`      [clock::${yesterday.date}T22:40:00--${yesterday.date}T23:10:00]`,
 				'',
 			].join('\n')
 		)
+	})
+
+	it('ticks a clock left running in a past note once it is stopped at a time of day', async function () {
+		const yesterday = dayNote(-1)
+		const note = [
+			'---',
+			`day_end: ${yesterday.date}T23:15:00`,
+			'---',
+			'- [ ] Write blog post',
+			`      [clock::${yesterday.date}T22:40:00]`,
+			'',
+		].join('\n')
+		await obsidianPage.write(yesterday.path, note)
+		await obsidianPage.write(dayNote(0).path, '')
+		await obsidianPage.openFile(yesterday.path)
+		await openTrackerTab()
+		await expect(browser.$('h2=Still running')).toBeDisplayed()
+
+		// Dismissing the prompt leaves the task unticked.
+		const checkbox = browser.$(
+			'input[aria-label="Done: stop Write blog post at… and tick it"]'
+		)
+		await checkbox.click()
+		const dismissed = await modalTitled('When does "Write blog post" stop?')
+		await dismissed.$('button=Cancel').click()
+		assert.strictEqual(await checkbox.isSelected(), false)
+
+		await checkbox.click()
+		const modal = await modalTitled('When does "Write blog post" stop?')
+		// It opens on the end of day, after the 22:40 start.
+		await expect(timeField(modal)).toHaveValue('23:15')
+		await modal.$('button=Done').click()
+		await expect(
+			noticeWith('Finished "Write blog post" (35m / 35m yesterday) at 23:15')
+		).toBeDisplayed()
+		// The note has its end of day, so nothing more is asked.
+		assert.strictEqual(
+			await obsidianPage.read(yesterday.path),
+			[
+				'---',
+				`day_end: ${yesterday.date}T23:15:00`,
+				'---',
+				'- [x] Write blog post',
+				`      [clock::${yesterday.date}T22:40:00--${yesterday.date}T23:15:00]`,
+				'',
+			].join('\n')
+		)
+		await expect(
+			browser.$('input[aria-label="Mark Write blog post not done"]')
+		).toBeSelected()
 	})
 
 	it('gives the start and end of day the date and time property type', async function () {

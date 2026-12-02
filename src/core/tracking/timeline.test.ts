@@ -21,6 +21,7 @@ import {
 	rememberView,
 	removeClock,
 	retimeClock,
+	finishClock,
 	sameTaskOverlaps,
 	snapStepMinutes,
 	timelineAxis,
@@ -478,6 +479,32 @@ describe('retimeClock', () => {
 				note,
 				{ taskName: 'Email', start: at(10), end: at(10, 25) },
 				{ start: at(10), end: at(10, 30) }
+			)
+		).toBeNull()
+	})
+})
+
+describe('finishClock', () => {
+	it('ends the running clock and ticks its task', () => {
+		const lines = finishClock(
+			note,
+			{ taskName: 'Email', start: at(13), end: null },
+			at(13, 30)
+		)?.split('\n')
+		expect(lines?.slice(3, 7)).toEqual([
+			'- [x] Email',
+			'      [goal::<30m]',
+			'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
+			'      [clock::2026-08-03T13:00:00--2026-08-03T13:30:00]',
+		])
+	})
+
+	it('finds nothing when the clock changed elsewhere', () => {
+		expect(
+			finishClock(
+				note,
+				{ taskName: 'Email', start: at(12), end: null },
+				at(13, 30)
 			)
 		).toBeNull()
 	})

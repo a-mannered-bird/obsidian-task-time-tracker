@@ -53,7 +53,7 @@ Three properties in the note's frontmatter describe the day itself:
 | Property    | What it holds                                                                                                             |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `day_start` | When your day started (waking up, the start of a work day…). Asked when you start the first task of a note that has none. |
-| `day_end`   | When it ended. Set by End day, and by stopping a clock left running overnight.                                            |
+| `day_end`   | When it ended. Set by End day, or asked for when you stop the last clock left running on an earlier day.                  |
 | `tag_goals` | A list of time goals per tag, like `"#work 6h"` or `"#leisure <2h"`. See [Goals](goals.md#tag-goals).                     |
 
 The start and end of day bound the "loggable" part of the day, used by the statistics for off time (outside the day) and unlogged time (inside the day, with no clock running). They get Obsidian's "Date & time" property type, unless you chose another one.

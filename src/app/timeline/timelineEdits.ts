@@ -1,5 +1,5 @@
 import { type TFile } from 'obsidian'
-import { describeRetime } from 'core/tracking/handOff'
+import { describeFinish, describeRetime } from 'core/tracking/handOff'
 import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import {
 	addClock,
@@ -7,6 +7,7 @@ import {
 	describeClockDeleted,
 	describeClockDuplicated,
 	duplicateTargets,
+	finishClock,
 	formatTimeOfDay,
 	removeClock,
 	retimeClock,
@@ -26,24 +27,51 @@ import { showUndoNotice } from 'app/vault/editHistory'
  * Write new times to one clock line, found by what it held when the
  * timeline read it. True when the note now holds the new times.
  */
-export async function retimeClockLine(
+export function retimeClockLine(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	key: ClockKey,
 	times: ClockTimes
 ): Promise<boolean> {
+	return writeClockLine(
+		plugin,
+		file,
+		(content) => retimeClock(content, key, times),
+		(after) => describeRetime(key, times, stopContext(plugin, file.path, after))
+	)
+}
+
+/**
+ * End the running clock `key` at `end` and tick its task, in one write
+ * undone at once. True when the note now holds both.
+ */
+export function finishClockLine(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	key: ClockKey,
+	end: Date
+): Promise<boolean> {
+	return writeClockLine(
+		plugin,
+		file,
+		(content) => finishClock(content, key, end),
+		(after) =>
+			describeFinish({ ...key, end }, stopContext(plugin, file.path, after))
+	)
+}
+
+async function writeClockLine(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	transform: (content: string) => string | null,
+	describe: (after: string) => string
+): Promise<boolean> {
 	const edit = plugin.history.begin()
 	const recorder = recordWrites(noteIo(plugin, file, edit))
-	const outcome = await rewriteNote(recorder.io, (content) =>
-		retimeClock(content, key, times)
-	)
+	const outcome = await rewriteNote(recorder.io, transform)
 	const write = recorder.written()
 	if (!wrote(outcome) || !write) return outcome === 'unchanged'
-	showUndoNotice(
-		plugin,
-		edit,
-		describeRetime(key, times, stopContext(plugin, file.path, write.after))
-	)
+	showUndoNotice(plugin, edit, describe(write.after))
 	return true
 }
 

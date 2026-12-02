@@ -24,6 +24,11 @@ export function dayNote(offset: number): { path: string; date: string } {
 export function promptDay(offset: number): string {
 	const date = new Date()
 	date.setDate(date.getDate() + offset)
+	return fullDay(date)
+}
+
+/** `Monday, November 16`, with the year when it is not this year. */
+function fullDay(date: Date): string {
 	const sameYear = date.getFullYear() === new Date().getFullYear()
 	return date.toLocaleDateString('en-US', {
 		weekday: 'long',
@@ -31,4 +36,19 @@ export function promptDay(offset: number): string {
 		day: 'numeric',
 		...(sameYear ? {} : { year: 'numeric' }),
 	})
+}
+
+/**
+ * The title of the start or end of day prompt for the note of `date`
+ * (`YYYY-MM-DD`), naming its day unless it is today's.
+ */
+export function dayMarkTitle(mark: 'start' | 'end', date: string): string {
+	if (date === dayNote(0).date) return `When does the tracking period ${mark}?`
+	return `When does the tracking period of ${promptDate(date)} ${mark}?`
+}
+
+/** The note day `date` (`YYYY-MM-DD`) as the time prompt names it. */
+export function promptDate(date: string): string {
+	const [year, month, day] = date.split('-').map(Number)
+	return fullDay(new Date(year!, month! - 1, day))
 }

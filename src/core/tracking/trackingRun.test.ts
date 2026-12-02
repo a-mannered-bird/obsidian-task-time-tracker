@@ -218,9 +218,7 @@ describe('applyTrackingSteps', () => {
 			'- [ ] Walk the dog',
 		])
 		expect(note.prompted()).toBe(1)
-		expect(note.notices).toEqual([
-			'⏹️ Stopped "Emails" (10m / 10m) at 12:00.',
-		])
+		expect(note.notices).toEqual(['⏹️ Stopped "Emails" (10m / 10m) at 12:00.'])
 	})
 
 	it('keeps asking the prompts not answered yet after starting over on the new content', async () => {

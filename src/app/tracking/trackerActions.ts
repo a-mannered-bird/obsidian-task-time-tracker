@@ -15,7 +15,8 @@ import {
 	describeTaskMove,
 	moveTaskLine,
 	removeTaskLine,
-	stopPromptInitial,
+	isLeftRunning,
+	staleStopDefault,
 	type TaskMove,
 } from 'core/tracking/tracker'
 import {
@@ -33,10 +34,16 @@ import {
 import { confirmAction } from 'app/kit/ConfirmActionModal'
 import { promptClock } from './SetClockModal'
 import { showNotice } from 'app/kit/notice'
+import { askUnmetResults } from 'app/goals/goalActions'
 import { promptTime } from 'app/kit/timePrompt'
 import type TaskTimeTracker from 'main'
 import { promptFirstDayStart } from './frontmatterTime'
-import { addClockTo, retimeClockLine } from 'app/timeline/timelineEdits'
+import { promptDayEndWhenOver } from './overnight'
+import {
+	addClockTo,
+	finishClockLine,
+	retimeClockLine,
+} from 'app/timeline/timelineEdits'
 import { noteIo, readNoteContent } from 'app/vault/target'
 import { runTrackingSteps } from './tracking'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
@@ -241,30 +248,38 @@ export async function changeStart(
 	)
 }
 
-/** Ask when a running clock stopped and close it there. */
+/**
+ * Ask when a running clock stopped and close it there; with `tick`, tick
+ * its task in the same write, as Done does. A clock left running from a
+ * day that is over (`isLeftRunning`) asks for a time of day only, then for
+ * the note's end of day when that was the note's last running clock.
+ */
 export async function setStop(
 	plugin: TaskTimeTracker,
-	file: TFile,
+	log: DailyLog,
 	taskName: string,
 	start: Date,
-	noteDate: Date
+	past: boolean,
+	tick = false
 ): Promise<void> {
 	const now = new Date()
+	const stale = isLeftRunning(start, log.date, past)
 	const at = await promptTime(plugin.app, {
 		title: `When does "${taskName}" stop?`,
 		description: describeStart(start, now),
 		verb: 'Stops',
 		parse: (text, now) => parseEndTime(text, start, now),
-		initial: stopPromptInitial(start, noteDate, now),
-		confirmText: 'Stop',
+		timeOnly: stale ? staleStopDefault(start, log.dayEnd) : undefined,
+		confirmText: tick ? 'Done' : 'Stop',
 	})
 	if (!at) return
-	await retimeClockLine(
-		plugin,
-		file,
-		{ taskName, start, end: null },
-		{ start, end: at }
-	)
+	const key = { taskName, start, end: null }
+	const stopped = tick
+		? await finishClockLine(plugin, log.file, key, at)
+		: await retimeClockLine(plugin, log.file, key, { start, end: at })
+	if (!stopped) return
+	if (tick) await askUnmetResults(plugin, log.file, [taskName])
+	if (stale) await promptDayEndWhenOver(plugin, log)
 }
 
 /**

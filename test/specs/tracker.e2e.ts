@@ -2,7 +2,7 @@ import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView } from './support/dailyView'
-import { dayNote, promptDay } from './support/days'
+import { dayMarkTitle, dayNote, promptDate, promptDay } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
 import {
 	answerStartOfDay,
@@ -1219,7 +1219,7 @@ describe('tracker tab', function () {
 		const endDayButton = browser.$('button=End day')
 		await expect(endDayButton).toBeEnabled()
 		await endDayButton.click()
-		const setEnd = await modalTitled('When does the tracking period end?')
+		const setEnd = await modalTitled(dayMarkTitle('end', pastNote.date))
 		// Only a time of day: minutes before now mean nothing on a day that
 		// is over. It opens where the last clock ended.
 		const time = timeField(setEnd)
@@ -1248,6 +1248,31 @@ describe('tracker tab', function () {
 		])
 	})
 
+	it('opens the end of a past day an hour after its start, never on it', async function () {
+		// The clock started in the start of day's minute, seconds later.
+		const before = [
+			'---',
+			`day_start: ${pastNote.date}T18:23:00`,
+			'---',
+			'- [ ] Brief me',
+			`      [clock::${pastNote.date}T18:23:41]`,
+			'',
+		].join('\n')
+		await obsidianPage.write(pastNote.path, before)
+		await openTracker(pastNote.path)
+
+		await browser.$('button=End day').click()
+		const setEnd = await modalTitled(dayMarkTitle('end', pastNote.date))
+		await expect(timeField(setEnd)).toHaveValue('19:23')
+		const day = promptDate(pastNote.date)
+		await expect(setEnd.$(`p=Set on ${day} at 19:23`)).toBeDisplayed()
+		// The start's own minute stays on the note's day, not the next one.
+		await typeTime(setEnd, '18:23')
+		await expect(setEnd.$(`p=Set on ${day} at 18:23`)).toBeDisplayed()
+		await setEnd.$('button=Cancel').click()
+		assert.strictEqual(await obsidianPage.read(pastNote.path), before)
+	})
+
 	it('sets the start and end of a past day at a time of day', async function () {
 		const before = [
 			'- [x] Chores',
@@ -1269,7 +1294,7 @@ describe('tracker tab', function () {
 
 		// Without a start of day, it opens on the first clock's start.
 		await press('Set start of day')
-		const start = await modalTitled('When does the tracking period start?')
+		const start = await modalTitled(dayMarkTitle('start', pastNote.date))
 		await expect(timeField(start)).toHaveValue('08:20')
 		assert.strictEqual(await minutesField(start).isExisting(), false)
 		await typeTime(start, '08:00')
@@ -1282,7 +1307,7 @@ describe('tracker tab', function () {
 
 		// Without an end of day, it opens where the last clock ended.
 		await press('Set end of day')
-		const end = await modalTitled('When does the tracking period end?')
+		const end = await modalTitled(dayMarkTitle('end', pastNote.date))
 		await expect(timeField(end)).toHaveValue('13:40')
 		assert.strictEqual(await minutesField(end).isExisting(), false)
 		await typeTime(end, '18:30')
@@ -1297,7 +1322,7 @@ describe('tracker tab', function () {
 
 		// Set, a mark opens on itself.
 		await press('Start of day 08:00, change')
-		const again = await modalTitled('When does the tracking period start?')
+		const again = await modalTitled(dayMarkTitle('start', pastNote.date))
 		await expect(timeField(again)).toHaveValue('08:00')
 		await again.$('button=Cancel').click()
 	})

@@ -524,6 +524,24 @@ export function retimeClock(
 }
 
 /**
+ * The note with the running clock `key` ended at `end` and its task ticked,
+ * in one write. Null when the clock is gone.
+ */
+export function finishClock(
+	content: string,
+	key: ClockKey,
+	end: Date
+): string | null {
+	const note = new TaskNote(content)
+	const clock = note.findClock(key)
+	if (!clock) return null
+	note.setClockTimes(clock, { start: clock.start, end })
+	const task = note.findTask(key.taskName)
+	if (task) note.setTicked(task, true)
+	return note.toString()
+}
+
+/**
  * The clock drawn by dragging over empty space from `anchor` to `pointer`,
  * either way: both ends snap like a dragged edge and the clock is at least
  * one step long. It may lie after now, to plan time ahead; it is cut at
