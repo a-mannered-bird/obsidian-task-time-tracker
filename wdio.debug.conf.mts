@@ -1,4 +1,9 @@
-import { config as base, setWindowSize } from './wdio.conf.mts'
+import { config as base } from './wdio.conf.mts'
+import { setWindowSize } from './test/specs/support/window'
+
+// Watched live: no window is hidden, a relaunched one included (see
+// `inBackground` in test/specs/support/window.ts).
+process.env.E2E_FOREGROUND = '1'
 
 /**
  * E2E run with the WebdriverIO DevTools attached: `live` opens the DevTools
