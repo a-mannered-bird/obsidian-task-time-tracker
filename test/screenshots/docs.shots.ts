@@ -1,0 +1,198 @@
+import { browser, expect } from '@wdio/globals'
+import { execFileSync } from 'child_process'
+import * as path from 'path'
+import { obsidianPage } from 'wdio-obsidian-service'
+import { openDailyView, selectDailyViewTab } from '../specs/support/dailyView'
+import { REVIEW_NOTE, demoTodayNote } from './demoVault'
+
+/**
+ * Takes the screenshots of the README and the user guide, in the demo vault
+ * (`demoVault.ts`). Run with `npm run docs:screenshots`; the images land in
+ * `docs/assets/`. Frames are picked with Obsidian's own layout classes
+ * (sidebar, modal, code block): they are what a reader sees, not elements
+ * of the plugin to assert on.
+ */
+const ASSETS = path.resolve('docs/assets')
+const shot = (name: string) => path.join(ASSETS, `${name}.png`)
+
+const RIGHT_SIDEBAR = '.workspace-split.mod-right-split'
+const STATS_BLOCK = '.block-language-task-stats'
+
+async function clearNotices() {
+	await browser.execute(() => {
+		document.querySelectorAll('.notice').forEach((notice) => notice.remove())
+	})
+}
+
+/**
+ * Lets transitions that end (rings filling, the sidebar sliding) finish.
+ * Endless ones, such as the running clock's pulse, are left running.
+ */
+async function settle() {
+	await browser.execute(
+		() =>
+			new Promise<void>((resolve) => {
+				const ending = document
+					.getAnimations()
+					.filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+				setTimeout(resolve, 3000)
+				void Promise.all(ending.map((a) => a.finished.catch(() => null))).then(
+					() => resolve()
+				)
+			})
+	)
+	await clearNotices()
+}
+
+async function setZoom(factor: number) {
+	await browser.execute((zoom) => {
+		const electron = (
+			window as unknown as {
+				require(id: 'electron'): {
+					webFrame: { setZoomFactor(factor: number): void }
+				}
+			}
+		).require('electron')
+		electron.webFrame.setZoomFactor(zoom)
+	}, factor)
+}
+
+describe('Documentation screenshots', () => {
+	before(async () => {
+		await browser.executeObsidian(async ({ app, plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			Object.assign(plugin.settings, {
+				noteLocation: 'daily',
+				playSounds: false,
+				doneBadge: 'flame',
+				tagMappings: [
+					{ tag: '#work', emoji: '💼', color: 'var(--color-blue)' },
+					{ tag: '#sport', emoji: '🏃', color: 'var(--color-green)' },
+					{ tag: '#leisure', emoji: '📚', color: 'var(--color-purple)' },
+					{ tag: '#learning', emoji: '🧠', color: 'var(--color-orange)' },
+					{ tag: '#home', emoji: '🏠', color: 'var(--color-yellow)' },
+					{ tag: '#admin', emoji: '📮' },
+				],
+				taskColors: {
+					'Team meeting': 'var(--color-cyan)',
+					Email: 'var(--color-red)',
+				},
+				metricSettings: {
+					distance: { emoji: '🏃', color: 'var(--color-green)' },
+					pages: { emoji: '📖', color: 'var(--color-purple)' },
+					words: { emoji: '🗣️', color: 'var(--color-orange)' },
+					time: { emoji: '⏱️', color: 'var(--color-blue)' },
+				},
+			})
+			await plugin.saveSettings()
+			await plugin.refreshViews()
+			app.workspace.leftSplit.collapse()
+		})
+		await obsidianPage.openFile(demoTodayNote())
+		await openDailyView('Tracker')
+	})
+
+	it('shows a day of tracking next to its note', async () => {
+		await settle()
+		await browser.saveScreenshot(shot('hero'))
+	})
+
+	it('shows the tracker tab', async () => {
+		await settle()
+		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('tracker-tab'))
+	})
+
+	it('shows the goals tab', async () => {
+		await selectDailyViewTab('Goals')
+		await settle()
+		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('goals-tab'))
+	})
+
+	it('shows the timeline tab', async () => {
+		await selectDailyViewTab('Timeline')
+		await settle()
+		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('timeline-tab'))
+		await selectDailyViewTab('Tracker')
+	})
+
+	it('shows a task-stats block', async () => {
+		await obsidianPage.openFile(REVIEW_NOTE)
+		// Read in the page rather than through a WebDriver handle: Live Preview
+		// renders the block anew as the comparison loads and on zoom, leaving
+		// handles stale.
+		await browser.waitUntil(() =>
+			browser.execute((selector) => {
+				const text = document.querySelector(selector)?.textContent ?? ''
+				return text.includes('Covered') && !text.includes('Comparing…')
+			}, STATS_BLOCK)
+		)
+		// The block is taller than the window and an element screenshot only
+		// sees the window, so the page is zoomed out. WebDriver frames
+		// elements wrongly once zoomed: the window is captured and cropped.
+		await setZoom(0.7)
+		await browser.execute((selector) => {
+			document.querySelector(selector)?.scrollIntoView()
+		}, STATS_BLOCK)
+		// Pointed at, Live Preview outlines the block and shows its edit button;
+		// the pointer may be the real one, the window being in front.
+		await browser.execute(() => {
+			const sheet = new CSSStyleSheet()
+			sheet.replaceSync(`
+				.cm-embed-block:hover { box-shadow: none !important; outline: none !important; }
+				.cm-embed-block .edit-block-button { display: none !important; }`)
+			document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+		})
+		await settle()
+		// The block with a margin of the page around it, kept within the window;
+		// a thin one on top, where the note's heading is close.
+		const box = await browser.execute(
+			(selector, { above, side }) => {
+				const el = document.querySelector(selector)
+				if (!el) throw new Error(`No ${selector} to frame`)
+				const r = el.getBoundingClientRect()
+				const left = Math.max(0, r.left - side)
+				const top = Math.max(0, r.top - above)
+				const right = Math.min(window.innerWidth, r.right + side)
+				const bottom = Math.min(window.innerHeight, r.bottom + side)
+				const scale = window.devicePixelRatio
+				return [left, top, right - left, bottom - top].map((n) =>
+					Math.round(n * scale)
+				)
+			},
+			STATS_BLOCK,
+			{ above: 10, side: 24 }
+		)
+		await browser.saveScreenshot(shot('stats-block'))
+		await setZoom(1)
+		await browser.execute(() => {
+			document.adoptedStyleSheets = document.adoptedStyleSheets.slice(0, -1)
+		})
+		const [x, y, width, height] = box
+		execFileSync('sips', [
+			'--cropOffset',
+			String(y),
+			String(x),
+			'-c',
+			String(height),
+			String(width),
+			shot('stats-block'),
+		])
+	})
+
+	it('shows the task manager', async () => {
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:manage-tasks'
+		)
+		const modal = browser.$('.modal')
+		await expect(modal).toHaveText(/Emial/)
+		// The modal focuses its first tab, whose focus ring is not part of the
+		// picture.
+		await browser.execute(() => {
+			const focused = document.activeElement
+			if (focused instanceof HTMLElement) focused.blur()
+		})
+		await settle()
+		await modal.saveScreenshot(shot('task-manager'))
+		await browser.keys('Escape')
+	})
+})

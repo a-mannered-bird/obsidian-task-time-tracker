@@ -11,6 +11,8 @@
 		"lint": "eslint .",
 		"lint:deps": "depcruise src --config .dependency-cruiser.cjs --output-type err-long",
 		"docs:graph": "node scripts/architecture-graph.mjs",
+		"docs:links": "node scripts/check-doc-links.mjs",
+		"docs:screenshots": "npm run build && npm run typecheck:e2e && wdio run ./wdio.screenshots.conf.mts",
 		"svelte-check": "svelte-check --tsconfig tsconfig.json",
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
 		"test": "vitest run",
@@ -22,7 +24,7 @@
 		"test:e2e:trace:open": "node open-trace.mjs"
 	},
 	"keywords": [],
-	"license": "0-BSD",
+	"license": "MIT",
 	"devDependencies": {
 		"@codemirror/state": "6.5.0",
 		"@codemirror/view": "6.38.6",
