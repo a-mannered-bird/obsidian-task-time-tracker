@@ -1738,7 +1738,7 @@ describe('tracker tab', function () {
 		await writeToday(['- [ ] Email #work'])
 		await openTracker()
 
-		await button('More actions').click()
+		await button('Settings and managers').click()
 		const item = browser.$('.menu-item-title*=Manage tags')
 		await expect(item).toBeDisplayed()
 		await item.click()
@@ -1746,5 +1746,34 @@ describe('tracker tab', function () {
 		await expect(modal.$('[role="tab"][aria-selected="true"]')).toHaveText(
 			'Tags'
 		)
+		await browser.keys('Escape')
+		await browser.waitUntil(
+			async () => !(await browser.$('.modal-container').isExisting()),
+			{ timeoutMsg: 'the tag manager stayed open' }
+		)
+	})
+
+	it('opens the plugin settings from the view menu', async function () {
+		await writeToday(['- [ ] Email #work'])
+		await openTracker()
+
+		await button('Settings and managers').click()
+		const item = browser.$('.menu-item-title*=Open settings')
+		await expect(item).toBeDisplayed()
+		const mainWindow = await browser.getWindowHandle()
+		try {
+			await item.click()
+			// Obsidian 1.15 opens Settings in a window of its own.
+			await browser.switchWindow(/^Settings/)
+			const entry = browser.$('.vertical-tab-nav-item.is-active')
+			await expect(entry).toHaveText('Task Time Tracker')
+			await expect(entry).toBeDisplayedInViewport()
+		} finally {
+			await browser.switchToWindow(mainWindow)
+			await browser.executeObsidian(({ app }) => {
+				const setting = Reflect.get(app, 'setting') as { close(): void }
+				setting.close()
+			})
+		}
 	})
 })

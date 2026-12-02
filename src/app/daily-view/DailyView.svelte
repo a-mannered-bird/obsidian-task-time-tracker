@@ -50,6 +50,7 @@
 	} from 'core/tracking/dailyViewTabs'
 	import { formatTimeOfDay } from 'core/tracking/timeline'
 	import { icon } from 'app/kit/icon'
+	import { openPluginSettings } from 'app/kit/settingsTabs'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import {
 		openMetricManager,
@@ -191,7 +192,7 @@
 		if (sidebar?.collapsed) sidebar.expand()
 	}
 
-	function openMoreMenu(event: MouseEvent) {
+	function openViewMenu(event: MouseEvent) {
 		const menu = new Menu()
 		menu.addItem((item) =>
 			item
@@ -210,6 +211,13 @@
 				.setTitle(titleWithShortcut(plugin, 'Manage goals', 'manageMetrics'))
 				.setIcon('gauge')
 				.onClick(() => openMetricManager(plugin))
+		)
+		menu.addSeparator()
+		menu.addItem((item) =>
+			item
+				.setTitle('Open settings')
+				.setIcon('settings')
+				.onClick(() => openPluginSettings(app, plugin.manifest.id))
 		)
 		menu.showAtMouseEvent(event)
 	}
@@ -340,11 +348,11 @@
 			></button>
 		</div>
 		<button
-			class="icon-button more-button"
-			aria-label="More actions"
+			class="icon-button"
+			aria-label="Settings and managers"
 			use:instantTooltip
-			use:icon={'more-horizontal'}
-			onclick={openMoreMenu}
+			use:icon={'settings'}
+			onclick={openViewMenu}
 		></button>
 	</div>
 

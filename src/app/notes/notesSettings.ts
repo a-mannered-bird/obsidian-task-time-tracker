@@ -12,11 +12,8 @@ import {
 	trackingNotesError,
 } from 'core/notes/noteLocation'
 import type TaskTimeTracker from 'main'
-import {
-	confirmLocationSwitch,
-	openCorePluginsSettings,
-	openSettingsTab,
-} from 'app/vault/noteLocationPrompts'
+import { confirmLocationSwitch } from 'app/vault/noteLocationPrompts'
+import { openCorePluginsSettings, openSettingsTab } from 'app/kit/settingsTabs'
 import { PathSuggest } from 'app/kit/pathSuggest'
 
 const MOMENT_FORMAT_DOCS = 'https://momentjs.com/docs/#/displaying/format/'

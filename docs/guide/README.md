@@ -40,7 +40,7 @@ Its three tabs:
 | [Goals](goals.md)       | Targets per task or tag, with rings filling up as the day goes.   |
 | [Timeline](timeline.md) | The day as a calendar: drag, resize and draw clocks.              |
 
-The top row also holds the start and end of day, [Undo and Redo](undo-redo.md), and a ⋯ menu opening the [task, tag and goal managers](task-management.md).
+The top row also holds the start and end of day, [Undo and Redo](undo-redo.md), and a gear menu opening the [task, tag and goal managers](task-management.md) and the plugin's [settings](settings.md).
 
 ## Pages
 

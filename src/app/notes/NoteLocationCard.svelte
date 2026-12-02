@@ -11,10 +11,8 @@
 		type NoteLocation,
 	} from 'core/notes/noteLocation'
 	import { icon } from 'app/kit/icon'
-	import {
-		confirmLocationSwitch,
-		openCorePluginsSettings,
-	} from 'app/vault/noteLocationPrompts'
+	import { confirmLocationSwitch } from 'app/vault/noteLocationPrompts'
+	import { openCorePluginsSettings } from 'app/kit/settingsTabs'
 	import type TaskTimeTracker from 'main'
 
 	type Props = {

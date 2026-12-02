@@ -1,6 +1,6 @@
 # Settings
 
-The plugin's settings are under Settings → Task Time Tracker. Changes are saved as you make them, and the open daily views pick them up when the settings close.
+The plugin's settings are under Settings → Task Time Tracker, or one click away with **Open settings** in the gear menu of the daily view. Changes are saved as you make them, and the open daily views pick them up when the settings close.
 
 Task colors, tag emojis and colors, and goal metrics are not in this tab: they are edited in [Manage tracking data](task-management.md), which the settings link to.
 
