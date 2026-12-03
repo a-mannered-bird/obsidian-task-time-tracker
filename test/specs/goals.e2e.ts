@@ -1099,12 +1099,12 @@ describe('goals tab', function () {
 			)
 			await expect(work.$('button[aria-label^="Emoji of"]')).toHaveText('💼')
 
-			await openDailyView('Tracker')
+			await openDailyView('Timeline')
 			await expect(
-				browser.$('input[type="checkbox"][aria-label="Mark Write done"]')
+				browser.$('[aria-label^="Write, 08:00 to 09:00"]')
 			).toHaveAttribute(
 				'style',
-				expect.stringContaining('--task-color: rgb(18, 52, 86)')
+				expect.stringContaining('--block-color: rgb(18, 52, 86)')
 			)
 		} finally {
 			await browser.executeObsidian(async ({ plugins }, values) => {

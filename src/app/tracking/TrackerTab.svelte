@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { taskColor } from 'core/model/chartColors'
 	import { Menu } from 'obsidian'
 	import { onMount } from 'svelte'
 	import { endDay } from './completeJournal'
@@ -737,18 +736,10 @@
 	asks for the time of day first, as its stop button does.
 -->
 {#snippet checkbox(task: Task, kind: 'idle' | 'running' | 'ongoing' = 'idle')}
-	{@const color = taskColor(
-		task.name,
-		task.tags,
-		plugin.settings.taskColors,
-		plugin.settings.tagMappings
-	)}
 	{@const finishes = kind !== 'idle' && !task.ticked}
 	<input
 		type="checkbox"
 		class="task-list-item-checkbox"
-		class:has-task-color={color !== undefined}
-		style:--task-color={color}
 		use:instantTooltip={kind === 'running'
 			? () => [controlHint(plugin, 'done')]
 			: kind === 'ongoing' && finishes
@@ -1303,17 +1294,6 @@
 	.row .task-list-item-checkbox {
 		margin: 0;
 		flex: none;
-	}
-
-	.row .task-list-item-checkbox.has-task-color {
-		--checkbox-color: var(--task-color);
-		--checkbox-color-hover: color-mix(
-			in srgb,
-			var(--task-color) 80%,
-			var(--text-normal)
-		);
-		--checkbox-border-color: var(--task-color);
-		--checkbox-border-color-hover: var(--checkbox-color-hover);
 	}
 
 	.task-name {
