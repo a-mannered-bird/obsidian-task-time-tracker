@@ -181,11 +181,16 @@
 		return clocks.length > 0 ? { log: earlier, clocks } : null
 	}
 
-	/** Opens the note in the workspace so the view and commands follow it. */
+	/**
+	 * Opens the note in the workspace so the view and commands follow it. The
+	 * view stays the active one: its keys keep working while paging through
+	 * days, instead of going to the editor.
+	 */
 	async function openNote(file: TFile | null) {
 		if (!file) return
 		await app.workspace.getLeaf(false).openFile(file)
 		keepSidebarOpen()
+		app.workspace.setActiveLeaf(leaf, { focus: true })
 		await reload()
 	}
 

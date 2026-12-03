@@ -20,7 +20,7 @@ function canSelectTab(
 function isTextField(target: EventTarget | null): boolean {
 	return (
 		target instanceof HTMLElement &&
-		(target instanceof HTMLInputElement ||
+		((target instanceof HTMLInputElement && target.type !== 'checkbox') ||
 			target instanceof HTMLTextAreaElement ||
 			target.isContentEditable)
 	)
@@ -29,12 +29,11 @@ function isTextField(target: EventTarget | null): boolean {
 export class DailyItemView extends ItemView {
 	private plugin: TaskTimeTracker
 	private dailyView: ReturnType<typeof mount> | undefined
-	private readonly historyKeys = new Scope(this.app.scope)
-	private keysActive = false
 
 	constructor(leaf: WorkspaceLeaf, plugin: TaskTimeTracker) {
 		super(leaf)
 		this.plugin = plugin
+		this.scope = this.historyKeys()
 	}
 
 	getViewType() {
@@ -50,41 +49,30 @@ export class DailyItemView extends ItemView {
 	}
 
 	async onOpen() {
-		this.registerHistoryKeys()
 		this.mountView()
 	}
 
 	async onClose() {
-		this.app.keymap.popScope(this.historyKeys)
 		await this.unmountView()
 	}
 
 	/**
-	 * ⌘Z / ⌘⇧Z act on the history while the focus is in this view, outside a
-	 * text field, which keeps its native undo; the editor keeps its own.
-	 * Pushed by hand: Obsidian does not make a sidebar view's own `scope`
-	 * the active one when it gets the focus (seen on 1.15.1).
+	 * ⌘Z / ⌘⇧Z act on the history while this view is the active one, outside
+	 * a text field, which keeps its native undo; the editor keeps its own.
+	 * Not tied to the DOM focus: an action often removes the very button that
+	 * had it, and a click beside the controls gives it to none.
 	 */
-	private registerHistoryKeys() {
+	private historyKeys(): Scope {
+		const scope = new Scope(this.app.scope)
 		const bind = (modifiers: Modifier[], run: () => Promise<void>) =>
-			this.historyKeys.register(modifiers, 'z', (event) => {
+			scope.register(modifiers, 'z', (event) => {
 				if (isTextField(event.target)) return true
 				void run()
 				return false
 			})
 		bind(['Mod'], () => undoLatest(this.plugin))
 		bind(['Mod', 'Shift'], () => redoLatest(this.plugin))
-		this.registerDomEvent(this.containerEl, 'focusin', () => {
-			if (this.keysActive) return
-			this.app.keymap.pushScope(this.historyKeys)
-			this.keysActive = true
-		})
-		this.registerDomEvent(this.containerEl, 'focusout', (event) => {
-			const next = event.relatedTarget
-			if (next instanceof Node && this.containerEl.contains(next)) return
-			this.app.keymap.popScope(this.historyKeys)
-			this.keysActive = false
-		})
+		return scope
 	}
 
 	/** Re-create the Svelte component so it picks up new settings. */

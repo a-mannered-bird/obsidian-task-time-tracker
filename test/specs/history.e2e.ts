@@ -160,6 +160,100 @@ describe('undo and redo', function () {
 		await expect(redoButton()).toBeDisabled()
 	})
 
+	it('takes the undo keys after any action in the view, wherever it left the focus', async function () {
+		await obsidianPage.write(dayNote(-1).path, '- [ ] Old\n')
+		const original = await writeToday(NOTE)
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Tracker')
+
+		// Starting moves the row to another list, with the button pressed.
+		await button('Start Chores').click()
+		const started = await waitForChange(original)
+		await expect(button('Stop Chores')).toBeDisplayed()
+		await pressUndoKeys()
+		await expectNote(original)
+		await expect(button('Start Chores')).toBeDisplayed()
+		await pressUndoKeys(true)
+		await expectNote(started)
+		await expect(button('Stop Chores')).toBeDisplayed()
+		await pressUndoKeys()
+		await expectNote(original)
+
+		// Ticking moves the row too; unlike a text field, a checkbox that
+		// keeps the focus has no undo of its own.
+		const checkbox = browser.$('input[aria-label="Mark Email done"]')
+		await checkbox.click()
+		const ticked = await waitForChange(original)
+		assert.ok(ticked.includes('- [x] Email'))
+		await pressUndoKeys()
+		await expectNote(original)
+		await expect(checkbox).toBeDisplayed()
+		await browser.execute((el) => el.focus(), await checkbox.getElement())
+		await expect(checkbox).toBeFocused()
+		await pressUndoKeys(true)
+		await expectNote(ticked)
+		await pressUndoKeys()
+		await expectNote(original)
+
+		// Enter in a goal's field takes the focus out of it.
+		await selectDailyViewTab('Goals')
+		const result = browser.$('input[aria-label="Result of Run · distance"]')
+		await result.click()
+		await expect(result).toBeFocused()
+		// The focus selected the value. Not setValue, which blurs the field
+		// once it is cleared, writing that as an edit of its own.
+		await browser.keys(['9', 'Enter'])
+		const recorded = await waitForChange(original)
+		assert.ok(recorded.includes('[goal::distance 9/12 km]'))
+		await pressUndoKeys()
+		await expectNote(original)
+		await expect(result).toHaveValue('8')
+
+		// A click on plain text of the view, coming from the editor.
+		const editor = browser.$('.mod-root .cm-content')
+		await editor.click()
+		await expect(editor).toBeFocused()
+		await browser.$('[role="tabpanel"]').$('.//*[text()="Tags"]').click()
+		await pressUndoKeys(true)
+		await expectNote(recorded)
+
+		// Paging to another note opens it, and leaves the keys to the view.
+		await press(button('Previous note'))
+		await expect(browser.$('[role="status"]')).toHaveText(
+			expect.stringContaining('yesterday')
+		)
+		await pressUndoKeys()
+		await expectNote(original)
+	})
+
+	it('leaves the undo keys to the editor and to text fields', async function () {
+		const original = await writeToday(NOTE)
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Tracker')
+		await button('Start Chores').click()
+		await waitForChange(original)
+		const started = /^Undo: started "Chores" at \d\d:\d\d$/
+		await expect(undoButton()).toHaveAttribute(
+			'aria-label',
+			expect.stringMatching(started)
+		)
+
+		await selectDailyViewTab('Goals')
+		const result = browser.$('input[aria-label="Result of Run · distance"]')
+		const editor = browser.$('.mod-root .cm-content')
+		for (const field of [result, editor]) {
+			await field.click()
+			await expect(field).toBeFocused()
+			await pressUndoKeys()
+			// Long enough for an undo of the history to have shown.
+			await browser.pause(500)
+			await expect(undoButton()).toHaveAttribute(
+				'aria-label',
+				expect.stringMatching(started)
+			)
+		}
+	})
+
 	it('drops an action whose lines were edited since, then undoes the one before', async function () {
 		const original = await writeToday(NOTE)
 		await obsidianPage.openFile(today.path)
