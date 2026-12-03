@@ -48,9 +48,9 @@ export function tagSuggestions(
 }
 
 /**
- * Give the task's line in this note exactly `tags`, leaving every other
- * note alone (tag drift across notes is Manage tasks' business). Null when
- * the task is no longer in the note.
+ * Give the task's line in this note exactly `tags`, in that order, leaving
+ * every other note alone (see tagScopeQuestion). Null when the task is no
+ * longer in the note.
  */
 export function setNoteTaskTags(
 	content: string,

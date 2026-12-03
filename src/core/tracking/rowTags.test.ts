@@ -75,7 +75,13 @@ describe('setNoteTaskTags', () => {
 	})
 
 	it('leaves the note as it was when the tags are the same', () => {
-		expect(setNoteTaskTags(content, 'Email', ['#admin', '#work'])).toBe(content)
+		expect(setNoteTaskTags(content, 'Email', ['#work', '#admin'])).toBe(content)
+	})
+
+	it('writes a new order of the same tags', () => {
+		expect(
+			setNoteTaskTags(content, 'Email', ['#admin', '#work'])?.split('\n')[0]
+		).toBe('- [ ] Email #admin #work')
 	})
 
 	it('gives null when the task is gone from the note', () => {

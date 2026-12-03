@@ -11,6 +11,7 @@ import {
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import { parseTaskInput } from 'core/model/parser'
 import { metricRuleOf } from 'core/goals/goalStyle'
+import type { TagChange } from 'core/manage/taskEdits'
 import { forgetTaskName, migrateTaskNames } from 'core/manage/settingsMigration'
 import {
 	consolidateInVault,
@@ -220,6 +221,7 @@ export async function changeTags(
 			plugin.vaultTasks.occurrences(name).map(({ task }) => task.tags)
 		),
 		knownTags: plugin.vaultTasks.allTags(),
+		mappings: plugin.settings.tagMappings,
 	})
 	if (!change) return false
 
@@ -237,7 +239,15 @@ export async function changeTags(
 		confirmText: 'Apply',
 	})
 	if (!confirmed) return false
+	return retagTasks(plugin, names, change)
+}
 
+/** Run a tag change the user confirmed. Resolves true when notes were rewritten. */
+export async function retagTasks(
+	plugin: TaskTimeTracker,
+	names: string[],
+	change: TagChange
+): Promise<boolean> {
 	const report = await runBehindScreen(
 		plugin,
 		{ title: retagTitle(names), done: 'updated' },

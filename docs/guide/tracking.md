@@ -59,7 +59,14 @@ Deleting a task here removes it from this note only; [Task management](task-mana
 
 ### Tags
 
-Before each name, a small slot shows the emoji of the task's first tag that has one, with `+n` for the other tags, or `#` when none has an emoji. Click it to add or remove tags on that task's line in this note. Other notes keep their tags; [Manage tasks](task-management.md) changes a task's tags everywhere. Emojis and colors for tags are set in [Manage tags](task-management.md#tags).
+Before each name, a small slot shows the emoji of the task's first tag that has one, with `+n` for the other tags, or `#` when none has an emoji. Click it to add or remove the task's tags, shown in their own colors. Drag them to reorder them: the first tag with an emoji gives the slot its emoji, and the first with a color gives the task its color, unless the task has one of its own. Emojis and colors for tags are set in [Manage tags](task-management.md#tags).
+
+When other notes hold the task with other tags, saving asks where the change goes:
+
+- **All notes** gives the task exactly these tags, in this order, in every note. This cannot be undone.
+- **This note only** leaves the other notes as they are. A task whose tags differ from one note to another has drifted: statistics by tag count its time under different tags depending on the day. **Keep a warning as a reminder** marks the task until its tags match again; turn it off when the difference is what you want. The warning only comes back if the task's tags change again.
+
+[Manage tasks](task-management.md) also changes a task's tags everywhere.
 
 ### Goals in the tracker
 

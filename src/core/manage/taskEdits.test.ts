@@ -114,11 +114,38 @@ describe('diffTags / tagChangeApplies', () => {
 		expect(result.changedTaskLines).toBe(2)
 	})
 
+	it('puts the tags in the wanted order, in the places they hold', () => {
+		const lines = [
+			'- [ ] Write #work report #focus',
+			'- [ ] Write report #focus #work #focus',
+			'- [ ] Write report #work',
+		].join('\n')
+		const change = diffTags(['#work', '#focus'], ['#focus', '#work'])
+		expect(
+			retagTaskLines(lines, ['Write report'], change).content.split('\n')
+		).toEqual([
+			'- [ ] Write #focus report #work',
+			'- [ ] Write report #focus #work #focus',
+			'- [ ] Write report #focus #work',
+		])
+	})
+
+	it('writes a tag repeated on the line once when it reorders it', () => {
+		const change = diffTags(['#work', '#focus'], ['#focus', '#work'])
+		expect(
+			retagTaskLines('- [ ] Email #work #focus #work', ['Email'], change)
+				.content
+		).toBe('- [ ] Email #focus #work')
+	})
+
 	it('tells whether a line is affected', () => {
 		const change = { add: ['#c'], remove: ['#a'] }
 		expect(tagChangeApplies(['#a'], change)).toBe(true)
 		expect(tagChangeApplies(['#b'], change)).toBe(true)
 		expect(tagChangeApplies(['#b', '#c'], change)).toBe(false)
+		const order = { add: ['#b', '#c'], remove: [] }
+		expect(tagChangeApplies(['#c', '#b'], order)).toBe(true)
+		expect(tagChangeApplies(['#b', '#x', '#c'], order)).toBe(false)
 	})
 })
 

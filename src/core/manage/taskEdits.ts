@@ -45,7 +45,10 @@ export function deleteTaskLines(
 	}
 }
 
-/** Tags to add to and remove from every line of a task, applied together. */
+/**
+ * Tags to add to and remove from every line of a task, applied together.
+ * Each line then carries the added tags in the order of `add`.
+ */
 export type TagChange = { add: string[]; remove: string[] }
 
 /**
@@ -61,11 +64,20 @@ export function diffTags(current: string[], wanted: string[]): TagChange {
 	}
 }
 
-/** Whether the change alters this line's tags. */
+/** Whether the change alters this line's tags, or only their order. */
 export function tagChangeApplies(tags: string[], change: TagChange): boolean {
 	return (
-		change.add.some((tag) => !tags.includes(tag)) ||
-		change.remove.some((tag) => tags.includes(tag))
+		change.remove.some((tag) => tags.includes(tag)) ||
+		!carriesInOrder(tags, change.add)
+	)
+}
+
+/** Whether `tags` holds all of `wanted`, in that order, others aside. */
+function carriesInOrder(tags: string[], wanted: string[]): boolean {
+	const held = [...new Set(tags)].filter((tag) => wanted.includes(tag))
+	return (
+		held.length === wanted.length &&
+		held.every((tag, index) => tag === wanted[index])
 	)
 }
 
@@ -79,7 +91,8 @@ export type RetagResult = {
 /**
  * Apply the tag change to every line of the tasks: removals strip the exact
  * tokens (never a tag they merely prefix) and tidy the spacing, additions
- * append the tags the line lacks.
+ * append the tags the line lacks, then the added tags are put in order in
+ * the places they hold, which can be in the middle of the name.
  */
 export function retagTaskLines(
 	content: string,
@@ -139,5 +152,17 @@ function retagLine(line: string, change: TagChange): string {
 	if (missing.length) {
 		text = `${text.trimEnd()} ${missing.join(' ')}`
 	}
-	return `${prefix}${text}`
+	return `${prefix}${orderTags(text, change.add)}`
+}
+
+function orderTags(text: string, order: string[]): string {
+	if (carriesInOrder(text.match(TAG) ?? [], order)) return text
+	const next = [...order]
+	// A tag written twice leaves a place over, which goes.
+	return text
+		.replace(TAG, (token) =>
+			order.includes(token) ? (next.shift() ?? '') : token
+		)
+		.replace(/\s{2,}/g, ' ')
+		.trimEnd()
 }

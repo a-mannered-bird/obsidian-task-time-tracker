@@ -15,7 +15,7 @@ One row per task name found in your notes, with its color, tags, number of notes
 - **Actions** on the selection:
   - **Rename…** one task in every note. Renaming onto an existing name merges the two.
   - **Merge** several tasks into one, picking the name that stays. On a day where both appear, their lines become one: their clocks are joined (overlapping time counts once) and their goals combined.
-  - **Change tags…** to give every line of the tasks exactly the tags you choose, which settles tags drifting between notes.
+  - **Change tags…** to give every line of the tasks exactly the tags you choose, in the order you drag them into, which settles tags drifting between notes.
   - **Color**, used in the timeline, the statistics and the tracker.
   - **Hide** from the task pickers, for tasks you no longer use. Typing a hidden task's exact name brings it back.
   - **Delete** the tasks and all their clocks from every note.

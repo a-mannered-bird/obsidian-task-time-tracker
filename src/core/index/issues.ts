@@ -246,9 +246,13 @@ export function detectIssues(index: VaultTaskIndex, now: Date): TaskIssue[] {
 		names.map((name) => [name, index.occurrences(name)])
 	)
 	for (const [name, occurrences] of occurrencesByName) {
+		const drift = tagDrift(
+			name,
+			occurrences.map(({ task }) => task.tags)
+		)
 		issues.push(
 			...longSessions(name, occurrences),
-			...tagDrift(name, occurrences),
+			...(drift ? [drift] : []),
 			...clockOverlaps(name, occurrences),
 			...staleClocks(name, occurrences, now),
 			...outsideDay(name, occurrences),
@@ -462,18 +466,19 @@ function median(values: number[]): number {
 
 // ----- tag drift -----
 
-function tagDrift(
+/** The warning when the lines of a task carry different tags, whatever their order. */
+export function tagDrift(
 	name: string,
-	occurrences: VaultTaskOccurrence[]
-): TaskIssue[] {
+	lineTags: string[][]
+): Extract<TaskIssue, { kind: 'tag-drift' }> | null {
 	const sets = new Map<string, string[]>()
-	for (const { task } of occurrences) {
-		const sorted = [...task.tags].sort()
+	for (const tags of lineTags) {
+		const sorted = [...tags].sort()
 		sets.set(sorted.join(' '), sorted)
 	}
 	return sets.size > 1
-		? [{ kind: 'tag-drift', name, tagSets: [...sets.values()] }]
-		: []
+		? { kind: 'tag-drift', name, tagSets: [...sets.values()] }
+		: null
 }
 
 // ----- clock overlaps -----

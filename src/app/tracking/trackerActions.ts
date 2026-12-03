@@ -165,20 +165,21 @@ export async function moveTask(
 	commitSilently(plugin, edit, describeTaskMove(taskName, move))
 }
 
-/** Give the task's line in this note exactly these tags. */
+/** Give the task's line in this note exactly these tags; true when written. */
 export async function setTaskTags(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	taskName: string,
 	tags: string[]
-): Promise<void> {
+): Promise<boolean> {
 	const edit = plugin.history.begin()
-	wrote(
+	const written = wrote(
 		await rewriteNote(noteIo(plugin, file, edit), (content) =>
 			setNoteTaskTags(content, taskName, tags)
 		)
 	)
 	commitSilently(plugin, edit, describeTagsChanged(taskName))
+	return written
 }
 
 /**

@@ -1644,8 +1644,13 @@ describe('tracker tab', function () {
 		await browser.keys('Enter')
 		await expect(chips).toHaveChildren(3)
 		await expect(input).toHaveValue('')
-		// Enter on the empty field saves.
+		// Enter on the empty field saves, asking first about the other notes.
 		await browser.keys('Enter')
+		const scope = await modalTitled('Change the tags of "Email"')
+		await expect(scope).toHaveText(
+			expect.stringContaining('"Email" is also in 2 other notes')
+		)
+		await scope.$('button=This note only').click()
 		content = await waitForChange(content)
 		assert.strictEqual(
 			content,
@@ -1673,6 +1678,187 @@ describe('tracker tab', function () {
 			'false'
 		)
 		assert.strictEqual(await obsidianPage.read(today.path), content)
+	})
+
+	/** Open the tag editor of a row whose slot lists `tags`. */
+	async function openTagEditor(task: string, tags: string) {
+		const slot = browser.$(`li*=${task}`).$(`button[aria-label="${tags}"]`)
+		// Through the DOM: WebDriver stops under the status bar, over the panel.
+		await browser.execute(
+			(el) => el.scrollIntoView({ block: 'center' }),
+			await slot.getElement()
+		)
+		await slot.click()
+		const editor = browser.$(`div[role="dialog"][aria-label="Tags of ${task}"]`)
+		await expect(editor).toBeDisplayed()
+		return editor
+	}
+
+	it('changes the tags of a task in all notes when asked to', async function () {
+		const before = await writeToday(['- [ ] Deep work #project'])
+		await openTracker()
+		const editor = await openTagEditor('Deep work', '#project')
+		const input = editor.$('input[aria-label="Add a tag"]')
+		await input.setValue('deep')
+		await browser.keys('Enter')
+		await expect(
+			editor.$('div[role="group"][aria-label="Tags"]')
+		).toHaveChildren(3)
+		await editor.$('button=Save').click()
+
+		// Dismissing the question goes back to the chips, nothing written.
+		let scope = await modalTitled('Change the tags of "Deep work"')
+		await scope.$('button=Cancel').click()
+		await expect(input).toBeFocused()
+		await expect(editor.$('button[aria-label="Remove #deep"]')).toBeDisplayed()
+		assert.strictEqual(await obsidianPage.read(today.path), before)
+
+		await editor.$('button=Save').click()
+		scope = await modalTitled('Change the tags of "Deep work"')
+		// #focus is only on the line of August 2nd: it goes, and the text says so.
+		await expect(scope).toHaveText(
+			expect.stringContaining(
+				'"#project", "#deep" on 3 task lines across 3 notes (removing "#focus")'
+			)
+		)
+		await scope.$('button=All notes').click()
+		await expect(noticeWith('3 notes updated')).toBeDisplayed()
+		assert.strictEqual(
+			await obsidianPage.read(today.path),
+			'- [ ] Deep work #project #deep\n'
+		)
+		for (const path of ['2026-08-01.md', '2026-08-02.md']) {
+			const [line] = (await obsidianPage.read(path)).split('\n')
+			assert.strictEqual(line, '- [ ] Deep work #project #deep')
+		}
+	})
+
+	it('ignores the tag drift warning when told to', async function () {
+		const before = await writeToday(['- [ ] Workout #routine'])
+		await openTracker()
+		const editor = await openTagEditor('Workout', '#routine')
+		await editor.$('button[aria-label="Remove #routine"]').click()
+		await editor.$('button=Save').click()
+
+		const scope = await modalTitled('Change the tags of "Workout"')
+		await expect(scope).toHaveText(expect.stringContaining('tag drift'))
+		const keep = scope.$('.checkbox-container')
+		await expect(keep).toHaveElementClass('is-enabled')
+		await keep.click()
+		await expect(keep).toHaveAttribute('class', 'checkbox-container')
+		await scope.$('button=This note only').click()
+		assert.strictEqual(await waitForChange(before), '- [ ] Workout\n')
+
+		const dismissed = () =>
+			browser.executeObsidian(
+				({ plugins }) =>
+					plugins.obsidianTaskTimeTracker.settings.dismissedIssues
+			)
+		await browser.waitUntil(async () => (await dismissed()).length === 1, {
+			timeoutMsg: 'the warning was not dismissed',
+		})
+		assert.deepStrictEqual(await dismissed(), [
+			'["tag-drift","Workout","|#routine"]',
+		])
+		await browser.executeObsidian(async ({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.dismissedIssues = []
+			await plugin.saveSettings()
+		})
+	})
+
+	it('shows chips in the color of their tag and reorders them by dragging', async function () {
+		await browser.executeObsidian(async ({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.tagMappings = [
+				{ tag: '#project', emoji: '⭐️', color: 'rgb(0, 128, 0)' },
+			]
+			await plugin.saveSettings()
+		})
+		const before = await writeToday(['- [ ] Chores #home #project #later'])
+		await openTracker()
+		const editor = await openTagEditor('Chores', '#home #project #later')
+		const chips = editor.$('div[role="group"][aria-label="Tags"]')
+		const chip = (position: number) => chips.$(`span:nth-child(${position})`)
+		await expect(chip(2)).toHaveText(expect.stringContaining('#project'))
+		await expect(chip(2)).toHaveAttribute(
+			'style',
+			expect.stringContaining('rgb(0, 128, 0)')
+		)
+
+		// #later, dropped on the first half of #home.
+		const home = await chip(1).getElement()
+		const { width } = await home.getSize()
+		await browser
+			.action('pointer', { parameters: { pointerType: 'mouse' } })
+			.move({ origin: await chip(3).getElement() })
+			.down()
+			.move({ duration: 100, origin: home, x: -Math.round(width / 4) })
+			.up()
+			.perform()
+		await expect(chip(1)).toHaveText(expect.stringContaining('#later'))
+		await expect(chip(2)).toHaveText(expect.stringContaining('#home'))
+
+		// In no other note: saved without a question.
+		await editor.$('button=Save').click()
+		assert.strictEqual(
+			await waitForChange(before),
+			'- [ ] Chores #later #home #project\n'
+		)
+		await browser.executeObsidian(async ({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.tagMappings = [{ tag: '#project', emoji: '⭐️' }]
+			await plugin.saveSettings()
+		})
+	})
+
+	it('opens the tag editor where it shows whole', async function () {
+		await writeToday(
+			Array.from(
+				{ length: 40 },
+				(_, index) => `- [ ] Errand ${index + 1} #home`
+			)
+		)
+		await openTracker()
+		/** Whether the editor lies within the panel, and on which side of its row. */
+		const placement = () =>
+			browser.execute(() => {
+				const editor = document.querySelector('[role="dialog"].tag-editor')
+				const panel = document.querySelector('[role="tabpanel"]')
+				const row = editor?.parentElement
+				if (!editor || !panel || !row) return null
+				const box = editor.getBoundingClientRect()
+				const view = panel.getBoundingClientRect()
+				return {
+					whole:
+						box.top >= view.top &&
+						box.bottom <= view.bottom &&
+						editor.scrollHeight <= editor.clientHeight,
+					above: box.bottom <= row.getBoundingClientRect().top,
+				}
+			})
+
+		const first = await openTagEditor('Errand 1', '#home')
+		assert.deepStrictEqual(await placement(), { whole: true, above: false })
+		await first.$('button=Cancel').click()
+
+		const last = await openTagEditor('Errand 40', '#home')
+		assert.deepStrictEqual(await placement(), { whole: true, above: true })
+
+		// The panel shrinks under the open editor, as when a keyboard opens.
+		await browser.execute(() => {
+			const panel = document.querySelector<HTMLElement>('[role="tabpanel"]')
+			panel?.setCssStyles({ flex: '0 0 260px' })
+		})
+		await browser.waitUntil(async () => (await placement())?.whole === true, {
+			timeoutMsg: 'the editor did not follow the panel',
+		})
+		assert.deepStrictEqual(await placement(), { whole: true, above: true })
+		await browser.execute(() => {
+			const panel = document.querySelector<HTMLElement>('[role="tabpanel"]')
+			panel?.setCssStyles({ flex: '' })
+		})
+		await last.$('button=Cancel').click()
 	})
 
 	it('warns about a task listed twice and goes to the repeated line', async function () {

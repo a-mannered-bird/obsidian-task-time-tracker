@@ -296,6 +296,17 @@ Decisions: [The screen of vault-wide runs](docs/decisions/2026-12-03-vault-run-s
 - [x] Tips slide, and are browsed with arrow buttons and keys.
 - [x] Views held back during a run and refreshed once (`viewUpdates` in core, tested); the managers group bursts of changes.
 
+## Phase 25: Tag assignment
+
+Decisions: [Tags in the tracker tab](docs/decisions/2026-11-13-tags-in-the-tracker-tab.md) (changes of 2026-12-03).
+
+- [x] Core: where the popover opens, the slot a dragged chip lands in, retagging in order, the question about the other notes and its warning key; unit tests.
+- [x] One chip field for the tracker's popover and Manage tasks' retag: tag colors, drag to reorder.
+- [x] The tag popover opens where it shows whole, and follows the panel as it shrinks.
+- [x] Saving tags asks: all notes, or this note only, keeping or ignoring the drift warning.
+- [x] E2E: both answers with the exact markdown, the dismissed warning, reordering, the popover at the bottom of the list.
+- [ ] Try the popover above the keyboard and dragging chips on a real phone (E2E runs desktop Chromium).
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.

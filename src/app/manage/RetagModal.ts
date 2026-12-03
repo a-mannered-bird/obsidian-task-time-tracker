@@ -1,13 +1,12 @@
 import { Modal, Setting, type App, type ButtonComponent } from 'obsidian'
+import { flushSync, mount, unmount } from 'svelte'
 import {
 	diffTags,
-	TAG_FORMAT_HELP,
 	tagChangeApplies,
-	typedTag,
 	type TagChange,
 } from 'core/manage/taskEdits'
-import { focusInput } from 'app/kit/focusInput'
-import { TagSuggest } from 'app/kit/TagSuggest'
+import type { TagMapping } from 'core/model/types/tags'
+import TagChips from 'app/kit/TagChips.svelte'
 
 type Options = {
 	names: string[]
@@ -15,14 +14,16 @@ type Options = {
 	lineTags: string[][]
 	/** Every tag of the vault, for the autocomplete. */
 	knownTags: string[]
+	/** Where the chips get their colors. */
+	mappings: TagMapping[]
 }
 
 /**
  * Edit the tags of a task as chips: remove any with their cross, add
- * existing or new ones by typing. Applying gives every line exactly the
- * chips' tags, which is how tag drift gets settled; a chip missing on some
- * lines shows its coverage. Resolves with the change, or null when
- * dismissed.
+ * existing or new ones by typing, drag them into another order. Applying
+ * gives every line exactly the chips' tags, which is how tag drift gets
+ * settled; a chip missing on some lines shows its coverage. Resolves with
+ * the change, or null when dismissed.
  */
 export function promptRetag(
 	app: App,
@@ -38,9 +39,7 @@ class RetagModal extends Modal {
 	private readonly currentTags: string[]
 	private tags: string[]
 	private applied = false
-	private chipsEl: HTMLElement | null = null
-	private inputEl: HTMLInputElement | null = null
-	private errorEl: HTMLElement | null = null
+	private chips: ReturnType<typeof mount> | undefined
 	private applyButton: ButtonComponent | null = null
 
 	constructor(
@@ -50,42 +49,33 @@ class RetagModal extends Modal {
 	) {
 		super(app)
 		this.currentTags = [...new Set(options.lineTags.flat())]
-		this.tags = [...this.currentTags]
+		this.tags = this.currentTags
 	}
 
 	onOpen(): void {
-		const { names, knownTags } = this.options
+		const { names, knownTags, mappings } = this.options
 		this.setTitle(
 			names.length === 1
 				? `Tags of "${names[0]}"`
 				: `Tags of ${names.length} tasks`
 		)
 		this.contentEl.createEl('p', {
-			text: `Remove tags with their cross, type to add existing or new ones. Once applied, every line of ${names.length === 1 ? 'the task' : 'these tasks'} in every note carries exactly these tags.`,
+			text: `Remove tags with their cross, type to add existing or new ones, drag them to reorder. Once applied, every line of ${names.length === 1 ? 'the task' : 'these tasks'} in every note carries exactly these tags, in this order.`,
 		})
 
-		const field = this.contentEl.createDiv({
-			cls: 'task-time-tracker-chips',
-		})
-		this.chipsEl = field.createSpan()
-		this.inputEl = field.createEl('input', {
-			type: 'text',
-			placeholder: 'Add a tag…',
-			cls: 'task-time-tracker-chips-input',
-		})
-		new TagSuggest(this.app, this.inputEl, knownTags, () => this.addTyped())
-		this.inputEl.addEventListener('keydown', (event) => {
-			if (event.key === 'Enter' || event.key === ',') {
-				event.preventDefault()
-				this.addTyped()
-			} else if (event.key === 'Backspace' && !this.inputEl?.value) {
-				this.removeTag(this.tags[this.tags.length - 1])
-			}
-		})
-		field.addEventListener('click', () => this.inputEl?.focus())
-
-		this.errorEl = this.contentEl.createEl('p', {
-			cls: 'task-time-tracker-prompt-error',
+		this.chips = mount(TagChips, {
+			target: this.contentEl,
+			props: {
+				app: this.app,
+				initial: this.currentTags,
+				mappings,
+				suggestions: () => knownTags,
+				coverage: (tag: string) => this.coverage(tag),
+				onchange: (tags: string[]) => {
+					this.tags = tags
+					this.updateApply()
+				},
+			},
 		})
 
 		new Setting(this.contentEl)
@@ -99,12 +89,14 @@ class RetagModal extends Modal {
 					.setCta()
 					.onClick(() => this.apply())
 			})
-
-		this.render()
-		if (this.inputEl) focusInput(this.inputEl, { select: false })
+		this.updateApply()
+		// The field focuses as it mounts, which has to happen within the tap
+		// that opened the modal (see focusInput).
+		flushSync()
 	}
 
 	onClose(): void {
+		if (this.chips) void unmount(this.chips)
 		this.contentEl.empty()
 		this.resolve(this.applied ? this.change() : null)
 	}
@@ -131,52 +123,8 @@ class RetagModal extends Modal {
 		return count > 0 && count < total ? `${count}/${total}` : null
 	}
 
-	private render(): void {
-		const chips = this.chipsEl
-		if (!chips) return
-		chips.empty()
-		for (const tag of this.tags) {
-			const chip = chips.createSpan({ cls: 'task-time-tracker-chip' })
-			chip.createSpan({ text: tag })
-			const coverage = this.coverage(tag)
-			if (coverage) {
-				chip.createSpan({
-					text: coverage,
-					cls: 'task-time-tracker-chip-coverage',
-					attr: { 'aria-label': `on ${coverage} lines` },
-				})
-			}
-			const remove = chip.createEl('button', {
-				cls: 'task-time-tracker-chip-remove',
-				text: '×',
-				attr: { 'aria-label': `Remove ${tag}` },
-			})
-			remove.addEventListener('click', (event) => {
-				event.stopPropagation()
-				this.removeTag(tag)
-			})
-		}
+	private updateApply(): void {
 		this.applyButton?.setDisabled(!this.hasEffect())
-	}
-
-	private addTyped(): void {
-		const typed = this.inputEl?.value.trim() ?? ''
-		if (!typed) return
-		const tag = typedTag(typed)
-		if (!tag) {
-			this.errorEl?.setText(TAG_FORMAT_HELP)
-			return
-		}
-		this.errorEl?.setText('')
-		if (!this.tags.includes(tag)) this.tags.push(tag)
-		if (this.inputEl) this.inputEl.value = ''
-		this.render()
-	}
-
-	private removeTag(tag: string | undefined): void {
-		if (tag === undefined) return
-		this.tags = this.tags.filter((other) => other !== tag)
-		this.render()
 	}
 
 	private apply(): void {
