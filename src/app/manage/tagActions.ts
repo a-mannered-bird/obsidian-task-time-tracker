@@ -14,9 +14,10 @@ import {
 	previewTagConsolidation,
 	previewTagDeletion,
 } from 'core/manage/tagOperations'
+import { consolidationTitle, deletionTitle } from 'core/manage/vaultRun'
 import { TAG_FORMAT_HELP, typedTag } from 'core/manage/taskEdits'
 import { confirmAction } from 'app/kit/ConfirmActionModal'
-import { withProgressNotice } from 'app/kit/progressNotice'
+import { runBehindScreen } from 'app/kit/VaultRunModal'
 import { deviceEmojiHint } from 'app/kit/emojiHint'
 import { promptText } from 'app/kit/TextPromptModal'
 import type TaskTimeTracker from 'main'
@@ -118,20 +119,28 @@ async function consolidate(
 	sourceTags: string[],
 	targetTag: string
 ): Promise<void> {
-	const report = await withProgressNotice('Updating notes', (onProgress) =>
-		consolidateTagsInVault(
-			plugin.app.vault,
-			plugin.vaultTasks,
-			sourceTags,
-			targetTag,
-			onProgress
-		)
+	const report = await runBehindScreen(
+		plugin,
+		{
+			title: consolidationTitle('tag', sourceTags, targetTag),
+			done: 'updated',
+		},
+		async (onProgress) => {
+			const report = await consolidateTagsInVault(
+				plugin.app.vault,
+				plugin.vaultTasks,
+				sourceTags,
+				targetTag,
+				onProgress
+			)
+			Object.assign(
+				plugin.settings,
+				migrateTags(plugin.settings, sourceTags, targetTag)
+			)
+			await plugin.saveSettings()
+			return report
+		}
 	)
-	Object.assign(
-		plugin.settings,
-		migrateTags(plugin.settings, sourceTags, targetTag)
-	)
-	await plugin.saveSettings()
 	reportOutcome(report, targetTag)
 }
 
@@ -159,13 +168,23 @@ export async function deleteTags(
 	})
 	if (!confirmed) return false
 
-	const report = await withProgressNotice('Deleting', (onProgress) =>
-		deleteTagsInVault(plugin.app.vault, plugin.vaultTasks, tags, onProgress)
+	const report = await runBehindScreen(
+		plugin,
+		{ title: deletionTitle('tag', tags), done: 'updated' },
+		async (onProgress) => {
+			const report = await deleteTagsInVault(
+				plugin.app.vault,
+				plugin.vaultTasks,
+				tags,
+				onProgress
+			)
+			for (const tag of tags) {
+				Object.assign(plugin.settings, forgetTag(plugin.settings, tag))
+			}
+			await plugin.saveSettings()
+			return report
+		}
 	)
-	for (const tag of tags) {
-		Object.assign(plugin.settings, forgetTag(plugin.settings, tag))
-	}
-	await plugin.saveSettings()
 	reportOutcome(report, tags[0] && tags.length === 1 ? tags[0] : 'Deletion')
 	return true
 }

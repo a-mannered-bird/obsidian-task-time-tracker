@@ -285,6 +285,15 @@ Decisions: [Issues in the daily view](docs/decisions/2026-12-02-issues-in-the-da
 - [x] Warning buttons on tracker rows, goal cards and timeline blocks, opening the manager on the task or goal.
 - [x] E2E: the dot's tooltip and menu, a warning dismissed from the manager leaving the row, a goal card, a timeline block.
 
+## Phase 24: The screen of vault-wide runs
+
+Decisions: [The screen of vault-wide runs](docs/decisions/2026-12-03-vault-run-screen.md).
+
+- [x] Core: titles, progress and failure texts, how long the screen stays, the hourglass, the tips and their order; unit tests.
+- [x] The blocking screen (`runBehindScreen`) replaces the progress notice for every vault-wide operation and for moving the tracking notes; settings migrations run inside it.
+- [x] E2E: nothing gets past it, progress note by note, the wait on quit, failed notes, a crash; the commands the tips quote exist.
+- [x] Guide and screenshot.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.

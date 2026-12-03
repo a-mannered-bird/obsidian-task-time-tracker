@@ -932,3 +932,22 @@ body.is-mobile .task-time-tracker-manager-modal .emoji {
 	flex-shrink: 0;
 	color: var(--color-orange);
 }
+
+/* Already there to take clicks and keys, not worth showing yet. */
+.task-time-tracker-vault-run.is-pending {
+	opacity: 0;
+}
+
+/* The close button: renamed modal-header-button by Obsidian 1.15. */
+.task-time-tracker-vault-run:not(.is-closable)
+	:is(.modal-close-button, .modal-header-button) {
+	display: none;
+}
+
+.task-time-tracker-vault-run .modal {
+	width: min(460px, 92vw);
+}
+
+.task-time-tracker-vault-run .modal:focus {
+	outline: none;
+}

@@ -1,0 +1,104 @@
+export type Tip = {
+	/** Remembered in the settings once seen: never change it. */
+	id: string
+	text: string
+	/** About a key or a modifier, useless on a phone or a tablet. */
+	desktopOnly?: boolean
+	/** The command it quotes, checked against the plugin's in docs.e2e.ts. */
+	command?: string
+}
+
+const commandTip = (
+	id: string,
+	command: string,
+	text: (quoted: string) => string
+): Tip => ({ id, command, text: text(`The command "${command}"`) })
+
+/**
+ * Shown while a vault-wide run keeps the user waiting, in this order: what is
+ * worth knowing and not found by clicking around. `Mod` reads as the
+ * platform's key (see tipText).
+ */
+export const TIPS: readonly Tip[] = [
+	commandTip(
+		'toggle-from-last',
+		'Toggle task from last',
+		(command) =>
+			`Forgot to start a task? ${command} starts it at the moment the previous one ended, leaving no gap.`
+	),
+	{
+		id: 'undo-keys',
+		text: 'In the daily view, Mod+Z undoes your last tracking change, even one made in another note.',
+		desktopOnly: true,
+	},
+	commandTip(
+		'migrate-task',
+		'Migrate current task',
+		(command) =>
+			`Clocked the wrong task? ${command} moves the running clock to the right one.`
+	),
+	commandTip(
+		'switch-to-previous',
+		'Switch to previous task(s)',
+		(command) =>
+			`Back from a break? ${command} restarts what you were doing before it.`
+	),
+	{
+		id: 'hold-alt-to-start',
+		text: 'While a task is running, hold Alt in the Tracker tab: Start buttons flip between replacing the running task and running alongside it. Let go, and they flip back.',
+		desktopOnly: true,
+	},
+	{
+		id: 'session-time',
+		text: "In the Tracker tab, click a running task's session time to set how long it lasted.",
+	},
+	{
+		id: 'timeline-alt',
+		text: 'In the Timeline tab, hold Alt while dragging the edge of a clock to set it minute by minute, without snapping.',
+		desktopOnly: true,
+	},
+	{
+		id: 'duplicate-as',
+		text: 'Two tasks at the same time? In the Timeline tab, click a clock and choose "Duplicate as…" to copy its times to another task.',
+	},
+	{
+		id: 'add-to-result',
+		text: "In the Goals tab, type +2 in a goal's result to add to it instead of replacing it.",
+	},
+	{
+		id: 'total-shows',
+		text: 'Tracking a pace or your weight? In Manage goals, set "Total shows" to the average or the latest result instead of the sum.',
+	},
+	{
+		id: 'shift-select',
+		text: 'In the manager, Shift-click a checkbox to select every row in between.',
+		desktopOnly: true,
+	},
+]
+
+export type TipDevice = { isMobile: boolean; isMacOS: boolean }
+
+export function tipText(tip: Tip, device: TipDevice): string {
+	return tip.text.replace('Mod+', device.isMacOS ? '⌘' : 'Ctrl+')
+}
+
+/**
+ * The tip to show next: the first one never seen, else the one seen the
+ * longest ago. `seen` holds tip ids, the latest last.
+ */
+export function nextTip(
+	seen: readonly string[],
+	device: TipDevice,
+	tips: readonly Tip[] = TIPS
+): Tip | null {
+	const usable = tips.filter((tip) => !(tip.desktopOnly && device.isMobile))
+	// Never seen is -1, before every seen one; the sort keeps the tips' order.
+	return (
+		[...usable].sort((a, b) => seen.indexOf(a.id) - seen.indexOf(b.id))[0] ??
+		null
+	)
+}
+
+export function markTipSeen(seen: readonly string[], id: string): string[] {
+	return [...seen.filter((other) => other !== id), id]
+}

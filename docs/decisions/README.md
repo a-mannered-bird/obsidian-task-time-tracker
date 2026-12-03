@@ -25,3 +25,4 @@ Why the plugin is the way it is: one file per decision, named after the day it w
 - 2026-12-01: [Source layout](2026-12-01-source-layout.md)
 - 2026-12-02: [Issues in the daily view](2026-12-02-issues-in-the-daily-view.md)
 - 2026-12-02: [Stopping clocks of earlier days](2026-12-02-stopping-clocks-of-earlier-days.md)
+- 2026-12-03: [The screen of vault-wide runs](2026-12-03-vault-run-screen.md)

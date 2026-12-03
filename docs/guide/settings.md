@@ -16,7 +16,7 @@ Task colors, tag emojis and colors, and goal metrics are not in this tab: they a
 The plugin asks once, the first time you use it, when you already keep daily notes. Otherwise it uses separate notes and tells you where it created the first one.
 
 - **Switching** only changes where new tracking goes: what you tracked before stays where it is, and no longer shows in the stats and pickers. The setting warns you before saving.
-- **Changing the folder or date format** of separate notes offers to **move** the existing notes to the new location (links follow). A note already present at the new place is skipped and listed, never overwritten.
+- **Changing the folder or date format** of separate notes offers to **move** the existing notes to the new location (links follow). A note already present at the new place is skipped and listed, never overwritten. The window is blocked while the notes move, as for the [vault-wide operations](task-management.md#safety).
 - **Templates** can use `{{title}}`, `{{date}}` and `{{time}}`, with an optional format such as `{{date:dddd D MMMM}}`, like Obsidian's core Templates plugin.
 - **Daily notes turned off:** when you chose daily notes and the core plugin is off, tracking stops until you turn it back on or switch to separate notes; the daily view offers both.
 

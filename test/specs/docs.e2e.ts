@@ -2,6 +2,7 @@ import { browser } from '@wdio/globals'
 import assert from 'node:assert'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { TIPS } from '../../src/core/manage/tips'
 
 /**
  * Every command users can run is documented in the user guide. The names
@@ -26,5 +27,15 @@ describe('user guide', function () {
 			[],
 			`Commands missing from docs/guide/: ${missing.join(', ')}`
 		)
+	})
+
+	it('has the commands the tips quote', async function () {
+		const commands = await browser.executeObsidian(({ plugins }) => [
+			...plugins.obsidianTaskTimeTracker.commandNames.values(),
+		])
+		const unknown = TIPS.flatMap(({ command }) => command ?? []).filter(
+			(name) => !commands.includes(name)
+		)
+		assert.deepStrictEqual(unknown, [])
 	})
 })

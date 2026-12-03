@@ -199,4 +199,30 @@ describe('Documentation screenshots', () => {
 		await modal.saveScreenshot(shot('task-manager'))
 		await browser.keys('Escape')
 	})
+
+	it('shows a vault-wide run under way', async () => {
+		// Held two thirds through: the demo's notes are rewritten in no time.
+		await browser.executeObsidian(({ app }) => {
+			const { vault } = app
+			const write = vault.process.bind(vault)
+			let left = 5
+			vault.process = (...args) =>
+				left-- > 0 ? write(...args) : new Promise<string>(() => undefined)
+		})
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:manage-tasks'
+		)
+		await browser.$('button[aria-label="Rename Email"]').click()
+		const input = browser.$('.task-time-tracker-text-prompt input[type="text"]')
+		await input.setValue('Inbox')
+		await browser.keys('Enter')
+		const confirm = browser.$('.modal*=across')
+		await confirm.$('button=Rename').click()
+		const screen = browser.$('.task-time-tracker-vault-run')
+		await expect(screen.$('[role="progressbar"]')).toHaveText(/^5 of /)
+		// The facets are drawn frame by frame, unseen by settle().
+		await browser.pause(800)
+		await settle()
+		await screen.$('.modal').saveScreenshot(shot('vault-run'))
+	})
 })

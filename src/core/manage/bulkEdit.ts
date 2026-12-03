@@ -11,13 +11,16 @@ export type BulkTransform<Result extends BulkTransformResult> = (
 
 export type BulkTransformResult = { content: string; changed: boolean }
 
+/** A note a run could not process, and why. */
+export type NoteFailure = { path: string; message: string }
+
 export type BulkEditReport<Result extends BulkTransformResult> = {
 	/** Paths whose content changed, in processing order. */
 	changedPaths: string[]
 	/** Transform results of the changed files, for aggregating counts. */
 	results: Result[]
 	/** Files that could not be processed; the run continues past them. */
-	failures: { path: string; message: string }[]
+	failures: NoteFailure[]
 }
 
 /**

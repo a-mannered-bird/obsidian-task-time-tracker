@@ -26,9 +26,14 @@ import {
 	migrateMetricUnit,
 	type MetricKeyedSettings,
 } from 'core/manage/settingsMigration'
+import {
+	consolidationTitle,
+	deletionTitle,
+	unitChangeTitle,
+} from 'core/manage/vaultRun'
 import { confirmAction } from 'app/kit/ConfirmActionModal'
 import { pickOption } from 'app/kit/OptionSuggestModal'
-import { withProgressNotice } from 'app/kit/progressNotice'
+import { runBehindScreen } from 'app/kit/VaultRunModal'
 import { deviceEmojiHint } from 'app/kit/emojiHint'
 import { promptText } from 'app/kit/TextPromptModal'
 import type TaskTimeTracker from 'main'
@@ -86,8 +91,12 @@ export async function renameMetric(
 	})
 	if (!confirmed) return false
 
-	await run(plugin, operation, target, (settings) =>
-		migrateMetrics(settings, [metric], target)
+	await run(
+		plugin,
+		consolidationTitle('goal', [metric], target),
+		operation,
+		target,
+		(settings) => migrateMetrics(settings, [metric], target)
 	)
 	return true
 }
@@ -133,6 +142,7 @@ export async function mergeMetrics(
 	const target = confirmed.choice
 	await run(
 		plugin,
+		consolidationTitle('goal', metrics, target),
 		consolidation(plugin, metrics, target),
 		target,
 		(settings) => migrateMetrics(settings, metrics, target)
@@ -191,6 +201,7 @@ export async function deleteMetrics(
 
 	await run(
 		plugin,
+		deletionTitle('goal', metrics),
 		operation,
 		metrics.length === 1 ? metrics[0]! : 'Deletion',
 		(settings) => forgetMetrics(settings, metrics)
@@ -261,7 +272,7 @@ export async function changeMetricUnit(
 	})
 	if (!confirmed) return false
 
-	await run(plugin, operation, metric, (settings) =>
+	await run(plugin, unitChangeTitle(metric), operation, metric, (settings) =>
 		migrateMetricUnit(settings, metric, fromUnits, toUnit)
 	)
 	return true
@@ -269,22 +280,26 @@ export async function changeMetricUnit(
 
 async function run(
 	plugin: TaskTimeTracker,
+	title: string,
 	operation: MetricOperation,
 	subject: string,
 	migrate: (settings: MetricKeyedSettings) => MetricKeyedSettings
 ): Promise<void> {
-	const report = await withProgressNotice(
-		operation.kind === 'delete' ? 'Deleting' : 'Updating notes',
-		(onProgress) =>
-			editMetricsInVault(
+	const report = await runBehindScreen(
+		plugin,
+		{ title, done: 'updated' },
+		async (onProgress) => {
+			const report = await editMetricsInVault(
 				plugin.app.vault,
 				plugin.vaultTasks,
 				operation,
 				onProgress
 			)
+			Object.assign(plugin.settings, migrate(plugin.settings))
+			await plugin.saveSettings()
+			return report
+		}
 	)
-	Object.assign(plugin.settings, migrate(plugin.settings))
-	await plugin.saveSettings()
 	reportOutcome(report, subject)
 }
 

@@ -14,7 +14,6 @@ export const NOTICE_ICON = {
 	undone: '↩️',
 	redone: '↪️',
 	updated: '📝',
-	progress: '⏳',
 	goal: '🎯',
 	info: 'ℹ️',
 	location: '📁',

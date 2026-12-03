@@ -1,3 +1,5 @@
+import type { App } from 'obsidian'
+import type { NoteFailure } from 'core/manage/bulkEdit'
 import {
 	createParentFolders,
 	type DailyNotesConfig,
@@ -6,10 +8,11 @@ import {
 	describeMovePreview,
 	describeMoveResult,
 	planNoteMoves,
+	type NoteMove,
 } from 'core/notes/noteLocation'
 import { confirm } from 'app/kit/ConfirmModal'
 import { showNotice } from 'app/kit/notice'
-import { withProgressNotice } from 'app/kit/progressNotice'
+import { runBehindScreen } from 'app/kit/VaultRunModal'
 import type TaskTimeTracker from 'main'
 
 /** The renames from an old tracking notes location to the current one. */
@@ -29,7 +32,7 @@ export function planTrackingNoteMoves(
 /**
  * Renames the tracking notes of an old location to the current one, after a
  * preview. A note whose new path got taken meanwhile, or whose rename fails,
- * stays where it is and is named in the closing notice; running the move
+ * stays where it is and is listed on the run's screen; running the move
  * again picks up what is left. Resolves false when cancelled.
  */
 export async function moveTrackingNotes(
@@ -48,24 +51,37 @@ export async function moveTrackingNotes(
 		if (!confirmed) return false
 	}
 
-	const skipped = plan.conflicts.map((move) => move.from)
-	let moved = 0
-	await withProgressNotice('Moving tracking notes', async (onProgress) => {
-		for (const [index, move] of plan.moves.entries()) {
-			const file = app.vault.getFileByPath(move.from)
-			if (file && !app.vault.getAbstractFileByPath(move.to)) {
+	const { moved } = await runBehindScreen(
+		plugin,
+		{ title: 'Moving tracking notes', done: 'moved' },
+		async (onProgress) => {
+			let moved = 0
+			const failures: NoteFailure[] = []
+			for (const [index, move] of plan.moves.entries()) {
 				try {
-					await createParentFolders(app, move.to)
-					await app.fileManager.renameFile(file, move.to)
+					await moveNote(app, move)
 					moved++
-				} catch {
-					skipped.push(move.from)
+				} catch (error) {
+					const message = error instanceof Error ? error.message : String(error)
+					failures.push({ path: move.from, message })
 				}
-			} else skipped.push(move.from)
-			onProgress(index + 1, plan.moves.length)
+				onProgress(index + 1, plan.moves.length)
+			}
+			return { moved, failures }
 		}
-	})
-	showNotice(describeMoveResult(moved, skipped))
+	)
+	const leftInPlace = plan.conflicts.map((move) => move.from)
+	showNotice(describeMoveResult(moved, leftInPlace))
 	await plugin.refreshViews()
 	return true
+}
+
+async function moveNote(app: App, move: NoteMove): Promise<void> {
+	const file = app.vault.getFileByPath(move.from)
+	if (!file) throw new Error('File not found')
+	if (app.vault.getAbstractFileByPath(move.to)) {
+		throw new Error(`A note already exists at ${move.to}`)
+	}
+	await createParentFolders(app, move.to)
+	await app.fileManager.renameFile(file, move.to)
 }

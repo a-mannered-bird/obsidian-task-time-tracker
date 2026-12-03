@@ -84,6 +84,8 @@ export interface TaskTimeTrackerSettings {
 	 * opens fitted to its day.
 	 */
 	timelineViews: NoteViews
+	/** Tips shown while vault-wide runs go, the latest last (see nextTip). */
+	seenTips: string[]
 }
 
 export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
@@ -107,6 +109,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	stampTexts: DEFAULT_STAMP_TEXTS,
 	lastDailyViewTab: 'tracker',
 	timelineViews: {},
+	seenTips: [],
 	tagMappings: [],
 }
 

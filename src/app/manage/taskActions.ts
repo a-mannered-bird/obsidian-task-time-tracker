@@ -20,11 +20,16 @@ import {
 	previewRetag,
 	retagInVault,
 } from 'core/manage/taskOperations'
+import {
+	consolidationTitle,
+	deletionTitle,
+	retagTitle,
+} from 'core/manage/vaultRun'
 import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import { BUSY_NOTICE } from 'core/tracking/trackingRun'
 import { confirmAction } from 'app/kit/ConfirmActionModal'
 import { showNotice } from 'app/kit/notice'
-import { withProgressNotice } from 'app/kit/progressNotice'
+import { runBehindScreen } from 'app/kit/VaultRunModal'
 import { promptRetag } from './RetagModal'
 import { promptText } from 'app/kit/TextPromptModal'
 import type TaskTimeTracker from 'main'
@@ -127,22 +132,29 @@ async function consolidate(
 	targetName: string,
 	targetExists: boolean
 ): Promise<boolean> {
-	const report = await withProgressNotice('Updating notes', (onProgress) =>
-		consolidateInVault(
-			plugin.app.vault,
-			plugin.vaultTasks,
-			sourceNames,
-			targetName,
-			onProgress,
-			metricRuleOf(plugin.settings.metricSettings)
-		)
+	const report = await runBehindScreen(
+		plugin,
+		{
+			title: consolidationTitle('task', sourceNames, targetName),
+			done: 'updated',
+		},
+		async (onProgress) => {
+			const report = await consolidateInVault(
+				plugin.app.vault,
+				plugin.vaultTasks,
+				sourceNames,
+				targetName,
+				onProgress,
+				metricRuleOf(plugin.settings.metricSettings)
+			)
+			Object.assign(
+				plugin.settings,
+				migrateTaskNames(plugin.settings, sourceNames, targetName, targetExists)
+			)
+			await plugin.saveSettings()
+			return report
+		}
 	)
-
-	Object.assign(
-		plugin.settings,
-		migrateTaskNames(plugin.settings, sourceNames, targetName, targetExists)
-	)
-	await plugin.saveSettings()
 
 	reportOutcome(report, noticeTask(targetName))
 	return report.changedPaths.length > 0
@@ -171,13 +183,23 @@ export async function deleteTasks(
 	})
 	if (!confirmed) return false
 
-	const report = await withProgressNotice('Deleting', (onProgress) =>
-		deleteInVault(plugin.app.vault, plugin.vaultTasks, names, onProgress)
+	const report = await runBehindScreen(
+		plugin,
+		{ title: deletionTitle('task', names), done: 'updated' },
+		async (onProgress) => {
+			const report = await deleteInVault(
+				plugin.app.vault,
+				plugin.vaultTasks,
+				names,
+				onProgress
+			)
+			for (const name of names) {
+				Object.assign(plugin.settings, forgetTaskName(plugin.settings, name))
+			}
+			await plugin.saveSettings()
+			return report
+		}
 	)
-	for (const name of names) {
-		Object.assign(plugin.settings, forgetTaskName(plugin.settings, name))
-	}
-	await plugin.saveSettings()
 
 	reportOutcome(
 		report,
@@ -216,8 +238,17 @@ export async function changeTags(
 	})
 	if (!confirmed) return false
 
-	const report = await withProgressNotice('Updating notes', (onProgress) =>
-		retagInVault(plugin.app.vault, plugin.vaultTasks, names, change, onProgress)
+	const report = await runBehindScreen(
+		plugin,
+		{ title: retagTitle(names), done: 'updated' },
+		(onProgress) =>
+			retagInVault(
+				plugin.app.vault,
+				plugin.vaultTasks,
+				names,
+				change,
+				onProgress
+			)
 	)
 	reportOutcome(
 		report,
@@ -293,18 +324,11 @@ export async function joinOverlappingClocks(
 	return true
 }
 
-/** The notices after a bulk run: notes updated, then any that failed. */
+/** The notice after a bulk run; the notes that failed were on its screen. */
 export function reportOutcome(
 	report: BulkEditReport<BulkTransformResult>,
 	subject: string
 ) {
 	const updated = plural(report.changedPaths.length, 'note')
 	showNotice(`${NOTICE_ICON.updated} ${subject}: ${updated} updated.`)
-	if (report.failures.length) {
-		const paths = report.failures.map((failure) => failure.path).join(', ')
-		showNotice(
-			`${NOTICE_ICON.warning} ${plural(report.failures.length, 'note')} could not be updated, run the operation again: ${paths}`,
-			0
-		)
-	}
 }
