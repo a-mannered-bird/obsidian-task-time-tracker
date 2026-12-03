@@ -191,7 +191,7 @@ describe('planNoteMoves', () => {
 		expect(
 			planNoteMoves(
 				['Time tracking/2026-11-29.md', 'Time tracking/2026-11-30.md'],
-				from,
+				[from],
 				to,
 				() => false
 			)
@@ -208,7 +208,7 @@ describe('planNoteMoves', () => {
 		expect(
 			planNoteMoves(
 				['Time tracking/Ideas.md', 'Journal/2026-11-30.md'],
-				from,
+				[from],
 				to,
 				() => false
 			)
@@ -219,7 +219,7 @@ describe('planNoteMoves', () => {
 		expect(
 			planNoteMoves(
 				['Time tracking/2026-11-29.md', 'Time tracking/2026-11-30.md'],
-				from,
+				[from],
 				to,
 				(path) => path === 'Tracking/2026/11-30.md'
 			)
@@ -238,7 +238,7 @@ describe('planNoteMoves', () => {
 		expect(
 			planNoteMoves(
 				['Time tracking/2026-11-29.md', 'Time tracking/2026-11-30.md'],
-				from,
+				[from],
 				monthly,
 				() => false
 			)
@@ -249,6 +249,24 @@ describe('planNoteMoves', () => {
 			conflicts: [
 				{ from: 'Time tracking/2026-11-30.md', to: 'Tracking/2026-11.md' },
 			],
+		})
+	})
+
+	it('gathers the notes left in several old locations', () => {
+		const between = { folder: 'Logs', format: 'YYYY-MM-DD', template: '' }
+		expect(
+			planNoteMoves(
+				['Time tracking/2026-11-29.md', 'Logs/2026-11-30.md'],
+				[from, between],
+				to,
+				() => false
+			)
+		).toEqual({
+			moves: [
+				{ from: 'Time tracking/2026-11-29.md', to: 'Tracking/2026/11-29.md' },
+				{ from: 'Logs/2026-11-30.md', to: 'Tracking/2026/11-30.md' },
+			],
+			conflicts: [],
 		})
 	})
 })

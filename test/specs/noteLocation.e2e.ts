@@ -336,4 +336,51 @@ describe('note location', function () {
 			'Already here.\n'
 		)
 	})
+
+	it('offers to move the notes again when their folder changes twice', async function () {
+		await obsidianPage.write('Time tracking/2026-11-01.md', '- [ ] Write\n')
+		await setNoteLocation('tracker')
+
+		const mainWindow = await browser.getWindowHandle()
+		try {
+			await browser.executeObsidian(({ app, plugins }) => {
+				const setting = Reflect.get(app, 'setting') as {
+					open(): void
+					openTabById(id: string): void
+				}
+				setting.open()
+				setting.openTabById(plugins.obsidianTaskTimeTracker.manifest.id)
+			})
+			// Obsidian 1.15 opens Settings in a window of its own.
+			await browser.switchWindow(/^Settings/)
+			await hideObsidian()
+			const folder = settingItem('Folder').$('input')
+			const oldLocation = settingItem(
+				'1 tracking note uses the old location: stats and task suggestions leave it out until moved.'
+			)
+			let from = 'Time tracking'
+			for (const to of ['Tracking', 'Logs']) {
+				await expect(folder).toHaveValue(from)
+				await folder.setValue(to)
+				await expect(folder).toHaveValue(to)
+				await browser.keys('Tab')
+
+				await expect(oldLocation).toBeDisplayed()
+				await oldLocation.$('button=Move them').click()
+				const preview = await expectModal('Move tracking notes')
+				await expect(preview).toHaveText(
+					expect.stringContaining(`${from}/2026-11-01.md → ${to}/2026-11-01.md`)
+				)
+				await preview.$('button=Move').click()
+				await oldLocation.waitForExist({ reverse: true })
+				from = to
+			}
+		} finally {
+			await closeSettings(mainWindow)
+		}
+		assert.strictEqual(
+			await obsidianPage.read('Logs/2026-11-01.md'),
+			'- [ ] Write\n'
+		)
+	})
 })

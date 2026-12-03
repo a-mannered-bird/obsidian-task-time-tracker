@@ -117,13 +117,14 @@ export function trackingNotesError(
 export type NoteMove = { from: string; to: string }
 
 /**
- * The renames that bring the tracking notes from an old folder and format
- * to new ones. A target already taken, by an existing file or an earlier
+ * The renames that bring the tracking notes from their old folders and
+ * formats to the current ones. A path several old locations could have
+ * named is read as the earliest one's. A target already taken, by an existing file or an earlier
  * move, is a conflict: it is reported and never overwritten.
  */
 export function planNoteMoves(
 	paths: readonly string[],
-	from: DailyNotesConfig,
+	oldLocations: readonly DailyNotesConfig[],
 	to: DailyNotesConfig,
 	exists: (path: string) => boolean
 ): { moves: NoteMove[]; conflicts: NoteMove[] } {
@@ -131,7 +132,9 @@ export function planNoteMoves(
 	const conflicts: NoteMove[] = []
 	const taken = new Set<string>()
 	for (const path of paths) {
-		const date = getDailyNoteDate(from, path)
+		const date = oldLocations
+			.map((location) => getDailyNoteDate(location, path))
+			.find((parsed) => parsed !== null)
 		if (!date) continue
 		const target = getDailyNotePath(to, date)
 		if (target === path) continue
