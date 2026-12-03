@@ -8,7 +8,7 @@
 		HOURGLASS_VIEW_BOX,
 	} from 'core/manage/hourglass'
 
-	/** How many facets are in place, from the base up. */
+	/** How many facets are in place, from the top down. */
 	let { placed }: { placed: number } = $props()
 
 	const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches

@@ -44,7 +44,12 @@
 	import { instantTooltip } from 'app/kit/tooltip'
 	import type { IconName } from 'obsidian'
 	import type TaskTimeTracker from 'main'
-	import { RowSelection, searchField, TableSort } from './managerTable.svelte'
+	import {
+		refreshWithNotes,
+		RowSelection,
+		searchField,
+		TableSort,
+	} from './managerTable.svelte'
 
 	type Props = {
 		plugin: TaskTimeTracker
@@ -231,7 +236,7 @@
 
 	onMount(() => {
 		void load()
-		return plugin.dailyLogs.onChange(() => void load())
+		return refreshWithNotes(plugin, () => void load())
 	})
 </script>
 

@@ -58,13 +58,13 @@ function scatteredBlock(index: number): Quad {
 	]
 }
 
-/** From the base up, the order they are placed in. */
+/** From the top down, the order they are placed in. */
 export const FACETS: readonly Facet[] = [
+	...UPPER_HALF,
 	...UPPER_HALF.map(({ corners: [a, b, c], opacity }) => ({
 		corners: [mirrored(a), mirrored(b), mirrored(c)] as const,
 		opacity,
 	})).reverse(),
-	...[...UPPER_HALF].reverse(),
 ].map(({ corners: [a, b, c], opacity }, index) => ({
 	block: scatteredBlock(index),
 	cut: [a, b, c, c],

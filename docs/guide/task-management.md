@@ -43,7 +43,7 @@ These operations rewrite many notes at once, so they work differently from the r
 - **A preview first.** Every operation says how many notes and lines it will touch before anything is written.
 - **Type the name to confirm** a merge or a delete (the number of items when several are selected).
 - **No undo.** Vault-wide changes are not in the [undo history](undo-redo.md). Obsidian's core **File recovery** plugin keeps snapshots of your notes if you need to go back.
-- **Obsidian waits while notes are rewritten.** When it takes more than a moment, a screen counts the notes done and blocks the window until the last one, with a tip to read meanwhile. It cannot be stopped halfway, which would leave some notes changed and others not. Keep Obsidian open until it closes; if you quit anyway, the plugin asks Obsidian to finish first.
+- **Obsidian waits while notes are rewritten.** When it takes more than a moment, a screen counts the notes done and blocks the window until the last one, with tips to read meanwhile (browse them with the arrows or the ← and → keys). It cannot be stopped halfway, which would leave some notes changed and others not. Keep Obsidian open until it closes; if you quit anyway, the plugin asks Obsidian to finish first.
 - **Each note is written on its own.** A note that fails is skipped and listed at the end, and running the operation again finishes the job without doing anything twice.
 
 ![The screen of a rename under way: an hourglass building up, 5 of 8 notes done, and a tip](../assets/vault-run.png)

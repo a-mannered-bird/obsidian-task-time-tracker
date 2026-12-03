@@ -292,7 +292,9 @@
 		})
 		const stopClock = plugin.clock.onTick((tick) => (now = tick))
 		const stopIssues = plugin.issues.watch((next) => (issues = next))
-		const unsubscribe = plugin.dailyLogs.onChange(() => void reload())
+		const unsubscribe = plugin.dailyLogs.viewUpdates.onChange(
+			() => void reload()
+		)
 		const leafRef = app.workspace.on('active-leaf-change', () => void reload())
 		// The log store only reports notes it parsed, so a note created or
 		// deleted elsewhere would leave the banner and the arrows stale.

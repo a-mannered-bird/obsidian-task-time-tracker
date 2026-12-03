@@ -15,32 +15,33 @@ import { showNotice } from 'app/kit/notice'
 import { runBehindScreen } from 'app/kit/VaultRunModal'
 import type TaskTimeTracker from 'main'
 
-/** The renames from an old tracking notes location to the current one. */
+/** The renames from the old tracking notes locations to the current one. */
 export function planTrackingNoteMoves(
 	plugin: TaskTimeTracker,
-	from: DailyNotesConfig
+	oldLocations: readonly DailyNotesConfig[]
 ) {
 	const { vault } = plugin.app
 	return planNoteMoves(
 		vault.getMarkdownFiles().map((file) => file.path),
-		from,
+		oldLocations,
 		plugin.settings.trackingNotes,
 		(path) => vault.getAbstractFileByPath(path) !== null
 	)
 }
 
 /**
- * Renames the tracking notes of an old location to the current one, after a
+ * Renames the tracking notes of the old locations to the current one, after a
  * preview. A note whose new path got taken meanwhile, or whose rename fails,
  * stays where it is and is listed on the run's screen; running the move
- * again picks up what is left. Resolves false when cancelled.
+ * again picks up what is left. Resolves how many notes were left in place, or
+ * null when cancelled.
  */
 export async function moveTrackingNotes(
 	plugin: TaskTimeTracker,
-	from: DailyNotesConfig
-): Promise<boolean> {
+	oldLocations: readonly DailyNotesConfig[]
+): Promise<number | null> {
 	const { app } = plugin
-	const plan = planTrackingNoteMoves(plugin, from)
+	const plan = planTrackingNoteMoves(plugin, oldLocations)
 	const preview = describeMovePreview(plan)
 	if (plan.moves.length > 0) {
 		const confirmed = await confirm(app, {
@@ -48,10 +49,10 @@ export async function moveTrackingNotes(
 			...preview,
 			confirmText: 'Move',
 		})
-		if (!confirmed) return false
+		if (!confirmed) return null
 	}
 
-	const { moved } = await runBehindScreen(
+	const { moved, failures } = await runBehindScreen(
 		plugin,
 		{ title: 'Moving tracking notes', done: 'moved' },
 		async (onProgress) => {
@@ -73,7 +74,7 @@ export async function moveTrackingNotes(
 	const leftInPlace = plan.conflicts.map((move) => move.from)
 	showNotice(describeMoveResult(moved, leftInPlace))
 	await plugin.refreshViews()
-	return true
+	return leftInPlace.length + failures.length
 }
 
 async function moveNote(app: App, move: NoteMove): Promise<void> {

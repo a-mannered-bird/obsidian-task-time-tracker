@@ -32,7 +32,12 @@
 	import { showNotice } from 'app/kit/notice'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import type TaskTimeTracker from 'main'
-	import { RowSelection, searchField, TableSort } from './managerTable.svelte'
+	import {
+		refreshWithNotes,
+		RowSelection,
+		searchField,
+		TableSort,
+	} from './managerTable.svelte'
 
 	type Props = {
 		plugin: TaskTimeTracker
@@ -264,8 +269,7 @@
 
 	onMount(() => {
 		void load()
-		// Keep the table fresh while notes change (e.g. a tracked task stops).
-		return plugin.dailyLogs.onChange(() => void load())
+		return refreshWithNotes(plugin, () => void load())
 	})
 </script>
 

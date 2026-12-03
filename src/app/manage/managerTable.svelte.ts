@@ -1,4 +1,5 @@
-import { SearchComponent } from 'obsidian'
+import { debounce, SearchComponent } from 'obsidian'
+import type TaskTimeTracker from 'main'
 
 export type ManagerTab = 'tasks' | 'tags' | 'metrics'
 
@@ -79,6 +80,25 @@ export class TableSort<Key extends string> {
 	ariaSort(key: Key): 'ascending' | 'descending' | undefined {
 		if (this.key !== key) return undefined
 		return this.ascending ? 'ascending' : 'descending'
+	}
+}
+
+/** Notes synced in one after the other count as one change. */
+const SETTLE_MS = 200
+
+/**
+ * Keep a table fresh while notes change (a tracked task stops, a sync): a
+ * refresh reads the whole index. Returns the unsubscribe function.
+ */
+export function refreshWithNotes(
+	plugin: TaskTimeTracker,
+	refresh: () => void
+): () => void {
+	const refreshSoon = debounce(refresh, SETTLE_MS, true)
+	const unsubscribe = plugin.dailyLogs.viewUpdates.onChange(refreshSoon)
+	return () => {
+		unsubscribe()
+		refreshSoon.cancel()
 	}
 }
 

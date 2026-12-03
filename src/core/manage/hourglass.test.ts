@@ -15,6 +15,13 @@ describe('placedFacets', () => {
 	})
 })
 
+describe('FACETS', () => {
+	it('fills the hourglass from the top down', () => {
+		const heights = FACETS.map(({ cut }) => Math.min(...cut.map(([, y]) => y)))
+		expect(heights).toEqual([...heights].sort((a, b) => a - b))
+	})
+})
+
 describe('facetPoints', () => {
 	const facet = {
 		block: [

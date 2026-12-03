@@ -24,11 +24,11 @@ type PathField = 'folder' | 'format'
 /**
  * The settings' Notes section: where tracking goes and, for the plugin's
  * own tracking notes, their folder, date format and template. Holds what
- * must survive the tab's re-renders while it stays open: the location the
- * notes had before a folder or format change, and a value refused.
+ * must survive the tab's re-renders while it stays open: the locations
+ * notes may be left in after folder or format changes, and a value refused.
  */
 export class NotesSettings {
-	private oldLocation: DailyNotesConfig | null = null
+	private oldLocations: DailyNotesConfig[] = []
 	private refused: { field: PathField; value: string; error: string } | null =
 		null
 
@@ -37,9 +37,9 @@ export class NotesSettings {
 		private rerender: () => void
 	) {}
 
-	/** Forgets the old location and refused values once the tab closes. */
+	/** Forgets the old locations and refused values once the tab closes. */
 	reset() {
-		this.oldLocation = null
+		this.oldLocations = []
 		this.refused = null
 	}
 
@@ -106,7 +106,7 @@ export class NotesSettings {
 		this.pathSetting(containerEl, 'folder', 'Folder', (setting) => {
 			setting.setDesc('Where the tracking notes are created.')
 		})
-		if (this.oldLocation) this.displayOldLocation(containerEl, this.oldLocation)
+		this.displayOldLocations(containerEl)
 		let previewEl: HTMLElement | null = null
 		const preview = (format: string) =>
 			trackingNotePreview({ ...settings.trackingNotes, format }, new Date())
@@ -195,13 +195,13 @@ export class NotesSettings {
 		}
 		this.refused = null
 		settings.trackingNotes = next
+		this.oldLocations.push(previous)
 		await this.plugin.saveSettings()
-		this.oldLocation ??= previous
 		this.rerender()
 	}
 
-	private displayOldLocation(containerEl: HTMLElement, from: DailyNotesConfig) {
-		const plan = planTrackingNoteMoves(this.plugin, from)
+	private displayOldLocations(containerEl: HTMLElement) {
+		const plan = planTrackingNoteMoves(this.plugin, this.oldLocations)
 		const count = plan.moves.length + plan.conflicts.length
 		if (count === 0) return
 		warningSetting(containerEl, oldLocationLine(count)).addButton((button) =>
@@ -209,7 +209,9 @@ export class NotesSettings {
 				.setButtonText('Move them')
 				.setCta()
 				.onClick(async () => {
-					if (!(await moveTrackingNotes(this.plugin, from))) return
+					const left = await moveTrackingNotes(this.plugin, this.oldLocations)
+					if (left === null) return
+					if (left === 0) this.oldLocations = []
 					this.rerender()
 				})
 		)

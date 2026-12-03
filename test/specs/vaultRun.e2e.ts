@@ -2,7 +2,7 @@ import assert from 'node:assert'
 import process from 'node:process'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
-import { TIPS } from '../../src/core/manage/tips'
+import { TIPS, tipText } from '../../src/core/manage/tips'
 import { noticeWith } from './support/notices'
 import { resetVault } from './support/vault'
 
@@ -154,6 +154,42 @@ describe('vault-wide run', function () {
 		// The other note only held the new name: checked, not rewritten.
 		const note = await obsidianPage.read('2026-08-02.md')
 		assert.strictEqual(note.includes('Deep wok'), false)
+	})
+
+	it('browses the tips with the arrow buttons and keys', async function () {
+		await browser.executeObsidian(({ plugins }) => {
+			plugins.obsidianTaskTimeTracker.settings.seenTips = []
+		})
+		await holdWrites()
+		await startRename()
+
+		const tips = browser.$(SCREEN).$('[aria-label="Tip"]')
+		const device = { isMobile: false, isMacOS: process.platform === 'darwin' }
+		const shown = (index: number) => `Tip\n${tipText(TIPS.at(index)!, device)}`
+		await expect(tips).toHaveText(shown(0))
+		await tips.$('button[aria-label="Next tip"]').click()
+		await expect(tips).toHaveText(shown(1))
+		await browser.keys('ArrowRight')
+		await expect(tips).toHaveText(shown(2))
+		await browser.keys('ArrowLeft')
+		await expect(tips).toHaveText(shown(1))
+		await tips.$('button[aria-label="Previous tip"]').click()
+		await expect(tips).toHaveText(shown(0))
+		// Around to the last one.
+		await browser.keys('ArrowLeft')
+		await expect(tips).toHaveText(shown(-1))
+
+		await releaseNote()
+		await releaseNote()
+		await expectScreenGone()
+		// The next run starts with the first tip never shown.
+		const seen = await browser.executeObsidian(
+			({ plugins }) => plugins.obsidianTaskTimeTracker.settings.seenTips
+		)
+		assert.deepStrictEqual(
+			seen,
+			[2, 1, 0].map((index) => TIPS[index]!.id)
+		)
 	})
 
 	it('asks Obsidian to wait for the notes and the settings when quitting', async function () {

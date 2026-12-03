@@ -1,45 +1,25 @@
 <script lang="ts">
-	import { untrack } from 'svelte'
 	import { placedFacets } from 'core/manage/hourglass'
-	import { nextTip, tipText, type TipDevice } from 'core/manage/tips'
+	import type { TipDevice } from 'core/manage/tips'
 	import { KEEP_OPEN, progressText } from 'core/manage/vaultRun'
 	import Hourglass from './Hourglass.svelte'
+	import type { TipCarousel } from './tipCarousel.svelte'
+	import Tips from './Tips.svelte'
 	import type { VaultRunState } from './vaultRunState.svelte'
 
 	let {
 		run,
 		title,
+		tips,
 		device,
-		seenTips,
-		onTipSeen,
 		close,
 	}: {
 		run: VaultRunState
 		title: string
+		tips: TipCarousel
 		device: TipDevice
-		/** The tips seen so far, the latest last. */
-		seenTips: () => string[]
-		onTipSeen: (id: string) => void
 		close: () => void
 	} = $props()
-
-	/** On screen long enough to have been read; cut shorter, it comes back. */
-	const TIP_READ_MS = 5000
-	const TIP_SHOWN_MS = 8000
-
-	const pickTip = () => nextTip(seenTips(), device)
-	let tip = $state(untrack(pickTip))
-
-	$effect(() => {
-		if (!tip || run.problem) return
-		const { id } = tip
-		const read = window.setTimeout(() => onTipSeen(id), TIP_READ_MS)
-		const change = window.setTimeout(() => (tip = pickTip()), TIP_SHOWN_MS)
-		return () => {
-			window.clearTimeout(read)
-			window.clearTimeout(change)
-		}
-	})
 </script>
 
 {#if run.problem}
@@ -70,12 +50,7 @@
 		{progressText(run.done, run.total)}
 	</p>
 	<p class="keep-open">⚠️ {KEEP_OPEN}</p>
-	{#if tip}
-		<div class="tip" role="note" aria-label="Tip">
-			<strong>Tip</strong>
-			<p>{tipText(tip, device)}</p>
-		</div>
-	{/if}
+	<Tips carousel={tips} {device} />
 {/if}
 
 <style>
@@ -94,17 +69,6 @@
 		margin-top: var(--size-4-1);
 		text-align: center;
 		color: var(--text-muted);
-	}
-
-	.tip {
-		margin-top: var(--size-4-5);
-		padding: var(--size-4-3) var(--size-4-4);
-		/* The longest tip's height: the screen keeps its size as they change. */
-		min-height: 7.5em;
-		border-radius: var(--radius-m);
-		background: var(--background-secondary);
-		font-size: var(--font-ui-small);
-		line-height: var(--line-height-normal);
 	}
 
 	.failures {

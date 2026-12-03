@@ -18,6 +18,8 @@ import {
 	type DailyNotesConfig,
 } from 'core/notes/dailyNotes'
 
+import { ViewUpdates } from 'core/notes/viewUpdates'
+
 type CacheEntry = { mtime: number; log: DailyLog }
 
 /**
@@ -28,6 +30,9 @@ type CacheEntry = { mtime: number; log: DailyLog }
 export class DailyLogStore implements DailyLogSource {
 	private cache = new Map<string, CacheEntry>()
 	private listeners = new Set<(change?: DailyLogChange) => void>()
+
+	/** For views showing many notes: held back during vault-wide runs. */
+	readonly viewUpdates = new ViewUpdates()
 
 	constructor(
 		private app: App,
@@ -71,7 +76,10 @@ export class DailyLogStore implements DailyLogSource {
 		)
 	}
 
-	/** Subscribe to changes; returns the unsubscribe function. */
+	/**
+	 * Subscribe to every change of a note, as it happens (views: see
+	 * `viewUpdates`); returns the unsubscribe function.
+	 */
 	onChange(listener: (change?: DailyLogChange) => void): () => void {
 		this.listeners.add(listener)
 		return () => this.listeners.delete(listener)
@@ -155,5 +163,6 @@ export class DailyLogStore implements DailyLogSource {
 
 	private notifyListeners(change?: DailyLogChange) {
 		this.listeners.forEach((listener) => listener(change))
+		this.viewUpdates.notify()
 	}
 }

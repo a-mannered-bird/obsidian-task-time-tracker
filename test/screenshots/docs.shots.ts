@@ -65,6 +65,7 @@ describe('Documentation screenshots', () => {
 				noteLocation: 'daily',
 				playSounds: false,
 				doneBadge: 'flame',
+				seenTips: [],
 				tagMappings: [
 					{ tag: '#work', emoji: '💼', color: 'var(--color-blue)' },
 					{ tag: '#sport', emoji: '🏃', color: 'var(--color-green)' },

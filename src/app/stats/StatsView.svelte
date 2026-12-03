@@ -188,7 +188,9 @@
 	}
 
 	onMount(() => {
-		const unsubscribe = plugin.dailyLogs.onChange(() => void reload())
+		const unsubscribe = plugin.dailyLogs.viewUpdates.onChange(
+			() => void reload()
+		)
 		void reload()
 		return unsubscribe
 	})

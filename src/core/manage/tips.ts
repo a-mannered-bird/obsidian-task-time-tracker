@@ -83,20 +83,19 @@ export function tipText(tip: Tip, device: TipDevice): string {
 }
 
 /**
- * The tip to show next: the first one never seen, else the one seen the
- * longest ago. `seen` holds tip ids, the latest last.
+ * The tips this device can use, in the order to show them: the ones never
+ * seen first, then from the one seen the longest ago. `seen` holds tip ids,
+ * the latest last.
  */
-export function nextTip(
+export function orderTips(
 	seen: readonly string[],
 	device: TipDevice,
 	tips: readonly Tip[] = TIPS
-): Tip | null {
-	const usable = tips.filter((tip) => !(tip.desktopOnly && device.isMobile))
+): Tip[] {
 	// Never seen is -1, before every seen one; the sort keeps the tips' order.
-	return (
-		[...usable].sort((a, b) => seen.indexOf(a.id) - seen.indexOf(b.id))[0] ??
-		null
-	)
+	return tips
+		.filter((tip) => !(tip.desktopOnly && device.isMobile))
+		.sort((a, b) => seen.indexOf(a.id) - seen.indexOf(b.id))
 }
 
 export function markTipSeen(seen: readonly string[], id: string): string[] {

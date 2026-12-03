@@ -293,6 +293,8 @@ Decisions: [The screen of vault-wide runs](docs/decisions/2026-12-03-vault-run-s
 - [x] The blocking screen (`runBehindScreen`) replaces the progress notice for every vault-wide operation and for moving the tracking notes; settings migrations run inside it.
 - [x] E2E: nothing gets past it, progress note by note, the wait on quit, failed notes, a crash; the commands the tips quote exist.
 - [x] Guide and screenshot.
+- [x] Tips slide, and are browsed with arrow buttons and keys.
+- [x] Views held back during a run and refreshed once (`viewUpdates` in core, tested); the managers group bursts of changes.
 
 ## Later
 

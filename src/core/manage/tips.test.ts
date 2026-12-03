@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { markTipSeen, nextTip, tipText, type Tip } from './tips'
+import { markTipSeen, orderTips, tipText, type Tip } from './tips'
 
 const DESKTOP = { isMobile: false, isMacOS: true }
 const PHONE = { isMobile: true, isMacOS: false }
@@ -10,24 +10,22 @@ const tips: Tip[] = [
 	{ id: 'type', text: 'Type it.' },
 ]
 
-describe('nextTip', () => {
-	it('goes through the tips never seen, in order', () => {
-		expect(nextTip([], DESKTOP, tips)?.id).toBe('keys')
-		expect(nextTip(['keys'], DESKTOP, tips)?.id).toBe('click')
-		expect(nextTip(['click', 'keys'], DESKTOP, tips)?.id).toBe('type')
-	})
+const order = (seen: string[], device = DESKTOP) =>
+	orderTips(seen, device, tips).map((tip) => tip.id)
 
-	it('comes back to the one seen the longest ago once all were', () => {
-		expect(nextTip(['type', 'keys', 'click'], DESKTOP, tips)?.id).toBe('type')
+describe('orderTips', () => {
+	it('starts with the tips never seen, then the one seen the longest ago', () => {
+		expect(order([])).toEqual(['keys', 'click', 'type'])
+		expect(order(['click', 'keys'])).toEqual(['type', 'click', 'keys'])
+		expect(order(['type', 'keys', 'click'])).toEqual(['type', 'keys', 'click'])
 	})
 
 	it('ignores ids it does not know', () => {
-		expect(nextTip(['dropped', 'keys'], DESKTOP, tips)?.id).toBe('click')
+		expect(order(['dropped', 'keys'])).toEqual(['click', 'type', 'keys'])
 	})
 
 	it('skips the desktop tips on a phone', () => {
-		expect(nextTip([], PHONE, tips)?.id).toBe('click')
-		expect(nextTip(['click', 'type'], PHONE, tips)?.id).toBe('click')
+		expect(order(['click'], PHONE)).toEqual(['type', 'click'])
 	})
 })
 
