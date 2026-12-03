@@ -1,7 +1,10 @@
 import { Setting, setIcon, type App } from 'obsidian'
-import { moveTrackingNotes, planTrackingNoteMoves } from './moveTrackingNotes'
+import {
+	changeTrackingNotes,
+	moveTrackingNotes,
+	planTrackingNoteMoves,
+} from './moveTrackingNotes'
 import { readCoreDailyNotes } from 'core/notes/coreDailyNotes'
-import type { DailyNotesConfig } from 'core/notes/dailyNotes'
 import {
 	CORE_OFF_LINE,
 	DAILY_NOTES_LINE,
@@ -23,12 +26,10 @@ type PathField = 'folder' | 'format'
 
 /**
  * The settings' Notes section: where tracking goes and, for the plugin's
- * own tracking notes, their folder, date format and template. Holds what
- * must survive the tab's re-renders while it stays open: the locations
- * notes may be left in after folder or format changes, and a value refused.
+ * own tracking notes, their folder, date format and template. Holds the
+ * value refused, which must survive the tab's re-renders while it stays open.
  */
 export class NotesSettings {
-	private oldLocations: DailyNotesConfig[] = []
 	private refused: { field: PathField; value: string; error: string } | null =
 		null
 
@@ -37,9 +38,8 @@ export class NotesSettings {
 		private rerender: () => void
 	) {}
 
-	/** Forgets the old locations and refused values once the tab closes. */
+	/** Forgets a refused value once the tab closes. */
 	reset() {
-		this.oldLocations = []
 		this.refused = null
 	}
 
@@ -194,14 +194,12 @@ export class NotesSettings {
 			return
 		}
 		this.refused = null
-		settings.trackingNotes = next
-		this.oldLocations.push(previous)
-		await this.plugin.saveSettings()
+		await changeTrackingNotes(this.plugin, next)
 		this.rerender()
 	}
 
 	private displayOldLocations(containerEl: HTMLElement) {
-		const plan = planTrackingNoteMoves(this.plugin, this.oldLocations)
+		const plan = planTrackingNoteMoves(this.plugin)
 		const count = plan.moves.length + plan.conflicts.length
 		if (count === 0) return
 		warningSetting(containerEl, oldLocationLine(count)).addButton((button) =>
@@ -209,9 +207,7 @@ export class NotesSettings {
 				.setButtonText('Move them')
 				.setCta()
 				.onClick(async () => {
-					const left = await moveTrackingNotes(this.plugin, this.oldLocations)
-					if (left === null) return
-					if (left === 0) this.oldLocations = []
+					if (!(await moveTrackingNotes(this.plugin))) return
 					this.rerender()
 				})
 		)

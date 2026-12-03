@@ -16,6 +16,7 @@ import {
 } from 'core/notes/coreDailyNotes'
 import {
 	isNoteLocation,
+	readOldTrackingNotes,
 	readTrackingNotes,
 	resolveNoteSource,
 	type NoteLocation,
@@ -200,6 +201,9 @@ export default class TaskTimeTracker extends Plugin {
 		if (!isNoteLocation(this.settings.noteLocation))
 			this.settings.noteLocation = null
 		this.settings.trackingNotes = readTrackingNotes(this.settings.trackingNotes)
+		this.settings.oldTrackingNotes = readOldTrackingNotes(
+			this.settings.oldTrackingNotes
+		)
 		this.settings.goalGrouping = readGoalGroupings(this.settings.goalGrouping)
 		this.settings.timelineViews = readNoteViews(this.settings.timelineViews)
 		// Drops the bold / italic / underline flags of older mappings.

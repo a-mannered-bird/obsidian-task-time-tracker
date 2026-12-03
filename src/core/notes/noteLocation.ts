@@ -33,6 +33,14 @@ export function readTrackingNotes(value: unknown): DailyNotesConfig {
 	}
 }
 
+/** The old tracking notes locations from data.json, without broken entries. */
+export function readOldTrackingNotes(value: unknown): DailyNotesConfig[] {
+	if (!Array.isArray(value)) return []
+	return value
+		.filter((entry) => typeof entry === 'object' && entry !== null)
+		.map(readTrackingNotes)
+}
+
 /**
  * The notes tracking reads and writes, or why there are none yet:
  * - `unchosen`: the user keeps daily notes and has not picked a location;
@@ -119,8 +127,9 @@ export type NoteMove = { from: string; to: string }
 /**
  * The renames that bring the tracking notes from their old folders and
  * formats to the current ones. A path several old locations could have
- * named is read as the earliest one's. A target already taken, by an existing file or an earlier
- * move, is a conflict: it is reported and never overwritten.
+ * named is read as the earliest one's. A target already taken, by an
+ * existing file or an earlier move, is a conflict: it is reported and never
+ * overwritten.
  */
 export function planNoteMoves(
 	paths: readonly string[],
@@ -146,6 +155,23 @@ export function planNoteMoves(
 		}
 	}
 	return { moves, conflicts }
+}
+
+/**
+ * The locations that still hold notes to bring to the current one. The
+ * others are not worth remembering: a half-typed folder, or one emptied since.
+ */
+export function locationsWithNotes(
+	paths: readonly string[],
+	locations: readonly DailyNotesConfig[],
+	current: DailyNotesConfig
+): DailyNotesConfig[] {
+	return locations.filter((location) =>
+		paths.some((path) => {
+			const date = getDailyNoteDate(location, path)
+			return date !== null && getDailyNotePath(current, date) !== path
+		})
+	)
 }
 
 /** The tracking notes folder as the user typed it, without the slashes. */

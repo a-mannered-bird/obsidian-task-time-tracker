@@ -7,8 +7,10 @@ import {
 	describeMovePreview,
 	describeMoveResult,
 	describeTrackingNotesPick,
+	locationsWithNotes,
 	oldLocationLine,
 	planNoteMoves,
+	readOldTrackingNotes,
 	readTrackingNotes,
 	resolveNoteSource,
 	switchWarning,
@@ -127,6 +129,16 @@ describe('readTrackingNotes', () => {
 
 	it('falls back to the defaults when nothing was saved', () => {
 		expect(readTrackingNotes(undefined)).toEqual(DEFAULT_TRACKING_NOTES)
+	})
+})
+
+describe('readOldTrackingNotes', () => {
+	it('drops what is not a location', () => {
+		expect(readOldTrackingNotes([tracking, null, 'Logs'])).toEqual([tracking])
+	})
+
+	it('is empty when nothing was saved', () => {
+		expect(readOldTrackingNotes(undefined)).toEqual([])
 	})
 })
 
@@ -268,6 +280,30 @@ describe('planNoteMoves', () => {
 			],
 			conflicts: [],
 		})
+	})
+})
+
+describe('locationsWithNotes', () => {
+	const at = (folder: string) => ({ ...tracking, folder })
+
+	it('keeps the old locations that still hold notes', () => {
+		expect(
+			locationsWithNotes(
+				['Time tracking/2026-11-29.md', 'Logs/Ideas.md'],
+				[at('Time tracking'), at('Logs')],
+				at('Tracking')
+			)
+		).toEqual([at('Time tracking')])
+	})
+
+	it('drops a location that is the current one again', () => {
+		expect(
+			locationsWithNotes(
+				['Time tracking/2026-11-29.md'],
+				[at('Time tracking'), at('Logs')],
+				at('Time tracking')
+			)
+		).toEqual([])
 	})
 })
 

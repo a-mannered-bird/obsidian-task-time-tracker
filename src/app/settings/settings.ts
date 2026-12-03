@@ -38,6 +38,8 @@ export interface TaskTimeTrackerSettings {
 	noteLocation: NoteLocation | null
 	/** Folder, format and template of the plugin's own tracking notes. */
 	trackingNotes: DailyNotesConfig
+	/** Where tracking notes were left by folder or format changes, oldest first. */
+	oldTrackingNotes: DailyNotesConfig[]
 	/**
 	 * Custom chart color per task name, edited in the task management panel.
 	 * A CSS color: a theme variable for the presets, or a hex string.
@@ -91,6 +93,7 @@ export interface TaskTimeTrackerSettings {
 export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	noteLocation: null,
 	trackingNotes: DEFAULT_TRACKING_NOTES,
+	oldTrackingNotes: [],
 	taskColors: {},
 	hiddenTasks: [],
 	skipOverlapJoinNotice: false,

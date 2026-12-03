@@ -112,6 +112,21 @@ function settingItem(text: string): ChainablePromiseElement {
 	)
 }
 
+/** Opens the plugin's settings tab and switches to its window. */
+async function openSettings() {
+	await browser.executeObsidian(({ app, plugins }) => {
+		const setting = Reflect.get(app, 'setting') as {
+			open(): void
+			openTabById(id: string): void
+		}
+		setting.open()
+		setting.openTabById(plugins.obsidianTaskTimeTracker.manifest.id)
+	})
+	// Obsidian 1.15 opens Settings in a window of its own.
+	await browser.switchWindow(/^Settings/)
+	await hideObsidian()
+}
+
 /** Back to the main window, closing the Settings window left open. */
 async function closeSettings(mainWindow: string) {
 	await browser.switchToWindow(mainWindow)
@@ -119,6 +134,11 @@ async function closeSettings(mainWindow: string) {
 		const setting = Reflect.get(app, 'setting') as { close(): void }
 		setting.close()
 	})
+	// Opened again too soon, the window found would be the one closing.
+	await browser.waitUntil(
+		async () => (await browser.getWindowHandles()).length === 1,
+		{ timeoutMsg: 'The Settings window did not close' }
+	)
 }
 
 /** The last opened modal, i.e. the one on top of the stack. */
@@ -147,6 +167,7 @@ describe('note location', function () {
 				format: 'YYYY-MM-DD',
 				template: '',
 			}
+			plugin.settings.oldTrackingNotes = []
 			await plugin.saveSettings()
 		})
 		await setNoteLocation('daily')
@@ -276,17 +297,7 @@ describe('note location', function () {
 
 		const mainWindow = await browser.getWindowHandle()
 		try {
-			await browser.executeObsidian(({ app, plugins }) => {
-				const setting = Reflect.get(app, 'setting') as {
-					open(): void
-					openTabById(id: string): void
-				}
-				setting.open()
-				setting.openTabById(plugins.obsidianTaskTimeTracker.manifest.id)
-			})
-			// Obsidian 1.15 opens Settings in a window of its own.
-			await browser.switchWindow(/^Settings/)
-			await hideObsidian()
+			await openSettings()
 			const folderSetting = settingItem('Folder')
 			await expect(folderSetting).toBeDisplayed()
 			const folder = folderSetting.$('input')
@@ -343,17 +354,7 @@ describe('note location', function () {
 
 		const mainWindow = await browser.getWindowHandle()
 		try {
-			await browser.executeObsidian(({ app, plugins }) => {
-				const setting = Reflect.get(app, 'setting') as {
-					open(): void
-					openTabById(id: string): void
-				}
-				setting.open()
-				setting.openTabById(plugins.obsidianTaskTimeTracker.manifest.id)
-			})
-			// Obsidian 1.15 opens Settings in a window of its own.
-			await browser.switchWindow(/^Settings/)
-			await hideObsidian()
+			await openSettings()
 			const folder = settingItem('Folder').$('input')
 			const oldLocation = settingItem(
 				'1 tracking note uses the old location: stats and task suggestions leave it out until moved.'
@@ -382,5 +383,37 @@ describe('note location', function () {
 			await obsidianPage.read('Logs/2026-11-01.md'),
 			'- [ ] Write\n'
 		)
+	})
+
+	it('still offers to move the notes once the settings were closed', async function () {
+		await obsidianPage.write('Time tracking/2026-11-01.md', '- [ ] Write\n')
+		await setNoteLocation('tracker')
+
+		const mainWindow = await browser.getWindowHandle()
+		// Looked up anew each time: the settings reopen in another window.
+		const folder = () => settingItem('Folder').$('input')
+		const oldLocation = () =>
+			settingItem(
+				'1 tracking note uses the old location: stats and task suggestions leave it out until moved.'
+			)
+		try {
+			await openSettings()
+			await expect(folder()).toHaveValue('Time tracking')
+			await folder().setValue('Tracking')
+			await expect(folder()).toHaveValue('Tracking')
+			await browser.keys('Tab')
+			await expect(oldLocation()).toBeDisplayed()
+			await closeSettings(mainWindow)
+
+			// What a restart would read back.
+			await browser.executeObsidian(({ plugins }) =>
+				plugins.obsidianTaskTimeTracker.loadSettings()
+			)
+			await openSettings()
+			await expect(folder()).toHaveValue('Tracking')
+			await expect(oldLocation()).toBeDisplayed()
+		} finally {
+			await closeSettings(mainWindow)
+		}
 	})
 })
