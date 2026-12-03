@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { taskColor } from 'core/model/chartColors'
+	import { mainTag, taskColor } from 'core/model/chartColors'
 	import { Menu } from 'obsidian'
 	import { onMount, tick } from 'svelte'
 	import {
@@ -63,7 +63,9 @@
 		FinishedClockTimes,
 	} from 'core/model/types/tasks'
 	import IssueButton from 'app/manage/IssueButton.svelte'
-	import { openTaskManager } from 'app/manage/TaskManagerModal'
+	import { openTagManager, openTaskManager } from 'app/manage/TaskManagerModal'
+	import { setTaskColors } from 'app/manage/taskActions'
+	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
 	import { findScroller } from 'app/kit/scroller'
 	import { TEST_IDS } from 'app/kit/testIds'
@@ -214,8 +216,12 @@
 
 	// Only colors chosen in settings: the stats cycle assigns colors by rank of
 	// time worked, so a block would change color while its clock is dragged.
+	function tagsOf(taskName: string): string[] {
+		return log?.tasks.find((task) => task.name === taskName)?.tags ?? []
+	}
+
 	function blockColor(taskName: string): string {
-		const tags = log?.tasks.find((task) => task.name === taskName)?.tags ?? []
+		const tags = tagsOf(taskName)
 		return (
 			taskColor(taskName, tags, taskColors, tagMappings) ??
 			'var(--interactive-accent)'
@@ -683,17 +689,43 @@
 					.onClick(() => runAction(action, block))
 			)
 		}
-		// The way to them from a block too short for its warning button.
-		if (issuesOf(block).length > 0) {
-			menu.addSeparator()
-			menu.addItem((item) =>
-				item
-					.setTitle('Show issues in task manager')
-					.setIcon('triangle-alert')
-					.onClick(() => openTaskManager(plugin, block.key.taskName))
-			)
-		}
+		menu.addSeparator()
+		addTaskItems(menu, block.key.taskName, position)
 		menu.showAtPosition(position)
+	}
+
+	function addTaskItems(
+		menu: Menu,
+		taskName: string,
+		position: { x: number; y: number }
+	) {
+		// Also the way to the issues of a block too short for its warning button.
+		menu.addItem((item) =>
+			item
+				.setTitle('Manage task')
+				.setIcon('list-checks')
+				.onClick(() => openTaskManager(plugin, taskName))
+		)
+		menu.addItem((item) =>
+			item
+				.setTitle('Task color…')
+				.setIcon('palette')
+				.onClick(() =>
+					openColorMenu(
+						position,
+						taskColors[taskName],
+						(color) => void setTaskColors(plugin, [taskName], color)
+					)
+				)
+		)
+		const tag = mainTag(tagsOf(taskName), tagMappings)
+		if (tag === undefined) return
+		menu.addItem((item) =>
+			item
+				.setTitle('Tag color…')
+				.setIcon('tags')
+				.onClick(() => openTagManager(plugin, tag))
+		)
 	}
 
 	function runAction(action: ClockAction, block: TimelineBlock) {
@@ -1495,8 +1527,8 @@
 	}
 
 	/*
-	 * Above the edge handles, so the top right corner opens the menu instead
-	 * of resizing. Shown while pointing at the block with a mouse; always on
+	 * Above the edge handles, so a press near the top right corner opens the
+	 * menu instead of resizing. Shown while pointing at the block with a mouse; always on
 	 * touch, where it is the visible way to the menu.
 	 */
 	.block-more {
@@ -1567,13 +1599,17 @@
 		padding-right: 22px;
 	}
 
-	/* Beside the ⋯ button, above the edge handles like it. */
+	/* In the corner, being always shown; above the edge handles like ⋯. */
 	.block-issues {
 		position: absolute;
 		top: 3px;
-		right: 24px;
+		right: 3px;
 		z-index: 2;
 		display: inline-flex;
+	}
+
+	.block:has(.block-issues) .block-more {
+		right: 24px;
 	}
 
 	.block:has(.block-issues) .block-name {

@@ -8,7 +8,8 @@ import { clickPoint } from './clickPoint'
  * `onPick` receives the chosen CSS color, or null to clear it.
  */
 export function openColorMenu(
-	event: MouseEvent,
+	/** The click opening it, or where to open it without one. */
+	anchor: MouseEvent | Point,
 	current: string | undefined,
 	onPick: (color: string | null) => void,
 	/** Offer removal even without a single current color (bulk edits). */
@@ -16,9 +17,9 @@ export function openColorMenu(
 ): Menu {
 	// Created ahead of the click so the browser has laid the input out by the
 	// time the native picker anchors to it (a first-use race misplaced it).
-	ensureColorInput(event)
+	ensureColorInput(anchor)
 
-	const point = clickPoint(event)
+	const point = isClick(anchor) ? clickPoint(anchor) : anchor
 	const menu = new Menu()
 	for (const preset of CHART_COLOR_PRESETS) {
 		menu.addItem((item) =>
@@ -33,7 +34,7 @@ export function openColorMenu(
 		item
 			.setTitle('Custom color…')
 			.setIcon('palette')
-			.onClick(() => pickCustomColor(event, point, current, onPick))
+			.onClick(() => pickCustomColor(anchor, point, current, onPick))
 	)
 	if (removable) {
 		menu.addItem((item) =>
@@ -43,8 +44,17 @@ export function openColorMenu(
 				.onClick(() => onPick(null))
 		)
 	}
-	menu.showAtPosition(point, event.view?.document)
+	menu.showAtPosition(
+		point,
+		isClick(anchor) ? anchor.view?.document : undefined
+	)
 	return menu
+}
+
+type Point = { x: number; y: number }
+
+function isClick(anchor: MouseEvent | Point): anchor is MouseEvent {
+	return 'clientX' in anchor
 }
 
 /** One hidden reused input; `change` only fires when the picker is closed. */
@@ -55,27 +65,28 @@ let colorInput: HTMLInputElement | null = null
  * the body it sits below the modal stack, and the focus pull of a stacked
  * modal (settings under the manager) closes the native picker right away.
  */
-function ensureColorInput(event: MouseEvent): HTMLInputElement {
+function ensureColorInput(anchor: MouseEvent | Point): HTMLInputElement {
 	if (!colorInput) {
 		colorInput = document.createElement('input')
 		colorInput.type = 'color'
 		colorInput.addClass('task-time-tracker-color-input')
 	}
+	const target = isClick(anchor) ? anchor.target : null
 	const host =
-		event.target instanceof HTMLElement
-			? (event.target.closest('.modal') ?? document.body)
+		target instanceof HTMLElement
+			? (target.closest('.modal') ?? document.body)
 			: document.body
 	if (colorInput.parentElement !== host) host.appendChild(colorInput)
 	return colorInput
 }
 
 function pickCustomColor(
-	event: MouseEvent,
-	point: { x: number; y: number },
+	anchor: MouseEvent | Point,
+	point: Point,
 	current: string | undefined,
 	onPick: (color: string) => void
 ): void {
-	const input = ensureColorInput(event)
+	const input = ensureColorInput(anchor)
 	// The native picker pops up anchored to the input, so put the invisible
 	// input where the user clicked.
 	input.style.left = `${point.x}px`

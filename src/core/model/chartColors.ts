@@ -63,6 +63,17 @@ export function tagColor(
 }
 
 /**
+ * The tag standing for a task's color: the first with one, in line order,
+ * else the first tag.
+ */
+export function mainTag(
+	tags: string[],
+	mappings: TagMapping[]
+): string | undefined {
+	return tags.find((tag) => tagColor(tag, mappings)) ?? tags[0]
+}
+
+/**
  * A task's color: its own (set in the task manager), else that of its first
  * tag, in line order, that has one.
  */

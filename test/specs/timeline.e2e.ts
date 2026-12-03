@@ -723,35 +723,41 @@ describe('timeline tab', function () {
 		)
 	})
 
-	/** Check the open block menu lists `items`, and pick `choice`. */
-	async function chooseFromOpenMenu(items: string[], choice: string) {
+	/** Check the open block menu lists `groups`, and pick `choice`. */
+	async function chooseFromOpenMenu(groups: string[][], choice: string) {
 		const menu = browser.$('.menu')
 		await expect(menu).toBeDisplayed()
-		const list = menu.$('.menu-group')
-		await expect(list).toHaveChildren(items.length)
-		for (const [index, item] of items.entries()) {
-			await expect(list.$(`.menu-item:nth-child(${index + 1})`)).toHaveText(
-				item
-			)
+		for (const [group, items] of groups.entries()) {
+			const list = menu.$$('.menu-group')[group]!
+			await expect(list).toHaveChildren(items.length)
+			for (const [index, item] of items.entries()) {
+				await expect(list.$(`.menu-item:nth-child(${index + 1})`)).toHaveText(
+					item
+				)
+			}
 		}
 		await menu.$(`.menu-item*=${choice}`).click()
 	}
 
-	/** Click a block, check its menu lists `items`, and pick `choice`. */
+	/** Click a block, check its menu lists `groups`, and pick `choice`. */
 	async function chooseFromMenu(
 		label: string,
-		items: string[],
+		groups: string[][],
 		choice: string
 	) {
 		await block(label).click()
-		await chooseFromOpenMenu(items, choice)
+		await chooseFromOpenMenu(groups, choice)
 	}
 
+	/** The clock's actions, then its task's. */
 	const FINISHED_LATEST_CLOCK_MENU = [
-		'Go to clock line',
-		'Remove end time',
-		'Duplicate as…',
-		'Delete clock line',
+		[
+			'Go to clock line',
+			'Remove end time',
+			'Duplicate as…',
+			'Delete clock line',
+		],
+		['Manage task', 'Task color…', 'Tag color…'],
 	]
 
 	/** Pick `choice` in the task picker opened with `placeholder`. */
@@ -788,6 +794,38 @@ describe('timeline tab', function () {
 		await clickNoticeButton(noticeWith('Deleted "Task A" 09:00–09:30'), 'Undo')
 		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
 		assert.strictEqual(await waitForChange(deleted), before)
+	})
+
+	it('reaches the task, its color and its main tag from the block menu', async function () {
+		await openTimeline()
+		const taskA = 'Task A, 09:00 to 09:30'
+		const modal = browser.$('.modal')
+		const close = async () => {
+			await browser.keys(Key.Escape)
+			await browser.waitUntil(async () => !(await modal.isExisting()))
+		}
+
+		await chooseFromMenu(taskA, FINISHED_LATEST_CLOCK_MENU, 'Manage task')
+		await expect(modal.$('input[aria-label="Filter tasks"]')).toHaveValue(
+			'"Task A"'
+		)
+		await close()
+
+		await chooseFromMenu(taskA, FINISHED_LATEST_CLOCK_MENU, 'Tag color…')
+		await expect(modal.$('input[aria-label="Filter tags"]')).toHaveValue(
+			'"#project"'
+		)
+		await close()
+
+		await chooseFromMenu(taskA, FINISHED_LATEST_CLOCK_MENU, 'Task color…')
+		const red = browser.$('.menu').$('.menu-item*=Red')
+		await expect(red).toBeDisplayed()
+		await red.click()
+		await browser.waitUntil(async () =>
+			Boolean(
+				(await block(taskA).getAttribute('style'))?.includes('--color-red')
+			)
+		)
 	})
 
 	it('removes the end time of a clock from the block menu', async function () {

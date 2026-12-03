@@ -7,6 +7,7 @@
 		joinOverlappingClocks,
 		mergeTasks,
 		renameTask,
+		setTaskColors,
 	} from './taskActions'
 	import { openNoteAtLine } from 'app/notes/noteNavigation'
 	import {
@@ -128,12 +129,9 @@
 	}
 
 	function setColorAll(names: string[], color: string | null) {
-		for (const name of names) {
-			if (color === null) delete taskColors[name]
-			else taskColors[name] = color
-		}
-		plugin.settings.taskColors = { ...taskColors }
-		void plugin.saveSettings()
+		// The settings are replaced before the save is awaited.
+		void setTaskColors(plugin, names, color)
+		taskColors = { ...plugin.settings.taskColors }
 	}
 
 	/**

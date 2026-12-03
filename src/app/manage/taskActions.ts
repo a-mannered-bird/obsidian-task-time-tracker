@@ -37,6 +37,21 @@ import type TaskTimeTracker from 'main'
 import { noteIo } from 'app/vault/target'
 import { showUndoNotice } from 'app/vault/editHistory'
 
+/** Set or clear the color of the tasks. */
+export async function setTaskColors(
+	plugin: TaskTimeTracker,
+	names: string[],
+	color: string | null
+): Promise<void> {
+	const colors = { ...plugin.settings.taskColors }
+	for (const name of names) {
+		if (color === null) delete colors[name]
+		else colors[name] = color
+	}
+	plugin.settings.taskColors = colors
+	await plugin.saveSettings()
+}
+
 /**
  * Rename a task across every daily note: ask for the new name, show what
  * the rename does (a collision with an existing task merges into it), run

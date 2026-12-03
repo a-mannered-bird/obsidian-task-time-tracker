@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+	mainTag,
 	resolveSeriesColor,
 	seriesColor,
 	tagColor,
@@ -27,6 +28,12 @@ describe('task and tag colors', () => {
 			taskColor('Write', ['#project', '#work', '#sport'], {}, mappings)
 		).toBe('var(--color-blue)')
 		expect(taskColor('Email', ['#project'], {}, mappings)).toBeUndefined()
+	})
+
+	it('picks the tag coloring a task, else its first one, as its main tag', () => {
+		expect(mainTag(['#project', '#work', '#sport'], mappings)).toBe('#work')
+		expect(mainTag(['#project', '#unknown'], mappings)).toBe('#project')
+		expect(mainTag([], mappings)).toBeUndefined()
 	})
 
 	it('falls back to the rank cycle for a series without a color', () => {
