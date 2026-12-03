@@ -1,6 +1,7 @@
 import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
+import { Key } from 'webdriverio'
 import { TEST_IDS } from '../../src/app/kit/testIds'
 import { openDailyView } from './support/dailyView'
 import { dayNote, isoDateTime } from './support/days'
@@ -858,6 +859,64 @@ describe('timeline tab', function () {
 		assert.strictEqual(
 			await waitForChange(before),
 			`${before.trimEnd()}\n- [ ] Retro #team\n      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]\n`
+		)
+	})
+
+	/** Drag a block down with Alt held from before the press to the drop. */
+	async function altDrag(label: string, px: number) {
+		await browser.action('key').down(Key.Alt).perform(true)
+		await browser
+			.action('pointer', { parameters: { pointerType: 'mouse' } })
+			.move({ origin: block(label) })
+			.down()
+			.move({ origin: 'pointer', y: px })
+			.up()
+			.perform(true)
+		await browser.action('key').up(Key.Alt).perform()
+	}
+
+	it('duplicates a block dragged with Alt where it is dropped, then undoes it', async function () {
+		await openTimeline()
+		const before = await obsidianPage.read(NOTE)
+
+		// 64 px is 64 minutes: the copy snaps to 10:00 although Alt is held.
+		await altDrag('Task A, 09:00 to 09:30', 64)
+		await pickTask('Duplicate 10:00–10:30 as…', 'Email', 'Email')
+
+		await expect(block('Email, 10:00 to 10:30')).toBeDisplayed()
+		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
+		const duplicated = await waitForChange(before)
+		assert.strictEqual(
+			duplicated,
+			before.replace(
+				'- [ ] Email',
+				'- [ ] Email\n      [clock::2026-08-03T10:00:00--2026-08-03T10:30:00]'
+			)
+		)
+
+		await clickNoticeButton(
+			noticeWith('Duplicated "Task A" 09:00–09:30 as "Email" 10:00–10:30'),
+			'Undo'
+		)
+		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
+		assert.strictEqual(await waitForChange(duplicated), before)
+	})
+
+	it('duplicates a block dragged with Alt to a later time of its own task', async function () {
+		await openTimeline()
+		const before = await obsidianPage.read(NOTE)
+
+		await altDrag('Task A, 09:00 to 09:30', 60)
+		await pickTask('Duplicate 10:00–10:30 as…', 'Task A', 'Task A')
+
+		await expect(block('Task A, 10:00 to 10:30')).toBeDisplayed()
+		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
+		assert.strictEqual(
+			await waitForChange(before),
+			before.replace(
+				'[clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
+				'[clock::2026-08-03T09:00:00--2026-08-03T09:30:00]\n      [clock::2026-08-03T10:00:00--2026-08-03T10:30:00]'
+			)
 		)
 	})
 

@@ -9,6 +9,7 @@ import {
 	describeClockDuplicated,
 	duplicateTargets,
 	describeClockEdit,
+	dragCopyTimes,
 	dragDayMark,
 	dragTimes,
 	drawnTimes,
@@ -374,6 +375,24 @@ describe('dragTimes', () => {
 	})
 })
 
+describe('dragCopyTimes', () => {
+	it('snaps the copy although Alt is held', () => {
+		const clock = { start: at(9), end: at(10) }
+		expect(dragCopyTimes(clock, minutes(64), { ...grid, free: true })).toEqual({
+			start: at(10),
+			end: at(11),
+		})
+	})
+
+	it('copies a running clock as a finished one, even where it stands', () => {
+		const running = { start: at(13), end: null }
+		expect(dragCopyTimes(running, 0, grid)).toEqual({
+			start: at(13),
+			end: now,
+		})
+	})
+})
+
 describe('dragDayMark', () => {
 	const open = { min: null, max: null }
 
@@ -721,6 +740,8 @@ describe('clockActions', () => {
 })
 
 describe('duplicateTargets', () => {
+	const times = { start: at(9), end: at(10) }
+
 	it('offers every task of the note but the source, all its lines included', () => {
 		const tasks = parseTasks([
 			'- [ ] Deep work #project',
@@ -729,28 +750,57 @@ describe('duplicateTargets', () => {
 			'- [ ] Deep work #focus',
 		])
 		expect(
-			duplicateTargets(tasks, 'Deep work').map((task) => task.name)
+			duplicateTargets(tasks, { taskName: 'Deep work', ...times }, times).map(
+				(task) => task.name
+			)
 		).toEqual(['Email', 'Review'])
 	})
 
 	it('tells apart names differing in case, as task identity does', () => {
 		const tasks = parseTasks(['- [ ] Email', '- [ ] email'])
-		expect(duplicateTargets(tasks, 'Email').map((task) => task.name)).toEqual([
-			'email',
-		])
+		expect(
+			duplicateTargets(tasks, { taskName: 'Email', ...times }, times).map(
+				(task) => task.name
+			)
+		).toEqual(['email'])
+	})
+
+	it('offers the source too once the copy no longer overlaps it', () => {
+		const tasks = parseTasks(['- [ ] Deep work', '- [ ] Email'])
+		const namesAt = (start: Date, end: Date) =>
+			duplicateTargets(
+				tasks,
+				{ taskName: 'Deep work', ...times },
+				{ start, end }
+			).map((task) => task.name)
+		expect(namesAt(at(9, 45), at(10, 45))).toEqual(['Email'])
+		expect(namesAt(at(10), at(11))).toEqual(['Deep work', 'Email'])
 	})
 })
 
 describe('describeClockDuplicated', () => {
+	const source = { taskName: 'Deep work', start: at(9), end: at(10, 30) }
+
 	it('names the copied clock, then the task it went to', () => {
 		expect(
 			plainNoticeText(
-				describeClockDuplicated('Deep work', 'Email', {
+				describeClockDuplicated(source, 'Email', {
 					start: at(9),
 					end: at(10, 30),
 				})
 			)
 		).toBe('➕ Duplicated "Deep work" 09:00–10:30 as "Email"')
+	})
+
+	it('adds the times of a copy dropped elsewhere', () => {
+		expect(
+			plainNoticeText(
+				describeClockDuplicated(source, 'Email', {
+					start: at(11),
+					end: at(12, 30),
+				})
+			)
+		).toBe('➕ Duplicated "Deep work" 09:00–10:30 as "Email" 11:00–12:30')
 	})
 })
 

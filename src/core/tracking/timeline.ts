@@ -67,7 +67,8 @@ type Span = { id: string; start: Date; end: Date }
 /** Horizontal slot of a block: `span` columns from `column`, out of `columns`. */
 export type BlockPlacement = { column: number; span: number; columns: number }
 
-const overlaps = (a: Span, b: Span) => a.start < b.end && b.start < a.end
+const overlaps = (a: FinishedClockTimes, b: FinishedClockTimes) =>
+	a.start < b.end && b.start < a.end
 
 /**
  * Calendar layout: blocks overlapping each other, directly or through a
@@ -329,18 +330,40 @@ export function dragTimes(
 			options
 		)
 	}
-	const start = shift(original.start)
-	const end = shift(original.end ?? options.now)
-	const correction = moveCorrection(start, end, options)
 	return constrain(
 		original,
 		edge,
-		{
-			start: new Date(start.valueOf() + correction),
-			end: new Date(end.valueOf() + correction),
-		},
+		movedTimes(original, deltaMs, options),
 		options
 	)
+}
+
+/**
+ * The times of a copy of the clock dropped `deltaMs` away: moved like the
+ * whole block, but always finished (a running clock is copied up to now) and
+ * always snapped, since the Alt key that makes the copy is not asking for a
+ * free move.
+ */
+export function dragCopyTimes(
+	original: ClockTimes,
+	deltaMs: number,
+	options: SnapOptions
+): FinishedClockTimes {
+	return movedTimes(original, deltaMs, { ...options, free: false })
+}
+
+function movedTimes(
+	original: ClockTimes,
+	deltaMs: number,
+	options: SnapOptions
+): FinishedClockTimes {
+	const start = new Date(original.start.valueOf() + deltaMs)
+	const end = new Date((original.end ?? options.now).valueOf() + deltaMs)
+	const correction = moveCorrection(start, end, options)
+	return {
+		start: new Date(start.valueOf() + correction),
+		end: new Date(end.valueOf() + correction),
+	}
 }
 
 /** The earliest and latest a dragged start or end of day line may reach. */
@@ -657,11 +680,17 @@ export function clockActions(
 }
 
 /**
- * The note's tasks a clock of `source` may be duplicated to: all but
- * `source`, whose copy would only count the same time twice.
+ * The note's tasks the clock `source` may be duplicated to, at `times`: its
+ * own task only when the copy is clear of it, since an overlapping one would
+ * count the same time twice.
  */
-export function duplicateTargets(tasks: Task[], source: string): Task[] {
-	return tasks.filter((task) => task.name !== source)
+export function duplicateTargets(
+	tasks: Task[],
+	source: ClockKey & FinishedClockTimes,
+	times: FinishedClockTimes
+): Task[] {
+	if (!sameTimes(source, times) && !overlaps(source, times)) return tasks
+	return tasks.filter((task) => task.name !== source.taskName)
 }
 
 /** `🗑️ Deleted "Deep work" 09:00–10:30`, shown with the undo button. */
@@ -678,13 +707,19 @@ export function formatTimeOfDay(date: Date): string {
 	return formatClockMinutes(date.getHours() * 60 + date.getMinutes())
 }
 
-/** `➕ Duplicated "Deep work" 09:00–10:30 as "Email"`, shown with the undo button. */
+/**
+ * `➕ Duplicated "Deep work" 09:00–10:30 as "Email"`, followed by the copy's
+ * times when they differ; shown with the undo button.
+ */
 export function describeClockDuplicated(
-	source: string,
+	source: ClockKey,
 	target: string,
 	times: ClockTimes
 ): string {
-	return `${NOTICE_ICON.add} Duplicated ${noticeTask(source)} ${formatRange(times)} as ${noticeTask(target)}`
+	const copy = sameTimes(source, times)
+		? noticeTask(target)
+		: `${noticeTask(target)} ${formatRange(times)}`
+	return `${NOTICE_ICON.add} Duplicated ${noticeTask(source.taskName)} ${formatRange(source)} as ${copy}`
 }
 
 function formatRange(times: ClockTimes): string {

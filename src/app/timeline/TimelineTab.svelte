@@ -31,6 +31,7 @@
 		clampZoom,
 		clickedTimes,
 		clockActions,
+		dragCopyTimes,
 		dragDayMark,
 		dragTimes,
 		drawnTimes,
@@ -99,6 +100,8 @@
 	let pending = $state<{ id: string; times: ClockTimes } | null>(null)
 	/** Where the block being dragged would land. */
 	let ghost = $state<{ id: string; times: ClockTimes } | null>(null)
+	/** Where the copy of a block would land, shown until its task is picked. */
+	let copyGhost = $state<{ id: string; times: FinishedClockTimes } | null>(null)
 	/** A new clock drawn over empty space, shown until its task is picked. */
 	let drawn = $state<FinishedClockTimes | null>(null)
 	/** The clock a click would add where the mouse rests on empty space. */
@@ -128,6 +131,8 @@
 
 	type PressTarget =
 		| { kind: 'block'; block: TimelineBlock; edge: DragEdge }
+		/** A block pressed with Alt held: it stays, and a copy is dragged. */
+		| { kind: 'copy'; block: TimelineBlock }
 		/**
 		 * A press on empty space, drawing a new clock from `anchor`; released
 		 * without moving, it adds a half-hour clock unless it only cleared
@@ -151,7 +156,7 @@
 		timer: number
 	}
 	let press: Press | null = null
-	/** The task picker is open for the drawn clock. */
+	/** The task picker is open for the drawn clock or the dropped copy. */
 	let picking = false
 
 	type Nudge = { id: string; key: ClockKey; times: ClockTimes; timer: number }
@@ -351,8 +356,11 @@
 		event.stopPropagation()
 		flushNudge()
 		const touch = event.pointerType === 'touch'
+		// Alt counts as it is when pressing: held only later, it moves freely.
 		startPress(
-			{ kind: 'block', block, edge },
+			edge === 'move' && event.altKey
+				? { kind: 'copy', block }
+				: { kind: 'block', block, edge },
 			event,
 			!touch || selectedId === block.id,
 			() => (selectedId = block.id)
@@ -513,6 +521,16 @@
 			return
 		}
 		const { block } = current
+		if (current.kind === 'copy') {
+			// The original stays in place, so the copy sticks to its edges too.
+			const times = dragCopyTimes(
+				timesOf(block),
+				deltaMs,
+				snapOptions(event, '')
+			)
+			if (fitsInAxis(times)) copyGhost = { id: block.id, times }
+			return
+		}
 		const times = dragTimes(
 			timesOf(block),
 			current.edge,
@@ -547,6 +565,10 @@
 			if (current.active && landed) void writeMark(landed.mark, landed.at)
 			return
 		}
+		if (current.kind === 'copy' && current.active) {
+			if (copyGhost) void pickTaskForCopy(current.block, copyGhost.times)
+			return
+		}
 		if (current.active) {
 			const landed = ghost
 			ghost = null
@@ -567,6 +589,19 @@
 		}
 	}
 
+	async function pickTaskForCopy(
+		block: TimelineBlock,
+		times: FinishedClockTimes
+	) {
+		picking = true
+		try {
+			await duplicate(block, times)
+		} finally {
+			picking = false
+			copyGhost = null
+		}
+	}
+
 	function endPress() {
 		if (press) window.clearTimeout(press.timer)
 		press = null
@@ -576,7 +611,9 @@
 		endPress()
 		ghost = null
 		markGhost = null
-		if (!picking) drawn = null
+		if (picking) return
+		drawn = null
+		copyGhost = null
 	}
 
 	// ----- keyboard -----
@@ -668,16 +705,18 @@
 				void write(block.id, key, { start: key.start, end: null })
 				break
 			case 'duplicate':
-				void duplicateClockLine(plugin, log.file, {
-					taskName: key.taskName,
-					start: key.start,
-					end: block.end,
-				})
+				void duplicate(block, { start: key.start, end: block.end })
 				break
 			case 'delete':
 				void deleteClockLine(plugin, log.file, key)
 				break
 		}
+	}
+
+	async function duplicate(block: TimelineBlock, times: FinishedClockTimes) {
+		if (!log) return
+		const source = { ...keyOf(block), end: block.end }
+		await duplicateClockLine(plugin, log.file, source, times)
 	}
 
 	/** Where a menu opened from the keyboard appears: under the block. */
@@ -1011,6 +1050,7 @@
 	<!-- svelte-ignore a11y_no_static_element_interactions -- background press only clears the touch selection -->
 	<div
 		class="timeline"
+		class:copying={copyGhost !== null}
 		style:height="{y(axis.end)}px"
 		bind:this={canvas}
 		onpointerdown={() => (selectedId = null)}
@@ -1135,9 +1175,10 @@
 							onpointerdown={(event) => onPointerDown(event, block, 'end')}
 						></div>
 					</div>
-					{#if ghost?.id === block.id}
-						{@const ghostTop = yOnAxis(ghost.times.start)}
-						{@const ghostHeight = yOnAxis(ghost.times.end ?? now) - ghostTop}
+					{@const landing = ghost ?? copyGhost}
+					{#if landing?.id === block.id}
+						{@const ghostTop = yOnAxis(landing.times.start)}
+						{@const ghostHeight = yOnAxis(landing.times.end ?? now) - ghostTop}
 						<div
 							class="block ghost"
 							aria-hidden="true"
@@ -1151,8 +1192,8 @@
 							<span class="block-times">
 								{blockLabel({
 									...block,
-									start: ghost.times.start,
-									end: ghost.times.end ?? now,
+									start: landing.times.start,
+									end: landing.times.end ?? now,
 								}).range}
 							</span>
 						</div>
@@ -1371,6 +1412,11 @@
 				var(--timeline-background)
 			);
 		}
+	}
+
+	.timeline.copying,
+	.timeline.copying :is(.block, .handle, .mark-handle) {
+		cursor: copy;
 	}
 
 	.block.dragged {

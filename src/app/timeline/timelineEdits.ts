@@ -114,30 +114,30 @@ export function addClockTo(
 }
 
 /**
- * Ask for another task, then give it a clock with the times of `key`'s
- * (adding the task to the note when it is new); the original stays. True
- * when the copy was written.
+ * Ask for a task, then give it a copy of the clock `key` at `times` (adding
+ * the task to the note when it is new); the original stays. True when the
+ * copy was written.
  */
 export async function duplicateClockLine(
 	plugin: TaskTimeTracker,
 	file: TFile,
-	key: ClockKey & FinishedClockTimes
+	key: ClockKey & FinishedClockTimes,
+	times: FinishedClockTimes
 ): Promise<boolean> {
 	const note = await readTaskNote(plugin, file)
 	const picked = await pickNoteTask(plugin, file.path, note, {
-		choices: (version) => duplicateTargets(version.tasks, key.taskName),
-		placeholder: `Duplicate ${formatTimeOfDay(key.start)}–${formatTimeOfDay(key.end)} as…`,
+		choices: (version) => duplicateTargets(version.tasks, key, times),
+		placeholder: `Duplicate ${formatTimeOfDay(times.start)}–${formatTimeOfDay(times.end)} as…`,
 		includeVault: true,
 	})
 	if (!picked) return false
 	const target: ClockTarget = picked
-	const times = { start: key.start, end: key.end }
 	return writeNewClock(
 		plugin,
 		file,
 		target,
 		times,
-		describeClockDuplicated(key.taskName, target.name, times)
+		describeClockDuplicated(key, target.name, times)
 	)
 }
 

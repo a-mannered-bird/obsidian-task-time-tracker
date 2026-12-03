@@ -19,6 +19,7 @@ The Timeline tab shows the day as a calendar: one block per clock line, from mid
 | To…                     | Do this                                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------- |
 | Move a clock            | Drag the block. It keeps its duration.                                                            |
+| Copy a clock            | Hold **Alt** (⌥ on macOS) and drag the block, then pick the task of the copy.                     |
 | Change its start or end | Drag the top or bottom edge.                                                                      |
 | Add a clock             | Drag over empty space to draw it, or click empty space for a 30-minute clock, then pick the task. |
 | Open its menu           | Click the block, right-click it, or use its ⋯ button.                                             |
@@ -27,7 +28,7 @@ The block menu offers:
 
 - **Go to clock line**: open the note at that line.
 - **Remove end time**: make the task's latest clock run again.
-- **Duplicate as…**: copy a clock to another task, with the same start and end.
+- **Duplicate as…**: copy a clock to another task, with the same start and end. To copy it to another time, drag the block with **Alt** held: the copy can then go to the same task too, as long as it does not overlap the original.
 - **Delete clock line**: remove the clock and keep the task.
 - **Show issues in task manager**, on a clock with a warning.
 
@@ -35,7 +36,7 @@ Every edit is saved when you let go, and its notice has an **Undo** button (see 
 
 ### Snapping
 
-Dragged edges snap to a step that follows the zoom: 15, 5 or 1 minute. Within a few pixels they also stick to the edge of another block, to now, and to the start and end of day, so tasks follow each other without gaps. Hold **Alt** to move freely, minute by minute. A block is never shorter than one step.
+Dragged edges snap to a step that follows the zoom: 15, 5 or 1 minute. Within a few pixels they also stick to the edge of another block, to now, and to the start and end of day, so tasks follow each other without gaps. Hold **Alt** to move freely, minute by minute; for a whole block, press it once the drag has started, since Alt held from the start copies the block. A block is never shorter than one step.
 
 ### Running clocks
 

@@ -118,6 +118,7 @@ Decisions: [Timeline tab](docs/decisions/2026-11-11-timeline-tab.md), [Timeline 
 - [x] Pinch to zoom on touch screens, anchored between the fingers; E2E pinch with two WebDriver touch pointers.
 - [x] ⋯ button on blocks opening the block menu, for touch screens; E2E.
 - [x] Duplicate as… (`duplicateTargets` and the finished-clock rule in core, tested); E2E duplicating to a note task with Undo and to a new task, asserting the exact markdown.
+- [x] Alt-drag a block to duplicate it where it is dropped (`dragCopyTimes` in core, tested); E2E to another task with Undo, and to the same task.
 - [x] Try pinch zoom and the ⋯ button on a real touch device (E2E runs desktop Chromium with synthetic touch input).
 - [x] Draw a block on empty space, pick its task, insert the clock in time order (new task line when needed), Undo; unit-tested in core, E2E for an existing and a new task.
 
