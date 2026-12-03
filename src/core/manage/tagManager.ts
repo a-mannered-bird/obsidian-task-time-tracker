@@ -1,4 +1,5 @@
 import { TIME_GOAL_LABEL } from 'core/goals/goalCards'
+import { exactQueryName } from './exactQuery'
 import { filterByGoalQuery } from './goalQuery'
 import { tagCoveredMinutes } from 'core/model/tagGoals'
 import type { IndexedNote } from 'core/index/vaultTaskIndex'
@@ -81,9 +82,12 @@ export function tagInfos(
 
 /**
  * Tags containing the query, case folded; the leading `#` is optional.
- * `goal:<metric>` matches the tags with a goal of that metric instead.
+ * A query in double quotes matches that tag exactly, and `goal:<metric>` the
+ * tags with a goal of that metric.
  */
 export function filterTagInfos(infos: TagInfo[], query: string): TagInfo[] {
+	const exact = exactQueryName(query)
+	if (exact !== null) return infos.filter((info) => info.tag === exact)
 	const withGoal = filterByGoalQuery(infos, query, (info) =>
 		info.goals.map((goal) => goal.metric)
 	)

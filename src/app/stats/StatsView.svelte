@@ -66,8 +66,10 @@
 	const ready = $derived(comparison?.status === 'ready' ? comparison : null)
 
 	const goalsTable = $derived(buildGoalsTable(stats?.goals ?? [], ready))
+	const taskColors = $derived(plugin.liveSettings.current.taskColors)
+	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
+	const metricSettings = $derived(plugin.liveSettings.current.metricSettings)
 	function goalSwatch(row: GoalStatsRow | undefined) {
-		const { metricSettings, tagMappings } = plugin.settings
 		return row ? cardColor(row, metricSettings, tagMappings) : undefined
 	}
 
@@ -79,7 +81,6 @@
 
 	/** A row's own color: its task's, or its tag's; none for a filter. */
 	function ownColor(key: string): string | undefined {
-		const { taskColors, tagMappings } = plugin.settings
 		if (options.groupBy === 'tag') return tagColor(key, tagMappings)
 		if (options.groupBy === 'filter') return undefined
 		return taskColor(key, loaded?.taskTags[key] ?? [], taskColors, tagMappings)

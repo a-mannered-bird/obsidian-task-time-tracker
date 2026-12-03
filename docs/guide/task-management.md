@@ -24,7 +24,8 @@ One row per task name found in your notes, with its color, tags, number of notes
 
 One row per tag used on a task line or given an emoji or a color: its color, emoji, the tasks carrying it, notes, last use and total time. A `⏱` after a tag means it has a time goal.
 
-- **Emoji and color:** click them to set them. The emoji shows in the task pickers and the Tracker tab, the color on tag goals and on tasks without a color of their own. This is the only place where tags get an emoji or a color.
+- **Filter** by text. `"#work"` in double quotes matches that exact tag only (not `#workout`).
+- **Emoji and color:** click them to set them. The emoji shows in the task pickers and the Tracker tab, the color on tag goals and on tasks without a color of their own. A tag's color can also be changed from its menu in the [Tracker tab](tracking.md#tags).
 - **Rename** a tag on every task line and in the `tag_goals` of every note; renaming onto an existing tag merges them. Nested tags are tags of their own: renaming `#work` leaves `#work/meeting` alone.
 - **Merge** several tags into one, **Color** several at once, or **Delete** tags from every line, with their tag goals.
 

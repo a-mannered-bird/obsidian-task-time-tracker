@@ -1,3 +1,4 @@
+import { exactQueryName } from './exactQuery'
 import { filterByGoalQuery } from './goalQuery'
 import { isTag } from './taskEdits'
 import type { VaultTaskInfo } from 'core/index/vaultTaskIndex'
@@ -6,11 +7,6 @@ import type { VaultTaskInfo } from 'core/index/vaultTaskIndex'
 export const TASK_TABLE_ROW_CAP = 200
 
 export type TaskSortKey = 'usage' | 'name' | 'lastUsed' | 'total'
-
-/** The filter showing only the task of that name: the name in quotes. */
-export function exactNameQuery(name: string): string {
-	return `"${name}"`
-}
 
 /**
  * Tasks whose name or one of whose lines' tags contains the query (case
@@ -26,8 +22,8 @@ export function filterTaskInfos(
 	query: string
 ): VaultTaskInfo[] {
 	const trimmed = query.trim()
-	const quoted = /^"(.+)"$/.exec(trimmed)
-	if (quoted) return infos.filter((info) => info.name === quoted[1])
+	const exact = exactQueryName(trimmed)
+	if (exact !== null) return infos.filter((info) => info.name === exact)
 	if (isTag(trimmed)) {
 		const tagged = infos.filter((info) => info.lineTags.includes(trimmed))
 		if (tagged.length > 0) return tagged

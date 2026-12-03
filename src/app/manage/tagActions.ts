@@ -24,7 +24,7 @@ import type TaskTimeTracker from 'main'
 import { reportOutcome } from './taskActions'
 
 /** Every tag the Tags tab lists, most used first. */
-function knownTags(plugin: TaskTimeTracker): string[] {
+export function knownTags(plugin: TaskTimeTracker): string[] {
 	return tagInfos(
 		plugin.vaultTasks.notes(),
 		plugin.settings.tagMappings.map((mapping) => mapping.tag),
@@ -138,6 +138,7 @@ async function consolidate(
 				migrateTags(plugin.settings, sourceTags, targetTag)
 			)
 			await plugin.saveSettings()
+			plugin.notifyTagsReplaced({ sources: sourceTags, target: targetTag })
 			return report
 		}
 	)
@@ -182,6 +183,7 @@ export async function deleteTags(
 				Object.assign(plugin.settings, forgetTag(plugin.settings, tag))
 			}
 			await plugin.saveSettings()
+			plugin.notifyTagsReplaced({ sources: tags, target: null })
 			return report
 		}
 	)

@@ -15,6 +15,21 @@ import {
 import { TASK_PREFIX } from './taskEdits'
 import type { IndexedNote, VaultTaskIndex } from 'core/index/vaultTaskIndex'
 
+/** Tags renamed or merged into one, or deleted when there is no target. */
+export type TagReplacement = { sources: string[]; target: string | null }
+
+/** The tags after the replacement, as it leaves them on a task line. */
+export function replaceTags(
+	tags: string[],
+	{ sources, target }: TagReplacement
+): string[] {
+	const replaced = tags.flatMap((tag) => {
+		if (!sources.includes(tag)) return [tag]
+		return target === null ? [] : [target]
+	})
+	return [...new Set(replaced)]
+}
+
 export type TagEditResult = {
 	content: string
 	changed: boolean

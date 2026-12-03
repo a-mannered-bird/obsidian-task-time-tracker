@@ -122,6 +122,10 @@
 		motion.stop()
 	}
 
+	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
+	const metricSettings = $derived(plugin.liveSettings.current.metricSettings)
+	const hiddenGoalBars = $derived(plugin.liveSettings.current.hiddenGoalBars)
+
 	const tasks = $derived(log?.tasks ?? [])
 	const duplicate = $derived(findDuplicateTask(tasks))
 	const layout = $derived(trackerLayout(tasks, past, log?.date ?? null))
@@ -610,7 +614,7 @@
 {/snippet}
 
 {#snippet tags(task: Task)}
-	{@const slot = tagSlot(task.tags, plugin.settings.tagMappings)}
+	{@const slot = tagSlot(task.tags, tagMappings)}
 	{@const open = editingTags === task.name}
 	<button
 		class="tag-slot"
@@ -639,8 +643,8 @@
 	{#if task.goals.length > 0 && log}
 		<GoalBars
 			cards={goalCards([task], now, isDayOver(log, now))}
-			metricSettings={plugin.settings.metricSettings}
-			hidden={plugin.settings.hiddenGoalBars}
+			{metricSettings}
+			hidden={hiddenGoalBars}
 			onrecord={(taskName, goal) =>
 				void recordGoalResult(plugin, log.file, taskName, goal)}
 			onedit={oneditgoal}

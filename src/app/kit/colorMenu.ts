@@ -1,5 +1,6 @@
 import { Menu } from 'obsidian'
 import { CHART_COLOR_PRESETS } from 'core/model/chartColors'
+import { clickPoint } from './clickPoint'
 
 /**
  * Menu behind a color swatch: the theme palette presets, a native picker for
@@ -12,11 +13,12 @@ export function openColorMenu(
 	onPick: (color: string | null) => void,
 	/** Offer removal even without a single current color (bulk edits). */
 	removable = current !== undefined
-): void {
+): Menu {
 	// Created ahead of the click so the browser has laid the input out by the
 	// time the native picker anchors to it (a first-use race misplaced it).
 	ensureColorInput(event)
 
+	const point = clickPoint(event)
 	const menu = new Menu()
 	for (const preset of CHART_COLOR_PRESETS) {
 		menu.addItem((item) =>
@@ -31,7 +33,7 @@ export function openColorMenu(
 		item
 			.setTitle('Custom color…')
 			.setIcon('palette')
-			.onClick(() => pickCustomColor(event, current, onPick))
+			.onClick(() => pickCustomColor(event, point, current, onPick))
 	)
 	if (removable) {
 		menu.addItem((item) =>
@@ -41,7 +43,8 @@ export function openColorMenu(
 				.onClick(() => onPick(null))
 		)
 	}
-	menu.showAtMouseEvent(event)
+	menu.showAtPosition(point, event.view?.document)
+	return menu
 }
 
 /** One hidden reused input; `change` only fires when the picker is closed. */
@@ -68,14 +71,15 @@ function ensureColorInput(event: MouseEvent): HTMLInputElement {
 
 function pickCustomColor(
 	event: MouseEvent,
+	point: { x: number; y: number },
 	current: string | undefined,
 	onPick: (color: string) => void
 ): void {
 	const input = ensureColorInput(event)
 	// The native picker pops up anchored to the input, so put the invisible
 	// input where the user clicked.
-	input.style.left = `${event.clientX}px`
-	input.style.top = `${event.clientY}px`
+	input.style.left = `${point.x}px`
+	input.style.top = `${point.y}px`
 	// Force the layout flush; clicking with a dirty layout anchors the picker
 	// to a stale position.
 	input.getBoundingClientRect()

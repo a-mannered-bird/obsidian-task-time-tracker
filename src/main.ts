@@ -29,6 +29,7 @@ import { isDailyNote, type DailyNotesConfig } from 'core/notes/dailyNotes'
 import { readGoalGroupings } from 'core/goals/goalCards'
 import { readNoteViews } from 'core/tracking/timeline'
 import { isDoneBadgeChoice } from 'core/goals/goalStyle'
+import type { TagReplacement } from 'core/manage/tagOperations'
 import { VaultTaskIndex } from 'core/index/vaultTaskIndex'
 import {
 	DEFAULT_SETTINGS,
@@ -37,6 +38,7 @@ import {
 } from 'app/settings/settings'
 import { registerCustomIcons } from 'app/kit/customIcons'
 import { registerGoalAlerts } from 'app/goals/goalAlerts'
+import { LiveSettings } from 'app/kit/liveSettings'
 import { MinuteClock } from 'app/kit/minuteClock'
 import { IssueWatch } from 'app/manage/issueWatch'
 import { hideCrossingNotices } from 'app/goals/goalNotices'
@@ -50,6 +52,8 @@ import { assignDateTimeType } from 'app/kit/propertyTypes'
 import { DAY_END_PROPERTY, DAY_START_PROPERTY } from 'core/model/time'
 import { DailyItemView, DAILY_VIEW } from 'app/daily-view/DailyItemView'
 import { registerStatsCodeBlock } from 'app/stats/statsCodeBlock'
+
+type TagReplacementListener = (replacement: TagReplacement) => void
 
 export default class TaskTimeTracker extends Plugin {
 	settings: TaskTimeTrackerSettings = DEFAULT_SETTINGS
@@ -78,6 +82,8 @@ export default class TaskTimeTracker extends Plugin {
 	readonly issues = new IssueWatch(this)
 	/** Goal sounds, silent while the setting is off. */
 	readonly sounds = new SoundPlayer(() => this.settings.playSounds)
+	/** The settings as components follow them; see LiveSettings. */
+	readonly liveSettings = new LiveSettings(() => this.settings)
 	/** Command names by id within the plugin, for the shortcut tooltips. */
 	readonly commandNames = new Map<string, string>()
 
@@ -95,6 +101,21 @@ export default class TaskTimeTracker extends Plugin {
 
 	notifyGoalDismissals() {
 		for (const listener of this.dismissalListeners) listener()
+	}
+
+	private readonly tagListeners = new Set<TagReplacementListener>()
+
+	/**
+	 * Told when tags were renamed, merged or deleted across the vault, so
+	 * that an editor holding unsaved ones follows. Returns the unsubscribe.
+	 */
+	onTagsReplaced(listener: TagReplacementListener): () => void {
+		this.tagListeners.add(listener)
+		return () => this.tagListeners.delete(listener)
+	}
+
+	notifyTagsReplaced(replacement: TagReplacement) {
+		for (const listener of this.tagListeners) listener(replacement)
 	}
 
 	addCommand(command: Command): Command {
@@ -214,6 +235,7 @@ export default class TaskTimeTracker extends Plugin {
 	}
 
 	async saveSettings() {
+		this.liveSettings.changed()
 		await this.saveData(this.settings)
 	}
 

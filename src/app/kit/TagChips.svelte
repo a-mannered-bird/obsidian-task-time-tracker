@@ -19,6 +19,8 @@
 		/** A note beside a chip, such as how many lines carry the tag. */
 		coverage?: (tag: string) => string | null
 		onchange: (tags: string[]) => void
+		/** A chip was clicked rather than dragged; without it, chips only drag. */
+		onpick?: (tag: string, event: MouseEvent) => void
 		/** Enter pressed with nothing typed. */
 		onsubmit?: () => void
 	}
@@ -30,6 +32,7 @@
 		suggestions,
 		coverage,
 		onchange,
+		onpick,
 		onsubmit,
 	}: Props = $props()
 
@@ -41,6 +44,12 @@
 
 	export function focus() {
 		input.focus()
+	}
+
+	/** Show other chips, when what they stand for changed elsewhere. */
+	export function setTags(next: string[]) {
+		endDrag()
+		change(next)
 	}
 
 	/** Make a chip of what is typed; false when it is not a tag. */
@@ -100,6 +109,8 @@
 		boxes: DOMRect[]
 	}
 	let press: ChipPress | null = null
+	/** The last press dragged its chip: the click ending it picks nothing. */
+	let dragged = false
 	/** The chip following the pointer and where it would land. */
 	let drag = $state.raw<{
 		tag: string
@@ -118,6 +129,7 @@
 	) {
 		if (event.button !== 0 || press) return
 		event.currentTarget.setPointerCapture(event.pointerId)
+		dragged = false
 		press = {
 			tag,
 			pointerId: event.pointerId,
@@ -135,6 +147,7 @@
 		const dx = event.clientX - press.x0
 		const dy = event.clientY - press.y0
 		if (!drag && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return
+		dragged = true
 		const pointer = { x: event.clientX, y: event.clientY }
 		drag = { tag: press.tag, dx, dy, slot: chipDropSlot(press.boxes, pointer) }
 	}
@@ -144,6 +157,14 @@
 		const next = moves ? reordered : null
 		endDrag()
 		if (next) change(next)
+	}
+
+	// On the chip, not its button: the pointer it captured clicks there.
+	function onChipClick(event: MouseEvent, tag: string) {
+		if (!onpick) return
+		event.stopPropagation()
+		if (!dragged) onpick(tag, event)
+		dragged = false
 	}
 
 	function endDrag() {
@@ -183,25 +204,32 @@
 	{#each tags as tag, index (tag)}
 		{@const color = tagColor(tag, mappings)}
 		{@const covered = coverage?.(tag)}
-		{@const dragged = drag?.tag === tag ? drag : null}
+		{@const moved = drag?.tag === tag ? drag : null}
 		<!-- svelte-ignore a11y_no_static_element_interactions -- dragging is a pointer gesture -->
 		<span
 			class="task-time-tracker-chip"
 			class:has-color={color !== undefined}
-			class:is-dragged={dragged !== null}
+			class:is-dragged={moved !== null}
 			class:drop-before={moves && drag?.slot === index}
 			class:drop-after={moves &&
 				drag?.slot === tags.length &&
 				index === tags.length - 1}
 			style:--chip-color={color}
-			style:translate={dragged ? `${dragged.dx}px ${dragged.dy}px` : undefined}
+			style:translate={moved ? `${moved.dx}px ${moved.dy}px` : undefined}
 			onmousedown={(event) => event.preventDefault()}
 			onpointerdown={(event) => onChipPointerDown(event, tag)}
 			onpointermove={onChipPointerMove}
 			onpointerup={onChipPointerUp}
 			onpointercancel={endDrag}
+			onclick={(event) => onChipClick(event, tag)}
 		>
-			<span>{tag}</span>
+			{#if onpick}
+				<button class="task-time-tracker-chip-name" aria-haspopup="menu"
+					>{tag}</button
+				>
+			{:else}
+				<span>{tag}</span>
+			{/if}
 			{#if covered}
 				<span
 					class="task-time-tracker-chip-coverage"
@@ -212,7 +240,10 @@
 				class="task-time-tracker-chip-remove"
 				aria-label={`Remove ${tag}`}
 				onpointerdown={(event) => event.stopPropagation()}
-				onclick={() => remove(tag)}>×</button
+				onclick={(event) => {
+					event.stopPropagation()
+					remove(tag)
+				}}>×</button
 			>
 		</span>
 	{/each}

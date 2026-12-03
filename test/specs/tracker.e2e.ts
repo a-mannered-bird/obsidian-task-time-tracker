@@ -1798,12 +1798,127 @@ describe('tracker tab', function () {
 			.perform()
 		await expect(chip(1)).toHaveText(expect.stringContaining('#later'))
 		await expect(chip(2)).toHaveText(expect.stringContaining('#home'))
+		// The click ending a drag opens no menu.
+		assert.strictEqual(await browser.$('.menu').isExisting(), false)
 
 		// In no other note: saved without a question.
 		await editor.$('button=Save').click()
 		assert.strictEqual(
 			await waitForChange(before),
 			'- [ ] Chores #later #home #project\n'
+		)
+		await browser.executeObsidian(async ({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.tagMappings = [{ tag: '#project', emoji: '⭐️' }]
+			await plugin.saveSettings()
+		})
+	})
+
+	it('colors, shows and renames a tag from its chip', async function () {
+		await writeToday(['- [ ] Deep work #project #focus'])
+		await openTracker()
+		const editor = await openTagEditor('Deep work', '#project #focus')
+		const chips = editor.$('div[role="group"][aria-label="Tags"]')
+		const chip = (position: number) => chips.$(`span:nth-child(${position})`)
+		const menuItem = (title: string) =>
+			browser.$('.menu').$(`.menu-item-title=${title}`)
+		const menuClosed = () =>
+			browser.waitUntil(async () => !(await browser.$('.menu').isExisting()), {
+				timeoutMsg: 'the menu stayed open',
+			})
+
+		// An unsaved edit, which the trip to the manager must not lose.
+		const input = editor.$('input[aria-label="Add a tag"]')
+		await input.setValue('unsaved')
+		await browser.keys('Enter')
+		await expect(chips).toHaveChildren(4)
+		await chips.$('button=#unsaved').click()
+		await expect(menuItem('In the tag manager once saved')).toBeDisplayed()
+		// Escape closes the menu alone.
+		await browser.keys('Escape')
+		await menuClosed()
+		await expect(chips).toHaveChildren(4)
+
+		await chips.$('button=#focus').click()
+		await expect(menuItem('Change color…')).toBeDisplayed()
+		await menuItem('Change color…').click()
+		await expect(menuItem('Red')).toBeDisplayed()
+		await menuItem('Red').click()
+		await expect(chip(2)).toHaveElementClass('has-color')
+		await menuClosed()
+
+		await chips.$('button=#focus').click()
+		await expect(menuItem('Show in tag manager')).toBeDisplayed()
+		await menuItem('Show in tag manager').click()
+		const manager = await modalTitled('Manage tracking data')
+		const filter = manager.$('input[aria-label="Filter tags"]')
+		await expect(filter).toHaveValue('"#focus"')
+		await manager.$('button[aria-label="Rename #focus"]').click()
+		const prompt = await modalTitled('Rename #focus')
+		await prompt.$('input[type="text"]').setValue('deep')
+		await prompt.$('button=Rename').click()
+		await browser.waitUntil(
+			async () =>
+				(await (await topModal())?.getText())?.includes('Rename #focus to'),
+			{ timeoutMsg: 'the rename was not previewed' }
+		)
+		await (await topModal())!.$('button=Rename').click()
+		// The filter follows the rename.
+		await expect(filter).toHaveValue('"#deep"')
+		await expect(manager.$('button[aria-label="Rename #deep"]')).toBeDisplayed()
+		await modalTitled('Manage tracking data')
+		await browser.keys('Escape')
+		await browser.waitUntil(
+			async () => !(await browser.$('.modal-container').isExisting()),
+			{ timeoutMsg: 'the tag manager stayed open' }
+		)
+
+		// The chips follow too, the unsaved one kept.
+		await expect(chips).toHaveChildren(4)
+		await expect(chip(1)).toHaveText(expect.stringContaining('#project'))
+		await expect(chip(2)).toHaveText(expect.stringContaining('#deep'))
+		await expect(chip(2)).toHaveElementClass('has-color')
+		await expect(chip(3)).toHaveText(expect.stringContaining('#unsaved'))
+		const renamed = await obsidianPage.read(today.path)
+		assert.strictEqual(renamed, '- [ ] Deep work #project #deep\n')
+
+		await editor.$('button=Save').click()
+		const scope = await modalTitled('Change the tags of "Deep work"')
+		await scope.$('button=This note only').click()
+		assert.strictEqual(
+			await waitForChange(renamed),
+			'- [ ] Deep work #project #deep #unsaved\n'
+		)
+		await browser.executeObsidian(async ({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.tagMappings = [{ tag: '#project', emoji: '⭐️' }]
+			await plugin.saveSettings()
+		})
+	})
+
+	it('shows the new emoji of a tag on its rows at once', async function () {
+		await writeToday(['- [ ] Email #work'])
+		await openTracker()
+		const slot = browser.$('li*=Email').$('button[aria-label="#work"]')
+		await expect(slot).toHaveText('')
+
+		await button('Settings and managers').click()
+		const item = browser.$('.menu-item-title*=Manage tags')
+		await expect(item).toBeDisplayed()
+		await item.click()
+		const manager = await modalTitled('Manage tracking data')
+		await manager.$('button[aria-label="Emoji of #work"]').click()
+		const prompt = await modalTitled('Emoji of #work')
+		// In the BMP: ChromeDriver cannot type characters beyond it.
+		await prompt.$('input[type="text"]').setValue('⚽')
+		await prompt.$('button=OK').click()
+		// The manager is still open over the tracker.
+		await expect(slot).toHaveText('⚽')
+		await modalTitled('Manage tracking data')
+		await browser.keys('Escape')
+		await browser.waitUntil(
+			async () => !(await browser.$('.modal-container').isExisting()),
+			{ timeoutMsg: 'the tag manager stayed open' }
 		)
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker

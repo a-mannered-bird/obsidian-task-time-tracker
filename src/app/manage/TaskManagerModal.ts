@@ -1,6 +1,6 @@
 import { Modal } from 'obsidian'
 import { mount, unmount } from 'svelte'
-import { exactNameQuery } from 'core/manage/taskManager'
+import { exactQuery } from 'core/manage/exactQuery'
 import Manager from './Manager.svelte'
 import type { ManagerTab } from './managerTable.svelte'
 import type TaskTimeTracker from 'main'
@@ -11,13 +11,15 @@ import type TaskTimeTracker from 'main'
  */
 export function openTaskManager(plugin: TaskTimeTracker, task?: string): void {
 	new ManagerModal(plugin, 'tasks', {
-		task: task === undefined ? '' : exactNameQuery(task),
+		task: task === undefined ? '' : exactQuery(task),
 	}).open()
 }
 
-/** The same panel on its Tags tab. */
-export function openTagManager(plugin: TaskTimeTracker): void {
-	new ManagerModal(plugin, 'tags').open()
+/** The same panel on its Tags tab, filtered down to `tag` when given. */
+export function openTagManager(plugin: TaskTimeTracker, tag?: string): void {
+	new ManagerModal(plugin, 'tags', {
+		tag: tag === undefined ? '' : exactQuery(tag),
+	}).open()
 }
 
 /** The same panel on its Metrics tab, filtered to `metric` when given. */
@@ -37,7 +39,12 @@ export function openManagerIssues(
 }
 
 /** The filters the panel opens with; `issuesOnly` is the opening tab's. */
-type Filters = { task?: string; metric?: string; issuesOnly?: boolean }
+type Filters = {
+	task?: string
+	tag?: string
+	metric?: string
+	issuesOnly?: boolean
+}
 
 class ManagerModal extends Modal {
 	private view: ReturnType<typeof mount> | undefined
@@ -60,7 +67,7 @@ class ManagerModal extends Modal {
 				close: () => this.close(),
 				tab: this.tab,
 				taskQuery: this.filters.task ?? '',
-				tagQuery: '',
+				tagQuery: this.filters.tag ?? '',
 				metricQuery: this.filters.metric ?? '',
 				issuesOnly: this.filters.issuesOnly ?? false,
 			},

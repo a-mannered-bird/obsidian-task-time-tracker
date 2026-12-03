@@ -8,8 +8,26 @@ import {
 	deleteTagsInVault,
 	previewTagConsolidation,
 	previewTagDeletion,
+	replaceTags,
 } from './tagOperations'
 import { VaultTaskIndex } from 'core/index/vaultTaskIndex'
+
+describe('replaceTags', () => {
+	it('puts the target in the place of the first source, once', () => {
+		expect(
+			replaceTags(['#home', '#job', '#office', '#work'], {
+				sources: ['#job', '#office'],
+				target: '#work',
+			})
+		).toEqual(['#home', '#work'])
+	})
+
+	it('drops deleted tags', () => {
+		expect(
+			replaceTags(['#home', '#job'], { sources: ['#job'], target: null })
+		).toEqual(['#home'])
+	})
+})
 
 describe('consolidateTagsInNote', () => {
 	it('renames the tag in place, keeping it once per line', () => {

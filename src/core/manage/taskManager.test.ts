@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { metricQuery } from './goalQuery'
-import { exactNameQuery, filterTaskInfos, sortTaskInfos } from './taskManager'
+import { exactQuery } from './exactQuery'
+import { filterTaskInfos, sortTaskInfos } from './taskManager'
 import type { VaultTaskInfo } from 'core/index/vaultTaskIndex'
 
 const info = (
@@ -54,7 +55,7 @@ describe('filterTaskInfos', () => {
 	it('matches one name exactly, case included, in quotes', () => {
 		const names = (query: string) =>
 			filterTaskInfos(infos, query).map((i) => i.name)
-		expect(names(exactNameQuery('Workout'))).toEqual(['Workout'])
+		expect(names(exactQuery('Workout'))).toEqual(['Workout'])
 		expect(names('"work"')).toEqual([])
 		// Unquoted, the same text also matches the other names containing it.
 		expect(names('Work')).toEqual(['Deep work', 'Workout'])

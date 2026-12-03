@@ -209,11 +209,13 @@
 		return list
 	})
 
+	const taskColors = $derived(plugin.liveSettings.current.taskColors)
+	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
+
 	// Only colors chosen in settings: the stats cycle assigns colors by rank of
 	// time worked, so a block would change color while its clock is dragged.
 	function blockColor(taskName: string): string {
 		const tags = log?.tasks.find((task) => task.name === taskName)?.tags ?? []
-		const { taskColors, tagMappings } = plugin.settings
 		return (
 			taskColor(taskName, tags, taskColors, tagMappings) ??
 			'var(--interactive-accent)'
@@ -245,7 +247,7 @@
 	}
 
 	function nameOf(block: TimelineBlock): string {
-		const emoji = tagEmoji(block.tags, plugin.settings.tagMappings)
+		const emoji = tagEmoji(block.tags, tagMappings)
 		return emoji ? `${emoji} ${block.key.taskName}` : block.key.taskName
 	}
 

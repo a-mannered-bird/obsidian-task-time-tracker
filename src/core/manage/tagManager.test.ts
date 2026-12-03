@@ -84,6 +84,10 @@ describe('filterTagInfos and sortTagInfos', () => {
 			'#chores',
 		])
 		expect(filterTagInfos(infos, '#wo').map((i) => i.tag)).toEqual(['#work'])
+		expect(filterTagInfos(infos, '"#wo"')).toEqual([])
+		expect(filterTagInfos(infos, '"#work"').map((i) => i.tag)).toEqual([
+			'#work',
+		])
 		expect(sortTagInfos(infos, 'tag').map((i) => i.tag)).toEqual([
 			'#chores',
 			'#focus',

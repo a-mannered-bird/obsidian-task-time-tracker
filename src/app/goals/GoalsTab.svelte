@@ -15,7 +15,6 @@
 		setGoalFlow,
 		setGoalTarget,
 		stepGoal,
-		streakSkipsMissingDays,
 		suggestionsOf,
 		toggleGoalBar,
 		toggleStreakSkip,
@@ -50,6 +49,7 @@
 	} from 'core/goals/goalCrossings'
 	import {
 		achievedField,
+		hasGoalKey,
 		targetField,
 		stepTypedTimeTarget,
 		stepTypedValue,
@@ -140,14 +140,17 @@
 		if (highlighted === id) highlighted = null
 	}
 
-	/** Bumped when a goal's own settings change: settings are not reactive. */
-	let goalSettings = $state(0)
+	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
+	const metricSettings = $derived(plugin.liveSettings.current.metricSettings)
+	const goalBadges = $derived(plugin.liveSettings.current.goalBadges)
+	const streakSkips = $derived(
+		plugin.liveSettings.current.streakSkipsMissingDays
+	)
 
 	/** The days in a row the goal was met, for the streak flame. */
 	function streak(card: GoalCard): number {
-		void goalSettings
 		if (!log || !indexReady) return 0
-		const skip = streakSkipsMissingDays(plugin, card.key)
+		const skip = hasGoalKey(streakSkips, card.key)
 		return card.tag === null
 			? goalStreak(
 					plugin.vaultTasks.occurrences(card.key.taskName),
@@ -160,9 +163,7 @@
 
 	/** The badge of a done card: its own, else the setting's. */
 	function badgeOf(card: GoalCard) {
-		void goalSettings
-		const choice =
-			ownGoalBadge(plugin.settings.goalBadges, card.key) ?? doneBadge
+		const choice = ownGoalBadge(goalBadges, card.key) ?? doneBadge
 		const day = formatLocalDate(log?.date ?? now)
 		return doneBadgeOf(choice, day, card.id, stampTexts)
 	}
@@ -268,21 +269,11 @@
 	}
 
 	function color(card: GoalCard): string {
-		void goalSettings
-		return cardColor(
-			card,
-			plugin.settings.metricSettings,
-			plugin.settings.tagMappings
-		)
+		return cardColor(card, metricSettings, tagMappings)
 	}
 
 	function emoji(card: GoalCard): string {
-		void goalSettings
-		return cardEmoji(
-			card,
-			plugin.settings.metricSettings,
-			plugin.settings.tagMappings
-		)
+		return cardEmoji(card, metricSettings, tagMappings)
 	}
 
 	/**
@@ -346,11 +337,8 @@
 			item
 				.setTitle('Skip days without it in streaks')
 				.setIcon('flame')
-				.setChecked(streakSkipsMissingDays(plugin, card.key))
-				.onClick(async () => {
-					await toggleStreakSkip(plugin, card.key)
-					goalSettings++
-				})
+				.setChecked(hasGoalKey(streakSkips, card.key))
+				.onClick(() => void toggleStreakSkip(plugin, card.key))
 		)
 		if (tag === null) {
 			menu.addItem((item) =>
@@ -365,9 +353,7 @@
 			item
 				.setTitle('Done badge…')
 				.setIcon('award')
-				.onClick(async () => {
-					if (await chooseGoalBadge(plugin, card.key)) goalSettings++
-				})
+				.onClick(() => void chooseGoalBadge(plugin, card.key))
 		)
 		if (tag === null) {
 			menu.addItem((item) =>
@@ -594,9 +580,8 @@
 					class="ring-emoji"
 					aria-label="Emoji of {card.title}"
 					use:instantTooltip={() => ['Change emoji']}
-					onclick={async () => {
-						if (await chooseGoalEmoji(plugin, card)) goalSettings++
-					}}>{emoji(card)}</button
+					onclick={() => void chooseGoalEmoji(plugin, card)}
+					>{emoji(card)}</button
 				>
 			</div>
 			{#if card.goal.kind === 'metric'}

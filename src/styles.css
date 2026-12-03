@@ -684,6 +684,22 @@ body.is-phone
 	inset-inline-end: calc(-0.25em - 2px);
 }
 
+/* Specific enough to beat Obsidian's button background, hovered included. */
+.task-time-tracker-chip button.task-time-tracker-chip-name {
+	all: unset;
+	cursor: pointer;
+}
+
+.task-time-tracker-chip button.task-time-tracker-chip-name:hover,
+.task-time-tracker-chip button.task-time-tracker-chip-name:focus-visible {
+	text-decoration: underline;
+}
+
+.task-time-tracker-chip.is-dragged button.task-time-tracker-chip-name:hover {
+	cursor: grabbing;
+	text-decoration: none;
+}
+
 .task-time-tracker-chip-coverage {
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);

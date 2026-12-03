@@ -85,6 +85,7 @@
 	let vault = $state<VaultPickerEntries | null>(null)
 	let input = $state<HTMLInputElement | null>(null)
 
+	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
 	const actions = $derived(startActions(tasks.filter(isRunning)))
 	const action = $derived<BarAction>(
 		planOnly ? 'plan' : barAction(mode, actions)
@@ -285,7 +286,7 @@
 						onkeydown={() => {}}
 					>
 						<span class="option-label"
-							>{suggestionLabel(option, plugin.settings.tagMappings)}</span
+							>{suggestionLabel(option, tagMappings)}</span
 						>
 						{#if suggestionMeta(option)}
 							<span class="option-meta">{suggestionMeta(option)}</span>

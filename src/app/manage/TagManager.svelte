@@ -18,6 +18,7 @@
 		type TagInfo,
 		type TagSortKey,
 	} from 'core/manage/tagManager'
+	import { exactQuery, exactQueryName } from 'core/manage/exactQuery'
 	import { issueLines, tagIssues } from 'core/manage/vaultIssues'
 	import { formatHoursMinutes, formatLocalDateTime } from 'core/model/time'
 	import { metricEmoji } from 'core/goals/goalStyle'
@@ -172,7 +173,17 @@
 
 	onMount(() => {
 		void load()
-		return refreshWithNotes(plugin, () => void load())
+		const stopRefreshing = refreshWithNotes(plugin, () => void load())
+		// A filter on one tag follows its rename, rather than showing nothing.
+		const stopFollowing = plugin.onTagsReplaced(({ sources, target }) => {
+			const shown = exactQueryName(query)
+			if (shown !== null && target !== null && sources.includes(shown))
+				query = exactQuery(target)
+		})
+		return () => {
+			stopRefreshing()
+			stopFollowing()
+		}
 	})
 </script>
 

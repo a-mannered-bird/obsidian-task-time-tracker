@@ -384,14 +384,6 @@ async function editGoal(
 		commitSilently(plugin, edit, describe(key.taskName, written))
 }
 
-/** Whether the goal's streak skips the days without it. */
-export function streakSkipsMissingDays(
-	plugin: TaskTimeTracker,
-	key: GoalKey
-): boolean {
-	return hasGoalKey(plugin.settings.streakSkipsMissingDays, key)
-}
-
 /** Switch whether the goal's streak skips the days without it. */
 export async function toggleStreakSkip(
 	plugin: TaskTimeTracker,

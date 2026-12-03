@@ -1,7 +1,9 @@
 <script lang="ts">
-	import type { TFile } from 'obsidian'
+	import type { Menu, TFile } from 'obsidian'
 	import { onMount } from 'svelte'
 	import { applyTags, chooseTagScope } from './tagScopeActions'
+	import { openTagMenu } from './tagMenu'
+	import { replaceTags } from 'core/manage/tagOperations'
 	import { tagSuggestions } from 'core/tracking/rowTags'
 	import type { Task } from 'core/model/types/tasks'
 	import { placeInScroller } from 'app/kit/scroller'
@@ -19,12 +21,15 @@
 
 	const { plugin, file, task, noteTasks, onclose }: Props = $props()
 
-	// Edited from the tags shown when it opened, not followed live.
+	// Edited from the tags shown when it opened: of later changes, only those
+	// of the tags themselves are followed (see onTagsReplaced).
 	// svelte-ignore state_referenced_locally
-	const initial = [...new Set(task.tags)]
-	let tags = initial
+	const opened = [...new Set(task.tags)]
+	let initial = opened
+	let tags = opened
 	let chips: TagChips | null = null
 	let saving = false
+	const mappings = $derived(plugin.liveSettings.current.tagMappings)
 
 	async function save() {
 		if (saving || !chips?.commitTyped()) return
@@ -42,8 +47,18 @@
 		}
 	}
 
+	/**
+	 * The Escape closing a chip's menu reaches the editor too, as the focus
+	 * stays in it: the menu counts as open until that key is done.
+	 */
+	let openMenus = 0
+	function trackMenu(menu: Menu) {
+		openMenus++
+		menu.onHide(() => window.setTimeout(() => openMenus--))
+	}
+
 	function onKeyDown(event: KeyboardEvent) {
-		if (event.key !== 'Escape') return
+		if (event.key !== 'Escape' || openMenus > 0) return
 		event.preventDefault()
 		// A half-typed tag goes first, so Escape never loses the chips edited.
 		if (!chips?.clearTyped()) onclose()
@@ -51,6 +66,11 @@
 
 	onMount(() => {
 		void plugin.vaultTasks.ensureBuilt()
+		// Else saving would bring back a tag renamed or deleted meanwhile.
+		return plugin.onTagsReplaced((replacement) => {
+			initial = replaceTags(initial, replacement)
+			chips?.setTags(replaceTags(tags, replacement))
+		})
 	})
 </script>
 
@@ -66,11 +86,12 @@
 	<TagChips
 		bind:this={chips}
 		app={plugin.app}
-		{initial}
-		mappings={plugin.settings.tagMappings}
+		initial={opened}
+		{mappings}
 		suggestions={(shown) =>
 			tagSuggestions(noteTasks, plugin.vaultTasks.allTags(), shown)}
 		onchange={(next) => (tags = next)}
+		onpick={(tag, event) => void openTagMenu(plugin, event, tag, trackMenu)}
 		onsubmit={() => void save()}
 	/>
 	<div class="tag-editor-buttons">

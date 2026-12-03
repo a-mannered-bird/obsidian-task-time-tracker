@@ -48,6 +48,7 @@ src/
 - **Every single-note write is undoable.** `noteIo` / `targetIo` take the action's history `Edit` (`plugin.history.begin()`); the action then commits it with `showUndoNotice(plugin, edit, message)` or, without a notice of its own, `commitSilently` (`app/vault/editHistory.ts`). Undo and redo apply the recorded line patches to the notes as they are now (`core/history/patch.ts`, `core/history/history.ts`), refusing an entry whose lines were edited since. The history is in memory only.
 - **Never write a note from a stale read.** Core reaches notes only through `NoteIo`, whose `replace` writes only if the note still holds what was read (`core/notes/noteRewrite.ts`, `rewriteNote`); tracking writes go through `applyTrackingSteps` (compare-and-swap, redo with the recorded answers); commands read through `readTaskNote`, which first saves the user's unsaved editor changes.
 - **Views listen to `plugin.dailyLogs.viewUpdates`**, held back during vault-wide runs; `dailyLogs.onChange`, called for every note, is for cheap work that needs each change (the vault index, goal alerts).
+- **Components read what they show of the settings through `plugin.liveSettings`** (`app/kit/liveSettings.ts`), one `$derived` per field: `plugin.settings` is a plain object, so a component reading it directly misses later changes. Replace a changed field, never mutate it, then call `saveSettings`.
 - Keep startup light: the vault index is built lazily on first use, never in `onload`. Register every listener with the `register*` helpers. No network calls.
 
 ## Conventions
