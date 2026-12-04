@@ -54,7 +54,7 @@ describe('migrateTaskNames', () => {
 			'Task A': 'var(--color-blue)',
 		})
 		expect(migrated.hiddenTasks).toEqual(['Task B', 'Deep work'])
-		// The dismissal about the old name is dropped; the other one stays.
+		// The pair became one task: nothing left to dismiss.
 		expect(migrated.dismissedIssues).toEqual([
 			'["tag-drift","Task A","#project"]',
 		])
@@ -78,6 +78,49 @@ describe('migrateTaskNames', () => {
 			{ day: '2026-08-03', taskName: 'Deep work', metric: null, unit: '' },
 			{ day: '2026-08-03', taskName: 'Task A', metric: 'pages', unit: '' },
 		])
+	})
+
+	it('keeps the dismissed warnings of a renamed task dismissed', () => {
+		const migrated = migrateTaskNames(
+			{
+				...settings,
+				dismissedIssues: [
+					'["tag-drift","Email","#work|#work #urgent"]',
+					'["long-session","Email","2026-08-03.md","2026-08-03T09:00:00"]',
+					'["unit-drift","Email","count","|mails"]',
+					'["similar-name","Email","Emails"]',
+					// A metric named like the task is not the task.
+					'["metric-units","Email","|mails"]',
+				],
+			},
+			['Email'],
+			'Inbox',
+			false
+		)
+		expect(migrated.dismissedIssues).toEqual([
+			'["tag-drift","Inbox","#work|#work #urgent"]',
+			'["long-session","Inbox","2026-08-03.md","2026-08-03T09:00:00"]',
+			'["unit-drift","Inbox","count","|mails"]',
+			// The pair stays sorted, as the detectors' keys are.
+			'["similar-name","Emails","Inbox"]',
+			'["metric-units","Email","|mails"]',
+		])
+	})
+
+	it('keeps one of the dismissals that meet in a merge', () => {
+		const migrated = migrateTaskNames(
+			{
+				...settings,
+				dismissedIssues: [
+					'["tag-drift","Email","#a|#b"]',
+					'["tag-drift","Inbox","#a|#b"]',
+				],
+			},
+			['Email'],
+			'Inbox',
+			true
+		)
+		expect(migrated.dismissedIssues).toEqual(['["tag-drift","Inbox","#a|#b"]'])
 	})
 
 	it('lets an existing target keep its own color and visibility', () => {
@@ -179,7 +222,7 @@ describe('migrateTags', () => {
 				{ tag: '#work', emoji: '💼', color: '#ff0000' },
 				{ tag: '#sport', emoji: '⚽' },
 			],
-			dismissedIssues: [],
+			dismissedIssues: ['["similar-tag","#jobs","#work"]'],
 			dismissedGoalSuggestions: [],
 			streakSkipsMissingDays: [{ taskName: '#work', metric: null, unit: '' }],
 			hiddenGoalBars: [],
@@ -187,6 +230,25 @@ describe('migrateTags', () => {
 				{ key: { taskName: '#work', metric: null, unit: '' }, badge: 'flame' },
 			],
 		})
+	})
+
+	it('keeps the dismissed tag drifts of tasks dismissed', () => {
+		const migrate = (key: string, target: string) =>
+			migrateTags({ ...tagSettings, dismissedIssues: [key] }, ['#job'], target)
+				.dismissedIssues
+		// Tags and tag sets stay sorted, as the detector's keys are.
+		expect(
+			migrate('["tag-drift","Email","#job|#job #mail|#mail"]', '#work')
+		).toEqual(['["tag-drift","Email","#mail|#mail #work|#work"]'])
+		// The empty set is the lines without a tag.
+		expect(migrate('["tag-drift","Email","|#job"]', '#work')).toEqual([
+			'["tag-drift","Email","|#work"]',
+		])
+		// Merged, the lines carry the same tag: no drift left.
+		expect(migrate('["tag-drift","Email","#job|#work"]', '#work')).toEqual([])
+		expect(migrate('["tag-drift","Email","#job/a|#sport"]', '#work')).toEqual([
+			'["tag-drift","Email","#job/a|#sport"]',
+		])
 	})
 
 	it('moves the mapping to a new tag', () => {
@@ -272,7 +334,31 @@ describe('migrateMetrics', () => {
 		expect(migrated.dismissedGoalSuggestions).toEqual([
 			{ day: '2026-08-03', taskName: 'Run', metric: 'distance', unit: 'km' },
 		])
-		expect(migrated.dismissedIssues).toEqual(['["tag-drift","km","#run"]'])
+		expect(migrated.dismissedIssues).toEqual([
+			'["metric-units","distance","km|mi"]',
+			'["tag-drift","km","#run"]',
+		])
+	})
+
+	it('keeps the dismissed warnings of a renamed metric dismissed', () => {
+		const migrated = migrateMetrics(
+			{
+				...metricSettings,
+				dismissedIssues: [
+					'["similar-metric","dist","dust"]',
+					'["unit-drift","Run","dist","|km"]',
+					// A task named like the metric is not the metric.
+					'["unit-drift","dist","pace","|min/km"]',
+				],
+			},
+			['dist'],
+			'length'
+		)
+		expect(migrated.dismissedIssues).toEqual([
+			'["similar-metric","dust","length"]',
+			'["unit-drift","Run","length","|km"]',
+			'["unit-drift","dist","pace","|min/km"]',
+		])
 	})
 })
 

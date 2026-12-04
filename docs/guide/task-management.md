@@ -85,4 +85,4 @@ You do not have to come here to look for them. The [daily view](README.md#the-da
 - **A dot on the gear button** when something in your notes has a warning. Its menu says how many tasks, tags and goals are concerned, and opens the list on those.
 - **A warning triangle** on the tasks of the day, on goal cards, and on the timeline's clocks that overlap, end before they start or fall outside the day. Point at it to read what is wrong, click it to open that task or goal here.
 
-A warning that is not a problem (you really did cook all day) can be ignored from its menu, one at a time or the whole kind. Ignored kinds and dismissed warnings are managed in [Settings](settings.md#warnings).
+A warning that is not a problem (you really did cook all day) can be ignored from its menu, one at a time or the whole kind. Renaming or merging tasks, tags or goals keeps their ignored warnings ignored. Ignored kinds and dismissed warnings are managed in [Settings](settings.md#warnings).

@@ -154,10 +154,7 @@ export function issueKey(issue: TaskIssue): string {
 			return JSON.stringify([
 				issue.kind,
 				issue.name,
-				issue.tagSets
-					.map((tags) => tags.join(' '))
-					.sort()
-					.join('|'),
+				tagSetsSignature(issue.tagSets),
 			])
 		case 'goal-syntax':
 			return JSON.stringify([issue.kind, issue.name, issue.path, issue.text])
@@ -176,6 +173,19 @@ export function issueKey(issue: TaskIssue): string {
 				formatLocalDateTime(issue.start),
 			])
 	}
+}
+
+function tagSetsSignature(tagSets: string[][]): string {
+	return tagSets
+		.map((tags) => tags.join(' '))
+		.sort()
+		.join('|')
+}
+
+function parseTagSetsSignature(signature: string): string[][] {
+	return signature
+		.split('|')
+		.map((tags) => tags.split(' ').filter((tag) => tag !== ''))
 }
 
 /**
@@ -222,7 +232,75 @@ export function metricIssueKeyNames(key: string): string[] {
 	return parsed && METRIC_ISSUE_KINDS.includes(parsed.kind) ? parsed.names : []
 }
 
-function parseIssueKey(key: string): { kind: string; names: string[] } | null {
+/**
+ * The dismissal key after its task or tag is renamed or merged into
+ * `target`, so the warning stays dismissed. Null for a similar pair whose
+ * two names become one: there is nothing left to warn about.
+ */
+export function moveIssueKey(
+	key: string,
+	isSource: (name: string) => boolean,
+	target: string
+): string | null {
+	const parsed = parseIssueKey(key)
+	if (!parsed || METRIC_ISSUE_KINDS.includes(parsed.kind)) return key
+	return moveKeyNames(parsed, isSource, target)
+}
+
+/**
+ * The dismissal key of a tag drift after `replace` was applied to the tags
+ * of every line. Null when the lines no longer differ.
+ */
+export function moveIssueKeyTags(
+	key: string,
+	replace: (tags: string[]) => string[]
+): string | null {
+	const parsed = parseIssueKey(key)
+	if (parsed?.kind !== 'tag-drift') return key
+	const [name = ''] = parsed.names
+	const [signature = ''] = parsed.details
+	const drift = tagDrift(name, parseTagSetsSignature(signature).map(replace))
+	return drift && issueKey(drift)
+}
+
+/**
+ * moveIssueKey for a metric: the Metrics tab's warnings name it, a task's
+ * unit drift mentions it.
+ */
+export function moveIssueKeyMetric(
+	key: string,
+	isSource: (metric: string) => boolean,
+	target: string
+): string | null {
+	const parsed = parseIssueKey(key)
+	if (!parsed) return key
+	if (METRIC_ISSUE_KINDS.includes(parsed.kind)) {
+		return moveKeyNames(parsed, isSource, target)
+	}
+	const [metric, ...units] = parsed.details
+	if (
+		parsed.kind !== 'unit-drift' ||
+		metric === undefined ||
+		!isSource(metric)
+	) {
+		return key
+	}
+	return JSON.stringify([parsed.kind, ...parsed.names, target, ...units])
+}
+
+type ParsedIssueKey = { kind: string; names: string[]; details: string[] }
+
+function moveKeyNames(
+	{ kind, names, details }: ParsedIssueKey,
+	isSource: (name: string) => boolean,
+	target: string
+): string | null {
+	const moved = names.map((name) => (isSource(name) ? target : name))
+	if (new Set(moved).size < moved.length) return null
+	return JSON.stringify([kind, ...moved.sort(), ...details])
+}
+
+function parseIssueKey(key: string): ParsedIssueKey | null {
 	try {
 		const parts: unknown = JSON.parse(key)
 		if (!Array.isArray(parts) || !parts.every((p) => typeof p === 'string')) {
@@ -233,7 +311,12 @@ function parseIssueKey(key: string): { kind: string; names: string[] } | null {
 			kind === 'similar-name' ||
 			kind === 'similar-tag' ||
 			kind === 'similar-metric'
-		return { kind, names: rest.slice(0, paired ? 2 : 1) }
+		const nameCount = paired ? 2 : 1
+		return {
+			kind,
+			names: rest.slice(0, nameCount),
+			details: rest.slice(nameCount),
+		}
 	} catch {
 		return null
 	}

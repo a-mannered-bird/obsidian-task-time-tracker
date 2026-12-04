@@ -5,15 +5,22 @@ import type {
 	MetricSetting,
 	MetricSettings,
 } from 'core/goals/goalStyle'
-import { issueKeyNames, metricIssueKeyNames } from 'core/index/issues'
+import {
+	issueKeyNames,
+	metricIssueKeyNames,
+	moveIssueKey,
+	moveIssueKeyMetric,
+	moveIssueKeyTags,
+} from 'core/index/issues'
 import type { TagMapping } from 'core/model/types/tags'
+import { replaceTags } from './tagOperations'
 
 /**
  * The settings keyed by a goal's owner: a task name, or a tag for tag
  * goals (see tagGoalKey), plus the dismissed warnings naming one.
  */
 type GoalKeyedSettings = {
-	/** Dismissed warning keys (see issueKey); those naming a source are dropped. */
+	/** Dismissed warning keys (see issueKey); they follow their task or tag. */
 	dismissedIssues: string[]
 	/** Goal suggestions dismissed for a day; they follow their task. */
 	dismissedGoalSuggestions: GoalSuggestionDismissal[]
@@ -82,6 +89,7 @@ export function migrateTaskNames(
  * Follow a tag rename or merge in the tag-keyed settings. The target's
  * mapping keeps its emoji and color and takes the first source's for those
  * it lacks; the tag goals' settings move as a task's do.
+ * Dismissed tag drifts of tasks follow the tags their lines now carry.
  */
 export function migrateTags(
 	settings: TagKeyedSettings,
@@ -90,9 +98,15 @@ export function migrateTags(
 ): TagKeyedSettings {
 	const sources = sourceTags.filter((tag) => tag !== targetTag)
 	const isSource = (tag: string) => sources.includes(tag)
+	const moved = moveGoalKeyed(settings, isSource, targetTag)
 	return {
 		tagMappings: mergeTagMappings(settings.tagMappings, sources, targetTag),
-		...moveGoalKeyed(settings, isSource, targetTag),
+		...moved,
+		dismissedIssues: remapIssueKeys(moved.dismissedIssues, (key) =>
+			moveIssueKeyTags(key, (tags) =>
+				replaceTags(tags, { sources, target: targetTag })
+			)
+		),
 	}
 }
 
@@ -132,8 +146,8 @@ export function forgetTag(
 }
 
 /**
- * Dismissed goal suggestions and per-goal streak, bar and badge settings
- * move to the target; for a goal both had, the target's own badge wins,
+ * Dismissed warnings and goal suggestions and per-goal streak, bar and badge
+ * settings move to the target; for a goal both had, the target's own badge wins,
  * else the first source's.
  */
 function moveGoalKeyed(
@@ -142,15 +156,21 @@ function moveGoalKeyed(
 	targetName: string
 ): GoalKeyedSettings {
 	return {
-		// A warning about a name that no longer exists is moot; the
-		// detectors will raise a fresh one if it still applies.
-		dismissedIssues: settings.dismissedIssues.filter(
-			(key) => !issueKeyNames(key).some(isSource)
+		dismissedIssues: remapIssueKeys(settings.dismissedIssues, (key) =>
+			moveIssueKey(key, isSource, targetName)
 		),
 		...remapGoalKeys(settings, (key) =>
 			isSource(key.taskName) ? { ...key, taskName: targetName } : key
 		),
 	}
+}
+
+/** Each dismissal key through `remap`, null dropping it; one of those that meet stays. */
+function remapIssueKeys(
+	keys: string[],
+	remap: (key: string) => string | null
+): string[] {
+	return [...new Set(keys.flatMap((key) => remap(key) ?? []))]
 }
 
 function forgetGoalKeyed(
@@ -243,24 +263,15 @@ function remapEntries<T>(
 /** The settings keyed by metric name. */
 export type MetricKeyedSettings = GoalKeySettings & {
 	metricSettings: MetricSettings
-	/** Dismissed warnings; the Metrics tab's naming a metric that goes are dropped. */
+	/** Dismissed warnings; those about a metric follow it. */
 	dismissedIssues: string[]
-}
-
-function dropMetricIssues(
-	dismissedIssues: string[],
-	metrics: string[]
-): string[] {
-	return dismissedIssues.filter(
-		(key) => !metricIssueKeyNames(key).some((name) => metrics.includes(name))
-	)
 }
 
 /**
  * Follow a metric rename or merge: the target's settings keep their fields
  * and fill their blanks from the sources' (the first source with one wins);
  * the goals' own settings move to the target metric, the target's winning;
- * dismissed Metrics tab warnings naming a source are dropped.
+ * dismissed warnings about a source follow it.
  */
 export function migrateMetrics(
 	settings: MetricKeyedSettings,
@@ -277,7 +288,13 @@ export function migrateMetrics(
 	if (Object.keys(merged).length) metricSettings[targetMetric] = merged
 	return {
 		metricSettings,
-		dismissedIssues: dropMetricIssues(settings.dismissedIssues, sources),
+		dismissedIssues: remapIssueKeys(settings.dismissedIssues, (key) =>
+			moveIssueKeyMetric(
+				key,
+				(metric) => sources.includes(metric),
+				targetMetric
+			)
+		),
 		...remapGoalKeys(settings, (key) =>
 			key.metric !== null && sources.includes(key.metric)
 				? { ...key, metric: targetMetric }
@@ -295,7 +312,9 @@ export function forgetMetrics(
 	for (const metric of metrics) delete metricSettings[metric]
 	return {
 		metricSettings,
-		dismissedIssues: dropMetricIssues(settings.dismissedIssues, metrics),
+		dismissedIssues: settings.dismissedIssues.filter(
+			(key) => !metricIssueKeyNames(key).some((name) => metrics.includes(name))
+		),
 		...remapGoalKeys(settings, (key) =>
 			key.metric !== null && metrics.includes(key.metric) ? null : key
 		),
