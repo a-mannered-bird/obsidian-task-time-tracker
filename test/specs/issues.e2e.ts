@@ -1,6 +1,8 @@
+import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView } from './support/dailyView'
+import { noticeWith } from './support/notices'
 import { hoverForTooltip } from './support/tooltip'
 import { resetVault } from './support/vault'
 
@@ -136,4 +138,81 @@ describe('issues in the daily view', function () {
 		).toBeDisplayed()
 		await closeModal()
 	})
+
+	it('shows the clock of a warning on the timeline of its day', async function () {
+		await obsidianPage.write(
+			'2026-08-02.md',
+			[
+				'---',
+				'day_start: 2026-08-02T08:00:00',
+				'---',
+				'- [ ] Backup',
+				'      [clock::2026-08-02T05:00:00--2026-08-02T05:15:00]',
+				'- [ ] Hike',
+				'      [clock::2026-08-02T06:00:00--2026-08-02T23:00:00]',
+			].join('\n')
+		)
+		await openDailyView('Tracker')
+
+		// A session of 17 hours: further out than the default zoom.
+		await openWarning('Hike', 'Unusually long session: 1', '17h')
+		await expectShownBlock('Hike, 06:00 to 23:00')
+
+		// A quarter of an hour before the start of day: further in, the note
+		// already shown.
+		await openWarning(
+			'Backup',
+			'Clock outside the start and end of day: 1',
+			'Before the start of day'
+		)
+		await expectShownBlock('Backup, 05:00 to 05:15')
+		await expect(noticeWith('"Backup" clocked')).toBeDisplayed()
+	})
 })
+
+/** Opens a task's warning in the task manager and picks its entry. */
+async function openWarning(task: string, warning: string, entry: string) {
+	await browser.executeObsidianCommand(
+		'obsidian-task-time-tracker:manage-tasks'
+	)
+	await modal().$('input[aria-label="Filter tasks"]').setValue(`"${task}"`)
+	await expect(modal().$('tbody')).toHaveChildren(1)
+	await modal().$(`button[aria-label="${warning}"]`).click()
+	const item = browser.$('.menu').$(`.menu-item-title*=${entry}`)
+	await expect(item).toBeDisplayed()
+	await item.click()
+}
+
+/** The block is marked, wholly in view, and tall enough to read. */
+async function expectShownBlock(label: string) {
+	await expect(browser.$('button[role="tab"]=Timeline')).toHaveAttribute(
+		'aria-selected',
+		'true'
+	)
+	await expect(browser.$('.note-date')).toHaveText('08-02')
+	const block = browser.$(`[aria-label="${label}"]`)
+	await expect(block).toHaveAttribute('aria-current', 'true')
+	let seen = ''
+	await browser
+		.waitUntil(async () => {
+			seen = await browser.execute((label) => {
+				const panel = document.querySelector('[role="tabpanel"]')
+				const toolbar = panel?.querySelector('.timeline-toolbar')
+				const block = panel?.querySelector(`[aria-label="${label}"]`)
+				if (!panel || !(toolbar instanceof HTMLElement) || !block)
+					return 'missing elements'
+				const view = panel.getBoundingClientRect()
+				const rect = block.getBoundingClientRect()
+				// The bottom padding lies under the status bar.
+				const covered = parseFloat(getComputedStyle(panel).paddingBottom)
+				return rect.top >= view.top + toolbar.offsetHeight &&
+					rect.bottom <= view.bottom - covered &&
+					rect.height >= 47
+					? 'in view'
+					: `block ${rect.top}–${rect.bottom} in ${view.top}–${view.bottom}`
+			}, label)
+			return seen === 'in view'
+		})
+		.catch(() => undefined)
+	assert.strictEqual(seen, 'in view')
+}

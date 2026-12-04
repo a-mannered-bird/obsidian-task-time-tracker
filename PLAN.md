@@ -310,6 +310,15 @@ Decisions: [Tags in the tracker tab](docs/decisions/2026-11-13-tags-in-the-track
 - [x] Colors, emojis and other settings changed in a manager show at once in the daily view and stats (`liveSettings`).
 - [ ] Try the popover above the keyboard and dragging chips on a real phone (E2E runs desktop Chromium).
 
+## Phase 26: Clock warnings open the timeline
+
+Decisions: [Clock warnings open the timeline](docs/decisions/2026-12-04-clock-warnings-open-the-timeline.md).
+
+- [x] Core: finding the block of a warning's clock, and the zoom and scroll that show it; unit tests.
+- [x] Long session, clock left running and clock outside the day open the Timeline tab on that day, the block outlined.
+- [x] E2E: a long block and a short one, each marked and in view.
+- [x] Guide.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.

@@ -157,7 +157,7 @@ export function issueKey(issue: TaskIssue): string {
 
 /**
  * The full story behind an outside-day warning, for a notice next to the
- * opened note: which clock, against which start or end of day — so the user
+ * shown clock: which clock, against which start or end of day — so the user
  * can tell at a glance whether the clock or the time is wrong.
  */
 export function explainOutsideDay(
@@ -549,8 +549,8 @@ function staleClocks(
 /**
  * Clocks wholly before the note's start of day or wholly after its end of day:
  * by the plugin's own definition of a day they belong to another note (or
- * the times are wrong — only a human can tell, so this is jump-to-line
- * material). A boundary that is not recorded is not checked; touching one
+ * the times are wrong — only a human can tell, so the user is shown the
+ * clock). A boundary that is not recorded is not checked; touching one
  * is inside. A running clock can only be after the end of day.
  */
 function outsideDay(

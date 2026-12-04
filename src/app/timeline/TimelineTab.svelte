@@ -42,6 +42,7 @@
 		magnetsFor,
 		nudgeTimes,
 		rememberView,
+		revealPlacement,
 		sameTaskOverlaps,
 		sameTimes,
 		snapStepMinutes,
@@ -56,6 +57,7 @@
 		type NoteView,
 		type SnapOptions,
 		type TimelineBlock,
+		type TimelineReveal,
 	} from 'core/tracking/timeline'
 	import type {
 		ClockKey,
@@ -80,9 +82,13 @@
 		loading: boolean
 		/** The view's clock, ticking each minute. */
 		now: Date
+		/** A block to scroll and zoom to, and to mark. */
+		reveal: TimelineReveal | null
+		onrevealed: () => void
 	}
 
-	const { plugin, log, issues, loading, now }: Props = $props()
+	const { plugin, log, issues, loading, now, reveal, onrevealed }: Props =
+		$props()
 
 	const HOUR = 60 * 60 * 1000
 	/** Movement before a press becomes a drag, so a click stays a click. */
@@ -119,6 +125,8 @@
 	let markDragged = false
 	/** Block chosen by a long press on touch screens; its edges grow. */
 	let selectedId = $state<string | null>(null)
+	/** The block marked after being asked for, until the next press. */
+	let revealed = $state.raw<TimelineReveal | null>(null)
 
 	let canvas = $state<HTMLElement>()
 	let toolbar = $state<HTMLElement>()
@@ -129,6 +137,8 @@
 	let unsavedView: { path: string; view: NoteView; timer: number } | null = null
 	/** The note is being given its zoom and scroll: those are not the user's. */
 	let placing = false
+	/** Counts placements: only the latest one ends `placing`. */
+	let placement = 0
 	/** Where placing the note left the scroll; its scroll event is not the user's either. */
 	let placedAt: number | null = null
 
@@ -955,23 +965,32 @@
 		markPending = null
 	})
 
-	// Open each note as it was last left, else at its interesting part.
-	// Fitting is not a choice: it is redone each time, following the day as
-	// it grows, until a zoom is chosen.
-	$effect(() => {
-		if (!log || !canvas) return
-		const current = log
-		const path = current.file.path
-		if (scrolledFor === path) return
-		scrolledFor = path
+	/**
+	 * Zoom and scroll the view for the user: nothing of it is saved as their
+	 * choice (see onScroll).
+	 */
+	async function place(path: string, move: () => Promise<void>) {
+		const current = ++placement
 		saveView()
+		scrolledFor = path
 		placing = true
-		const saved = plugin.settings.timelineViews[path]
+		await tick()
+		await move()
+		if (current !== placement || scrolledFor !== path) return
+		placedAt = scroller?.scrollTop ?? null
+		placing = false
+	}
+
+	/** Open the note as it was last left, else at its interesting part. */
+	function placeAsLeft(current: DailyLog) {
+		const saved = plugin.settings.timelineViews[current.file.path]
+		// Fitting is not a choice: it is redone each time, following the day
+		// as it grows, until a zoom is chosen.
 		const fitted =
 			saved?.zoom === undefined &&
 			fitRange(current.dayStart, current.dayEnd, shown, now) !== null
 		if (!fitted) zoom = clampZoom(saved?.zoom ?? ZOOM_DEFAULT)
-		void tick().then(async () => {
+		void place(current.file.path, async () => {
 			if (fitted) await fit(false)
 			const target =
 				saved?.top !== undefined
@@ -985,10 +1004,36 @@
 								blocks
 							)
 			if (target) scrollToTime(target, saved?.top !== undefined ? 0 : 0.25)
-			if (scrolledFor !== path) return
-			placedAt = scroller?.scrollTop ?? null
-			placing = false
 		})
+	}
+
+	function placeOnBlock(path: string, block: TimelineBlock) {
+		void place(path, async () => {
+			if (!axis || !scroller) return
+			// The bottom padding keeps the end of the day clear of what
+			// overlays the scroller there: the status bar, a phone's safe area.
+			const covered = parseFloat(getComputedStyle(scroller).paddingBottom)
+			const visible = scroller.clientHeight - toolbarHeight() - (covered || 0)
+			const placed = revealPlacement(block, axis, visible)
+			zoom = placed.zoom
+			await tick()
+			scrollToTime(placed.top, 0)
+		})
+	}
+
+	$effect(() => {
+		if (!log || !canvas) return
+		const path = log.file.path
+		const asked = reveal?.path === path ? reveal : null
+		const block = asked && shown.find((other) => other.id === asked.blockId)
+		if (asked && block) {
+			revealed = asked
+			placeOnBlock(path, block)
+			onrevealed()
+		} else if (scrolledFor !== path) {
+			revealed = null
+			placeAsLeft(log)
+		}
 	})
 
 	// Arrow keys rewrite the block's id (its start); keep the focus on it.
@@ -1095,6 +1140,7 @@
 		style:height="{y(axis.end)}px"
 		bind:this={canvas}
 		onpointerdown={() => (selectedId = null)}
+		onpointerdowncapture={() => (revealed = null)}
 	>
 		{#if dayStart && dayEnd && dayEnd > dayStart}
 			<div
@@ -1157,12 +1203,16 @@
 				{@const place = layout.get(block.id)}
 				{@const top = yOnAxis(block.start)}
 				{@const height = Math.max(2, yOnAxis(block.end) - top)}
+				{@const marked =
+					revealed?.path === log.file.path && revealed.blockId === block.id}
 				{#if place}
 					<div
 						class="block"
 						class:running={block.running}
 						class:overlap={overlapping.has(block.id)}
 						class:selected={selectedId === block.id}
+						class:revealed={marked}
+						aria-current={marked ? 'true' : undefined}
 						class:dragged={ghost?.id === block.id}
 						role="button"
 						tabindex="0"
@@ -1452,6 +1502,25 @@
 				var(--block-color) 40%,
 				var(--timeline-background)
 			);
+		}
+	}
+
+	.block.revealed {
+		outline: 3px solid var(--text-accent);
+		outline-offset: 2px;
+		z-index: 3;
+	}
+
+	/* A few flashes to catch the eye; the outline stays. */
+	@media (prefers-reduced-motion: no-preference) {
+		.block.revealed {
+			animation: revealed-flash 0.6s ease-in-out 3;
+		}
+	}
+
+	@keyframes revealed-flash {
+		50% {
+			outline-color: transparent;
 		}
 	}
 

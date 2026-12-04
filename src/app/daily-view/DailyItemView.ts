@@ -4,17 +4,23 @@ import DailyView from './DailyView.svelte'
 import NoteLocationCard from 'app/notes/NoteLocationCard.svelte'
 import { redoLatest, undoLatest } from 'app/vault/editHistory'
 import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
+import type { TimelineReveal } from 'core/tracking/timeline'
 import type TaskTimeTracker from 'main'
 
 export const DAILY_VIEW = 'task-time-tracker-daily-view'
 
-type TabSelector = { select(tab: DailyViewTab): void }
+type TabSelector = {
+	select(tab: DailyViewTab): void
+	reveal(target: TimelineReveal): void
+}
 
 /** The component's exports are untyped outside Svelte files. */
 function canSelectTab(
 	exports: Record<string, unknown>
 ): exports is TabSelector {
-	return typeof exports.select === 'function'
+	return (
+		typeof exports.select === 'function' && typeof exports.reveal === 'function'
+	)
 }
 
 function isTextField(target: EventTarget | null): boolean {
@@ -84,6 +90,12 @@ export class DailyItemView extends ItemView {
 	selectTab(tab: DailyViewTab) {
 		if (this.dailyView && canSelectTab(this.dailyView))
 			this.dailyView.select(tab)
+	}
+
+	/** Shows a block of the Timeline tab, once its note is loaded. */
+	reveal(target: TimelineReveal) {
+		if (this.dailyView && canSelectTab(this.dailyView))
+			this.dailyView.reveal(target)
 	}
 
 	/** The view, or a card while there are no notes to track in. */

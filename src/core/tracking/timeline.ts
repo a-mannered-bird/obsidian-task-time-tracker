@@ -205,6 +205,75 @@ export function fitRange(
 	return { start: blocks[0]!.start, end: lastEnd }
 }
 
+// ----- showing a clock -----
+
+/** A clock a warning points at, as the vault index saw it. */
+export type ClockPointer = { name: string; start: Date; lineIndex: number }
+
+/** A block of a note's timeline to bring into view. */
+export type TimelineReveal = { path: string; blockId: string }
+
+/**
+ * The block of the clock a warning points at: `off-timeline` when it lies
+ * wholly beyond what the note's axis stretches to (a mistyped date), `gone`
+ * when the note no longer holds it. The line tells duplicated lines apart,
+ * and gives way to the start when lines moved.
+ */
+export function locateClock(
+	day: Date,
+	tasks: Task[],
+	pointer: ClockPointer,
+	now: Date
+): { blockId: string } | 'off-timeline' | 'gone' {
+	const blocks = timelineBlocks(tasks, now)
+	const same = blocks.filter(
+		(block) =>
+			block.key.taskName === pointer.name &&
+			block.start.valueOf() === pointer.start.valueOf()
+	)
+	const block =
+		same.find((block) => block.lineIndex === pointer.lineIndex) ?? same[0]
+	if (!block) return 'gone'
+	const axis = timelineAxis(
+		day,
+		blocks.flatMap((other) => [other.start, other.end])
+	)
+	return block.start < axis.end && block.end >= axis.start
+		? { blockId: block.id }
+		: 'off-timeline'
+}
+
+/** Height from which a shown block says both its task and its times. */
+export const REVEALED_BLOCK_MIN_PX = 48
+/** The most of the view a shown block fills, leaving its surroundings visible. */
+const REVEALED_BLOCK_SHARE = 0.8
+
+/**
+ * The zoom and the time at the top of the view that show a block of a view
+ * `visiblePx` high: the default zoom, further out for a block too long for
+ * the view, further in for one too short to read. The block is centred; one
+ * still taller than the view shows from its start, under a margin.
+ */
+export function revealPlacement(
+	block: FinishedClockTimes,
+	axis: TimelineAxis,
+	visiblePx: number
+): { zoom: number; top: Date } {
+	const from = Math.max(block.start.valueOf(), axis.start.valueOf())
+	const to = Math.min(block.end.valueOf(), axis.end.valueOf())
+	const hours = Math.max(to - from, 5 * MINUTE) / HOUR
+	const zoom = clampZoom(
+		Math.max(
+			Math.min(ZOOM_DEFAULT, (visiblePx * REVEALED_BLOCK_SHARE) / hours),
+			REVEALED_BLOCK_MIN_PX / hours
+		)
+	)
+	const spare = visiblePx - ((to - from) / HOUR) * zoom
+	const margin =
+		spare >= 0 ? spare / 2 : (visiblePx * (1 - REVEALED_BLOCK_SHARE)) / 2
+	return { zoom, top: new Date(from - (margin / zoom) * HOUR) }
+}
+
 // ----- zoom -----
 
 /** Zoom is a scale in pixels per hour. */

@@ -48,7 +48,7 @@
 		DAILY_VIEW_TABS,
 		type DailyViewTab,
 	} from 'core/tracking/dailyViewTabs'
-	import { formatTimeOfDay } from 'core/tracking/timeline'
+	import { formatTimeOfDay, type TimelineReveal } from 'core/tracking/timeline'
 	import {
 		describeVaultIssues,
 		managerTitle,
@@ -105,8 +105,19 @@
 		select('goals')
 	}
 
+	/** A block asked for from elsewhere, until the Timeline tab shows it. */
+	let revealing = $state.raw<TimelineReveal | null>(null)
+
+	export function reveal(next: TimelineReveal) {
+		select('timeline')
+		revealing = next
+		// Opening the note in the leaf already active changes no leaf.
+		void reload()
+	}
+
 	export function select(tab: DailyViewTab) {
 		if (tab !== active) trackerTab?.leave()
+		if (tab !== 'timeline') revealing = null
 		active = tab
 		plugin.settings.lastDailyViewTab = tab
 		void plugin.saveSettings()
@@ -456,7 +467,15 @@
 				onfocused={() => (goalToEdit = null)}
 			/>
 		{:else}
-			<TimelineTab {plugin} {log} issues={issues.tasks} {loading} {now} />
+			<TimelineTab
+				{plugin}
+				{log}
+				issues={issues.tasks}
+				{loading}
+				{now}
+				reveal={revealing}
+				onrevealed={() => (revealing = null)}
+			/>
 		{/if}
 	</div>
 </div>

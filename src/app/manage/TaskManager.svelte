@@ -190,6 +190,16 @@
 		await openNoteAtLine(plugin, path, line)
 	}
 
+	async function showClock(
+		issue: Extract<
+			TaskIssue,
+			{ kind: 'long-session' | 'stale-clock' | 'outside-day' }
+		>
+	) {
+		close()
+		await plugin.revealClock(issue.path, issue)
+	}
+
 	/** One menu entry per finding, each with the action that resolves it. */
 	function openIssueMenu(
 		event: MouseEvent,
@@ -226,8 +236,12 @@
 						item.onClick(() => {
 							// Stays long enough to read next to the opened note.
 							showNotice(explainOutsideDay(issue), 15000)
-							void goTo(issue.path, issue.lineIndex)
+							void showClock(issue)
 						})
+						break
+					case 'long-session':
+					case 'stale-clock':
+						item.onClick(() => void showClock(issue))
 						break
 					case 'similar-tag':
 					case 'similar-metric':

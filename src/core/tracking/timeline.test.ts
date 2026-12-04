@@ -16,19 +16,23 @@ import {
 	fitRange,
 	initialScrollTime,
 	layoutBlocks,
+	locateClock,
 	magnetsFor,
 	nudgeTimes,
 	readNoteViews,
 	rememberView,
 	removeClock,
 	retimeClock,
+	revealPlacement,
 	finishClock,
 	sameTaskOverlaps,
 	snapStepMinutes,
 	timelineAxis,
 	timelineBlocks,
 	REMEMBERED_VIEWS,
+	ZOOM_DEFAULT,
 	ZOOM_MAX,
+	ZOOM_MIN,
 	type SnapOptions,
 } from './timeline'
 import { plainNoticeText } from 'core/model/noticeText'
@@ -811,5 +815,90 @@ describe('describeClockDeleted', () => {
 				describeClockDeleted('Email', { start: at(13), end: null })
 			)
 		).toBe('🗑️ Deleted "Email" 13:00–now')
+	})
+})
+
+describe('locateClock', () => {
+	const locate = (
+		content: string,
+		name: string,
+		start: Date,
+		lineIndex: number
+	) =>
+		locateClock(
+			day,
+			parseTasks(content.split('\n')),
+			{ name, start, lineIndex },
+			now
+		)
+
+	it('finds the block by task and start, also after its line moved', () => {
+		const blockId = `Email|${at(10).valueOf()}`
+		expect(locate(note, 'Email', at(10), 5)).toEqual({ blockId })
+		expect(locate(note, 'Email', at(10), 1)).toEqual({ blockId })
+	})
+
+	it('tells duplicated lines apart by their line', () => {
+		const twice = [
+			'- [ ] Email',
+			'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
+			'      [clock::2026-08-03T10:00:00--2026-08-03T11:00:00]',
+		].join('\n')
+		expect(locate(twice, 'Email', at(10), 2)).toEqual({
+			blockId: `Email|${at(10).valueOf()}#1`,
+		})
+	})
+
+	it('says when the clock is no longer there', () => {
+		expect(locate(note, 'Email', at(11), 5)).toBe('gone')
+	})
+
+	it('says when the clock lies beyond what the timeline stretches to', () => {
+		const mistyped = [
+			'- [ ] Email',
+			'      [clock::2026-07-03T10:00:00--2026-07-03T11:00:00]',
+		].join('\n')
+		expect(locate(mistyped, 'Email', new Date(2026, 6, 3, 10), 1)).toBe(
+			'off-timeline'
+		)
+	})
+})
+
+describe('revealPlacement', () => {
+	const axis = { start: day, end: at(24) }
+	const place = (start: Date, end: Date) =>
+		revealPlacement({ start, end }, axis, 600)
+
+	it('centres a block at the default zoom', () => {
+		// 2 h at 60 px is 120 px: (600 - 120) / 2 = 240 px, 4 h, above it.
+		expect(place(at(10), at(12))).toEqual({ zoom: ZOOM_DEFAULT, top: at(6) })
+	})
+
+	it('zooms out until a long block fits', () => {
+		// 80% of 600 px over 12 h is 40 px per hour; 60 px above is 1.5 h.
+		expect(place(at(6), at(18))).toEqual({ zoom: 40, top: at(4, 30) })
+	})
+
+	it('centres a block that only fits at the minimum zoom', () => {
+		// 18 h at 30 px is 540 px: 30 px, 1 h, on each side.
+		expect(place(at(3), at(21))).toEqual({ zoom: ZOOM_MIN, top: at(2) })
+	})
+
+	it('shows a block too long for any zoom from its start', () => {
+		// 21 h overflows the 600 px: 60 px, 2 h, stay above it.
+		expect(place(at(3), at(24))).toEqual({ zoom: ZOOM_MIN, top: at(1) })
+	})
+
+	it('zooms in until a short block is readable', () => {
+		// A quarter of an hour reaches 48 px at 192 px per hour.
+		expect(place(at(10), at(10, 15)).zoom).toBe(192)
+	})
+
+	it('only counts the part of a block on the axis', () => {
+		// Left running for days: 2 h of it are drawn.
+		expect(place(at(22), at(80))).toEqual({
+			zoom: ZOOM_DEFAULT,
+			top: at(18),
+		})
 	})
 })

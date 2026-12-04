@@ -5,7 +5,10 @@ import { registerDailyViewTabCommands } from 'app/daily-view/dailyViewTabs'
 import { registerFrontmatterTimeCommands } from 'app/tracking/frontmatterTime'
 import { registerGoalCommands } from 'app/goals/goalActions'
 import { registerTagGoalCommands } from 'app/goals/tagGoalActions'
-import { registerNoteNavigationCommands } from 'app/notes/noteNavigation'
+import {
+	openNoteAtLine,
+	registerNoteNavigationCommands,
+} from 'app/notes/noteNavigation'
 import { registerTrackingCommands } from 'app/tracking/tracking'
 import { registerPlanCommand } from 'app/tracking/plan'
 import { registerHistory } from 'app/history/undo'
@@ -25,9 +28,17 @@ import {
 import { DailyLogStore } from 'app/vault/dailyLogStore'
 import { UndoHistory } from 'core/history/history'
 import { isDailyViewTab, type DailyViewTab } from 'core/tracking/dailyViewTabs'
-import { isDailyNote, type DailyNotesConfig } from 'core/notes/dailyNotes'
+import {
+	getDailyNoteDate,
+	isDailyNote,
+	type DailyNotesConfig,
+} from 'core/notes/dailyNotes'
 import { readGoalGroupings } from 'core/goals/goalCards'
-import { readNoteViews } from 'core/tracking/timeline'
+import {
+	locateClock,
+	readNoteViews,
+	type ClockPointer,
+} from 'core/tracking/timeline'
 import { isDoneBadgeChoice } from 'core/goals/goalStyle'
 import type { TagReplacement } from 'core/manage/tagOperations'
 import { VaultTaskIndex } from 'core/index/vaultTaskIndex'
@@ -50,6 +61,8 @@ import {
 } from 'app/manage/TaskManagerModal'
 import { assignDateTimeType } from 'app/kit/propertyTypes'
 import { DAY_END_PROPERTY, DAY_START_PROPERTY } from 'core/model/time'
+import { GONE_NOTICE } from 'core/tracking/trackingRun'
+import { showNotice } from 'app/kit/notice'
 import { DailyItemView, DAILY_VIEW } from 'app/daily-view/DailyItemView'
 import { registerStatsCodeBlock } from 'app/stats/statsCodeBlock'
 
@@ -340,6 +353,33 @@ export default class TaskTimeTracker extends Plugin {
 	async openDailyViewTab(tab: DailyViewTab) {
 		const view = (await this.activateDailyView())?.view
 		if (view instanceof DailyItemView) view.selectTab(tab)
+	}
+
+	/**
+	 * Shows the clock a warning points at, to be fixed on the Timeline tab:
+	 * its day's note is opened, which the daily view follows. A clock the
+	 * timeline cannot draw opens at its line in the note instead.
+	 */
+	async revealClock(path: string, pointer: ClockPointer) {
+		const config = this.getDailyNotesConfig()
+		const day = config && getDailyNoteDate(config, path)
+		const file = this.app.vault.getFileByPath(path)
+		const log = file && day ? await this.dailyLogs.loadFile(file) : null
+		const found = log
+			? locateClock(log.date, log.tasks, pointer, new Date())
+			: 'off-timeline'
+		if (!file || found === 'off-timeline') {
+			await openNoteAtLine(this, path, pointer.lineIndex)
+			return
+		}
+		if (found === 'gone') {
+			showNotice(GONE_NOTICE)
+			return
+		}
+		await this.app.workspace.getLeaf(false).openFile(file)
+		const view = (await this.activateDailyView())?.view
+		if (view instanceof DailyItemView)
+			view.reveal({ path, blockId: found.blockId })
 	}
 
 	async activateDailyView(): Promise<WorkspaceLeaf | null> {
