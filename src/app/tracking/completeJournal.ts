@@ -48,7 +48,10 @@ export function registerCompleteJournalCommand(plugin: TaskTimeTracker) {
  * then close running clocks at it, tick every clocked task and delete the
  * tasks that were never clocked, except those with goals unless picked.
  */
-export async function endDay(plugin: TaskTimeTracker) {
+export async function endDay(
+	plugin: TaskTimeTracker,
+	{ fromTab = false }: { fromTab?: boolean } = {}
+) {
 	const { app } = plugin
 	const target = await currentTarget(plugin)
 	if (!target) return
@@ -64,7 +67,7 @@ export async function endDay(plugin: TaskTimeTracker) {
 			plugin,
 			file,
 			toTick.map((task) => task.name),
-			true
+			{ notice: !fromTab, endingDay: true }
 		)
 	}
 

@@ -378,10 +378,16 @@ async function editGoal(
 	const edit = plugin.history.begin(coalesce)
 	let written: Goal | null = null
 	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
-		updateGoal(content, key, (goal) => (written = update(goal)))
+		updateGoal(content, key, (goal) => {
+			written = update(goal)
+			if (written.kind === 'time')
+				plugin.goalWatch.expectCardTarget(file.path, goalKeyId(key), written)
+			return written
+		})
 	)
 	if (wrote(outcome) && written)
 		commitSilently(plugin, edit, describe(key.taskName, written))
+	else plugin.goalWatch.dropCardTarget(file.path, goalKeyId(key))
 }
 
 /** Switch whether the goal's streak skips the days without it. */
@@ -663,7 +669,7 @@ export async function recordGoalResultFlow(
 					})),
 				})
 	if (!goal) return
-	await recordGoalResult(plugin, file, task.name, goal)
+	await recordGoalResult(plugin, file, task.name, goal, { notice: true })
 }
 
 const SKIP_END_DAY_RESULTS = "Don't ask for goal results when ending a day"
@@ -672,13 +678,13 @@ const SKIP_END_DAY_RESULTS = "Don't ask for goal results when ending a day"
  * After tasks were ticked, ask for the result of each metric goal they have
  * not reached, one prompt after another; dismissing one skips that goal.
  * When ending the day, each prompt offers to stop asking at the end of a
- * day, which also ends this round.
+ * day, which also ends this round. `notice` as for `recordGoalResult`.
  */
 export async function askUnmetResults(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	taskNames: string[],
-	endingDay = false
+	{ notice, endingDay = false }: { notice: boolean; endingDay?: boolean }
 ): Promise<void> {
 	const { settings } = plugin
 	const note = await readTaskNote(plugin, file)
@@ -692,6 +698,7 @@ export async function askUnmetResults(
 			if (asked.has(`${taskName}\n${goal.metric}`)) continue
 			asked.add(`${taskName}\n${goal.metric}`)
 			await recordGoalResult(plugin, file, taskName, goal, {
+				notice,
 				checkbox: endingDay
 					? {
 							label: SKIP_END_DAY_RESULTS,
@@ -709,19 +716,20 @@ export async function askUnmetResults(
 
 /**
  * Ask for a metric goal's result, and its target alongside it, and write
- * them, with Undo. A target left as it was is not written, so a target
- * changed in the note meanwhile stays.
+ * them. A target left as it was is not written, so a target changed in the
+ * note meanwhile stays. `notice` tells the result with Undo, for commands;
+ * the tracker tab goes without, its goal bars showing the change.
  */
 export async function recordGoalResult(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	taskName: string,
 	goal: MetricGoal,
-	options: { checkbox?: PromptCheckbox } = {}
+	{ notice, checkbox }: { notice: boolean; checkbox?: PromptCheckbox }
 ): Promise<void> {
 	const shownTarget = formatTargetField(goal)
 	const typed = await promptFields(plugin.app, {
-		...options,
+		checkbox,
 		title: `${taskName} · ${goal.metric}`,
 		fields: [
 			{
@@ -768,7 +776,9 @@ export async function recordGoalResult(
 	)
 	const write = recorder.written()
 	if (!wrote(outcome) || !write || !recorded) return
-	showUndoNotice(plugin, edit, describeGoalRecorded(taskName, recorded))
+	const message = describeGoalRecorded(taskName, recorded)
+	if (notice) showUndoNotice(plugin, edit, message)
+	else commitSilently(plugin, edit, message)
 }
 
 export function registerGoalCommands(plugin: TaskTimeTracker) {

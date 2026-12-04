@@ -224,6 +224,46 @@ describe('GoalCrossingWatch', () => {
 		expect(sounds(crossings)).toEqual(['reached'])
 	})
 
+	describe('with a target typed in a card', () => {
+		const clock = '      [clock::2026-08-16T09:00:00--2026-08-16T09:50:00]'
+		const cards = (target: string) =>
+			noteGoalCards(
+				note(['- [ ] Games', `      [goal::${target}]`, clock]),
+				at(12)
+			)
+		const before = cards('<1h')
+		const after = cards('<30m')
+		const id = after[0]!.id
+		const limit = { kind: 'time', minutes: 30, atMost: true } as const
+
+		it('sounds without a notice, even when the old target is read first', () => {
+			const watch = new GoalCrossingWatch()
+			watch.observe(path, before)
+			watch.expectCardTarget(path, id, limit)
+			expect(watch.observe(path, before)).toEqual([])
+			const crossings = watch.observe(path, after)
+			expect(crossingSound(soundedCrossings(crossings))).toBe('over')
+			expect(noticedCrossings(crossings)).toEqual([])
+		})
+
+		it('notices the same target crossed again later', () => {
+			const watch = new GoalCrossingWatch()
+			watch.observe(path, before)
+			watch.expectCardTarget(path, id, limit)
+			watch.observe(path, after)
+			watch.observe(path, before)
+			expect(noticedCrossings(watch.observe(path, after))).toHaveLength(1)
+		})
+
+		it('notices a target set elsewhere, or after the typed one was not written', () => {
+			const watch = new GoalCrossingWatch()
+			watch.observe(path, before)
+			watch.expectCardTarget(path, id, limit)
+			watch.dropCardTarget(path, id)
+			expect(noticedCrossings(watch.observe(path, after))).toHaveLength(1)
+		})
+	})
+
 	it('starts over from a baseline once a note is forgotten', () => {
 		const watch = new GoalCrossingWatch()
 		watch.observe(path, noteGoalCards(running, at(9, 59)))

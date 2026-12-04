@@ -2,7 +2,6 @@ import type { DailyLog } from 'core/notes/dailyLogs'
 import { isSameDay } from 'core/notes/dailyNotes'
 import {
 	crossingSound,
-	GoalCrossingWatch,
 	noteGoalCards,
 	noticedCrossings,
 	soundedCrossings,
@@ -18,8 +17,7 @@ import { showCrossingNotices } from './goalNotices'
  * are watched: a bulk edit of past notes must not ring for each of them.
  */
 export function registerGoalAlerts(plugin: TaskTimeTracker): void {
-	const { app, dailyLogs } = plugin
-	const watch = new GoalCrossingWatch()
+	const { app, dailyLogs, goalWatch: watch } = plugin
 
 	function alert(crossings: GoalCrossing[]) {
 		const sound = crossingSound(soundedCrossings(crossings))

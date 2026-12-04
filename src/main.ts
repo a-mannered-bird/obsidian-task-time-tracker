@@ -35,6 +35,7 @@ import {
 	type DailyNotesConfig,
 } from 'core/notes/dailyNotes'
 import { readGoalGroupings } from 'core/goals/goalCards'
+import { GoalCrossingWatch } from 'core/goals/goalCrossings'
 import {
 	locateClock,
 	readNoteViews,
@@ -95,6 +96,8 @@ export default class TaskTimeTracker extends Plugin {
 	readonly clock = new MinuteClock()
 	/** What the managers flag, for the daily views. */
 	readonly issues = new IssueWatch(this)
+	/** What the goal alerts last saw, told of the targets typed in cards. */
+	readonly goalWatch = new GoalCrossingWatch()
 	/** Goal sounds, silent while the setting is off. */
 	readonly sounds = new SoundPlayer(() => this.settings.playSounds)
 	/** The settings as components follow them; see LiveSettings. */

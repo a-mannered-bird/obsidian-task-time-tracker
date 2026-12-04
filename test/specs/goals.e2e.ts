@@ -48,6 +48,16 @@ const card = (title: string) =>
 
 const field = (label: string) => browser.$(`input[aria-label="${label}"]`)
 
+/** The texts of the notices on screen. */
+function noticeTexts(): Promise<string[]> {
+	return browser.execute(() =>
+		Array.from(
+			document.querySelectorAll('.notice'),
+			(notice) => notice.textContent ?? ''
+		)
+	)
+}
+
 /** Type into a card field and commit it with Enter. */
 async function typeInto(input: ChainablePromiseElement, value: string) {
 	await input.click()
@@ -201,6 +211,51 @@ describe('goals tab', function () {
 		await browser.keys(['Enter'])
 		content = await waitForChange(content)
 		assert.strictEqual(goalLines(content)[0], '      [goal::2h10m]')
+	})
+
+	it('tells a time limit crossed by a command, not by its card', async function () {
+		let content = await writeNote(today.path, [
+			'- [ ] Games',
+			'      [goal::<1h]',
+			`      [clock::${today.date}T07:00:00--${today.date}T07:50:00]`,
+		])
+		await openGoals()
+		const ring = card('Games · time').$('[role="img"]')
+		await expect(field('Target of Games · time')).toHaveValue('<1h')
+
+		// 50m spent: the limit goes under it, which the ring shows.
+		await typeInto(field('Target of Games · time'), '<30m')
+		content = await waitForChange(content)
+		assert.deepStrictEqual(goalLines(content), ['      [goal::<30m]'])
+		await expect(ring).toHaveAttribute('aria-label', 'Over the limit')
+		// The alerts see a change before the view: a notice would be there.
+		const texts = await noticeTexts()
+		assert.deepStrictEqual(
+			texts.filter((text) => text.includes('Over the limit')),
+			[]
+		)
+
+		await typeInto(field('Target of Games · time'), '<1h')
+		content = await waitForChange(content)
+		await expect(field('Target of Games · time')).toHaveValue('<1h')
+
+		await browser.executeObsidianCommand('obsidian-task-time-tracker:set-goal')
+		const picker = browser.$('.prompt')
+		await expect(picker).toBeDisplayed()
+		await browser.keys([...'Games'])
+		await expect(picker.$('.suggestion-item.is-selected')).toHaveText(
+			expect.stringContaining('Games')
+		)
+		await browser.keys('Enter')
+		await expect(
+			browser.$('.prompt input[placeholder^="Which goal for Games?"]')
+		).toBeDisplayed()
+		await browser.keys('Enter')
+		const prompt = await topModal()
+		await expect(prompt.$('.modal-title')).toHaveText('Time goal for Games')
+		await browser.keys([...'<30m', 'Enter'])
+		await waitForChange(content)
+		await expect(noticeWith('Over the limit:')).toBeDisplayed()
 	})
 
 	it('edits an "at most" goal in number fields, its ring emptying', async function () {
@@ -539,6 +594,7 @@ describe('goals tab', function () {
 		assert.deepStrictEqual(goalLines(recorded), [
 			'      [goal::weight 81/<80 kg]',
 		])
+		await expect(noticeWith('Recorded')).toBeDisplayed()
 
 		// A - takes the typed amount off the recorded result.
 		await browser.executeObsidianCommand(
@@ -734,6 +790,18 @@ describe('goals tab', function () {
 			'      [goal::speed /12 km/h]',
 			'      [goal::cadence /170 spm]',
 		])
+		// The bar tells it, without a notice; the history has it all the same.
+		await expect(
+			bars.$('button[aria-label="🎯 distance · 9 / 10 km · 90%"]')
+		).toBeDisplayed()
+		await expect(
+			browser.$('button[aria-label^="Undo: recorded"]')
+		).toBeEnabled()
+		const texts = await noticeTexts()
+		assert.deepStrictEqual(
+			texts.filter((text) => text.includes('Recorded')),
+			[]
+		)
 
 		// A time goal has no result to type: its bar opens the Goals tab.
 		await bars.$('button[aria-label^="⏱"]').click()

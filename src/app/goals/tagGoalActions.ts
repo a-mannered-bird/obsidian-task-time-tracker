@@ -3,8 +3,11 @@ import type { TagGoal } from 'core/model/types/goals'
 import {
 	describeTagGoalDeleted,
 	describeTagGoalSet,
+	tagGoalKey,
+	tagTimeGoal,
 } from 'core/goals/goalCards'
 import {
+	goalKeyId,
 	parseTypedTimeTarget,
 	parseTypedTimeTargetEdit,
 	timeTargetAfter,
@@ -43,17 +46,19 @@ export async function setTagGoalTarget(
 		showNotice(`${NOTICE_ICON.warning} ${time.error}.`)
 		return
 	}
+	const cardId = goalKeyId(tagGoalKey(tag))
 	const edit = plugin.history.begin()
 	let written: TagGoal | null = null
 	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
-		updateTagGoal(
-			content,
-			tag,
-			(goal) => (written = { ...goal, ...timeTargetAfter(goal, time) })
-		)
+		updateTagGoal(content, tag, (goal) => {
+			written = { ...goal, ...timeTargetAfter(goal, time) }
+			plugin.goalWatch.expectCardTarget(file.path, cardId, tagTimeGoal(written))
+			return written
+		})
 	)
 	if (wrote(outcome) && written)
 		commitSilently(plugin, edit, describeTagGoalSet(written))
+	else plugin.goalWatch.dropCardTarget(file.path, cardId)
 }
 
 /** Remove the tag goal from the note's `tag_goals`, with Undo. */

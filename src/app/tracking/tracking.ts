@@ -172,14 +172,15 @@ export function registerTrackingCommands(plugin: TaskTimeTracker) {
  * A `choice` answers the steps' task picker without
  * showing it: the task the user already chose in the tab, added to the
  * note when it is new. The run's notices wait for its end, to be told
- * with what it wrote (`reportRun`).
+ * with what it wrote (`reportRun`); `fromTab` leaves out those of the goal
+ * results asked after a tick, which the tab's goal bars show.
  */
 export async function runTrackingSteps(
 	plugin: TaskTimeTracker,
 	steps: ToggleOptions[],
-	options: { choice?: TaskChoice } = {}
+	options: { choice?: TaskChoice; fromTab?: boolean } = {}
 ) {
-	const { choice } = options
+	const { choice, fromTab = false } = options
 	const target = await currentTarget(plugin)
 	if (!target) return
 	const interactive = interactivePrompts(plugin, target.path)
@@ -206,7 +207,8 @@ export async function runTrackingSteps(
 		new TaskNote(write.before).tasks,
 		new TaskNote(write.after).tasks
 	)
-	if (ticked.length) await askUnmetResults(plugin, file, ticked)
+	if (ticked.length)
+		await askUnmetResults(plugin, file, ticked, { notice: !fromTab })
 }
 
 function interactivePrompts(plugin: TaskTimeTracker, path: string): Prompts {
@@ -219,7 +221,7 @@ function interactivePrompts(plugin: TaskTimeTracker, path: string): Prompts {
 	}
 }
 
-/** Tick or untick one task without touching its clocks. */
+/** Tick or untick one task from the tracker tab, its clocks untouched. */
 export async function setTaskTicked(
 	plugin: TaskTimeTracker,
 	taskName: string,
@@ -236,5 +238,6 @@ export async function setTaskTicked(
 		return note.toString()
 	})
 	commitSilently(plugin, edit, describeTicked(taskName, ticked))
-	if (wrote(outcome) && ticked) await askUnmetResults(plugin, file, [taskName])
+	if (wrote(outcome) && ticked)
+		await askUnmetResults(plugin, file, [taskName], { notice: false })
 }

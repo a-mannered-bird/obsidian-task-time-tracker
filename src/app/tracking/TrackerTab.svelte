@@ -646,7 +646,9 @@
 			{metricSettings}
 			hidden={hiddenGoalBars}
 			onrecord={(taskName, goal) =>
-				void recordGoalResult(plugin, log.file, taskName, goal)}
+				void recordGoalResult(plugin, log.file, taskName, goal, {
+					notice: false,
+				})}
 			onedit={oneditgoal}
 		/>
 	{/if}
@@ -851,7 +853,7 @@
 			<button
 				disabled={unavailable.endDay !== null}
 				use:instantTooltip={endDayHint}
-				onclick={() => void endDay(plugin)}
+				onclick={() => void endDay(plugin, { fromTab: true })}
 			>
 				<span use:icon={'sunset'}></span>
 				End day

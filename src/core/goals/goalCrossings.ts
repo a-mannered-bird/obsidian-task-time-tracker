@@ -1,4 +1,4 @@
-import type { TagGoal } from 'core/model/types/goals'
+import type { TagGoal, TimeGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import { formatGoal, formatGoalMinutes } from 'core/model/goals'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
@@ -44,7 +44,12 @@ export function cardsWentOver(before: GoalStates, cards: GoalCard[]): string[] {
 /** Reached: a goal turned done. Over: an "at most" goal went over its limit. */
 export type GoalSound = 'reached' | 'over'
 
-export type GoalCrossing = { card: GoalCard; sound: GoalSound }
+export type GoalCrossing = {
+	card: GoalCard
+	sound: GoalSound
+	/** Caused by a target typed in the goal's card, which already shows it. */
+	fromCard?: boolean
+}
 
 /** The goals that went over their limit, then those reached, since `before`. */
 export function goalCrossings(
@@ -65,7 +70,8 @@ export function goalCrossings(
 
 /**
  * The crossings worth a notice: only time goals, whose progress comes from
- * the clocks. A metric result is typed by the user, who needs no telling.
+ * the clocks. A metric result is typed by the user, who needs no telling,
+ * and so is a time target typed in the goal's card.
  * An "at most" goal only warns when it goes over: ending the day under its
  * limit is no news.
  */
@@ -73,8 +79,12 @@ export function noticedCrossings(crossings: GoalCrossing[]): GoalCrossing[] {
 	return crossings.filter(isNoticed)
 }
 
-function isNoticed({ card, sound }: GoalCrossing): boolean {
-	return card.goal.kind === 'time' && (sound === 'over' || !card.goal.atMost)
+function isNoticed({ card, sound, fromCard }: GoalCrossing): boolean {
+	return (
+		!fromCard &&
+		card.goal.kind === 'time' &&
+		(sound === 'over' || !card.goal.atMost)
+	)
 }
 
 /**
@@ -128,6 +138,22 @@ export function noteGoalCards(
  */
 export class GoalCrossingWatch {
 	private states = new Map<string, GoalStates>()
+	/** Targets typed in cards and not seen in their note yet, by card id. */
+	private cardTargets = new Map<string, Map<string, TimeGoal>>()
+
+	/**
+	 * Announce a target about to be written from a goal's card. Kept until the
+	 * note is seen with it: a minute tick can still read the note before.
+	 */
+	expectCardTarget(path: string, cardId: string, goal: TimeGoal): void {
+		const targets = this.cardTargets.get(path) ?? new Map<string, TimeGoal>()
+		this.cardTargets.set(path, targets.set(cardId, goal))
+	}
+
+	/** The announced target was not written after all. */
+	dropCardTarget(path: string, cardId: string): void {
+		this.cardTargets.get(path)?.delete(cardId)
+	}
 
 	/**
 	 * The crossings since the note was last seen; for a note not seen yet,
@@ -140,11 +166,35 @@ export class GoalCrossingWatch {
 	): GoalCrossing[] {
 		const known = this.states.get(path) ?? (before && goalStates(before))
 		this.states.set(path, goalStates(cards))
-		return known ? goalCrossings(known, cards) : []
+		const fromCards = this.takeCardTargets(path, cards)
+		if (!known) return []
+		return goalCrossings(known, cards).map((crossing) => ({
+			...crossing,
+			fromCard: fromCards.has(crossing.card.id),
+		}))
+	}
+
+	/** The cards now showing the target announced for them. */
+	private takeCardTargets(path: string, cards: GoalCard[]): Set<string> {
+		const targets = this.cardTargets.get(path)
+		const taken = new Set<string>()
+		for (const { id, goal } of cards) {
+			const typed = targets?.get(id)
+			if (
+				goal.kind !== 'time' ||
+				typed?.minutes !== goal.minutes ||
+				typed.atMost !== goal.atMost
+			)
+				continue
+			targets?.delete(id)
+			taken.add(id)
+		}
+		return taken
 	}
 
 	forget(path: string): void {
 		this.states.delete(path)
+		this.cardTargets.delete(path)
 	}
 
 	get paths(): string[] {

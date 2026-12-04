@@ -25,7 +25,7 @@ Each card's ⋯ menu holds **Edit unit…**, **Skip days without it in streaks**
 
 ### In the tracker
 
-Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its emoji to open the card on the Goals tab.
+Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its emoji to open the card on the Goals tab. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one.
 
 ### Results asked when you tick
 
@@ -33,7 +33,7 @@ When you tick a task from the plugin (its checkbox, Done, a "tick" command, End 
 
 ### Done badges and sounds
 
-A goal reaching its target stamps a badge on its card (a tick, a gold star, a rosette, a rubber stamp with a text of yours, a trophy, a streak flame showing the days in a row, or a random one) and plays a short chime. A goal going over its limit plays two falling notes. Each also shows a notice naming the goal. Badges and sounds are chosen in [Settings](settings.md#goals); a goal can have a badge of its own from its ⋯ menu.
+A goal reaching its target stamps a badge on its card (a tick, a gold star, a rosette, a rubber stamp with a text of yours, a trophy, a streak flame showing the days in a row, or a random one) and plays a short chime. A goal going over its limit plays two falling notes. A time or tag goal crossed by its clocks also shows a notice naming it; a target you change on its card does not, as the ring already shows it. Badges and sounds are chosen in [Settings](settings.md#goals); a goal can have a badge of its own from its ⋯ menu.
 
 ## Goal lines in the note
 

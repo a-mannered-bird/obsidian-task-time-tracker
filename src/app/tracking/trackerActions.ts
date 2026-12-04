@@ -223,7 +223,7 @@ function runFromTab(
 	steps: ToggleOptions[],
 	choice?: TaskChoice
 ): Promise<void> {
-	return runTrackingSteps(plugin, steps, { choice })
+	return runTrackingSteps(plugin, steps, { choice, fromTab: true })
 }
 
 /** Ask when a running clock really started and move its start there. */
@@ -279,7 +279,8 @@ export async function setStop(
 		? await finishClockLine(plugin, log.file, key, at)
 		: await retimeClockLine(plugin, log.file, key, { start, end: at })
 	if (!stopped) return
-	if (tick) await askUnmetResults(plugin, log.file, [taskName])
+	if (tick)
+		await askUnmetResults(plugin, log.file, [taskName], { notice: false })
 	if (stale) await promptDayEndWhenOver(plugin, log)
 }
 
