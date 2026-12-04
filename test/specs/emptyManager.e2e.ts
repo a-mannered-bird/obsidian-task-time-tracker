@@ -73,11 +73,14 @@ describe('the manager of an empty vault', function () {
 		await expectToday('Tracker')
 	})
 
-	it('says how to add tags', async function () {
+	it("leads from no tags to today's tracker", async function () {
+		await openDailyView('Goals')
+		await expect(otherDay()).toBeDisplayed()
 		await openManager('manage-tags', 'Tags')
 		await expect(panel('tags').$('p=No tags yet')).toBeDisplayed()
-		await browser.keys('Escape')
-		await modal().waitForExist({ reverse: true })
+
+		await panel('tags').$("button=Open today's tracker").click()
+		await expectToday('Tracker')
 	})
 
 	it("leads from no custom goals to today's goals", async function () {

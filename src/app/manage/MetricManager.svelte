@@ -47,6 +47,7 @@
 	import { icon } from 'app/kit/icon'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import type { IconName } from 'obsidian'
+	import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
 	import type TaskTimeTracker from 'main'
 	import {
 		refreshWithNotes,
@@ -57,8 +58,8 @@
 
 	type Props = {
 		plugin: TaskTimeTracker
-		/** Close the hosting modal (after navigating to the daily view). */
-		close: () => void
+		/** Leave for today's note on a tab of the daily view. */
+		openToday: (tab: DailyViewTab) => void
 		/** Show the Tasks tab with this filter. */
 		showTasks: (query: string) => void
 		/** Show the Tags tab with this filter. */
@@ -71,7 +72,7 @@
 
 	let {
 		plugin,
-		close,
+		openToday,
 		showTasks,
 		showTags,
 		query = $bindable(),
@@ -175,11 +176,6 @@
 		void runAction(() =>
 			updateMetricSettings(plugin, metrics, { color: color ?? undefined })
 		)
-	}
-
-	function openGoals() {
-		close()
-		void plugin.openTodayTab('goals')
 	}
 
 	function setRule(metric: string, value: string) {
@@ -365,14 +361,6 @@
 	</th>
 {/snippet}
 
-{#if onlyTimeGoals}
-	<EmptyTable
-		title="No custom goals yet"
-		text="Give a task a target to reach, such as 5 km or 20 pages. Time goals are built in."
-		action={{ label: "Open today's goals", run: openGoals }}
-	/>
-{/if}
-
 {#if rows === null}
 	<p class="muted">Scanning vault goals…</p>
 {:else if rows.length === 0 && !onlyTimeGoals}
@@ -382,7 +370,7 @@
 			<button onclick={clearFilters}>Clear filters</button>
 		{/if}
 	</div>
-{:else if rows.length > 0}
+{:else}
 	<div class="table-wrapper">
 		<table>
 			<thead>
@@ -575,5 +563,12 @@
 				{/each}
 			</tbody>
 		</table>
+		{#if onlyTimeGoals}
+			<EmptyTable
+				title="No custom goals yet"
+				text="Give a task a target to reach, such as 5 km or 20 pages. Time goals are built in."
+				action={{ label: "Open today's goals", run: () => openToday('goals') }}
+			/>
+		{/if}
 	</div>
 {/if}

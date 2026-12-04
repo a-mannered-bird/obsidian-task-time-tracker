@@ -4,7 +4,7 @@ Over months of tracking, the same task ends up written three ways, tags drift ap
 
 ![Manage tracking data: the Tasks tab with its columns, a selection and a warning](../assets/task-manager.png)
 
-Open it with the commands **Manage tasks**, **Manage tags** and **Manage goals**, from the daily view's gear menu, from a task row's ⋯ menu (Show in task manager), or from the plugin's settings. It has three tabs, **Tasks**, **Tags** and **Goals**, each with its own filter, sort and selection. While your notes have no tasks, or no goals other than time goals, a button there opens today's Tracker or Goals tab to add the first one.
+Open it with the commands **Manage tasks**, **Manage tags** and **Manage goals**, from the daily view's gear menu, from a task row's ⋯ menu (Show in task manager), or from the plugin's settings. It has three tabs, **Tasks**, **Tags** and **Goals**, each with its own filter, sort and selection. While your notes have no tasks, no tags, or no goals other than time goals, a button there opens today's Tracker or Goals tab to add the first one.
 
 ## Tasks
 

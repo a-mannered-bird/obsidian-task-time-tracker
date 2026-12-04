@@ -27,7 +27,7 @@ tag_goals:
 
 ### Tasks
 
-A **task** is a checkbox line, `- [ ]` or `- [x]`, followed by its name and any number of `#tags`.
+A **task** is a checkbox line, `- [ ]` or `- [x]`, followed by its name and any number of `#tags`, before or after the name.
 
 - A task is identified by its **name**, case-sensitive: `Email` on Monday and `Email` on Tuesday are the same task, `email` is another one.
 - Tags belong to the line, not to the task: the same task can carry different tags on different days. [Task management](task-management.md) can bring them back in line.

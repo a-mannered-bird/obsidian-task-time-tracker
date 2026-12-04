@@ -36,6 +36,7 @@
 	import { icon } from 'app/kit/icon'
 	import { showNotice } from 'app/kit/notice'
 	import { instantTooltip } from 'app/kit/tooltip'
+	import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
 	import type TaskTimeTracker from 'main'
 	import {
 		refreshWithNotes,
@@ -48,6 +49,8 @@
 		plugin: TaskTimeTracker
 		/** Close the hosting modal (after navigating to a note). */
 		close: () => void
+		/** Leave for today's note on a tab of the daily view. */
+		openToday: (tab: DailyViewTab) => void
 		/** The filter, also set from the Tags tab. */
 		query: string
 		/** Only the rows with issues, also set by the opener. */
@@ -57,6 +60,7 @@
 	let {
 		plugin,
 		close,
+		openToday,
 		query = $bindable(),
 		issuesOnly = $bindable(),
 	}: Props = $props()
@@ -189,11 +193,6 @@
 	async function goTo(path: string, line: number) {
 		close()
 		await openNoteAtLine(plugin, path, line)
-	}
-
-	function openTracker() {
-		close()
-		void plugin.openTodayTab('tracker')
 	}
 
 	async function showClock(
@@ -416,7 +415,7 @@
 	<EmptyTable
 		title="No tasks yet"
 		text="The tasks you track show up here, from all your notes."
-		action={{ label: "Open today's tracker", run: openTracker }}
+		action={{ label: "Open today's tracker", run: () => openToday('tracker') }}
 	/>
 {:else if rows.length === 0}
 	<div class="no-results">

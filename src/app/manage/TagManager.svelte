@@ -29,6 +29,7 @@
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
 	import { instantTooltip } from 'app/kit/tooltip'
+	import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
 	import type TaskTimeTracker from 'main'
 	import {
 		refreshWithNotes,
@@ -39,6 +40,8 @@
 
 	type Props = {
 		plugin: TaskTimeTracker
+		/** Leave for today's note on a tab of the daily view. */
+		openToday: (tab: DailyViewTab) => void
 		/** Show the Tasks tab filtered to the tag. */
 		showTasks: (tag: string) => void
 		/** The filter, bound so the Goals tab can point at tags with a goal. */
@@ -49,6 +52,7 @@
 
 	let {
 		plugin,
+		openToday,
 		showTasks,
 		query = $bindable(),
 		issuesOnly = $bindable(),
@@ -285,7 +289,8 @@
 {:else if noTags}
 	<EmptyTable
 		title="No tags yet"
-		text="Tags group your tasks and give them an emoji and a color. Add some with the # button before a task's name in the Tracker tab."
+		text="Tags group your tasks and give them an emoji and a color. In the Tracker tab, type them before or after a new task's name, like Write report #work, or click the # next to a task."
+		action={{ label: "Open today's tracker", run: () => openToday('tracker') }}
 	/>
 {:else if rows.length === 0}
 	<div class="no-results">

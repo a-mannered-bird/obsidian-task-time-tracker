@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
 	import type TaskTimeTracker from 'main'
 	import type { ManagerTab } from './managerTable.svelte'
 	import MetricManager from './MetricManager.svelte'
@@ -49,6 +50,11 @@
 	 */
 	const tabId = (id: ManagerTab) => `task-time-tracker-manager-tab-${id}`
 
+	function openToday(next: DailyViewTab) {
+		close()
+		void plugin.openTodayTab(next)
+	}
+
 	function showTasks(query: string) {
 		taskQuery = query
 		shownIssuesOnly.tasks = false
@@ -81,6 +87,7 @@
 	<TaskManager
 		{plugin}
 		{close}
+		{openToday}
 		bind:query={taskQuery}
 		bind:issuesOnly={shownIssuesOnly.tasks}
 	/>
@@ -88,6 +95,7 @@
 <div role="tabpanel" aria-labelledby={tabId('tags')} hidden={tab !== 'tags'}>
 	<TagManager
 		{plugin}
+		{openToday}
 		{showTasks}
 		bind:query={tagQuery}
 		bind:issuesOnly={shownIssuesOnly.tags}
@@ -100,7 +108,7 @@
 >
 	<MetricManager
 		{plugin}
-		{close}
+		{openToday}
 		{showTasks}
 		{showTags}
 		bind:query={metricQuery}
