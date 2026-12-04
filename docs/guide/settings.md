@@ -2,7 +2,9 @@
 
 The plugin's settings are under Settings → Task Time Tracker, or one click away with **Open settings** in the gear menu of the daily view. Changes are saved as you make them, and the open daily views pick them up when the settings close.
 
-Task colors, tag emojis and colors, and goal metrics are not in this tab: they are edited in [Manage tracking data](task-management.md), which the settings link to.
+## Manage tracking data
+
+Task colors, tag emojis and colors, and goal metrics are not in this tab: they are edited in [Manage tracking data](task-management.md). The **Manage data** button at the top opens it.
 
 ## Notes
 
@@ -29,19 +31,12 @@ The plugin asks once, the first time you use it, when you already keep daily not
 | Play sounds                              | A chime when a goal is reached, a warning when an "at most" goal goes over its limit, while the daily view is open.                |
 | Ask for goal results when ending a day   | End day asks for the result of each goal of the tasks it ticks that is not reached yet.                                            |
 | Always delete unclocked tasks with goals | End day pre-selects the never-clocked tasks that have goals for removal, instead of keeping them.                                  |
-| Manage goals                             | Opens the goals tab of [Manage tracking data](task-management.md#goals): color, emoji, unit and total of each metric.              |
-
-## Task management
-
-| Setting                                   | What it does                                                                                            |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Preview before joining overlapping clocks | Show the lines before and after before the one-click fix of overlapping clocks.                         |
-| Manage tasks                              | Opens [Manage tracking data](task-management.md#tasks) on its Tasks tab: colors, hidden tasks, renames. |
-| Manage tags                               | Opens it on its Tags tab: tag emojis and colors.                                                        |
 
 ## Warnings
 
 One switch per kind of [warning](task-management.md#warnings), to stop flagging a whole kind, in the managers and in the daily view. **Dismissed warnings** counts the warnings you ignored one by one, and **Forget them** brings them all back.
+
+**Preview before joining overlapping clocks** shows the lines before and after before the one-click fix of overlapping clocks.
 
 ## Hotkeys
 

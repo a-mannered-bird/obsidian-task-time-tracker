@@ -180,7 +180,7 @@ describe('issues in the daily view', function () {
 		await openDailyView('Tracker')
 		const mainWindow = await browser.getWindowHandle()
 		await openSettings()
-		await settingItem('Manage tasks').$('button=Open').click()
+		await settingItem('Manage tracking data').$('button=Manage data').click()
 
 		// The manager opens over Settings, in whichever window that is.
 		await expect(modal()).toBeDisplayed()

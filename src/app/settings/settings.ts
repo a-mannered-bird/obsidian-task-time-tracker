@@ -3,11 +3,7 @@ import type { NoteViews } from 'core/tracking/timeline'
 import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
 import { ISSUE_KINDS, ISSUE_TITLES, type IssueKind } from 'core/index/issues'
 import type TaskTimeTracker from 'main'
-import {
-	openMetricManager,
-	openTagManager,
-	openTaskManager,
-} from 'app/manage/TaskManagerModal'
+import { openTaskManager } from 'app/manage/TaskManagerModal'
 import type { TagMapping } from 'core/model/types/tags'
 import { NotesSettings } from 'app/notes/notesSettings'
 import type { DailyNotesConfig } from 'core/notes/dailyNotes'
@@ -140,9 +136,9 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 		const { containerEl } = this
 		containerEl.empty()
 
+		this.displayManagers(containerEl)
 		this.notes.display(containerEl)
 		this.displayGoalsSection(containerEl)
-		this.displayTaskManagementSection(containerEl)
 		this.displayWarningsSection(containerEl)
 	}
 
@@ -152,6 +148,20 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 		const changed = this.settingsOnOpen !== JSON.stringify(this.plugin.settings)
 		this.settingsOnOpen = null
 		if (changed) void this.plugin.refreshViews()
+	}
+
+	private displayManagers(containerEl: HTMLElement) {
+		new Setting(containerEl)
+			.setName('Manage tracking data')
+			.setDesc(
+				'Rename, merge, color or delete your tasks, tags and goals across all your notes.'
+			)
+			.addButton((button) =>
+				button
+					.setButtonText('Manage data')
+					.setCta()
+					.onClick(() => openTaskManager(this.plugin))
+			)
 	}
 
 	private displayGoalsSection(containerEl: HTMLElement) {
@@ -233,53 +243,6 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 						})
 				)
 		}
-
-		new Setting(containerEl)
-			.setName('Manage goals')
-			.setDesc(
-				'Color and emoji of each goal in the goal cards and the tracker bars, and how its results become one number in totals, statistics and merges. Rename, merge, delete goals and change their unit there too; also available as a command.'
-			)
-			.addButton((button) =>
-				button
-					.setButtonText('Open')
-					.onClick(() => openMetricManager(this.plugin))
-			)
-	}
-
-	private displayTaskManagementSection(containerEl: HTMLElement) {
-		new Setting(containerEl).setName('Task management').setHeading()
-
-		new Setting(containerEl)
-			.setName('Preview before joining overlapping clocks')
-			.setDesc(
-				'Show the task lines before and after the "overlapping clocks" fix before running it. Turned off by the "do not show this preview again" toggle of that preview.'
-			)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(!this.plugin.settings.skipOverlapJoinNotice)
-					.onChange(async (value) => {
-						this.plugin.settings.skipOverlapJoinNotice = !value
-						await this.plugin.saveSettings()
-					})
-			)
-
-		new Setting(containerEl)
-			.setName('Manage tasks')
-			.setDesc(
-				'Browse every tracked task; also available as a command and from the tracker tab.'
-			)
-			.addButton((button) =>
-				button.setButtonText('Open').onClick(() => openTaskManager(this.plugin))
-			)
-
-		new Setting(containerEl)
-			.setName('Manage tags')
-			.setDesc(
-				'Each tag can have an emoji, shown in the task pickers, on the tracker and on its tag goals, and a color for its tag goals; a task without a color of its own takes the color of its first tag that has one. Rename, merge and delete tags there too; also available as a command.'
-			)
-			.addButton((button) =>
-				button.setButtonText('Open').onClick(() => openTagManager(this.plugin))
-			)
 	}
 
 	private displayWarningsSection(containerEl: HTMLElement) {
@@ -304,6 +267,20 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 					})
 			)
 		}
+
+		new Setting(containerEl)
+			.setName('Preview before joining overlapping clocks')
+			.setDesc(
+				'Show the task lines before and after the "overlapping clocks" fix before running it. Turned off by the "do not show this preview again" toggle of that preview.'
+			)
+			.addToggle((toggle) =>
+				toggle
+					.setValue(!settings.skipOverlapJoinNotice)
+					.onChange(async (value) => {
+						settings.skipOverlapJoinNotice = !value
+						await this.plugin.saveSettings()
+					})
+			)
 
 		new Setting(containerEl)
 			.setName('Dismissed warnings')
