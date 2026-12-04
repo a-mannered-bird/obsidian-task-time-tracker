@@ -1,4 +1,5 @@
-import type { Clock } from 'core/model/types/tasks'
+import type { Clock, FinishedClockTimes } from 'core/model/types/tasks'
+import { isReversed } from 'core/model/intervals'
 import { startOfDay } from 'core/stats/ranges'
 import {
 	formatHoursMinutes,
@@ -37,6 +38,8 @@ export type TaskIssue =
 	| { kind: 'tag-drift'; name: string; tagSets: string[][] }
 	/** Two clocks of the same task overlap within a note (minutes count twice). */
 	| ({ kind: 'clock-overlap'; name: string } & ClockRef)
+	/** A clock ending before it starts, which counts no time. */
+	| ({ kind: 'reversed-clock'; name: string } & ClockRef)
 	/** A clock still running in a note that is not today's. */
 	| ({ kind: 'stale-clock'; name: string } & ClockRef)
 	/** A clock lying entirely before the note's start of day or after its end of day. */
@@ -76,6 +79,7 @@ export const ISSUE_KINDS: IssueKind[] = [
 	'long-session',
 	'tag-drift',
 	'clock-overlap',
+	'reversed-clock',
 	'stale-clock',
 	'outside-day',
 	'goal-syntax',
@@ -90,6 +94,7 @@ export const ISSUE_TITLES: Record<IssueKind, string> = {
 	'long-session': 'Unusually long session',
 	'tag-drift': 'Tags differ between notes',
 	'clock-overlap': 'Overlapping clocks',
+	'reversed-clock': 'Clock ending before it starts',
 	'stale-clock': 'Clock still running in a past note',
 	'outside-day': 'Clock outside the start and end of day',
 	'goal-syntax': 'Goal line not understood',
@@ -254,6 +259,7 @@ export function detectIssues(index: VaultTaskIndex, now: Date): TaskIssue[] {
 			...longSessions(name, occurrences),
 			...(drift ? [drift] : []),
 			...clockOverlaps(name, occurrences),
+			...reversedClocks(name, occurrences),
 			...staleClocks(name, occurrences, now),
 			...outsideDay(name, occurrences),
 			...goalSyntax(name, occurrences)
@@ -287,6 +293,8 @@ export function describeIssue(issue: TaskIssue): string {
 				.join(' | ')}`
 		case 'clock-overlap':
 			return `Overlapping clocks in ${noteName(issue.path)}`
+		case 'reversed-clock':
+			return `Ends before it starts in ${noteName(issue.path)}`
 		case 'stale-clock':
 			return `Still running since ${formatLocalDateTime(issue.start).replace('T', ' ')} in ${noteName(issue.path)}`
 		case 'outside-day':
@@ -427,6 +435,14 @@ export function editDistance(a: string, b: string, limit = Infinity): number {
 	return previous[cols - 1]!
 }
 
+/** The clocks whose length means something: neither running nor reversed. */
+function finishedClocks(clocks: Clock[]): (Clock & FinishedClockTimes)[] {
+	return clocks.filter(
+		(clock): clock is Clock & FinishedClockTimes =>
+			clock.end !== null && !isReversed(clock)
+	)
+}
+
 // ----- long sessions -----
 
 function longSessions(
@@ -434,14 +450,12 @@ function longSessions(
 	occurrences: VaultTaskOccurrence[]
 ): TaskIssue[] {
 	const sessions = occurrences.flatMap(({ path, task }) =>
-		task.clocks
-			.filter((clock): clock is Clock & { end: Date } => clock.end !== null)
-			.map((clock) => ({
-				path,
-				lineIndex: clock.lineIndex,
-				start: clock.start,
-				minutes: getMinutesBetween(clock.start, clock.end),
-			}))
+		finishedClocks(task.clocks).map((clock) => ({
+			path,
+			lineIndex: clock.lineIndex,
+			start: clock.start,
+			minutes: getMinutesBetween(clock.start, clock.end),
+		}))
 	)
 	const usual =
 		sessions.length >= MIN_SESSIONS_FOR_OUTLIER
@@ -498,9 +512,9 @@ function clockOverlaps(
 	}
 	const issues: TaskIssue[] = []
 	for (const [path, clocks] of byPath) {
-		const closed = clocks
-			.filter((clock): clock is Clock & { end: Date } => clock.end !== null)
-			.sort((a, b) => a.start.valueOf() - b.start.valueOf())
+		const closed = finishedClocks(clocks).sort(
+			(a, b) => a.start.valueOf() - b.start.valueOf()
+		)
 		let latestEnd: Date | null = null
 		for (const clock of closed) {
 			if (latestEnd && clock.start < latestEnd) {
@@ -516,6 +530,25 @@ function clockOverlaps(
 		}
 	}
 	return issues
+}
+
+// ----- reversed clocks -----
+
+function reversedClocks(
+	name: string,
+	occurrences: VaultTaskOccurrence[]
+): TaskIssue[] {
+	return occurrences.flatMap(({ path, task }) =>
+		task.clocks.filter(isReversed).map(
+			({ lineIndex, start }): TaskIssue => ({
+				kind: 'reversed-clock',
+				name,
+				path,
+				lineIndex,
+				start,
+			})
+		)
+	)
 }
 
 // ----- stale running clocks -----
@@ -551,7 +584,8 @@ function staleClocks(
  * by the plugin's own definition of a day they belong to another note (or
  * the times are wrong — only a human can tell, so the user is shown the
  * clock). A boundary that is not recorded is not checked; touching one
- * is inside. A running clock can only be after the end of day.
+ * is inside. A running clock can only be after the end of day. A reversed
+ * clock has its own warning: its times do not say where it lies.
  */
 function outsideDay(
 	name: string,
@@ -560,6 +594,7 @@ function outsideDay(
 	const issues: TaskIssue[] = []
 	for (const { path, task, dayStart, dayEnd } of occurrences) {
 		for (const clock of task.clocks) {
+			if (isReversed(clock)) continue
 			const ref = {
 				name,
 				path,

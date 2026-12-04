@@ -168,6 +168,55 @@ describe('issues in the daily view', function () {
 		await expectShownBlock('Backup, 05:00 to 05:15')
 		await expect(noticeWith('"Backup" clocked')).toBeDisplayed()
 	})
+
+	it('shows a clock ending before it starts on the timeline', async function () {
+		await obsidianPage.write(
+			'2026-08-02.md',
+			[
+				'- [ ] Chores',
+				'      [clock::2026-08-02T10:00:00--2026-08-02T10:05:00]',
+				'      [clock::2026-08-02T22:31:32--2026-08-02T22:27:22]',
+			].join('\n')
+		)
+		await openDailyView('Tracker')
+		await openWarning(
+			'Chores',
+			'Clock ending before it starts: 1',
+			'Ends before it starts'
+		)
+
+		await expect(browser.$('button[role="tab"]=Timeline')).toHaveAttribute(
+			'aria-selected',
+			'true'
+		)
+		const block = browser.$('[aria-label="Chores, 22:31 to 22:27"]')
+		await expect(block).toHaveAttribute('aria-current', 'true')
+		await expect(block).toBeDisplayed({ withinViewport: true })
+		await expect(block).toHaveAttribute(
+			'title',
+			expect.stringContaining('Ends before it starts in 2026-08-02')
+		)
+
+		// 40 px down is 4 minutes from 22:27, still no later than the start: the
+		// clock gets the shortest length, one step of a minute.
+		await browser
+			.action('pointer', { parameters: { pointerType: 'mouse' } })
+			.move({ origin: block })
+			.down()
+			.move({ origin: 'pointer', x: 0, y: 40, duration: 200 })
+			.up()
+			.perform()
+		await expect(
+			browser.$('[aria-label="Chores, 22:31 to 22:32"]')
+		).toBeDisplayed()
+		await browser.waitUntil(
+			async () =>
+				(await obsidianPage.read('2026-08-02.md')).includes(
+					'[clock::2026-08-02T22:31:32--2026-08-02T22:32:32]'
+				),
+			{ timeoutMsg: 'the clock was not given its new end' }
+		)
+	})
 })
 
 /** Opens a task's warning in the task manager and picks its entry. */

@@ -863,6 +863,16 @@ describe('locateClock', () => {
 		expect(locate(note, 'Email', at(11), 5)).toBe('gone')
 	})
 
+	it('finds a clock on the day whose end is mistyped to long before', () => {
+		const reversed = [
+			'- [ ] Email',
+			'      [clock::2026-08-03T10:00:00--2026-07-03T11:00:00]',
+		].join('\n')
+		expect(locate(reversed, 'Email', at(10), 1)).toEqual({
+			blockId: `Email|${at(10).valueOf()}`,
+		})
+	})
+
 	it('says when the clock lies beyond what the timeline stretches to', () => {
 		const mistyped = [
 			'- [ ] Email',
@@ -902,6 +912,14 @@ describe('revealPlacement', () => {
 	it('zooms in until a short block is readable', () => {
 		// A quarter of an hour reaches 48 px at 192 px per hour.
 		expect(place(at(10), at(10, 15)).zoom).toBe(192)
+	})
+
+	it('centres a block ending before it starts on its start', () => {
+		// The closest zoom, 576 px per hour: half of the 600 px is 31m 15s.
+		expect(place(at(10), at(7))).toEqual({
+			zoom: 576,
+			top: new Date(at(10).valueOf() - (31 * 60 + 15) * 1000),
+		})
 	})
 
 	it('only counts the part of a block on the axis', () => {

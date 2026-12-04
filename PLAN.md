@@ -317,6 +317,7 @@ Decisions: [Clock warnings open the timeline](docs/decisions/2026-12-04-clock-wa
 - [x] Core: finding the block of a warning's clock, and the zoom and scroll that show it; unit tests.
 - [x] Long session, clock left running and clock outside the day open the Timeline tab on that day, the block outlined.
 - [x] E2E: a long block and a short one, each marked and in view.
+- [x] Clocks ending before they start count 0 minutes and have their own warning, which opens the timeline.
 - [x] Guide.
 
 ## Phase 27: Where colors come from

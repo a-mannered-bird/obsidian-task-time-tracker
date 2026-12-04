@@ -229,6 +229,31 @@ describe('detectIssues: clock overlap', () => {
 	})
 })
 
+describe('detectIssues: reversed clocks', () => {
+	it('flags a clock ending before it starts, and only as that', async () => {
+		const issues = await issuesOf({
+			'2026-08-01.md': [
+				'---',
+				'day_start: 2026-08-01T09:00:00',
+				'---',
+				'- [ ] Chores',
+				'      [clock::2026-08-01T09:00:00--2026-08-01T10:00:00]',
+				'      [clock::2026-08-01T09:30:00--2026-08-01T08:30:00]',
+				'      [clock::2026-08-01T11:00:00--2026-08-01T11:00:00]',
+			].join('\n'),
+		})
+		expect(issues).toEqual([
+			{
+				kind: 'reversed-clock',
+				name: 'Chores',
+				path: '2026-08-01.md',
+				lineIndex: 5,
+				start: new Date(2026, 7, 1, 9, 30, 0),
+			},
+		])
+	})
+})
+
 describe('detectIssues: stale running clocks', () => {
 	it('flags a running clock in a past note only', async () => {
 		const issues = await issuesOf({

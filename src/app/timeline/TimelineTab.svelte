@@ -7,6 +7,7 @@
 		taskColor,
 		taskColorOrigin,
 	} from 'core/model/chartColors'
+	import { isReversed } from 'core/model/intervals'
 	import { Menu } from 'obsidian'
 	import { onMount, tick } from 'svelte'
 	import {
@@ -1221,6 +1222,7 @@
 						class="block"
 						class:running={block.running}
 						class:sliver={height < SLIVER_MAX_PX}
+						class:reversed={isReversed(timesOf(block))}
 						class:overlap={overlapping.has(block.id)}
 						class:selected={selectedId === block.id}
 						class:revealed={marked}
@@ -1506,6 +1508,12 @@
 	.block.overlap {
 		outline: 2px dashed var(--text-warning);
 		outline-offset: -2px;
+	}
+
+	/* Outside the line it is drawn as, which an inner outline would cover. */
+	.block.reversed {
+		outline: 2px dashed var(--text-warning);
+		outline-offset: 1px;
 	}
 
 	.block.running {

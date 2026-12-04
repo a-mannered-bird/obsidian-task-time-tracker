@@ -159,6 +159,7 @@
 		'long-session': 'hourglass',
 		'tag-drift': 'tags',
 		'clock-overlap': 'layers',
+		'reversed-clock': 'rewind',
 		'stale-clock': 'alarm-clock',
 		'outside-day': 'calendar-x',
 		'goal-syntax': 'target',
@@ -190,7 +191,9 @@
 	async function showClock(
 		issue: Extract<
 			TaskIssue,
-			{ kind: 'long-session' | 'stale-clock' | 'outside-day' }
+			{
+				kind: 'long-session' | 'reversed-clock' | 'stale-clock' | 'outside-day'
+			}
 		>
 	) {
 		close()
@@ -237,6 +240,7 @@
 						})
 						break
 					case 'long-session':
+					case 'reversed-clock':
 					case 'stale-clock':
 						item.onClick(() => void showClock(issue))
 						break

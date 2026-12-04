@@ -70,19 +70,21 @@ export type BlockPlacement = { column: number; span: number; columns: number }
 const overlaps = (a: FinishedClockTimes, b: FinishedClockTimes) =>
 	a.start < b.end && b.start < a.end
 
+/** A block ending before it starts is drawn as a line at its start. */
+const drawnEnd = ({ start, end }: FinishedClockTimes) =>
+	end < start ? start : end
+
 /**
  * Calendar layout: blocks overlapping each other, directly or through a
  * chain, share the width in columns; each takes the leftmost column free at
  * its start, then widens over the columns to its right that stay free for
  * its whole span. Touching blocks do not overlap. A block ending before it
- * starts (a reversed clock, a running one set to start later) is drawn at its
- * start, so it is placed there too.
+ * starts (a reversed clock, a running one set to start later) is placed where
+ * it is drawn, at its start.
  */
 export function layoutBlocks(spans: Span[]): Map<string, BlockPlacement> {
 	const sorted = spans
-		.map((span) =>
-			span.end < span.start ? { ...span, end: span.start } : span
-		)
+		.map((span) => ({ ...span, end: drawnEnd(span) }))
 		.sort(
 			(a, b) =>
 				a.start.valueOf() - b.start.valueOf() ||
@@ -242,7 +244,7 @@ export function locateClock(
 		day,
 		blocks.flatMap((other) => [other.start, other.end])
 	)
-	return block.start < axis.end && block.end >= axis.start
+	return block.start < axis.end && drawnEnd(block) >= axis.start
 		? { blockId: block.id }
 		: 'off-timeline'
 }
@@ -264,7 +266,7 @@ export function revealPlacement(
 	visiblePx: number
 ): { zoom: number; top: Date } {
 	const from = Math.max(block.start.valueOf(), axis.start.valueOf())
-	const to = Math.min(block.end.valueOf(), axis.end.valueOf())
+	const to = Math.min(drawnEnd(block).valueOf(), axis.end.valueOf())
 	const hours = Math.max(to - from, 5 * MINUTE) / HOUR
 	const zoom = clampZoom(
 		Math.max(

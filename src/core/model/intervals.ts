@@ -1,10 +1,21 @@
-import type { Clock, Interval, Task } from 'core/model/types/tasks'
+import type { ClockTimes, Interval, Task } from 'core/model/types/tasks'
 import { getMinutesBetween } from './time'
 
-/** A running clock is measured up to `now`; one starting later counts nothing yet. */
-export function clockToInterval(clock: Clock, now: Date): Interval {
-	if (clock.end) return { start: clock.start, end: clock.end }
-	return { start: clock.start, end: now < clock.start ? clock.start : now }
+/** A clock written as ending before it starts. */
+export function isReversed({ start, end }: ClockTimes): boolean {
+	return end !== null && end < start
+}
+
+/**
+ * A running clock is measured up to `now`. One starting later counts nothing
+ * yet, and a reversed one counts nothing, rather than taking time away.
+ */
+export function clockToInterval(
+	{ start, end }: ClockTimes,
+	now: Date
+): Interval {
+	const until = end ?? now
+	return { start, end: until < start ? start : until }
 }
 
 export function tasksToIntervals(tasks: Task[], now: Date): Interval[] {

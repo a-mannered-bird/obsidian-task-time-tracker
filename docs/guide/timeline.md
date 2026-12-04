@@ -6,11 +6,12 @@ The Timeline tab shows the day as a calendar: one block per clock line, from mid
 
 ## Reading the timeline
 
-- Each **block** is one clock: the task's tag emoji and name, then its times and duration, shortened as the block gets smaller. Hover a block for the full text. A clock too short to draw, or whose end is before its start, is a thin line in its color.
+- Each **block** is one clock: the task's tag emoji and name, then its times and duration, shortened as the block gets smaller. Hover a block for the full text. A clock too short to draw is a thin line in its color.
 - Blocks take the **task's color** (set in [Manage tasks](task-management.md)), or the color of its first tag that has one, or the theme's accent color.
 - Clocks of **different tasks** running at the same time sit side by side. Two clocks of the **same task** overlapping get a warning outline, since the time would count twice.
-- A **warning triangle** marks a clock that overlaps an earlier one of its task or falls outside the start and end of day. Click it to see the fix in [Task management](task-management.md#warnings).
-- Picking a long session, a clock left running or a clock outside the day in [Manage tasks](task-management.md#warnings) brings you here, with that clock outlined and in view.
+- A clock **ending before it starts** counts no time. It is a thin line at its start, with a warning outline: drag the line down to give it an end, or delete it from its menu.
+- A **warning triangle** marks a clock that overlaps an earlier one of its task or falls outside the start and end of day. Click it to see the fix in [Task management](task-management.md#warnings). On a block too small for it, hover the block to read the warning.
+- Picking a long session, a clock ending before it starts, a clock left running or a clock outside the day in [Manage tasks](task-management.md#warnings) brings you here, with that clock outlined and in view.
 - A **running clock** grows with the time and has a dashed bottom edge.
 - The **start and end of day** are drawn as lines, with the day between them shaded. Drag them, or click them to type a time.
 - The axis stretches past midnight when a clock or the end of day goes there.

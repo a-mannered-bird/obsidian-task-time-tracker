@@ -69,6 +69,7 @@ The Issues column flags what looks wrong, and **Issues only** keeps the rows tha
 | Unusually long session                 | A clock of 16 hours or more, or far longer than the task's usual sessions: show it.    |
 | Tags differ between notes              | The task carries different tags on different days: change its tags.                    |
 | Overlapping clocks                     | Two clocks of the same task overlap, so the time counts twice: join them in one click. |
+| Clock ending before it starts          | Its times are wrong, so it counts no time: show it.                                    |
 | Clock still running in a past note     | A clock was never stopped: show it.                                                    |
 | Clock outside the start and end of day | The clock belongs to another day, or its times are wrong: show it.                     |
 | Goal line not understood               | A `[goal::…]` line the plugin cannot read: open the line.                              |
@@ -82,6 +83,6 @@ The Issues column flags what looks wrong, and **Issues only** keeps the rows tha
 You do not have to come here to look for them. The [daily view](README.md#the-daily-view) shows:
 
 - **A dot on the gear button** when something in your notes has a warning. Its menu says how many tasks, tags and goals are concerned, and opens the list on those.
-- **A warning triangle** on the tasks of the day, on goal cards, and on the timeline's clocks that overlap or fall outside the day. Point at it to read what is wrong, click it to open that task or goal here.
+- **A warning triangle** on the tasks of the day, on goal cards, and on the timeline's clocks that overlap, end before they start or fall outside the day. Point at it to read what is wrong, click it to open that task or goal here.
 
 A warning that is not a problem (you really did cook all day) can be ignored from its menu, one at a time or the whole kind. Ignored kinds and dismissed warnings are managed in [Settings](settings.md#warnings).

@@ -29,6 +29,15 @@ describe('taskMinutes', () => {
 		])
 		expect(taskMinutes(later!, now)).toBe(20)
 	})
+
+	it('counts nothing for a clock ending before it starts', () => {
+		const [reversed] = parseTasks([
+			'- [ ] Meeting',
+			'      [clock::2026-08-16T09:00:00--2026-08-16T09:20:00]',
+			'      [clock::2026-08-16T10:31:32--2026-08-16T10:27:22]',
+		])
+		expect(taskMinutes(reversed!, now)).toBe(20)
+	})
 })
 
 describe('sortByMinutes', () => {

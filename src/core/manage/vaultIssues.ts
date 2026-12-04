@@ -8,6 +8,7 @@ import {
 	issuesByTask,
 	visibleIssues,
 	type IssueDismissals,
+	type IssueKind,
 	type TaskIssue,
 } from 'core/index/issues'
 import type { VaultTaskIndex } from 'core/index/vaultTaskIndex'
@@ -129,6 +130,7 @@ export function taskIssuesInNote(
 				return true
 			case 'long-session':
 			case 'clock-overlap':
+			case 'reversed-clock':
 			case 'stale-clock':
 			case 'outside-day':
 			case 'goal-syntax':
@@ -139,6 +141,12 @@ export function taskIssuesInNote(
 	})
 }
 
+const CLOCK_TIME_ISSUES: IssueKind[] = [
+	'clock-overlap',
+	'reversed-clock',
+	'outside-day',
+]
+
 /** The issues about when a clock of the note at `path` starts and ends. */
 export function clockIssues(
 	issues: IssuesByName,
@@ -147,7 +155,8 @@ export function clockIssues(
 ): TaskIssue[] {
 	return (issues.get(clock.taskName) ?? []).filter(
 		(issue) =>
-			(issue.kind === 'clock-overlap' || issue.kind === 'outside-day') &&
+			CLOCK_TIME_ISSUES.includes(issue.kind) &&
+			'start' in issue &&
 			issue.path === path &&
 			issue.start.valueOf() === clock.start.valueOf()
 	)

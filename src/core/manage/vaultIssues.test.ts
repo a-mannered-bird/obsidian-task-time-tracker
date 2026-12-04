@@ -139,6 +139,23 @@ describe('clockIssues', () => {
 		])
 		expect(clockIssues(tasks, clockAt(9, 0), path)).toEqual([])
 	})
+
+	it('finds a clock ending before it starts, on its row too', async () => {
+		const path = '2026-08-03.md'
+		const { tasks } = await issuesOf({
+			[path]: `- [ ] Email
+      [clock::2026-08-03T10:31:32--2026-08-03T10:27:22]`,
+		})
+		const clock = {
+			taskName: 'Email',
+			start: new Date(2026, 7, 3, 10, 31, 32),
+		}
+
+		expect(kinds(clockIssues(tasks, clock, path))).toEqual(['reversed-clock'])
+		expect(kinds(taskIssuesInNote(tasks, 'Email', path))).toEqual([
+			'reversed-clock',
+		])
+	})
 })
 
 describe('issueLines', () => {
