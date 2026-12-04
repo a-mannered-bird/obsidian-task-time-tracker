@@ -1,6 +1,12 @@
 import { TIME_GOAL_LABEL } from 'core/goals/goalCards'
 import { formatGoalNumber } from 'core/goals/goalEdits'
-import { aggregate, type AggregationRuleOf } from 'core/model/goals'
+import { AGGREGATION_RULE_NAMES, AGGREGATION_RULES } from 'core/goals/goalStyle'
+import {
+	aggregate,
+	defaultAggregation,
+	type AggregationRuleOf,
+} from 'core/model/goals'
+import type { AggregationRule } from 'core/model/types/goals'
 import type { IndexedNote } from 'core/index/vaultTaskIndex'
 
 type MetricCounts = {
@@ -31,10 +37,9 @@ export type NamedMetricInfo = MetricCounts & {
 	unit: string
 	/** Goal lines per unit, the most used first: several mean unit drift. */
 	units: { unit: string; count: number }[]
-	/**
-	 * Every recorded result in the current unit, combined with the metric's
-	 * rule in date order; null without one.
-	 */
+	/** Every recorded result in the current unit, in date order. */
+	results: number[]
+	/** The results combined with the metric's rule; null without one. */
 	total: number | null
 	/** Recorded results left out of the total for being in another unit. */
 	leftOut: number
@@ -139,7 +144,9 @@ function metricInfo(
 		return { kind: 'time', metric, ...counts, total: null }
 	}
 	const unit = acc.latestUnit?.unit ?? ''
-	const current = acc.results.filter((result) => result.unit === unit)
+	const results = acc.results
+		.filter((result) => result.unit === unit)
+		.map((result) => result.value)
 	return {
 		kind: 'metric',
 		metric,
@@ -148,11 +155,9 @@ function metricInfo(
 		units: [...acc.units]
 			.map(([unit, count]) => ({ unit, count }))
 			.sort((a, b) => b.count - a.count || a.unit.localeCompare(b.unit)),
-		total: aggregate(
-			ruleOf(metric, unit),
-			current.map((result) => result.value)
-		),
-		leftOut: acc.results.length - current.length,
+		results,
+		total: aggregate(ruleOf(metric, unit), results),
+		leftOut: acc.results.length - results.length,
 	}
 }
 
@@ -210,9 +215,7 @@ export function describeMetricTotal(info: MetricInfo): {
 	title: string | null
 } {
 	if (info.total === null) return { text: '—', title: null }
-	const text = [formatGoalNumber(info.total, false), info.unit]
-		.filter(Boolean)
-		.join(' ')
+	const text = formatTotal(info.total, info.unit)
 	if (info.leftOut === 0) return { text, title: null }
 	const others = info.units
 		.map(({ unit }) => unit || 'no unit')
@@ -222,6 +225,42 @@ export function describeMetricTotal(info: MetricInfo): {
 		text,
 		title: `Leaves out ${info.leftOut} ${values} in ${others.join(', ')}`,
 	}
+}
+
+function formatTotal(total: number, unit: string): string {
+	return [formatGoalNumber(total, false), unit].filter(Boolean).join(' ')
+}
+
+export type TotalShowsOption = {
+	/** Null goes back to the default rule. */
+	rule: AggregationRule | null
+	label: string
+	/** The label with the total the option gives, when there are results. */
+	preview: string
+}
+
+/** The choices of a metric's "Total shows", the default one first. */
+export function totalShowsOptions(info: NamedMetricInfo): TotalShowsOption[] {
+	const option = (
+		rule: AggregationRule | null,
+		applied: AggregationRule,
+		label: string
+	): TotalShowsOption => {
+		const total = aggregate(applied, info.results)
+		return {
+			rule,
+			label,
+			preview:
+				total === null ? label : `${label}: ${formatTotal(total, info.unit)}`,
+		}
+	}
+	const byDefault = defaultAggregation(info.unit)
+	return [
+		option(null, byDefault, `Default (${byDefault})`),
+		...AGGREGATION_RULES.map((rule) =>
+			option(rule, rule, AGGREGATION_RULE_NAMES[rule])
+		),
+	]
 }
 
 /** The tooltip of the link to the tags with a goal of the metric. */

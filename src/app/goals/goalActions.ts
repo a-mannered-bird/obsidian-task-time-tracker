@@ -168,29 +168,6 @@ export async function stepGoal(
 	)
 }
 
-/** Ask for a metric goal's unit, kept as written. */
-export async function editGoalUnit(
-	plugin: TaskTimeTracker,
-	file: TFile,
-	key: GoalKey
-): Promise<void> {
-	if (key.metric === null) return
-	const unit = await promptText(plugin.app, {
-		title: `Unit of ${key.taskName} · ${key.metric}`,
-		label: 'Unit',
-		initialValue: key.unit,
-		placeholder: 'km, pages, km/h…',
-	})
-	if (unit === null) return
-	await editGoal(
-		plugin,
-		file,
-		key,
-		(goal) => (goal.kind === 'metric' ? { ...goal, unit } : goal),
-		describeGoalSet
-	)
-}
-
 /** Remove the goal line from this note, with Undo. */
 export async function deleteGoal(
 	plugin: TaskTimeTracker,

@@ -304,7 +304,9 @@ describe('goals tab', function () {
 		await card('Run · speed')
 			.$('button[aria-label="Actions for Run · speed"]')
 			.click()
-		const deleteItem = browser.$('.menu-item-title=Delete goal')
+		const deleteItem = browser.$(
+			'.menu-item-title=Delete goal (this note only)'
+		)
 		await expect(deleteItem).toBeDisplayed()
 		await deleteItem.click()
 
@@ -838,7 +840,7 @@ describe('goals tab', function () {
 			await card('Run · speed')
 				.$('button[aria-label="Actions for Run · speed"]')
 				.click()
-			const hide = browser.$('.menu-item-title=Hide bar in tracker')
+			const hide = browser.$('.menu-item-title=Hide goal bar in tracker')
 			await expect(hide).toBeDisplayed()
 			await hide.click()
 
@@ -934,7 +936,9 @@ describe('goals tab', function () {
 			await card('Anki · cards')
 				.$('button[aria-label="Actions for Anki · cards"]')
 				.click()
-			const skip = browser.$('.menu-item-title=Skip days without it in streaks')
+			const skip = browser.$(
+				'.menu-item-title=Skip days without goal in streaks'
+			)
 			await expect(skip).toBeDisplayed()
 			await skip.click()
 			// Skipping that day, the streak reaches back three days earlier.
@@ -1050,6 +1054,69 @@ describe('goals tab', function () {
 		}
 	})
 
+	it('changes the unit of a metric in every note from a card', async function () {
+		const before = await writeNote(yesterday.path, [
+			'- [x] Bike',
+			'      [goal::distance 20/25 km]',
+		])
+		const content = await writeNote(today.path, [
+			'- [ ] Run',
+			'      [goal::distance 8/10 km]',
+		])
+		await openGoals()
+		await browser.waitUntil(
+			() =>
+				browser.executeObsidian(
+					({ plugins }, paths) =>
+						paths.every((path) =>
+							plugins.obsidianTaskTimeTracker.vaultTasks
+								.notes()
+								.some(
+									(note) =>
+										note.path === path &&
+										note.tasks.some((task) => task.goals.length > 0)
+								)
+						),
+					[yesterday.path, today.path]
+				),
+			{ timeoutMsg: 'the index did not pick the goals up' }
+		)
+		await card('Run · distance')
+			.$('button[aria-label="Actions for Run · distance"]')
+			.click()
+		const item = browser.$('.menu-item-title=Change unit of distance goals…')
+		await expect(item).toBeDisplayed()
+		await item.click()
+
+		const prompt = await topModal()
+		await expect(prompt.$('.modal-title')).toHaveText('Change unit of distance')
+		const input = prompt.$('input[type="text"]')
+		await expect(input).toHaveValue('km')
+		await input.setValue('mi')
+		await expect(input).toHaveValue('mi')
+		await prompt.$('button=Next').click()
+
+		const change = browser.$('button=Change unit')
+		await expect(change).toBeDisplayed()
+		await expect(await topModal()).toHaveText(
+			expect.stringContaining('on 2 goal lines across 2 notes')
+		)
+		await change.click()
+
+		assert.strictEqual(
+			await waitForChange(content),
+			content.replace('km', 'mi')
+		)
+		await browser.waitUntil(
+			async () => (await obsidianPage.read(yesterday.path)) !== before,
+			{ timeoutMsg: `${yesterday.path} was not rewritten` }
+		)
+		assert.strictEqual(
+			await obsidianPage.read(yesterday.path),
+			before.replace('km', 'mi')
+		)
+	})
+
 	it('gives a goal a done badge of its own', async function () {
 		const saved = await browser.executeObsidian(({ plugins }) => {
 			const { settings } = plugins.obsidianTaskTimeTracker
@@ -1080,7 +1147,7 @@ describe('goals tab', function () {
 			await card('Anki · cards')
 				.$('button[aria-label="Actions for Anki · cards"]')
 				.click()
-			const item = browser.$('.menu-item-title=Done badge…')
+			const item = browser.$('.menu-item-title=Goal done badge…')
 			await expect(item).toBeDisplayed()
 			await item.click()
 			const picker = browser.$('.prompt')
@@ -1151,7 +1218,9 @@ describe('goals tab', function () {
 		await expect(field('Target of #work')).toHaveValue('<5h')
 
 		await card('#work').$('button[aria-label="Actions for #work"]').click()
-		const deleteItem = browser.$('.menu-item-title=Delete goal')
+		const deleteItem = browser.$(
+			'.menu-item-title=Delete goal (this note only)'
+		)
 		await expect(deleteItem).toBeDisplayed()
 		await deleteItem.click()
 		content = await waitForChange(content)

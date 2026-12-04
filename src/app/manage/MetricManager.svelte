@@ -11,11 +11,7 @@
 		updateMetricSettings,
 	} from './metricActions'
 	import { TIME_GOAL_LABEL } from 'core/goals/goalCards'
-	import { defaultAggregation } from 'core/model/goals'
 	import {
-		AGGREGATION_RULE_NAMES,
-		AGGREGATION_RULES,
-		isAggregationRule,
 		metricColorOrigin,
 		metricEmoji,
 		metricRuleOf,
@@ -33,9 +29,11 @@
 		filterMetricInfos,
 		metricInfos,
 		sortMetricInfos,
+		totalShowsOptions,
 		type MetricInfo,
 		type MetricSortKey,
 		type NamedMetricInfo,
+		type TotalShowsOption,
 	} from 'core/manage/metricManager'
 	import { issueLines, metricIssues } from 'core/manage/vaultIssues'
 	import { metricQuery } from 'core/manage/goalQuery'
@@ -136,8 +134,12 @@
 		selected.length === 1 ? (selected[0] ?? null) : null
 	)
 
-	function defaultRuleName(info: NamedMetricInfo): string {
-		return `Default (${defaultAggregation(info.unit)})`
+	function isShown(info: NamedMetricInfo, option: TotalShowsOption): boolean {
+		return option.rule === (settings[info.metric]?.rule ?? null)
+	}
+
+	function shownOption(info: NamedMetricInfo): TotalShowsOption | undefined {
+		return totalShowsOptions(info).find((option) => isShown(info, option))
 	}
 
 	async function load() {
@@ -169,12 +171,30 @@
 		)
 	}
 
-	function setRule(metric: string, value: string) {
-		void runAction(() =>
-			updateMetricSettings(plugin, [metric], {
-				rule: isAggregationRule(value) ? value : undefined,
-			})
-		)
+	/** A menu, not a select: a select's closed label repeats its option's text. */
+	function openTotalShowsMenu(
+		event: MouseEvent & { currentTarget: HTMLElement },
+		info: NamedMetricInfo
+	) {
+		const menu = new Menu()
+		for (const option of totalShowsOptions(info)) {
+			menu.addItem((item) =>
+				item
+					.setTitle(option.preview)
+					.setChecked(isShown(info, option))
+					.onClick(
+						() =>
+							void runAction(() =>
+								updateMetricSettings(plugin, [info.metric], {
+									rule: option.rule ?? undefined,
+								})
+							)
+					)
+			)
+		}
+		const button = event.currentTarget
+		const rect = button.getBoundingClientRect()
+		menu.showAtPosition({ x: rect.left, y: rect.bottom }, button.ownerDocument)
 	}
 
 	function openIssueMenu(event: MouseEvent, metric: string, list: TaskIssue[]) {
@@ -471,19 +491,16 @@
 							{#if info.kind === 'time'}
 								<span class="muted">—</span>
 							{:else}
-								<select
+								{@const shown = shownOption(info)}
+								<button
 									class="dropdown rule"
-									aria-label="What the total of {info.metric} shows"
+									aria-haspopup="menu"
+									aria-label="What the total of {info.metric} shows: {shown?.label}"
 									disabled={busy}
-									value={own?.rule ?? ''}
-									onchange={(event) =>
-										setRule(info.metric, event.currentTarget.value)}
+									onclick={(event) => openTotalShowsMenu(event, info)}
 								>
-									<option value="">{defaultRuleName(info)}</option>
-									{#each AGGREGATION_RULES as rule (rule)}
-										<option value={rule}>{AGGREGATION_RULE_NAMES[rule]}</option>
-									{/each}
-								</select>
+									{shown?.label}
+								</button>
 							{/if}
 						</td>
 						<td class="numeric nowrap">

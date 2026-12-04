@@ -7,6 +7,7 @@ import {
 	filterMetricInfos,
 	metricInfos,
 	sortMetricInfos,
+	totalShowsOptions,
 	type MetricInfo,
 } from './metricManager'
 import { VaultTaskIndex } from 'core/index/vaultTaskIndex'
@@ -73,7 +74,8 @@ describe('metricInfos', () => {
 					{ unit: 'km', count: 3 },
 					{ unit: 'mi', count: 1 },
 				],
-				// Summed in km only: Bike has no result, the 3 mi are left out.
+				// In km only: Bike has no result, the 3 mi are left out.
+				results: [5, 8],
 				total: 5 + 8,
 				leftOut: 1,
 			},
@@ -86,6 +88,7 @@ describe('metricInfos', () => {
 				tagNoteCount: 0,
 				unit: 'min/km',
 				units: [{ unit: 'min/km', count: 2 }],
+				results: [5.5, 5.2],
 				// A rate averages by default: (5.5 + 5.2) / 2.
 				total: 5.35,
 				leftOut: 0,
@@ -109,6 +112,7 @@ describe('metricInfos', () => {
 				tagNoteCount: 0,
 				unit: '',
 				units: [],
+				results: [],
 				total: null,
 				leftOut: 0,
 			},
@@ -184,6 +188,36 @@ describe('describeMetricTotal', () => {
 			title: 'Leaves out 1 value in mi',
 		})
 		expect(total('steps')).toEqual({ text: '—', title: null })
+	})
+})
+
+describe('totalShowsOptions', () => {
+	it('previews the total of each option, in the current unit', async () => {
+		const infos = metricInfos(
+			await notes(),
+			['steps'],
+			// The rule set does not change what the options would give.
+			metricRuleOf({ pace: { rule: 'max' } })
+		)
+		const previews = (metric: string) =>
+			infos
+				.filter((info) => info.kind === 'metric')
+				.filter((info) => info.metric === metric)
+				.flatMap(totalShowsOptions)
+				.map((option) => option.preview)
+		expect(previews('pace')).toEqual([
+			'Default (average): 5.35 min/km',
+			'Sum of results: 10.7 min/km',
+			'Average result: 5.35 min/km',
+			'Latest result: 5.2 min/km',
+			'Lowest result: 5.2 min/km',
+			'Highest result: 5.5 min/km',
+		])
+		// No result to combine: the labels alone.
+		expect(previews('steps').slice(0, 2)).toEqual([
+			'Default (sum)',
+			'Sum of results',
+		])
 	})
 })
 

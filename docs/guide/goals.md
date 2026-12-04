@@ -21,7 +21,21 @@ The Goals tab of the daily view shows one card per goal of the day, grouped by t
 - **Group by** shows the cards by task (the default), by first tag, or side by side.
 - **Tags**, the last group, holds the tag goals, with its own Add tag goal card.
 
-Each card's ⋯ menu holds **Edit unit…**, **Skip days without it in streaks**, **Hide bar in tracker**, **Color of … goals…** (every goal of that metric; on a tag goal, the tag's color), **Done badge…**, **Manage goal** and **Delete goal**. The emoji inside the ring is a button that changes the emoji of every goal of that metric. A warning triangle means the metric has several units or a name close to another's; click it to see it in [Manage goals](task-management.md#warnings).
+Each card's ⋯ menu has two parts: what all the goals of the metric share, then what belongs to this goal alone. On a `distance` goal:
+
+| Entry                                 | What it changes                                               |
+| ------------------------------------- | ------------------------------------------------------------- |
+| **Color of distance goals…**          | Every distance goal, whatever the task                        |
+| **Change unit of distance goals…**    | Every distance goal, in every note; values are not converted  |
+| **Manage distance goals**             | Opens [Manage goals](task-management.md#goals) on that metric |
+| **Goal done badge…**                  | This task's distance goal, on every day                       |
+| **Skip days without goal in streaks** | This task's distance goal, on every day                       |
+| **Hide goal bar in tracker**          | This task's distance goal, on every day                       |
+| **Delete goal (this note only)**      | The goal of this note; other days keep theirs                 |
+
+On a tag goal, the first part holds the tag's color.
+
+The emoji inside the ring is a button that changes the emoji of every goal of that metric. A warning triangle means the metric has several units or a name close to another's; click it to see it in [Manage goals](task-management.md#warnings).
 
 ### In the tracker
 
@@ -85,11 +99,11 @@ A tag goal counts the time covered by every task carrying the tag that day; two 
 
 ## Metric settings
 
-Each metric has settings shared by all its goals: a color, an emoji, and [how its results combine](#how-results-combine). They are edited in **Manage goals** ([Task management](task-management.md#goals); the color and emoji also from a goal's card), where a metric can also be renamed, merged with another one or deleted across all notes.
+Each metric has settings shared by all its goals: a color, an emoji, and [how its results combine](#how-results-combine). They are edited in **Manage goals** ([Task management](task-management.md#goals); the color, emoji and unit also from a goal's card), where a metric can also be renamed, merged with another one or deleted across all notes.
 
 ## How results combine
 
-You run 5, 8 and 6 km this week: your distance is the sum, 19 km. But paces of 5.6, 5.4 and 5.2 min/km do not add up to 16.2: there you want the average, 5.4 min/km. **Total shows**, in **Manage goals**, sets this for each metric:
+You run 5, 8 and 6 km this week: your distance is the sum, 19 km. But paces of 5.6, 5.4 and 5.2 min/km do not add up to 16.2: there you want the average, 5.4 min/km. **Total shows**, in **Manage goals**, sets this for each metric. Its menu shows the total each option would give:
 
 | Total shows    | What you get                               | Good for                          |
 | -------------- | ------------------------------------------ | --------------------------------- |

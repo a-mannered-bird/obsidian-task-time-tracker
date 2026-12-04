@@ -218,6 +218,7 @@ export async function changeMetricUnit(
 	plugin: TaskTimeTracker,
 	metric: string
 ): Promise<boolean> {
+	await plugin.vaultTasks.ensureBuilt()
 	const info = namedMetrics(plugin).find((entry) => entry.metric === metric)
 	if (!info) return false
 	const typed = await promptText(plugin.app, {

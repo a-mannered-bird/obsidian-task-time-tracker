@@ -335,15 +335,23 @@ describe('metric management', function () {
 		await expect(browser.$('.tooltip')).toHaveText(
 			expect.stringContaining('How several results become one number')
 		)
-		const select = panel.$('select[aria-label="What the total of pace shows"]')
+		const shows = panel.$('button[aria-label^="What the total of pace shows"]')
+		const choose = async (preview: string) => {
+			await shows.click()
+			const item = browser.$(`.menu-item-title=${preview}`)
+			await expect(item).toBeDisplayed()
+			await item.click()
+		}
 		// A unit with a "/" is averaged until the user chooses.
-		await expect(select.$('option:checked')).toHaveText('Default (average)')
+		await expect(shows).toHaveText('Default (average)')
 		await expectTotal(panel, 1, '5.4 min/km')
 
-		await select.selectByVisibleText('Lowest result')
-		await expect(select.$('option:checked')).toHaveText('Lowest result')
+		// The menu previews each total; the button keeps to the name.
+		await choose('Lowest result: 5.2 min/km')
+		await expect(shows).toHaveText('Lowest result')
 		await expectTotal(panel, 1, '5.2 min/km')
-		await select.selectByVisibleText('Default (average)')
+		await choose('Default (average): 5.4 min/km')
+		await expect(shows).toHaveText('Default (average)')
 		await expectTotal(panel, 1, '5.4 min/km')
 	})
 

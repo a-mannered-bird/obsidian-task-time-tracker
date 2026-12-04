@@ -7,7 +7,6 @@
 		chooseGoalEmoji,
 		deleteGoal,
 		dismissGoalSuggestions,
-		editGoalUnit,
 		goalBarHidden,
 		rejectGoalSuggestions,
 		resetGoalSuggestions,
@@ -80,7 +79,10 @@
 	import { selectOnFocus } from 'app/kit/selectOnFocus'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import IssueButton from 'app/manage/IssueButton.svelte'
-	import { updateMetricSettings } from 'app/manage/metricActions'
+	import {
+		changeMetricUnit,
+		updateMetricSettings,
+	} from 'app/manage/metricActions'
 	import { setTagColors } from 'app/manage/tagActions'
 	import { openMetricManager } from 'app/manage/TaskManagerModal'
 	import type TaskTimeTracker from 'main'
@@ -370,31 +372,9 @@
 		const position = clickPoint(event)
 		const menu = new Menu()
 		const { tag } = card
-		if (card.key.metric !== null) {
-			menu.addItem((item) =>
-				item
-					.setTitle('Edit unit…')
-					.setIcon('ruler')
-					.onClick(() => void editGoalUnit(plugin, file, card.key))
-			)
-		}
-		menu.addItem((item) =>
-			item
-				.setTitle('Skip days without it in streaks')
-				.setIcon('flame')
-				.setChecked(hasGoalKey(streakSkips, card.key))
-				.onClick(() => void toggleStreakSkip(plugin, card.key))
-		)
-		if (tag === null) {
-			menu.addItem((item) =>
-				item
-					.setTitle('Hide bar in tracker')
-					.setIcon('eye-off')
-					.setChecked(goalBarHidden(plugin, card.key))
-					.onClick(() => void toggleGoalBar(plugin, card.key))
-			)
-		}
 		const metric = goalLabel(card.goal)
+
+		// What every goal of the metric (or the tag) shares.
 		menu.addItem((item) =>
 			item
 				.setTitle(
@@ -403,23 +383,50 @@
 				.setIcon('palette')
 				.onClick(() => openCardColorMenu(position, metric, tag))
 		)
-		menu.addItem((item) =>
-			item
-				.setTitle('Done badge…')
-				.setIcon('award')
-				.onClick(() => void chooseGoalBadge(plugin, card.key))
-		)
+		if (card.goal.kind === 'metric') {
+			menu.addItem((item) =>
+				item
+					.setTitle(`Change unit of ${metric} goals…`)
+					.setIcon('ruler')
+					.onClick(() => void changeMetricUnit(plugin, metric))
+			)
+		}
 		if (tag === null) {
 			menu.addItem((item) =>
 				item
-					.setTitle('Manage goal')
+					.setTitle(`Manage ${metric} goals`)
 					.setIcon('gauge')
 					.onClick(() => openMetricManager(plugin, metric))
 			)
 		}
+		menu.addSeparator()
+
+		// This goal alone: first what holds on every day, then this note's line.
 		menu.addItem((item) =>
 			item
-				.setTitle('Delete goal')
+				.setTitle('Goal done badge…')
+				.setIcon('award')
+				.onClick(() => void chooseGoalBadge(plugin, card.key))
+		)
+		menu.addItem((item) =>
+			item
+				.setTitle('Skip days without goal in streaks')
+				.setIcon('flame')
+				.setChecked(hasGoalKey(streakSkips, card.key))
+				.onClick(() => void toggleStreakSkip(plugin, card.key))
+		)
+		if (tag === null) {
+			menu.addItem((item) =>
+				item
+					.setTitle('Hide goal bar in tracker')
+					.setIcon('eye-off')
+					.setChecked(goalBarHidden(plugin, card.key))
+					.onClick(() => void toggleGoalBar(plugin, card.key))
+			)
+		}
+		menu.addItem((item) =>
+			item
+				.setTitle('Delete goal (this note only)')
 				.setIcon('trash-2')
 				.setWarning(true)
 				.onClick(() =>

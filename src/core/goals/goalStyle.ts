@@ -55,10 +55,6 @@ export const AGGREGATION_RULE_NAMES: Record<AggregationRule, string> = {
 	max: 'Highest result',
 }
 
-export function isAggregationRule(value: unknown): value is AggregationRule {
-	return AGGREGATION_RULES.some((rule) => rule === value)
-}
-
 export function goalColor(goal: Goal, settings: MetricSettings): string {
 	const metric = goalLabel(goal)
 	return settings[metric]?.color ?? defaultMetricColor(metric)
