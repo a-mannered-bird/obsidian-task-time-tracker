@@ -32,7 +32,7 @@ The block menu offers:
 - **Delete clock line**: remove the clock and keep the task.
 - **Manage task**: open the task in [Manage tasks](task-management.md), where its warnings show too.
 - **Task color…**: give the task a color of its own, or remove it.
-- **Tag color…**, on a tagged task: open [Manage tags](task-management.md#tags) on its main tag (the first one with a color, else its first one) to change that tag's color.
+- **Tag color…**, on a tagged task: set or remove the color of its main tag (the first one with a color, else its first one), everywhere that tag shows.
 
 Every edit is saved when you let go, and its notice has an **Undo** button (see [Undo and redo](undo-redo.md)).
 

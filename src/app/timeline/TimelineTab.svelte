@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { mainTag, taskColor } from 'core/model/chartColors'
+	import { mainTag, tagColor, taskColor } from 'core/model/chartColors'
 	import { Menu } from 'obsidian'
 	import { onMount, tick } from 'svelte'
 	import {
@@ -63,7 +63,8 @@
 		FinishedClockTimes,
 	} from 'core/model/types/tasks'
 	import IssueButton from 'app/manage/IssueButton.svelte'
-	import { openTagManager, openTaskManager } from 'app/manage/TaskManagerModal'
+	import { openTaskManager } from 'app/manage/TaskManagerModal'
+	import { setTagColors } from 'app/manage/tagActions'
 	import { setTaskColors } from 'app/manage/taskActions'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
@@ -724,7 +725,13 @@
 			item
 				.setTitle('Tag color…')
 				.setIcon('tags')
-				.onClick(() => openTagManager(plugin, tag))
+				.onClick(() =>
+					openColorMenu(
+						position,
+						tagColor(tag, tagMappings),
+						(color) => void setTagColors(plugin, [tag], color)
+					)
+				)
 		)
 	}
 

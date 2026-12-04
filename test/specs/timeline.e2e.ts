@@ -811,21 +811,35 @@ describe('timeline tab', function () {
 		)
 		await close()
 
-		await chooseFromMenu(taskA, FINISHED_LATEST_CLOCK_MENU, 'Tag color…')
-		await expect(modal.$('input[aria-label="Filter tags"]')).toHaveValue(
-			'"#project"'
-		)
-		await close()
-
-		await chooseFromMenu(taskA, FINISHED_LATEST_CLOCK_MENU, 'Task color…')
-		const red = browser.$('.menu').$('.menu-item*=Red')
-		await expect(red).toBeDisplayed()
-		await red.click()
-		await browser.waitUntil(async () =>
-			Boolean(
-				(await block(taskA).getAttribute('style'))?.includes('--color-red')
+		/** Pick `color` in the color menu of `item`, and see `label` take it. */
+		const pickColor = async (item: string, color: string, label: string) => {
+			await chooseFromMenu(taskA, FINISHED_LATEST_CLOCK_MENU, item)
+			const choice = browser.$('.menu').$(`.menu-item*=${color}`)
+			await expect(choice).toBeDisplayed()
+			await choice.click()
+			await browser.waitUntil(async () =>
+				Boolean(
+					(await block(label).getAttribute('style'))?.includes(
+						`--color-${color.toLowerCase()}`
+					)
+				)
 			)
-		)
+		}
+		/** Back to no color, leaving the settings as they were. */
+		const removeColor = async (item: string, left: string) => {
+			await chooseFromMenu(taskA, FINISHED_LATEST_CLOCK_MENU, item)
+			await browser.$('.menu').$('.menu-item*=Remove color').click()
+			await browser.waitUntil(async () =>
+				Boolean((await block(taskA).getAttribute('style'))?.includes(left))
+			)
+		}
+
+		// Task B shares the tag, so it follows its color.
+		await pickColor('Tag color…', 'Blue', 'Task B, 09:15 to 09:45')
+		await pickColor('Task color…', 'Red', taskA)
+		await removeColor('Task color…', '--color-blue')
+		// Without its own color, Task A shows its tag's again until that goes too.
+		await removeColor('Tag color…', '--interactive-accent')
 	})
 
 	it('removes the end time of a clock from the block menu', async function () {
