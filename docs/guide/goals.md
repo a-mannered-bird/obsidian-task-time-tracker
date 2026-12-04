@@ -51,14 +51,15 @@ A goal reaching its target stamps a badge on its card (a tick, a gold star, a ro
 
 ### All goals reached
 
-Reaching the last goal of the day is celebrated: confetti in your goals' colors, a fanfare, and a notice. The Goals tab then says so next to **Group by**, for as long as it is true.
+Reaching the last goal of the day is celebrated: confetti in your goals' colors, a fanfare, and a notice. The Goals tab scrolls up to a banner with a medal, which stays for as long as it is true. Under the medal are the emojis of the goals you reached, each shown once; hover or tap them for the list of goals.
 
 ![The Goals tab once all the goals of the day are reached](../assets/all-goals-reached.png)
 
 - Every goal with a target counts, tag goals included. One goal is enough.
-- "At most" goals only have to be under their limit so far; the Goals tab reminds you to stay there. On a day with nothing but limits, the celebration comes when you end the day under them.
+- "At most" goals only have to be under their limit so far; the banner reminds you to stay there. On a day with nothing but limits, the celebration comes when you end the day under them. Otherwise ending the day does not celebrate again.
 - Add a goal afterwards and reach it, and it is celebrated again.
-- With the Goals tab in view, there is no notice. Confetti waits until you are back in Obsidian, and is left out when your system asks for reduced motion.
+- With the Goals tab in view, the celebration waits until you stop clicking there, and there is no notice. Anywhere else, the notice's **See it** button opens the banner.
+- Confetti waits until you are back in Obsidian, and is left out when your system asks for reduced motion.
 
 **Celebrate when all goals are reached**, in [Settings](settings.md#goals), turns it off.
 

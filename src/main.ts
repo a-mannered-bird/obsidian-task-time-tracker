@@ -6,6 +6,7 @@ import { registerFrontmatterTimeCommands } from 'app/tracking/frontmatterTime'
 import { registerGoalCommands } from 'app/goals/goalActions'
 import { registerTagGoalCommands } from 'app/goals/tagGoalActions'
 import {
+	followNote,
 	leaveOtherDay,
 	openNoteAtLine,
 	registerNoteNavigationCommands,
@@ -102,7 +103,7 @@ export default class TaskTimeTracker extends Plugin {
 	/** Goal sounds, silent while the setting is off. */
 	readonly sounds = new SoundPlayer(() => this.settings.playSounds)
 	/** Confetti and notice once a day's goals are all reached. */
-	readonly celebration = new GoalCelebration(() => this.settings)
+	readonly celebration = new GoalCelebration(this)
 	/** The settings as components follow them; see LiveSettings. */
 	readonly liveSettings = new LiveSettings(() => this.settings)
 	/** Command names by id within the plugin, for the shortcut tooltips. */
@@ -150,7 +151,7 @@ export default class TaskTimeTracker extends Plugin {
 		registerCustomIcons()
 		this.register(() => this.sounds.close())
 		this.register(hideGoalNotices)
-		this.celebration.register(this)
+		this.register(() => this.celebration.close())
 		this.dailyLogs.register(this)
 		this.clock.register(this)
 		this.issues.register()
@@ -371,6 +372,13 @@ export default class TaskTimeTracker extends Plugin {
 		closeSettings(this.app)
 		await leaveOtherDay(this)
 		await this.openDailyViewTab(tab)
+	}
+
+	/** The Goals tab on a note, which is opened when the view follows another. */
+	async openGoalsOf(path: string) {
+		closeSettings(this.app)
+		await followNote(this, path)
+		await this.openDailyViewTab('goals')
 	}
 
 	/**

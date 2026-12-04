@@ -1,6 +1,6 @@
-import type { GoalAlert } from 'core/goals/allGoals'
+import type { GoalSound } from 'core/goals/goalCrossings'
 
-type Sound = NonNullable<GoalAlert['sound']>
+type Sound = GoalSound | 'celebration'
 
 type Tone = {
 	frequency: number

@@ -38,10 +38,13 @@ function createPieces(colors: string[]): Piece[] {
 }
 
 /**
- * Confetti over the whole window, shot from its bottom corners. Clicks go
- * through it. Returns what takes it away before its end.
+ * Confetti over the whole window, shot from its bottom corners, in CSS
+ * colors. Clicks go through it. None with reduced motion. Returns what takes
+ * it away before its end.
  */
-function throwConfetti(win: Window, cssColors: string[]): () => void {
+export function throwConfetti(win: Window, cssColors: string[]): () => void {
+	if (win.matchMedia('(prefers-reduced-motion: reduce)').matches)
+		return () => {}
 	const doc = win.document
 	const canvas = doc.createElement('canvas')
 	canvas.className = 'task-time-tracker-confetti'
@@ -99,52 +102,5 @@ function throwConfetti(win: Window, cssColors: string[]): () => void {
 	return () => {
 		win.cancelAnimationFrame(frame)
 		canvas.remove()
-	}
-}
-
-/**
- * One throw at a time, in the window last used. Without the focus it waits
- * to be seen: it starts once that window gets the focus back.
- */
-export class Confetti {
-	private stop: (() => void) | null = null
-	private waiting: { path: string; stop: () => void } | null = null
-
-	/** Celebrate the goals of the note at `path`, in their CSS colors. */
-	celebrate(path: string, colors: string[]): void {
-		this.close()
-		const win = window.activeWindow
-		if (
-			colors.length === 0 ||
-			win.matchMedia('(prefers-reduced-motion: reduce)').matches
-		)
-			return
-		if (win.document.hasFocus()) {
-			this.stop = throwConfetti(win, colors)
-			return
-		}
-		const onFocus = () => {
-			this.waiting = null
-			this.stop = throwConfetti(win, colors)
-		}
-		win.addEventListener('focus', onFocus, { once: true })
-		this.waiting = {
-			path,
-			stop: () => win.removeEventListener('focus', onFocus),
-		}
-	}
-
-	/** The note's goals are no longer all reached: nothing left to wait for. */
-	cancel(path: string): void {
-		if (this.waiting?.path !== path) return
-		this.waiting.stop()
-		this.waiting = null
-	}
-
-	close(): void {
-		this.stop?.()
-		this.stop = null
-		this.waiting?.stop()
-		this.waiting = null
 	}
 }

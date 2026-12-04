@@ -15,6 +15,15 @@ Reaching the last goal of a day is celebrated, and the days in a row with every 
   - one notice, "🎉 All 4 goals reached.", instead of the last goal's own. The only goal reached is named ("Goal of the day reached: …"), open limits are recalled ("Stay under your limits."), and a day with only limits says "All 2 limits held." Left out when the Goals tab already shows that day, whose header says it;
   - a header above the cards of the Goals tab, for as long as the goals are all reached. A limit broken afterwards removes it and gives the usual warning. It sits beside the Group by menu, in a bar whose height is always reserved: a row of its own would push the cards from under the pointer of someone clicking a stepper past the target.
 
+  Changed 2026-12-04: the text beside the Group by menu was too small a reward. It is now a banner at the top of the Goals tab: a big medal, the title, the goals' emojis, and "Just stay under your limit goals for the rest of the day" while a limit is open, or "Your day is complete" once the day is over.
+  - Emojis: those of the goals' cards, in a ring of the goal's color. Goals sharing an emoji show it once, without a count, in the first one's color; the row's tooltip lists every goal reached, one per line.
+  - The tab scrolls to it, the medal stamps in and the banner glows for 3 seconds. The keyboard focus stays where it is.
+  - With the tab in view, all of it (fanfare and confetti included) waits for a second without a click or key there, as the banner moves the cards: someone stepping from 9 to 12 km passes the target of 10 on the way. When a goal opens again, the banner's space stays for as long, for the same reason.
+  - It celebrates once: ending the day only updates the banner's texts, except on a day with only limits, whose celebration that is.
+  - The notice has a See it button opening the banner. The tab is never switched on its own.
+
+  Left aside: a ring with one segment per goal, and a big number on solid green.
+
   It can happen with the daily view closed (a command, a running clock), so it does not live in the Goals tab alone. Left aside: a modal, which would take the focus while the user types.
 
 - **Setting:** "Celebrate when all goals are reached", on by default, for all four. Off, the last goal has its normal chime and notice. The streak in the stats does not depend on it. Left aside: a toggle for the confetti alone.

@@ -62,6 +62,15 @@ export async function leaveOtherDay(plugin: TaskTimeTracker) {
 	await openInWorkspace(plugin, await todayNote(plugin, config))
 }
 
+/** Has the daily view show this note, opening it when it follows another. */
+export async function followNote(plugin: TaskTimeTracker, path: string) {
+	const config = plugin.getDailyNotesConfig()
+	const file = plugin.app.vault.getFileByPath(path)
+	if (!config || !file) return
+	if (resolveTarget(plugin.app, config, new Date()).path === path) return
+	await openInWorkspace(plugin, file)
+}
+
 export function registerNoteNavigationCommands(plugin: TaskTimeTracker) {
 	plugin.addCommand({
 		id: 'open-previous-note',

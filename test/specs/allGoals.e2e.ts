@@ -2,21 +2,24 @@ import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { TEST_IDS } from '../../src/app/kit/testIds'
-import { openDailyView, selectDailyViewTab } from './support/dailyView'
+import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
 import { typeTime } from './support/timePrompt'
+import { hoverForTooltip } from './support/tooltip'
 import { resetVault } from './support/vault'
 
 /**
- * Reaching the last goal of the day: confetti once the window has the focus,
- * a notice unless the Goals tab shows the day, and a line in that tab.
+ * Reaching the last goal of the day: a banner in the Goals tab after the last
+ * click there, confetti once the window has the focus, and a notice leading
+ * to the banner when that tab is not in view.
  */
 
 const today = dayNote(0)
 
 const confetti = () => browser.$(`[data-testid="${TEST_IDS.confetti}"]`)
 const status = () => browser.$('[role="tabpanel"] [role="status"]')
+const banner = (title: string) => status().$(`span=${title}`)
 const increase = (title: string) =>
 	browser.$(`button[aria-label="Increase ${title}"]`)
 const result = (title: string) =>
@@ -59,6 +62,19 @@ function countNotices(text: string): Promise<number> {
 	)
 }
 
+async function endDay() {
+	await browser.executeObsidianCommand(
+		'obsidian-task-time-tracker:complete-journal-entry'
+	)
+	const prompt = browser.$('.modal')
+	await expect(prompt.$('.modal-title')).toHaveText(
+		'When does the tracking period end?'
+	)
+	await typeTime(prompt, '00:01')
+	await prompt.$('button=OK').click()
+	await expect(noticeWith('Day ended')).toBeDisplayed()
+}
+
 describe('all goals reached', function () {
 	beforeEach(async function () {
 		await resetVault()
@@ -95,10 +111,18 @@ describe('all goals reached', function () {
 
 		await increase('Read · pages').click()
 		await expect(result('Read · pages')).toHaveValue('30')
-		await expect(status()).toHaveText(
-			/^🎉 All 2 goals reached\s+Stay under your limit$/
+		await expect(banner('All 2 goals reached')).toBeDisplayed()
+		await expect(
+			banner('Just stay under your limit goals for the rest of the day')
+		).toBeDisplayed()
+		// Both goals have the default emoji, shown once for the two.
+		const icons = status().$('[role="img"]')
+		await expect(icons).toHaveText('🎯')
+		await hoverForTooltip(icons)
+		await expect(browser.$('.tooltip')).toHaveText(
+			/^Run · distance 10\/10 km\s+Read · pages 30\/30$/
 		)
-		// The line says it already.
+		// The banner says it already.
 		assert.strictEqual(await countNotices('goals reached'), 0)
 
 		// The confetti waited for the window to be looked at, then goes away.
@@ -124,11 +148,13 @@ describe('all goals reached', function () {
 				'🎉 Goal of the day reached: "Run" · distance 10/10 km.'
 			)
 		)
-		await clickNoticeButton(notice, 'Dismiss')
+		await clickNoticeButton(notice, 'See it')
 		await notice.waitForExist({ reverse: true })
-
-		await selectDailyViewTab('Goals')
-		await expect(status()).toHaveText('🎉 Goal of the day reached')
+		await expect(browser.$('button[role="tab"]=Goals')).toHaveAttribute(
+			'aria-selected',
+			'true'
+		)
+		await expect(banner('Goal of the day reached')).toBeDisplayedInViewport()
 	})
 
 	it('celebrates a day with only limits once it is ended', async function () {
@@ -144,19 +170,37 @@ describe('all goals reached', function () {
 		await openDailyView('Goals')
 		await expect(status()).toHaveText('')
 
-		await browser.executeObsidianCommand(
-			'obsidian-task-time-tracker:complete-journal-entry'
-		)
-		const prompt = browser.$('.modal')
-		await expect(prompt.$('.modal-title')).toHaveText(
-			'When does the tracking period end?'
-		)
-		await typeTime(prompt, '00:01')
-		await prompt.$('button=OK').click()
-		await expect(noticeWith('Day ended')).toBeDisplayed()
-		await expect(status()).toHaveText('🎉 Limit held')
+		await endDay()
+		await expect(banner('Limit held')).toBeDisplayed()
+		await expect(banner('Your day is complete')).toBeDisplayed()
 		await returnToWindow()
 		await expect(confetti()).toBeDisplayed()
+	})
+
+	it('does not celebrate again when the day ends', async function () {
+		await writeToday([
+			'---',
+			`day_start: ${today.date}T00:00:00`,
+			'---',
+			'- [ ] Run',
+			'      [goal::distance 10/10 km]',
+			`      [clock::${today.date}T00:00:00--${today.date}T00:01:00]`,
+			'- [ ] Games',
+			'      [goal::<1h]',
+			`      [clock::${today.date}T00:00:00--${today.date}T00:01:00]`,
+		])
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Goals')
+		// Reached before the tab opened: shown, not celebrated.
+		await expect(banner('Goal of the day reached')).toBeDisplayed()
+
+		await endDay()
+		await expect(banner('All 2 goals reached')).toBeDisplayed()
+		await expect(banner('Your day is complete')).toBeDisplayed()
+		// Longer than the wait for the last click.
+		await browser.pause(1500)
+		await returnToWindow()
+		assert.strictEqual(await confetti().isExisting(), false)
 	})
 
 	it('treats the last goal like any other once turned off', async function () {

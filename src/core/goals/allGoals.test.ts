@@ -7,6 +7,8 @@ import {
 	describeAllGoals,
 	describeCelebration,
 	goalAlert,
+	reachedGoalLines,
+	reachedIcons,
 } from './allGoals'
 import { goalCrossings, goalStates, noteGoalCards } from './goalCrossings'
 
@@ -130,7 +132,7 @@ describe('goalAlert', () => {
 		const before = cards([...run(10), ...write('09:50')])
 		const after = cards([...run(10), ...write('10:00')])
 		expect(alert(before, after)).toEqual({
-			sound: 'celebration',
+			sound: null,
 			notices: [],
 			celebrates: true,
 		})
@@ -199,29 +201,38 @@ describe('goalAlert', () => {
 	})
 })
 
+const mixed = [
+	'- [ ] Read #leisure',
+	'      [goal::pages 30/30]',
+	'      [goal::chapters 2/2]',
+	'- [ ] Snacks',
+	'      [goal::cookies 1/<2]',
+]
+
 describe('describeAllGoals', () => {
 	it('says nothing while a goal is open', () => {
 		expect(
-			describeAllGoals(cards(['- [ ] Read', '      [goal::pages 3/30]']))
+			describeAllGoals(cards(['- [ ] Read', '      [goal::pages 3/30]']), false)
 		).toBe(null)
 	})
 
 	it('counts the goals reached, and reminds of the limits still open', () => {
-		const lines = [
-			'- [ ] Read',
-			'      [goal::pages 30/30]',
-			'      [goal::chapters 2/2]',
-			'- [ ] Snacks',
-			'      [goal::cookies 1/<2]',
-		]
-		expect(describeAllGoals(cards(lines))).toEqual({
+		expect(describeAllGoals(cards(mixed), false)).toEqual({
 			title: 'All 2 goals reached',
-			hint: 'Stay under your limit',
+			hint: 'Just stay under your limit goals for the rest of the day',
 		})
-		expect(describeAllGoals(cards(lines, ended))).toEqual({
+	})
+
+	it('counts the limits too once the day is over', () => {
+		expect(describeAllGoals(cards(mixed, ended), true)).toEqual({
 			title: 'All 3 goals reached',
-			hint: null,
+			hint: 'Your day is complete',
 		})
+	})
+
+	it('adds nothing while a day without limits goes on', () => {
+		const lines = ['- [ ] Read', '      [goal::pages 30/30]']
+		expect(describeAllGoals(cards(lines), false)?.hint).toBe(null)
 	})
 
 	it('speaks of limits on a day with nothing else', () => {
@@ -230,15 +241,53 @@ describe('describeAllGoals', () => {
 			'      [goal::cookies 1/<2]',
 			'      [goal::sodas 0/<1]',
 		]
-		expect(describeAllGoals(cards(lines, ended))?.title).toBe(
+		expect(describeAllGoals(cards(lines, ended), true)?.title).toBe(
 			'All 2 limits held'
 		)
 	})
 })
 
+describe('reachedGoalLines', () => {
+	it('lists every goal reached, tag goals last, limits once held', () => {
+		const lines = [
+			...mixed,
+			'- [ ] Write #work',
+			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+		]
+		const tagGoals = ['#work 1h']
+		expect(reachedGoalLines(cards(lines, { tagGoals }))).toEqual([
+			'Read · pages 30/30',
+			'Read · chapters 2/2',
+			'#work · 1h',
+		])
+		expect(reachedGoalLines(cards(lines, { tagGoals, ...ended }))).toContain(
+			'Snacks · cookies 1/<2'
+		)
+	})
+})
+
+describe('reachedIcons', () => {
+	it('shows an emoji shared by several goals once, in the first color', () => {
+		const shown = cards([
+			...mixed,
+			'- [ ] Run',
+			'      [goal::distance 10/10 km]',
+		])
+		const settings = {
+			pages: { emoji: '📖', color: 'red' },
+			chapters: { emoji: '📖', color: 'blue' },
+			distance: { emoji: '🏃', color: 'green' },
+		}
+		expect(reachedIcons(shown, settings, [])).toEqual([
+			{ emoji: '📖', color: 'red' },
+			{ emoji: '🏃', color: 'green' },
+		])
+	})
+})
+
 describe('describeCelebration', () => {
 	const notice = (shown: ReturnType<typeof cards>) =>
-		plainNoticeText(describeCelebration(shown) ?? '')
+		plainNoticeText(describeCelebration(shown, false) ?? '')
 
 	it('names the goal when there is only one', () => {
 		expect(
@@ -247,17 +296,8 @@ describe('describeCelebration', () => {
 	})
 
 	it('counts several, with what is left to hold', () => {
-		expect(
-			notice(
-				cards([
-					'- [ ] Read',
-					'      [goal::pages 30/30]',
-					'      [goal::chapters 2/2]',
-					'- [ ] Snacks',
-					'      [goal::cookies 1/<2]',
-					'      [goal::sodas 0/<1]',
-				])
-			)
-		).toBe('🎉 All 2 goals reached. Stay under your limits.')
+		expect(notice(cards(mixed))).toBe(
+			'🎉 All 2 goals reached. Just stay under your limit goals for the rest of the day.'
+		)
 	})
 })

@@ -1,6 +1,7 @@
 import type { DailyLog } from 'core/notes/dailyLogs'
 import { isSameDay } from 'core/notes/dailyNotes'
-import { allGoalsState, goalAlert } from 'core/goals/allGoals'
+import { goalAlert } from 'core/goals/allGoals'
+import { isDayOver } from 'core/goals/goalCards'
 import { noteGoalCards } from 'core/goals/goalCrossings'
 import { isRunning } from 'core/model/note'
 import type TaskTimeTracker from 'main'
@@ -30,10 +31,11 @@ export function registerGoalAlerts(plugin: TaskTimeTracker): void {
 			dayEnded: log.dayEnd !== null,
 			celebrate: plugin.settings.celebrateAllGoals,
 		})
+		const day = { path, cards, dayOver: isDayOver(log, now) }
+		if (alert.celebrates) celebration.celebrate(day)
+		else celebration.follow(day)
 		if (alert.sound) plugin.sounds.play(alert.sound)
 		showCrossingNotices(alert.notices)
-		if (alert.celebrates) celebration.celebrate(path, cards)
-		else if (allGoalsState(cards) === 'open') celebration.cancel(path)
 	}
 
 	// Time goals of running clocks cross with time alone, without a change.

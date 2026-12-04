@@ -200,7 +200,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName('Celebrate when all goals are reached')
 			.setDesc(
-				'Confetti, a fanfare and a notice when you reach the last goal of the day, and a line above the goal cards. When off, the last goal is like any other.'
+				'Confetti, a fanfare and a notice when you reach the last goal of the day, and a banner above the goal cards. When off, the last goal is like any other.'
 			)
 			.addToggle((toggle) =>
 				toggle.setValue(settings.celebrateAllGoals).onChange(async (value) => {

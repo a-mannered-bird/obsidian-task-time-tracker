@@ -40,7 +40,11 @@
 		type GoalCard,
 		type GoalSuggestion,
 	} from 'core/goals/goalCards'
-	import { describeAllGoals } from 'core/goals/allGoals'
+	import {
+		describeAllGoals,
+		reachedGoalLines,
+		reachedIcons,
+	} from 'core/goals/allGoals'
 	import {
 		cardsReached,
 		goalCrossings,
@@ -68,12 +72,12 @@
 		tagGoalStreak,
 	} from 'core/goals/goalStyle'
 	import type { IssuesByName } from 'core/manage/vaultIssues'
-	import { NOTICE_ICON } from 'core/model/noticeText'
 	import { formatLocalDate } from 'core/model/time'
 	import { colorChoices, tagColor, tagColorTitle } from 'core/model/chartColors'
 	import { clickPoint } from 'app/kit/clickPoint'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
+	import { afterLastInput } from 'app/kit/lastInput'
 	import { arrowStep } from 'app/kit/stepper'
 	import { suggestionFlight } from 'app/kit/suggestionFlight'
 	import { selectOnFocus } from 'app/kit/selectOnFocus'
@@ -86,6 +90,7 @@
 	import { setTagColors } from 'app/manage/tagActions'
 	import { openMetricManager } from 'app/manage/TaskManagerModal'
 	import type TaskTimeTracker from 'main'
+	import AllGoalsBanner from './AllGoalsBanner.svelte'
 
 	type Props = {
 		plugin: TaskTimeTracker
@@ -197,15 +202,61 @@
 		tagGoalCards(log?.tagGoals ?? [], log?.tasks ?? [], now, dayOver)
 	)
 	const celebrates = $derived(plugin.liveSettings.current.celebrateAllGoals)
-	const allGoals = $derived(
-		celebrates ? describeAllGoals([...cards, ...tagCards]) : null
-	)
-
 	let tabElement = $state<HTMLElement | null>(null)
 	const shownNote = $derived(log?.file.path ?? null)
+	/** The banner waits for the celebration to start (see GoalCelebration). */
+	let bannerHeld = $state(false)
+	let bannerPlaying = $state(false)
+	let bannerElement = $state<HTMLElement | null>(null)
+	let bannerHeight = $state(0)
+	const banner = $derived(
+		celebrates && !bannerHeld
+			? describeAllGoals([...cards, ...tagCards], dayOver)
+			: null
+	)
+	/** The note whose banner just went, its space kept until the last click. */
+	let bannerGap = $state<string | null>(null)
+
+	const BANNER_PLAY_MS = 3000
+	let bannerTimer: number | undefined
+	async function playBanner() {
+		window.clearTimeout(bannerTimer)
+		bannerPlaying = false
+		await tick()
+		bannerPlaying = true
+		await tick()
+		const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+		bannerElement?.scrollIntoView({
+			block: 'center',
+			behavior: still ? 'auto' : 'smooth',
+		})
+		bannerTimer = window.setTimeout(
+			() => (bannerPlaying = false),
+			BANNER_PLAY_MS
+		)
+	}
+
 	$effect(() => {
 		if (!tabElement || shownNote === null) return
-		return plugin.celebration.showsNote(tabElement, shownNote)
+		return plugin.celebration.showsNote({
+			path: shownNote,
+			element: tabElement,
+			hold: (held) => (bannerHeld = held),
+			play: () => void playBanner(),
+		})
+	})
+
+	$effect(() => {
+		if (banner) {
+			bannerGap = shownNote
+			return
+		}
+		if (!tabElement || bannerGap === null) return
+		if (bannerGap !== shownNote) {
+			bannerGap = null
+			return
+		}
+		return afterLastInput(tabElement, () => (bannerGap = null))
 	})
 
 	const tagSuggestions = $derived(suggestions.filter((s) => s.tag !== null))
@@ -466,6 +517,27 @@
 </script>
 
 <div class="goals-tab" aria-busy={loading} bind:this={tabElement}>
+	<!-- Always there, for screen readers to be told when the banner comes. -->
+	<div
+		class="all-goals"
+		class:is-empty={!banner && bannerGap === null}
+		role="status"
+		bind:this={bannerElement}
+	>
+		{#if banner}
+			{@const all = [...cards, ...tagCards]}
+			<div bind:offsetHeight={bannerHeight}>
+				<AllGoalsBanner
+					text={banner}
+					icons={reachedIcons(all, metricSettings, tagMappings)}
+					goals={reachedGoalLines(all)}
+					playing={bannerPlaying}
+				/>
+			</div>
+		{:else if bannerGap !== null}
+			<div style:height="{bannerHeight}px"></div>
+		{/if}
+	</div>
 	<div class="goals-header">
 		{#if log && (suggestions.length || daySuggestions.rejected.length)}
 			{@const date = log.date}
@@ -509,30 +581,19 @@
 				</button>
 			</div>
 		{/if}
-		<div class="goals-bar">
-			<label class="group-by">
-				Group by
-				<select
-					class="dropdown"
-					aria-label="Group goals by"
-					value={grouping}
-					onchange={setGrouping}
-				>
-					{#each Object.entries(GOAL_GROUPING_NAMES) as [value, name] (value)}
-						<option {value}>{name}</option>
-					{/each}
-				</select>
-			</label>
-			<!-- Beside the menu: a row of its own would push the cards from under a click on a stepper. -->
-			<div class="all-goals" role="status">
-				{#if allGoals}
-					<span>{NOTICE_ICON.celebration} {allGoals.title}</span>
-					{#if allGoals.hint}
-						<span class="all-goals-hint">{allGoals.hint}</span>
-					{/if}
-				{/if}
-			</div>
-		</div>
+		<label class="group-by">
+			Group by
+			<select
+				class="dropdown"
+				aria-label="Group goals by"
+				value={grouping}
+				onchange={setGrouping}
+			>
+				{#each Object.entries(GOAL_GROUPING_NAMES) as [value, name] (value)}
+					<option {value}>{name}</option>
+				{/each}
+			</select>
+		</label>
 	</div>
 
 	<!-- One grid for every list, so each task's cards fill the row after the last. -->
@@ -809,36 +870,15 @@
 
 	.group-by {
 		display: flex;
-		flex-shrink: 0;
 		align-items: center;
 		gap: var(--size-4-2);
 		color: var(--text-muted);
 		font-size: var(--font-ui-small);
 	}
 
-	/* As high as the three lines the celebration takes in a sidebar, so that it moves no card. */
-	.goals-bar {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--size-4-2);
-		width: 100%;
-		min-height: 48px;
-	}
-
-	.all-goals {
-		display: grid;
-		justify-items: end;
-		text-align: end;
-		color: var(--color-green);
-		font-size: var(--font-ui-smaller);
-		font-weight: var(--font-semibold);
-		line-height: 1.3;
-	}
-
-	.all-goals-hint {
-		color: var(--text-muted);
-		font-weight: var(--font-normal);
+	/* Out of the grid, which would give it a gap. */
+	.all-goals.is-empty {
+		position: absolute;
 	}
 
 	.goals-toolbar {
