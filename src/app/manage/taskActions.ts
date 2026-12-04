@@ -34,7 +34,7 @@ import { runBehindScreen } from 'app/kit/VaultRunModal'
 import { promptRetag } from './RetagModal'
 import { promptText } from 'app/kit/TextPromptModal'
 import type TaskTimeTracker from 'main'
-import { noteIo } from 'app/vault/target'
+import { noteIo, readNoteContent } from 'app/vault/target'
 import { showUndoNotice } from 'app/vault/editHistory'
 
 /** Set or clear the color of the tasks. */
@@ -284,45 +284,33 @@ export async function retagTasks(
 
 /**
  * Join the overlapping clocks of a task in one note — the consolidation
- * engine on a single note with no other name involved. The modification is
- * explained first, until the user asks not to be told again.
+ * engine on a single note with no other name involved — after a confirmation
+ * showing the lines before and after.
  */
 export async function joinOverlappingClocks(
 	plugin: TaskTimeTracker,
 	name: string,
 	path: string
 ): Promise<boolean> {
-	if (!plugin.settings.skipOverlapJoinNotice) {
-		const file = plugin.app.vault.getFileByPath(path)
-		if (!file) {
-			showNotice(`${NOTICE_ICON.warning} ${path} no longer exists.`)
-			return false
-		}
-		const content = await plugin.app.vault.cachedRead(file)
-		const confirmed = await confirmAction(plugin.app, {
-			title: 'Join overlapping clocks',
-			message: [`The lines of "${name}" in ${path} change as follows:`],
-			diff: {
-				before: extractTaskBlocks(content, name),
-				after: extractTaskBlocks(
-					consolidateTasks(content, [], name).content,
-					name
-				),
-			},
-			confirmText: 'Join',
-			dontAskAgain: 'Do not show this preview again',
-		})
-		if (!confirmed) return false
-		if (confirmed.dontAskAgain) {
-			plugin.settings.skipOverlapJoinNotice = true
-			await plugin.saveSettings()
-		}
-	}
 	const file = plugin.app.vault.getFileByPath(path)
 	if (!file) {
 		showNotice(`${NOTICE_ICON.warning} ${path} no longer exists.`)
 		return false
 	}
+	const content = await readNoteContent(plugin, file)
+	const confirmed = await confirmAction(plugin.app, {
+		title: 'Join overlapping clocks',
+		message: [`The lines of "${name}" in ${path} change as follows:`],
+		diff: {
+			before: extractTaskBlocks(content, name),
+			after: extractTaskBlocks(
+				consolidateTasks(content, [], name).content,
+				name
+			),
+		},
+		confirmText: 'Join',
+	})
+	if (!confirmed) return false
 	const edit = plugin.history.begin()
 	const recorder = recordWrites(noteIo(plugin, file, edit))
 	let removed = 0

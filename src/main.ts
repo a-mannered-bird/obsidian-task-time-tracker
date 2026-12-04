@@ -222,6 +222,8 @@ export default class TaskTimeTracker extends Plugin {
 		// Dropped settings; zoom and scroll are remembered per note, fitted until chosen.
 		delete data.timelineFitOnOpen
 		delete data.timelineZoom
+		// Dropped setting; joining overlapping clocks always shows its preview.
+		delete data.skipOverlapJoinNotice
 		this.settings = Object.assign(
 			{},
 			DEFAULT_SETTINGS,

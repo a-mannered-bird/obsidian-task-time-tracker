@@ -36,8 +36,6 @@ The plugin asks once, the first time you use it, when you already keep daily not
 
 One switch per kind of [warning](task-management.md#warnings), to stop flagging a whole kind, in the managers and in the daily view. **Dismissed warnings** counts the warnings you ignored one by one, and **Forget them** brings them all back.
 
-**Preview before joining overlapping clocks** shows the lines before and after before the one-click fix of overlapping clocks.
-
 ## Hotkeys
 
 Commands come without hotkeys, so they never clash with yours. Assign them under Settings → Hotkeys, searching for "Task Time Tracker". The buttons of the daily view tell you, in their tooltip, which command does the same thing and its hotkey once set.

@@ -63,20 +63,20 @@ These operations rewrite many notes at once, so they work differently from the r
 
 The Issues column flags what looks wrong, and **Issues only** keeps the rows that have some:
 
-| Warning                                | What it means and the fix offered                                                      |
-| -------------------------------------- | -------------------------------------------------------------------------------------- |
-| Name close to another task             | Probably a typo of another task (`Emial`, `Email`): merge them.                        |
-| Unusually long session                 | A clock of 16 hours or more, or far longer than the task's usual sessions: show it.    |
-| Tags differ between notes              | The task carries different tags on different days: change its tags.                    |
-| Overlapping clocks                     | Two clocks of the same task overlap, so the time counts twice: join them in one click. |
-| Clock ending before it starts          | Its times are wrong, so it counts no time: show it.                                    |
-| Clock still running in a past note     | A clock was never stopped: show it.                                                    |
-| Clock outside the start and end of day | The clock belongs to another day, or its times are wrong: show it.                     |
-| Goal line not understood               | A `[goal::…]` line the plugin cannot read: open the line.                              |
-| Goal written with several units        | The same goal written in `km` one day, `mi` another.                                   |
-| Tag close to another tag               | Probably a typo of another tag: merge them.                                            |
-| Goal close to another goal             | Probably a typo of another metric: merge them.                                         |
-| Goal with several units                | A metric written in several units, so its total only counts the latest: use one unit.  |
+| Warning                                | What it means and the fix offered                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------- |
+| Name close to another task             | Probably a typo of another task (`Emial`, `Email`): merge them.                       |
+| Unusually long session                 | A clock of 16 hours or more, or far longer than the task's usual sessions: show it.   |
+| Tags differ between notes              | The task carries different tags on different days: change its tags.                   |
+| Overlapping clocks                     | Two clocks of the same task overlap, so the time counts twice: preview and join them. |
+| Clock ending before it starts          | Its times are wrong, so it counts no time: show it.                                   |
+| Clock still running in a past note     | A clock was never stopped: show it.                                                   |
+| Clock outside the start and end of day | The clock belongs to another day, or its times are wrong: show it.                    |
+| Goal line not understood               | A `[goal::…]` line the plugin cannot read: open the line.                             |
+| Goal written with several units        | The same goal written in `km` one day, `mi` another.                                  |
+| Tag close to another tag               | Probably a typo of another tag: merge them.                                           |
+| Goal close to another goal             | Probably a typo of another metric: merge them.                                        |
+| Goal with several units                | A metric written in several units, so its total only counts the latest: use one unit. |
 
 **Show it**: picking such a warning from its menu opens the [Timeline tab](timeline.md) on that day, scrolled and zoomed to the clock, which stays outlined until you next press on the timeline. Fix it there by dragging its edges or from its menu. The day's note is opened too, with the clock's line highlighted. Opening a note from a warning also closes Settings, if you came from there. A clock dated too far from its note to fit on the timeline opens at its line in the note instead.
 

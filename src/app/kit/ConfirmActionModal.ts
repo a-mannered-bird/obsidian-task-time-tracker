@@ -24,14 +24,10 @@ type Options = {
 	typeToConfirm?: string | ((choice: string) => string)
 	/** A rewrite shown as a line diff (removed and added lines colored). */
 	diff?: { before: string[]; after: string[] }
-	/** Offer a "do not show this again" toggle with this label. */
-	dontAskAgain?: string
 }
 
 export type ConfirmedAction = {
 	choice: string
-	/** The user ticked the "do not show this again" toggle. */
-	dontAskAgain: boolean
 }
 
 /**
@@ -51,7 +47,6 @@ class ConfirmActionModal extends Modal {
 	private confirmed = false
 	private choice: string
 	private typed = ''
-	private dontAskAgain = false
 	private typeSetting: Setting | null = null
 	private confirmButton: ButtonComponent | null = null
 
@@ -114,14 +109,6 @@ class ConfirmActionModal extends Modal {
 			})
 		}
 
-		if (options.dontAskAgain) {
-			new Setting(contentEl)
-				.setName(options.dontAskAgain)
-				.addToggle((toggle) =>
-					toggle.onChange((value) => (this.dontAskAgain = value))
-				)
-		}
-
 		new Setting(contentEl)
 			.addButton((button) =>
 				button.setButtonText('Cancel').onClick(() => this.close())
@@ -140,11 +127,7 @@ class ConfirmActionModal extends Modal {
 
 	onClose(): void {
 		this.contentEl.empty()
-		this.resolve(
-			this.confirmed
-				? { choice: this.choice, dontAskAgain: this.dontAskAgain }
-				: null
-		)
+		this.resolve(this.confirmed ? { choice: this.choice } : null)
 	}
 
 	private expectedText(): string | undefined {

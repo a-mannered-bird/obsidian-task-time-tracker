@@ -140,6 +140,53 @@ describe('issues in the daily view', function () {
 		await closeModal()
 	})
 
+	it('previews the lines before joining overlapping clocks', async function () {
+		const before = [
+			'- [ ] Gardening',
+			'      [clock::2026-08-03T09:00:00--2026-08-03T10:30:00]',
+			'      [clock::2026-08-03T10:00:00--2026-08-03T12:00:00]',
+		].join('\n')
+		await obsidianPage.write(NOTE, before)
+		await openDailyView('Tracker')
+		const title = browser.$('.modal-title=Join overlapping clocks')
+		const preview = browser.$('.modal*=The lines of').$('pre')
+
+		await openWarning(
+			'Gardening',
+			'Overlapping clocks: 1',
+			'Overlapping clocks in'
+		)
+		await expect(title).toBeDisplayed()
+		await expect(preview).toHaveText(
+			expect.stringContaining('2026-08-03T09:00:00--2026-08-03T12:00:00')
+		)
+		await browser.$('button=Cancel').click()
+		await title.waitForExist({ reverse: true })
+		assert.strictEqual(await obsidianPage.read(NOTE), before)
+
+		await pickWarning(
+			'Gardening',
+			'Overlapping clocks: 1',
+			'Overlapping clocks in'
+		)
+		await expect(title).toBeDisplayed()
+		await browser.$('button=Join').click()
+		await expect(noticeWith('1 clock line joined')).toBeDisplayed()
+		// 09:00–10:30 and 10:00–12:00 share half an hour: one clock of 3h.
+		assert.strictEqual(
+			await obsidianPage.read(NOTE),
+			[
+				'- [ ] Gardening',
+				'      [clock::2026-08-03T09:00:00--2026-08-03T12:00:00]',
+			].join('\n')
+		)
+		// The first table: the hidden tabs have rows without issues too.
+		await expect(
+			modal().$('tbody').$('[aria-label="No issues"]')
+		).toBeDisplayed()
+		await closeModal()
+	})
+
 	it('shows the clock of a warning on the timeline of its day', async function () {
 		await obsidianPage.write(
 			'2026-08-02.md',

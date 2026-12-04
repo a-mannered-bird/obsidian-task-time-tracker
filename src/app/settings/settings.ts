@@ -46,8 +46,6 @@ export interface TaskTimeTrackerSettings {
 	 * task management panel. Typing a hidden name resurfaces the task.
 	 */
 	hiddenTasks: string[]
-	/** The explanation before joining overlapping clocks was dismissed for good. */
-	skipOverlapJoinNotice: boolean
 	/** Warning kinds switched off entirely. */
 	ignoredIssueKinds: IssueKind[]
 	/** Individual warnings dismissed (keys from issueKey). */
@@ -92,7 +90,6 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	oldTrackingNotes: [],
 	taskColors: {},
 	hiddenTasks: [],
-	skipOverlapJoinNotice: false,
 	ignoredIssueKinds: [],
 	dismissedIssues: [],
 	dismissedGoalSuggestions: [],
@@ -267,20 +264,6 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 					})
 			)
 		}
-
-		new Setting(containerEl)
-			.setName('Preview before joining overlapping clocks')
-			.setDesc(
-				'Show the task lines before and after the "overlapping clocks" fix before running it. Turned off by the "do not show this preview again" toggle of that preview.'
-			)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(!settings.skipOverlapJoinNotice)
-					.onChange(async (value) => {
-						settings.skipOverlapJoinNotice = !value
-						await this.plugin.saveSettings()
-					})
-			)
 
 		new Setting(containerEl)
 			.setName('Dismissed warnings')
