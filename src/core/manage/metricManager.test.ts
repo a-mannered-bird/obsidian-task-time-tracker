@@ -66,7 +66,6 @@ describe('metricInfos', () => {
 				metric: 'distance',
 				taskCount: 2,
 				noteCount: 3,
-				lastUsed: new Date('2026-08-03T00:00:00'),
 				tags: [],
 				tagNoteCount: 0,
 				unit: 'km',
@@ -83,7 +82,6 @@ describe('metricInfos', () => {
 				metric: 'pace',
 				taskCount: 1,
 				noteCount: 2,
-				lastUsed: new Date('2026-08-03T00:00:00'),
 				tags: [],
 				tagNoteCount: 0,
 				unit: 'min/km',
@@ -97,7 +95,6 @@ describe('metricInfos', () => {
 				metric: 'time',
 				taskCount: 1,
 				noteCount: 2,
-				lastUsed: new Date('2026-08-03T00:00:00'),
 				// Counted apart: tag goals do not add to the task notes.
 				tags: ['#sport', '#work'],
 				tagNoteCount: 2,
@@ -108,7 +105,6 @@ describe('metricInfos', () => {
 				metric: 'steps',
 				taskCount: 0,
 				noteCount: 0,
-				lastUsed: null,
 				tags: [],
 				tagNoteCount: 0,
 				unit: '',
@@ -154,6 +150,13 @@ describe('filterMetricInfos and sortMetricInfos', () => {
 			'pace',
 			'steps',
 			'time',
+		])
+		// pace and time tie on one task: alphabetical.
+		expect(names(sortMetricInfos(infos, 'tasks'))).toEqual([
+			'distance',
+			'pace',
+			'time',
+			'steps',
 		])
 		expect(names(sortMetricInfos(infos, 'total'))).toEqual([
 			'distance',

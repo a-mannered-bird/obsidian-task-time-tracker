@@ -51,7 +51,7 @@ async function clickButton(scope: ChainablePromiseElement, text: string) {
 /**
  * The exact metrics listed, in table order (cells: select, swatch, emoji,
  * metric…). The time goals' row comes last: no task here has a time goal, and
- * the table sorts by notes.
+ * the table sorts by tasks.
  */
 async function expectMetrics(panel: ChainablePromiseElement, names: string[]) {
 	const rows = [...names, 'Time goals']
@@ -63,14 +63,14 @@ async function expectMetrics(panel: ChainablePromiseElement, names: string[]) {
 	}
 }
 
-/** A row's Total cell (…, tasks, notes, last used, total, issues). */
+/** A row's Total cell (…, tasks, total, issues). */
 async function expectTotal(
 	panel: ChainablePromiseElement,
 	row: number,
 	total: string
 ) {
 	await expect(
-		panel.$(`tbody tr:nth-child(${row}) td:nth-of-type(10)`)
+		panel.$(`tbody tr:nth-child(${row}) td:nth-of-type(8)`)
 	).toHaveText(total)
 }
 
@@ -183,8 +183,8 @@ describe('metric management', function () {
 			'      [goal::km 20 km]',
 		])
 		const panel = await openMetrics()
-		// One note each: alphabetical.
-		await expectMetrics(panel, ['distance', 'km'])
+		// km is on two tasks, distance on one.
+		await expectMetrics(panel, ['km', 'distance'])
 
 		await panel.$('input[aria-label="Select km"]').click()
 		await panel.$('input[aria-label="Select distance"]').click()
@@ -230,7 +230,7 @@ describe('metric management', function () {
 			'      [goal::distance 5/10 km]',
 		])
 		const panel = await openMetrics()
-		// The one no note uses comes last, with 0 notes.
+		// The one no note uses comes last, with 0 tasks.
 		await expectMetrics(panel, ['distance', 'km', 'steps'])
 
 		await panel.$('input[aria-label="Select km"]').click()

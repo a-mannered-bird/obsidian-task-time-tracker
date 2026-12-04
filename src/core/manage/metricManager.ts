@@ -8,8 +8,6 @@ type MetricCounts = {
 	taskCount: number
 	/** Notes with at least one goal line of the metric. */
 	noteCount: number
-	/** The most recent of those notes; null for a metric no note uses. */
-	lastUsed: Date | null
 	/** Tags with a tag goal of the metric in some note, sorted. */
 	tags: string[]
 	/** Notes with at least one tag goal of the metric. */
@@ -45,7 +43,7 @@ export type NamedMetricInfo = MetricCounts & {
 /** Aggregate of one metric over every daily note, for the Metrics tab. */
 export type MetricInfo = TimeMetricInfo | NamedMetricInfo
 
-export type MetricSortKey = 'notes' | 'metric' | 'tasks' | 'lastUsed' | 'total'
+export type MetricSortKey = 'metric' | 'tasks' | 'total'
 
 type Result = { value: number; unit: string }
 
@@ -60,7 +58,7 @@ type Accumulator = Omit<MetricCounts, 'tags'> & {
 
 /**
  * The time row, then one row per metric used in a goal line or having
- * settings (`settingsMetrics`), most used first. `ruleOf` is the metrics'
+ * settings (`settingsMetrics`), the ones on the most notes first. `ruleOf` is the metrics'
  * aggregation rule as set, so a rule changed in the tab changes the totals.
  */
 export function metricInfos(
@@ -75,7 +73,6 @@ export function metricInfos(
 			acc = {
 				taskCount: 0,
 				noteCount: 0,
-				lastUsed: null,
 				tagNoteCount: 0,
 				tasks: new Set(),
 				tags: new Set(),
@@ -110,11 +107,7 @@ export function metricInfos(
 				}
 			}
 		}
-		for (const metric of inNote) {
-			const acc = accumulatorOf(metric)
-			acc.noteCount++
-			acc.lastUsed = note.date
-		}
+		for (const metric of inNote) accumulatorOf(metric).noteCount++
 		// Tag goals are all time goals until metric tag goals exist.
 		if (note.tagGoals.length > 0) {
 			const acc = accumulatorOf(TIME_GOAL_LABEL)
@@ -124,10 +117,11 @@ export function metricInfos(
 	}
 	for (const metric of settingsMetrics) accumulatorOf(metric)
 
-	const infos = [...byMetric].map(([metric, acc]) =>
-		metricInfo(metric, acc, ruleOf)
-	)
-	return sortMetricInfos(infos, 'notes')
+	return [...byMetric]
+		.map(([metric, acc]) => metricInfo(metric, acc, ruleOf))
+		.sort(
+			(a, b) => b.noteCount - a.noteCount || a.metric.localeCompare(b.metric)
+		)
 }
 
 function metricInfo(
@@ -138,7 +132,6 @@ function metricInfo(
 	const counts: MetricCounts = {
 		taskCount: acc.tasks.size,
 		noteCount: acc.noteCount,
-		lastUsed: acc.lastUsed,
 		tags: [...acc.tags].sort((a, b) => a.localeCompare(b)),
 		tagNoteCount: acc.tagNoteCount,
 	}
@@ -175,8 +168,8 @@ export function filterMetricInfos(
 
 /**
  * Sort for the Metrics tab, the time row among the others. `ascending` flips the
- * natural direction of the key: counts, total and last used biggest/newest
- * first, metrics alphabetical. Metrics without a total come last either way,
+ * natural direction of the key: tasks and total biggest first, metrics
+ * alphabetical. Metrics without a total come last either way,
  * and ties fall back to the metric, so the order is stable.
  */
 export function sortMetricInfos(
@@ -199,14 +192,10 @@ function missingTotal(info: MetricInfo): number {
 
 function compare(a: MetricInfo, b: MetricInfo, key: MetricSortKey): number {
 	switch (key) {
-		case 'notes':
-			return a.noteCount - b.noteCount
 		case 'metric':
 			return a.metric.localeCompare(b.metric)
 		case 'tasks':
 			return a.taskCount - b.taskCount
-		case 'lastUsed':
-			return (a.lastUsed?.valueOf() ?? 0) - (b.lastUsed?.valueOf() ?? 0)
 		case 'total':
 			return (a.total ?? 0) - (b.total ?? 0)
 	}

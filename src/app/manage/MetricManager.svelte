@@ -39,7 +39,6 @@
 	} from 'core/manage/metricManager'
 	import { issueLines, metricIssues } from 'core/manage/vaultIssues'
 	import { metricQuery } from 'core/manage/goalQuery'
-	import { formatLocalDateTime } from 'core/model/time'
 	import { bulkColorChoices } from 'core/model/chartColors'
 	import ColorSwatch from './ColorSwatch.svelte'
 	import EmptyTable from './EmptyTable.svelte'
@@ -95,7 +94,7 @@
 		issuesOnly = false
 	}
 	let busy = $state(false)
-	const sort = new TableSort<MetricSortKey>('notes', (key) => key === 'metric')
+	const sort = new TableSort<MetricSortKey>('tasks', (key) => key === 'metric')
 	const selection = new RowSelection()
 
 	type Header = { key: MetricSortKey; label: string; numeric?: boolean }
@@ -110,8 +109,6 @@
 	const NAME_HEADER: Header = { key: 'metric', label: 'Goal' }
 	const COUNT_HEADERS: Header[] = [
 		{ key: 'tasks', label: 'Tasks', numeric: true },
-		{ key: 'notes', label: 'Notes', numeric: true },
-		{ key: 'lastUsed', label: 'Last used' },
 		{ key: 'total', label: 'Total', numeric: true },
 	]
 
@@ -138,12 +135,6 @@
 	const singleSelected = $derived(
 		selected.length === 1 ? (selected[0] ?? null) : null
 	)
-
-	function lastUsedLabel(info: MetricInfo): string {
-		return info.lastUsed
-			? formatLocalDateTime(info.lastUsed).split('T')[0]!
-			: '—'
-	}
 
 	function defaultRuleName(info: NamedMetricInfo): string {
 		return `Default (${defaultAggregation(info.unit)})`
@@ -524,8 +515,6 @@
 								0
 							{/if}
 						</td>
-						<td class="numeric">{info.noteCount}</td>
-						<td class="nowrap">{lastUsedLabel(info)}</td>
 						<td class="numeric">
 							{#if total.title}
 								<!-- Keyed: the tooltip takes its label from the text once. -->
