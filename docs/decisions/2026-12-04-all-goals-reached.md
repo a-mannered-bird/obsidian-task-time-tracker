@@ -1,0 +1,26 @@
+# All goals reached
+
+Decided on 2026-12-04. To be built in [Phase 28: All goals reached](../../PLAN.md#phase-28-all-goals-reached).
+
+Reaching the last goal of a day is celebrated, and the days in a row with every goal met are counted. Builds on [Goals](2026-11-18-goals.md).
+
+- **Two moments:** an "at most" goal is only done once its day is over, so the celebration and the streak judge the day separately. The celebration comes as soon as every "at least" goal is reached and no limit is broken; the streak counts the day once it is over, if the limits held too. Left aside: waiting for every goal to be done (with a limit, the celebration would come at End day, or never without it, as the goal alerts stop watching a note after midnight unless a clock runs), and ignoring limits (a celebration next to a red ring).
+- **Which goals count:** task and tag goals with a target, as in the stats. Suggestions count once accepted. A single goal is enough: a minimum would reward splitting a goal in two, and the celebration and the streak would disagree on what a day is.
+- **What triggers it:** an "at least" goal being reached, by the same rule as the chime (`cardsReached`), that leaves the day's goals all reached. So lowering a target until it is met celebrates, and so does a goal added and reached after a first celebration, or a result corrected and reached again; nothing is stored. Deleting the last open goal does not, nor does opening a note whose goals are already reached. Left aside: once per day, which ignores the extra goal and needs saved state.
+- **Days with only limits** have nothing to reach: they celebrate at End day, if all the limits held. Without End day they count for the streak, uncelebrated. A day with "at least" goals does not celebrate again when End day confirms its limits.
+- **Which notes:** those the goal alerts watch (today's, and the ones with a running clock). Editing a past note never celebrates, but the streak follows it.
+- **The celebration:**
+  - confetti in the goals' colors over the whole window for about 2 seconds, letting clicks through. Drawn on a canvas, without a library. None with reduced motion; while the window has no focus, it waits for it to come back, like the cards' pulse;
+  - a fanfare instead of the chime, if "Play sounds" is on, played at once whether or not the window has the focus;
+  - one notice, "🎉 All 4 goals reached.", instead of the last goal's own. Left out when the Goals tab already shows that day, whose header says it;
+  - a header above the cards of the Goals tab, for as long as the goals are all reached. A limit broken afterwards removes it and gives the usual warning.
+
+  It can happen with the daily view closed (a command, a running clock), so it does not live in the Goals tab alone. Left aside: a modal, which would take the focus while the user types.
+
+- **Setting:** "Celebrate when all goals are reached", on by default, for all four. Off, the last goal has its normal chime and notice. The streak in the stats does not depend on it. Left aside: a toggle for the confetti alone.
+- **Streak:** the days in a row whose goals were all met. A missed goal or a broken limit ends it. Days without goals are skipped, as days off have nothing to judge (a single goal's streak does end on a day without it, unless told to skip it). A day still open never ends it. Always computed from the notes, so a setting for the days without goals can come later.
+- **Where the streak shows:**
+  - the header of the Goals tab: "🔥 5 days in a row", today included; while a limit is still open, "🔥 5 days if you stay under your limits";
+  - an "All goals" row at the top of the Goals table in the stats, with its days met and one dot per day. A block filtered to some tasks or tags leaves it out, as it would not be about all goals.
+
+  A calendar of the year, with the current and best streaks, is Later. It would use the same verdict per day.

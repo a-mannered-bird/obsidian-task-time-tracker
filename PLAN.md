@@ -330,6 +330,27 @@ Decisions: [Where colors come from](docs/decisions/2026-12-04-where-colors-come-
 - [x] The timeline's block menu and the goal cards' menu name what they color.
 - [x] E2E, guide and screenshot.
 
+## Phase 28: All goals reached
+
+Decisions: [All goals reached](docs/decisions/2026-12-04-all-goals-reached.md).
+
+Two slices, the celebration first; each is usable and reviewed on its own.
+
+Celebration:
+
+- [ ] Core: whether a day's goals are all reached, the crossing that celebrates, the notice and header texts; unit tests.
+- [ ] Confetti, fanfare and notice from the goal alerts, with reduced motion and a window without focus handled.
+- [ ] Header of the Goals tab, and the "Celebrate when all goals are reached" setting.
+- [ ] E2E: the last goal reached, a limit broken afterwards, a day with only limits at End day, the setting off.
+- [ ] Guide (goals, settings) and screenshot.
+
+Streak:
+
+- [ ] Core: the verdict of each day and the days in a row, days without goals skipped; unit tests.
+- [ ] The count in the header of the Goals tab.
+- [ ] "All goals" row of the stats' Goals table, left out of filtered blocks.
+- [ ] E2E, guide (goals, stats) and screenshot.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
@@ -345,6 +366,7 @@ Decisions: [Where colors come from](docs/decisions/2026-12-04-where-colors-come-
 - [ ] Performance test on a vault with 5 years of daily notes (year blocks with `compare: both`, overlap on long ranges, open blocks with running clocks); optimize only what it shows.
 - [ ] Metric tag goals (`#sport distance /20 km`, the sum of the tasks' values), now that aggregation rules exist.
 - [ ] Stats: split-credit share (`share: split`), same period last year, best period ever, trend within the range; a "usual" line on the per-day chart; goal charts beyond the streak.
+- [ ] A calendar of the year for goals: each day colored by its share of goals met, with the current and best streaks of all goals reached (Phase 28).
 - [x] A goal's color from its card's ⋯ menu (Phase 27). Done on 2026-11-25: hiding a goal from the tracker tab (Hide bar in tracker) and its emoji (the button in the card's ring).
 - [x] Rename a metric across the vault (bulk operation, migrating its settings). Done in Phase 17.
 - [ ] Reading view and Live Preview rendering of clock and goal lines as chips.
