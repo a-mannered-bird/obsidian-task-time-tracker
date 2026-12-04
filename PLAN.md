@@ -305,7 +305,8 @@ Decisions: [Tags in the tracker tab](docs/decisions/2026-11-13-tags-in-the-track
 - [x] The tag popover opens where it shows whole, and follows the panel as it shrinks.
 - [x] Saving tags asks: all notes, or this note only, keeping or ignoring the drift warning.
 - [x] E2E: both answers with the exact markdown, the dismissed warning, reordering, the popover at the bottom of the list.
-- [x] A chip's menu: its color, and the tag manager filtered to it; the open chips follow renames and deletions.
+- [x] Chips show their tag's emoji.
+- [x] A chip's menu: its emoji, its color, and the tag manager filtered to it; the open chips follow renames and deletions.
 - [x] Colors, emojis and other settings changed in a manager show at once in the daily view and stats (`liveSettings`).
 - [ ] Try the popover above the keyboard and dragging chips on a real phone (E2E runs desktop Chromium).
 

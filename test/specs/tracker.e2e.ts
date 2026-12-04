@@ -1814,7 +1814,7 @@ describe('tracker tab', function () {
 		})
 	})
 
-	it('colors, shows and renames a tag from its chip', async function () {
+	it('styles, shows and renames a tag from its chip', async function () {
 		await writeToday(['- [ ] Deep work #project #focus'])
 		await openTracker()
 		const editor = await openTagEditor('Deep work', '#project #focus')
@@ -1845,6 +1845,17 @@ describe('tracker tab', function () {
 		await expect(menuItem('Red')).toBeDisplayed()
 		await menuItem('Red').click()
 		await expect(chip(2)).toHaveElementClass('has-color')
+		await menuClosed()
+
+		await expect(chip(1)).toHaveText(/^⭐️\s*#project/)
+		await chips.$('button=#focus').click()
+		await expect(menuItem('Change emoji…')).toBeDisplayed()
+		await menuItem('Change emoji…').click()
+		const emojiPrompt = await modalTitled('Emoji of #focus')
+		// In the BMP: ChromeDriver cannot type characters beyond it.
+		await emojiPrompt.$('input[type="text"]').setValue('⚽')
+		await emojiPrompt.$('button=OK').click()
+		await expect(chip(2)).toHaveText(/^⚽\s*#focus/)
 		await menuClosed()
 
 		await chips.$('button=#focus').click()

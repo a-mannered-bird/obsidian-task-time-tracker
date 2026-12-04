@@ -14,7 +14,7 @@ type Options = {
 	lineTags: string[][]
 	/** Every tag of the vault, for the autocomplete. */
 	knownTags: string[]
-	/** Where the chips get their colors. */
+	/** Where the chips get their emojis and colors. */
 	mappings: TagMapping[]
 }
 

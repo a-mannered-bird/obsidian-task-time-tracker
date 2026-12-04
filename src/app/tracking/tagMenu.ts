@@ -1,7 +1,7 @@
 import { Menu } from 'obsidian'
 import { clickPoint } from 'app/kit/clickPoint'
 import { openColorMenu } from 'app/kit/colorMenu'
-import { knownTags, setTagColors } from 'app/manage/tagActions'
+import { chooseTagEmoji, knownTags, setTagColors } from 'app/manage/tagActions'
 import { openTagManager } from 'app/manage/TaskManagerModal'
 import type TaskTimeTracker from 'main'
 
@@ -29,6 +29,12 @@ export async function openTagMenu(
 			.setIcon('tags')
 			.setDisabled(!known)
 			.onClick(() => openTagManager(plugin, tag))
+	)
+	menu.addItem((item) =>
+		item
+			.setTitle('Change emoji…')
+			.setIcon('smile-plus')
+			.onClick(() => void chooseTagEmoji(plugin, tag))
 	)
 	menu.addItem((item) =>
 		item
