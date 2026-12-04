@@ -42,6 +42,7 @@
 	import { formatLocalDateTime } from 'core/model/time'
 	import { bulkColorChoices } from 'core/model/chartColors'
 	import ColorSwatch from './ColorSwatch.svelte'
+	import EmptyTable from './EmptyTable.svelte'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
 	import { instantTooltip } from 'app/kit/tooltip'
@@ -56,6 +57,8 @@
 
 	type Props = {
 		plugin: TaskTimeTracker
+		/** Close the hosting modal (after navigating to the daily view). */
+		close: () => void
 		/** Show the Tasks tab with this filter. */
 		showTasks: (query: string) => void
 		/** Show the Tags tab with this filter. */
@@ -68,6 +71,7 @@
 
 	let {
 		plugin,
+		close,
 		showTasks,
 		showTags,
 		query = $bindable(),
@@ -79,6 +83,10 @@
 	// svelte-ignore state_referenced_locally
 	let settings = $state<MetricSettings>({ ...plugin.settings.metricSettings })
 	let issues = $state<Map<string, TaskIssue[]>>(new Map())
+	/** The time goals' row is always there. */
+	const onlyTimeGoals = $derived(
+		infos?.every((info) => info.kind === 'time') ?? false
+	)
 	const filtering = $derived(query !== '' || issuesOnly)
 
 	function clearFilters() {
@@ -167,6 +175,11 @@
 		void runAction(() =>
 			updateMetricSettings(plugin, metrics, { color: color ?? undefined })
 		)
+	}
+
+	function openGoals() {
+		close()
+		void plugin.openTodayTab('goals')
 	}
 
 	function setRule(metric: string, value: string) {
@@ -266,78 +279,80 @@
 	{/if}
 </div>
 
-<div class="selection-bar" class:idle={selected.length === 0}>
-	{#if selected.length === 0}
-		<span class="muted">
-			No goal selected. Tick goals to rename, merge, recolor or delete them
-			together.
-		</span>
-	{:else}
-		<span>{selected.length} selected</span>
-		{#if singleSelected !== null}
-			{@const metric = singleSelected}
-			<button
-				disabled={busy}
-				use:instantTooltip={() => [
-					'Rename the selected goal on every goal line',
-				]}
-				onclick={() => void runAction(() => renameMetric(plugin, metric))}
-			>
-				Rename…
-			</button>
-			<button
-				disabled={busy}
-				use:instantTooltip={() => [
-					"Change the unit written on the selected goal's lines; values are not converted",
-				]}
-				onclick={() => void runAction(() => changeMetricUnit(plugin, metric))}
-			>
-				Change unit…
-			</button>
+{#if !onlyTimeGoals}
+	<div class="selection-bar" class:idle={selected.length === 0}>
+		{#if selected.length === 0}
+			<span class="muted">
+				No goal selected. Tick goals to rename, merge, recolor or delete them
+				together.
+			</span>
 		{:else}
+			<span>{selected.length} selected</span>
+			{#if singleSelected !== null}
+				{@const metric = singleSelected}
+				<button
+					disabled={busy}
+					use:instantTooltip={() => [
+						'Rename the selected goal on every goal line',
+					]}
+					onclick={() => void runAction(() => renameMetric(plugin, metric))}
+				>
+					Rename…
+				</button>
+				<button
+					disabled={busy}
+					use:instantTooltip={() => [
+						"Change the unit written on the selected goal's lines; values are not converted",
+					]}
+					onclick={() => void runAction(() => changeMetricUnit(plugin, metric))}
+				>
+					Change unit…
+				</button>
+			{:else}
+				<button
+					disabled={busy}
+					use:instantTooltip={() => [
+						'Merge the selected goals into one: pick the surviving goal, every note is rewritten',
+					]}
+					onclick={() => void runAction(() => mergeMetrics(plugin, selected))}
+				>
+					Merge…
+				</button>
+			{/if}
 			<button
 				disabled={busy}
 				use:instantTooltip={() => [
-					'Merge the selected goals into one: pick the surviving goal, every note is rewritten',
+					'Give the selected goals the same color (or remove their color)',
 				]}
-				onclick={() => void runAction(() => mergeMetrics(plugin, selected))}
+				onclick={(event) =>
+					openColorMenu(
+						event,
+						bulkColorChoices(selected.map((metric) => settings[metric]?.color)),
+						(color) => setColor(selected, color)
+					)}
 			>
-				Merge…
+				Color…
+			</button>
+			<button
+				class="mod-warning"
+				disabled={busy}
+				use:instantTooltip={() => [
+					'Delete every line of the selected goals and their settings; asks for confirmation, cannot be undone',
+				]}
+				onclick={() => void runAction(() => deleteMetrics(plugin, selected))}
+			>
+				Delete…
+			</button>
+			<button
+				class="clear"
+				use:instantTooltip={() => ['Untick every goal']}
+				onclick={() => selection.clear()}
+			>
+				Clear
 			</button>
 		{/if}
-		<button
-			disabled={busy}
-			use:instantTooltip={() => [
-				'Give the selected goals the same color (or remove their color)',
-			]}
-			onclick={(event) =>
-				openColorMenu(
-					event,
-					bulkColorChoices(selected.map((metric) => settings[metric]?.color)),
-					(color) => setColor(selected, color)
-				)}
-		>
-			Color…
-		</button>
-		<button
-			class="mod-warning"
-			disabled={busy}
-			use:instantTooltip={() => [
-				'Delete every line of the selected goals and their settings; asks for confirmation, cannot be undone',
-			]}
-			onclick={() => void runAction(() => deleteMetrics(plugin, selected))}
-		>
-			Delete…
-		</button>
-		<button
-			class="clear"
-			use:instantTooltip={() => ['Untick every goal']}
-			onclick={() => selection.clear()}
-		>
-			Clear
-		</button>
-	{/if}
-</div>
+	</div>
+{/if}
 
 {#snippet sortHeader(header: Header)}
 	<th class:numeric={header.numeric} aria-sort={sort.ariaSort(header.key)}>
@@ -350,16 +365,24 @@
 	</th>
 {/snippet}
 
+{#if onlyTimeGoals}
+	<EmptyTable
+		title="No custom goals yet"
+		text="Give a task a target to reach, such as 5 km or 20 pages. Time goals are built in."
+		action={{ label: "Open today's goals", run: openGoals }}
+	/>
+{/if}
+
 {#if rows === null}
 	<p class="muted">Scanning vault goals…</p>
-{:else if rows.length === 0}
+{:else if rows.length === 0 && !onlyTimeGoals}
 	<div class="no-results">
 		<span class="muted">No goal matches.</span>
 		{#if filtering}
 			<button onclick={clearFilters}>Clear filters</button>
 		{/if}
 	</div>
-{:else}
+{:else if rows.length > 0}
 	<div class="table-wrapper">
 		<table>
 			<thead>

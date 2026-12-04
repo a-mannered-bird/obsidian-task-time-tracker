@@ -30,6 +30,7 @@
 	import { formatHoursMinutes, formatLocalDateTime } from 'core/model/time'
 	import type { VaultTaskInfo } from 'core/index/vaultTaskIndex'
 	import ColorSwatch from './ColorSwatch.svelte'
+	import EmptyTable from './EmptyTable.svelte'
 	import { dismissIssues } from './issueActions'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
@@ -91,6 +92,7 @@
 		return sortTaskInfos(matching, sort.key, sort.ascending)
 	})
 	const rows = $derived(filtered?.slice(0, TASK_TABLE_ROW_CAP) ?? null)
+	const noTasks = $derived(infos?.length === 0)
 	const filtering = $derived(query !== '' || hiddenOnly || issuesOnly)
 
 	function clearFilters() {
@@ -187,6 +189,11 @@
 	async function goTo(path: string, line: number) {
 		close()
 		await openNoteAtLine(plugin, path, line)
+	}
+
+	function openTracker() {
+		close()
+		void plugin.openTodayTab('tracker')
 	}
 
 	async function showClock(
@@ -318,91 +325,99 @@
 	{/if}
 </div>
 
-<div class="selection-bar" class:idle={selected.length === 0}>
-	{#if selected.length === 0}
-		<span class="muted">
-			No task selected. Tick tasks to rename, merge, retag, recolor, hide or
-			delete them together.
-		</span>
-	{:else}
-		<span>{selected.length} selected</span>
-		{#if singleSelected !== null}
-			{@const name = singleSelected}
-			<button
-				disabled={busy}
-				use:instantTooltip={() => ['Rename the selected task in every note']}
-				onclick={() => void runAction(() => renameTask(plugin, name))}
-			>
-				Rename…
-			</button>
+{#if !noTasks}
+	<div class="selection-bar" class:idle={selected.length === 0}>
+		{#if selected.length === 0}
+			<span class="muted">
+				No task selected. Tick tasks to rename, merge, retag, recolor, hide or
+				delete them together.
+			</span>
 		{:else}
+			<span>{selected.length} selected</span>
+			{#if singleSelected !== null}
+				{@const name = singleSelected}
+				<button
+					disabled={busy}
+					use:instantTooltip={() => ['Rename the selected task in every note']}
+					onclick={() => void runAction(() => renameTask(plugin, name))}
+				>
+					Rename…
+				</button>
+			{:else}
+				<button
+					disabled={busy}
+					use:instantTooltip={() => [
+						'Merge the selected tasks into one: pick the surviving name, every note is rewritten and their clocks joined',
+					]}
+					onclick={() => void runAction(() => mergeTasks(plugin, selected))}
+				>
+					Merge…
+				</button>
+			{/if}
 			<button
 				disabled={busy}
 				use:instantTooltip={() => [
-					'Merge the selected tasks into one: pick the surviving name, every note is rewritten and their clocks joined',
+					'Set the tags of every line of the selected tasks, in every note, to the ones you pick',
 				]}
-				onclick={() => void runAction(() => mergeTasks(plugin, selected))}
+				onclick={() => void runAction(() => changeTags(plugin, selected))}
 			>
-				Merge…
+				Change tags…
+			</button>
+			<button
+				disabled={busy}
+				use:instantTooltip={() => [
+					'Give the selected tasks the same chart color (or remove their custom color)',
+				]}
+				onclick={(event) =>
+					openColorMenu(
+						event,
+						bulkColorChoices(selected.map((name) => taskColors[name])),
+						(color) => setColorAll(selected, color)
+					)}
+			>
+				Color…
+			</button>
+			<button
+				disabled={busy}
+				aria-label={selectedHidden ? 'Show in picker' : 'Hide from picker'}
+				use:instantTooltip={() => [
+					selectedHidden
+						? 'Offer the selected tasks again in the task pickers'
+						: 'Stop offering the selected tasks in the task pickers (typing their exact name still finds them)',
+				]}
+				onclick={() => setHiddenAll(selected, !selectedHidden)}
+			>
+				{selectedHidden ? 'Show in picker' : 'Hide from picker'}
+			</button>
+			<button
+				class="mod-warning"
+				disabled={busy}
+				use:instantTooltip={() => [
+					'Remove the selected tasks and their clocks from every note; asks for confirmation, cannot be undone',
+				]}
+				onclick={() => void runAction(() => deleteTasks(plugin, selected))}
+			>
+				Delete…
+			</button>
+			<button
+				class="clear"
+				use:instantTooltip={() => ['Untick every task']}
+				onclick={() => selection.clear()}
+			>
+				Clear
 			</button>
 		{/if}
-		<button
-			disabled={busy}
-			use:instantTooltip={() => [
-				'Set the tags of every line of the selected tasks, in every note, to the ones you pick',
-			]}
-			onclick={() => void runAction(() => changeTags(plugin, selected))}
-		>
-			Change tags…
-		</button>
-		<button
-			disabled={busy}
-			use:instantTooltip={() => [
-				'Give the selected tasks the same chart color (or remove their custom color)',
-			]}
-			onclick={(event) =>
-				openColorMenu(
-					event,
-					bulkColorChoices(selected.map((name) => taskColors[name])),
-					(color) => setColorAll(selected, color)
-				)}
-		>
-			Color…
-		</button>
-		<button
-			disabled={busy}
-			aria-label={selectedHidden ? 'Show in picker' : 'Hide from picker'}
-			use:instantTooltip={() => [
-				selectedHidden
-					? 'Offer the selected tasks again in the task pickers'
-					: 'Stop offering the selected tasks in the task pickers (typing their exact name still finds them)',
-			]}
-			onclick={() => setHiddenAll(selected, !selectedHidden)}
-		>
-			{selectedHidden ? 'Show in picker' : 'Hide from picker'}
-		</button>
-		<button
-			class="mod-warning"
-			disabled={busy}
-			use:instantTooltip={() => [
-				'Remove the selected tasks and their clocks from every note; asks for confirmation, cannot be undone',
-			]}
-			onclick={() => void runAction(() => deleteTasks(plugin, selected))}
-		>
-			Delete…
-		</button>
-		<button
-			class="clear"
-			use:instantTooltip={() => ['Untick every task']}
-			onclick={() => selection.clear()}
-		>
-			Clear
-		</button>
-	{/if}
-</div>
+	</div>
+{/if}
 
 {#if rows === null}
 	<p class="muted">Scanning vault tasks…</p>
+{:else if noTasks}
+	<EmptyTable
+		title="No tasks yet"
+		text="The tasks you track show up here, from all your notes."
+		action={{ label: "Open today's tracker", run: openTracker }}
+	/>
 {:else if rows.length === 0}
 	<div class="no-results">
 		<span class="muted">No task matches.</span>

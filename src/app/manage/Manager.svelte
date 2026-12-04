@@ -100,6 +100,7 @@
 >
 	<MetricManager
 		{plugin}
+		{close}
 		{showTasks}
 		{showTags}
 		bind:query={metricQuery}

@@ -25,6 +25,7 @@
 	import type { TagMapping } from 'core/model/types/tags'
 	import { bulkColorChoices, tagColor } from 'core/model/chartColors'
 	import ColorSwatch from './ColorSwatch.svelte'
+	import EmptyTable from './EmptyTable.svelte'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
 	import { instantTooltip } from 'app/kit/tooltip'
@@ -60,6 +61,7 @@
 	// svelte-ignore state_referenced_locally
 	let metricSettings = $state({ ...plugin.settings.metricSettings })
 	let issues = $state<Map<string, TaskIssue[]>>(new Map())
+	const noTags = $derived(infos?.length === 0)
 	const filtering = $derived(query !== '' || issuesOnly)
 
 	function clearFilters() {
@@ -212,72 +214,79 @@
 	{/if}
 </div>
 
-<div class="selection-bar" class:idle={selected.length === 0}>
-	{#if selected.length === 0}
-		<span class="muted">
-			No tag selected. Tick tags to rename, merge, recolor or delete them
-			together.
-		</span>
-	{:else}
-		<span>{selected.length} selected</span>
-		{#if singleSelected !== null}
-			{@const tag = singleSelected}
-			<button
-				disabled={busy}
-				use:instantTooltip={() => [
-					'Rename the selected tag on every task line and tag goal',
-				]}
-				onclick={() => void runAction(() => renameTag(plugin, tag))}
-			>
-				Rename…
-			</button>
+{#if !noTags}
+	<div class="selection-bar" class:idle={selected.length === 0}>
+		{#if selected.length === 0}
+			<span class="muted">
+				No tag selected. Tick tags to rename, merge, recolor or delete them
+				together.
+			</span>
 		{:else}
+			<span>{selected.length} selected</span>
+			{#if singleSelected !== null}
+				{@const tag = singleSelected}
+				<button
+					disabled={busy}
+					use:instantTooltip={() => [
+						'Rename the selected tag on every task line and tag goal',
+					]}
+					onclick={() => void runAction(() => renameTag(plugin, tag))}
+				>
+					Rename…
+				</button>
+			{:else}
+				<button
+					disabled={busy}
+					use:instantTooltip={() => [
+						'Merge the selected tags into one: pick the surviving tag, every note is rewritten',
+					]}
+					onclick={() => void runAction(() => mergeTags(plugin, selected))}
+				>
+					Merge…
+				</button>
+			{/if}
 			<button
 				disabled={busy}
 				use:instantTooltip={() => [
-					'Merge the selected tags into one: pick the surviving tag, every note is rewritten',
+					'Give the selected tags the same color (or remove their color)',
 				]}
-				onclick={() => void runAction(() => mergeTags(plugin, selected))}
+				onclick={(event) =>
+					openColorMenu(
+						event,
+						bulkColorChoices(selected.map((tag) => tagColor(tag, mappings))),
+						(color) => setColor(selected, color)
+					)}
 			>
-				Merge…
+				Color…
+			</button>
+			<button
+				class="mod-warning"
+				disabled={busy}
+				use:instantTooltip={() => [
+					'Remove the selected tags and their tag goals from every note; asks for confirmation, cannot be undone',
+				]}
+				onclick={() => void runAction(() => deleteTags(plugin, selected))}
+			>
+				Delete…
+			</button>
+			<button
+				class="clear"
+				use:instantTooltip={() => ['Untick every tag']}
+				onclick={() => selection.clear()}
+			>
+				Clear
 			</button>
 		{/if}
-		<button
-			disabled={busy}
-			use:instantTooltip={() => [
-				'Give the selected tags the same color (or remove their color)',
-			]}
-			onclick={(event) =>
-				openColorMenu(
-					event,
-					bulkColorChoices(selected.map((tag) => tagColor(tag, mappings))),
-					(color) => setColor(selected, color)
-				)}
-		>
-			Color…
-		</button>
-		<button
-			class="mod-warning"
-			disabled={busy}
-			use:instantTooltip={() => [
-				'Remove the selected tags and their tag goals from every note; asks for confirmation, cannot be undone',
-			]}
-			onclick={() => void runAction(() => deleteTags(plugin, selected))}
-		>
-			Delete…
-		</button>
-		<button
-			class="clear"
-			use:instantTooltip={() => ['Untick every tag']}
-			onclick={() => selection.clear()}
-		>
-			Clear
-		</button>
-	{/if}
-</div>
+	</div>
+{/if}
 
 {#if rows === null}
 	<p class="muted">Scanning vault tags…</p>
+{:else if noTags}
+	<EmptyTable
+		title="No tags yet"
+		text="Tags group your tasks and give them an emoji and a color. Add some with the # button before a task's name in the Tracker tab."
+	/>
 {:else if rows.length === 0}
 	<div class="no-results">
 		<span class="muted">No tag matches.</span>

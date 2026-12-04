@@ -2,6 +2,8 @@ import type { TFile } from 'obsidian'
 import {
 	getAdjacentDailyNoteFile,
 	getDailyNoteFile,
+	isSameDay,
+	resolveTarget,
 	type DailyNotesConfig,
 } from 'core/notes/dailyNotes'
 import { NO_NEXT_NOTE, NO_PREVIOUS_NOTE } from 'core/notes/noteLocation'
@@ -46,6 +48,18 @@ async function openTodayNote(plugin: TaskTimeTracker) {
 	if (!(await currentTarget(plugin))) return
 	const config = plugin.getDailyNotesConfig()
 	if (config) await openInWorkspace(plugin, await todayNote(plugin, config))
+}
+
+/**
+ * Has the daily view show today. Its note is only opened, and created if
+ * need be, when the view would follow another day's.
+ */
+export async function leaveOtherDay(plugin: TaskTimeTracker) {
+	const config = plugin.getDailyNotesConfig()
+	if (!config) return
+	const today = new Date()
+	if (isSameDay(resolveTarget(plugin.app, config, today).date, today)) return
+	await openInWorkspace(plugin, await todayNote(plugin, config))
 }
 
 export function registerNoteNavigationCommands(plugin: TaskTimeTracker) {

@@ -6,6 +6,7 @@ import { registerFrontmatterTimeCommands } from 'app/tracking/frontmatterTime'
 import { registerGoalCommands } from 'app/goals/goalActions'
 import { registerTagGoalCommands } from 'app/goals/tagGoalActions'
 import {
+	leaveOtherDay,
 	openNoteAtLine,
 	registerNoteNavigationCommands,
 } from 'app/notes/noteNavigation'
@@ -63,6 +64,7 @@ import { assignDateTimeType } from 'app/kit/propertyTypes'
 import { DAY_END_PROPERTY, DAY_START_PROPERTY } from 'core/model/time'
 import { GONE_NOTICE } from 'core/tracking/trackingRun'
 import { showNotice } from 'app/kit/notice'
+import { closeSettings } from 'app/kit/settingsTabs'
 import { DailyItemView, DAILY_VIEW } from 'app/daily-view/DailyItemView'
 import { registerStatsCodeBlock } from 'app/stats/statsCodeBlock'
 
@@ -355,6 +357,13 @@ export default class TaskTimeTracker extends Plugin {
 	async openDailyViewTab(tab: DailyViewTab) {
 		const view = (await this.activateDailyView())?.view
 		if (view instanceof DailyItemView) view.selectTab(tab)
+	}
+
+	/** The same for today, closing Settings if the way here started there. */
+	async openTodayTab(tab: DailyViewTab) {
+		closeSettings(this.app)
+		await leaveOtherDay(this)
+		await this.openDailyViewTab(tab)
 	}
 
 	/**
