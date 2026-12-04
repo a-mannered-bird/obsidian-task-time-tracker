@@ -220,7 +220,8 @@ export type ClockPointer = { name: string; start: Date; lineIndex: number }
 export type TimelineReveal = { path: string; blockId: string }
 
 /**
- * The block of the clock a warning points at: `off-timeline` when it lies
+ * The block of the clock a warning points at, with the line it is on now:
+ * `off-timeline` when it lies
  * wholly beyond what the note's axis stretches to (a mistyped date), `gone`
  * when the note no longer holds it. The line tells duplicated lines apart,
  * and gives way to the start when lines moved.
@@ -230,7 +231,7 @@ export function locateClock(
 	tasks: Task[],
 	pointer: ClockPointer,
 	now: Date
-): { blockId: string } | 'off-timeline' | 'gone' {
+): { blockId: string; lineIndex: number } | 'off-timeline' | 'gone' {
 	const blocks = timelineBlocks(tasks, now)
 	const same = blocks.filter(
 		(block) =>
@@ -245,7 +246,7 @@ export function locateClock(
 		blocks.flatMap((other) => [other.start, other.end])
 	)
 	return block.start < axis.end && drawnEnd(block) >= axis.start
-		? { blockId: block.id }
+		? { blockId: block.id, lineIndex: block.lineIndex }
 		: 'off-timeline'
 }
 

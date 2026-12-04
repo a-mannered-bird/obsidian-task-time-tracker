@@ -4,6 +4,7 @@ import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView } from './support/dailyView'
 import { noticeWith } from './support/notices'
 import { hoverForTooltip } from './support/tooltip'
+import { openSettings, settingItem } from './support/settings'
 import { resetVault } from './support/vault'
 
 /**
@@ -157,6 +158,7 @@ describe('issues in the daily view', function () {
 		// A session of 17 hours: further out than the default zoom.
 		await openWarning('Hike', 'Unusually long session: 1', '17h')
 		await expectShownBlock('Hike, 06:00 to 23:00')
+		await expectHighlightedLine('2026-08-02T06:00:00')
 
 		// A quarter of an hour before the start of day: further in, the note
 		// already shown.
@@ -166,7 +168,31 @@ describe('issues in the daily view', function () {
 			'Before the start of day'
 		)
 		await expectShownBlock('Backup, 05:00 to 05:15')
+		await expectHighlightedLine('2026-08-02T05:00:00')
 		await expect(noticeWith('"Backup" clocked')).toBeDisplayed()
+	})
+
+	it('closes Settings when a warning leads to a note', async function () {
+		await obsidianPage.write(
+			'2026-08-02.md',
+			'- [ ] Hike\n      [clock::2026-08-02T06:00:00--2026-08-02T23:00:00]'
+		)
+		await openDailyView('Tracker')
+		const mainWindow = await browser.getWindowHandle()
+		await openSettings()
+		await settingItem('Manage tasks').$('button=Open').click()
+
+		// The manager opens over Settings, in whichever window that is.
+		await expect(modal()).toBeDisplayed()
+		await pickWarning('Hike', 'Unusually long session: 1', '17h')
+
+		await browser.waitUntil(
+			async () => (await browser.getWindowHandles()).length === 1,
+			{ timeoutMsg: 'the Settings window stayed open' }
+		)
+		await browser.switchToWindow(mainWindow)
+		await expectShownBlock('Hike, 06:00 to 23:00')
+		await expectHighlightedLine('2026-08-02T06:00:00')
 	})
 
 	it('shows a clock ending before it starts on the timeline', async function () {
@@ -224,6 +250,11 @@ async function openWarning(task: string, warning: string, entry: string) {
 	await browser.executeObsidianCommand(
 		'obsidian-task-time-tracker:manage-tasks'
 	)
+	await pickWarning(task, warning, entry)
+}
+
+/** The same, the task manager already open. */
+async function pickWarning(task: string, warning: string, entry: string) {
 	await modal().$('input[aria-label="Filter tasks"]').setValue(`"${task}"`)
 	await expect(modal().$('tbody')).toHaveChildren(1)
 	await modal().$(`button[aria-label="${warning}"]`).click()
@@ -264,4 +295,11 @@ async function expectShownBlock(label: string) {
 		})
 		.catch(() => undefined)
 	assert.strictEqual(seen, 'in view')
+}
+
+/** The editor flashes the line it was opened at. */
+async function expectHighlightedLine(start: string) {
+	await expect(browser.$('.cm-content .is-flashing')).toHaveText(
+		expect.stringContaining(start)
+	)
 }

@@ -844,8 +844,9 @@ describe('locateClock', () => {
 
 	it('finds the block by task and start, also after its line moved', () => {
 		const blockId = `Email|${at(10).valueOf()}`
-		expect(locate(note, 'Email', at(10), 5)).toEqual({ blockId })
-		expect(locate(note, 'Email', at(10), 1)).toEqual({ blockId })
+		expect(locate(note, 'Email', at(10), 5)).toEqual({ blockId, lineIndex: 5 })
+		// Pointed at where it was: the line it is on now comes back.
+		expect(locate(note, 'Email', at(10), 1)).toEqual({ blockId, lineIndex: 5 })
 	})
 
 	it('tells duplicated lines apart by their line', () => {
@@ -856,6 +857,7 @@ describe('locateClock', () => {
 		].join('\n')
 		expect(locate(twice, 'Email', at(10), 2)).toEqual({
 			blockId: `Email|${at(10).valueOf()}#1`,
+			lineIndex: 2,
 		})
 	})
 
@@ -870,6 +872,7 @@ describe('locateClock', () => {
 		].join('\n')
 		expect(locate(reversed, 'Email', at(10), 1)).toEqual({
 			blockId: `Email|${at(10).valueOf()}`,
+			lineIndex: 1,
 		})
 	})
 

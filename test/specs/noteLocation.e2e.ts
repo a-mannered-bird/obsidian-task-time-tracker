@@ -5,6 +5,7 @@ import { obsidianPage } from 'wdio-obsidian-service'
 import type { NoteLocation } from '../../src/core/notes/noteLocation'
 import { dayNote } from './support/days'
 import { noticeWith } from './support/notices'
+import { openSettings, settingItem } from './support/settings'
 import { resetVault } from './support/vault'
 import { hideObsidian } from './support/window'
 
@@ -103,28 +104,6 @@ async function expectNote(path: string, expected: string) {
 		{ timeoutMsg: `${path} did not read as expected` }
 	)
 	assert.strictEqual(await obsidianPage.read(path), expected)
-}
-
-/** The settings row whose name or description is exactly `text`. */
-function settingItem(text: string): ChainablePromiseElement {
-	return browser.$(
-		`//div[text()="${text}"]/ancestor::div[contains(concat(" ", @class, " "), " setting-item ")][1]`
-	)
-}
-
-/** Opens the plugin's settings tab and switches to its window. */
-async function openSettings() {
-	await browser.executeObsidian(({ app, plugins }) => {
-		const setting = Reflect.get(app, 'setting') as {
-			open(): void
-			openTabById(id: string): void
-		}
-		setting.open()
-		setting.openTabById(plugins.obsidianTaskTimeTracker.manifest.id)
-	})
-	// Obsidian 1.15 opens Settings in a window of its own.
-	await browser.switchWindow(/^Settings/)
-	await hideObsidian()
 }
 
 /** Back to the main window, closing the Settings window left open. */

@@ -78,7 +78,7 @@ The Issues column flags what looks wrong, and **Issues only** keeps the rows tha
 | Goal close to another goal             | Probably a typo of another metric: merge them.                                         |
 | Goal with several units                | A metric written in several units, so its total only counts the latest: use one unit.  |
 
-**Show it**: picking such a warning from its menu opens the [Timeline tab](timeline.md) on that day, scrolled and zoomed to the clock, which stays outlined until you next press on the timeline. Fix it there by dragging its edges or from its menu. The day's note is opened too. A clock dated too far from its note to fit on the timeline opens at its line in the note instead.
+**Show it**: picking such a warning from its menu opens the [Timeline tab](timeline.md) on that day, scrolled and zoomed to the clock, which stays outlined until you next press on the timeline. Fix it there by dragging its edges or from its menu. The day's note is opened too, with the clock's line highlighted. Opening a note from a warning also closes Settings, if you came from there. A clock dated too far from its note to fit on the timeline opens at its line in the note instead.
 
 You do not have to come here to look for them. The [daily view](README.md#the-daily-view) shows:
 

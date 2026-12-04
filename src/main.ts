@@ -357,8 +357,8 @@ export default class TaskTimeTracker extends Plugin {
 
 	/**
 	 * Shows the clock a warning points at, to be fixed on the Timeline tab:
-	 * its day's note is opened, which the daily view follows. A clock the
-	 * timeline cannot draw opens at its line in the note instead.
+	 * its day's note is opened at the clock's line, which the daily view
+	 * follows. A clock the timeline cannot draw opens in the note only.
 	 */
 	async revealClock(path: string, pointer: ClockPointer) {
 		const config = this.getDailyNotesConfig()
@@ -376,7 +376,7 @@ export default class TaskTimeTracker extends Plugin {
 			showNotice(GONE_NOTICE)
 			return
 		}
-		await this.app.workspace.getLeaf(false).openFile(file)
+		await openNoteAtLine(this, path, found.lineIndex)
 		const view = (await this.activateDailyView())?.view
 		if (view instanceof DailyItemView)
 			view.reveal({ path, blockId: found.blockId })

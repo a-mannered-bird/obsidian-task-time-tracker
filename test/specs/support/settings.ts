@@ -1,5 +1,6 @@
 import { browser } from '@wdio/globals'
-import { prepareWindow } from './window'
+import type { ChainablePromiseElement } from 'webdriverio'
+import { hideObsidian, prepareWindow } from './window'
 
 /**
  * The launcher copies the plugin folder's data.json (the developer's own
@@ -36,4 +37,26 @@ export async function relaunchObsidian() {
 	await browser.reloadObsidian()
 	await prepareWindow()
 	await resetPluginSettings()
+}
+
+/** The settings row whose name or description is exactly `text`. */
+export function settingItem(text: string): ChainablePromiseElement {
+	return browser.$(
+		`//div[text()="${text}"]/ancestor::div[contains(concat(" ", @class, " "), " setting-item ")][1]`
+	)
+}
+
+/** Opens the plugin's settings tab and switches to its window. */
+export async function openSettings() {
+	await browser.executeObsidian(({ app, plugins }) => {
+		const setting = Reflect.get(app, 'setting') as {
+			open(): void
+			openTabById(id: string): void
+		}
+		setting.open()
+		setting.openTabById(plugins.obsidianTaskTimeTracker.manifest.id)
+	})
+	// Obsidian 1.15 opens Settings in a window of its own.
+	await browser.switchWindow(/^Settings/)
+	await hideObsidian()
 }

@@ -19,6 +19,14 @@ export function openSettingsTab(app: App, id: string): unknown {
 	return openTabById.call(setting, id)
 }
 
+/** Closes Settings, which would cover what is opened from it. */
+export function closeSettings(app: App): void {
+	const { setting } = app as App & { setting?: unknown }
+	if (!isRecord(setting)) return
+	const { close } = setting
+	if (typeof close === 'function') close.call(setting)
+}
+
 /**
  * Opens Settings on the core plugins list, at Daily notes: the Core
  * plugins tab is `plugins` and has `revealPlugin(id)` (1.15.1).
