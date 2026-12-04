@@ -1,5 +1,12 @@
 <script lang="ts">
-	import { mainTag, tagColor, taskColor } from 'core/model/chartColors'
+	import {
+		colorChoices,
+		mainTag,
+		tagColor,
+		tagColorTitle,
+		taskColor,
+		taskColorOrigin,
+	} from 'core/model/chartColors'
 	import { Menu } from 'obsidian'
 	import { onMount, tick } from 'svelte'
 	import {
@@ -717,28 +724,30 @@
 				.setIcon('list-checks')
 				.onClick(() => openTaskManager(plugin, taskName))
 		)
+		const tags = tagsOf(taskName)
+		const origin = taskColorOrigin(taskName, tags, taskColors, tagMappings)
 		menu.addItem((item) =>
 			item
-				.setTitle('Task color…')
+				.setTitle(`Color of ${taskName}…`)
 				.setIcon('palette')
 				.onClick(() =>
 					openColorMenu(
 						position,
-						taskColors[taskName],
+						colorChoices(origin),
 						(color) => void setTaskColors(plugin, [taskName], color)
 					)
 				)
 		)
-		const tag = mainTag(tagsOf(taskName), tagMappings)
+		const tag = mainTag(tags, tagMappings)
 		if (tag === undefined) return
 		menu.addItem((item) =>
 			item
-				.setTitle('Tag color…')
+				.setTitle(tagColorTitle(tag, origin.own !== undefined))
 				.setIcon('tags')
 				.onClick(() =>
 					openColorMenu(
 						position,
-						tagColor(tag, tagMappings),
+						colorChoices({ own: tagColor(tag, tagMappings) }),
 						(color) => void setTagColors(plugin, [tag], color)
 					)
 				)

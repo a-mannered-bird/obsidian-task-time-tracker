@@ -23,6 +23,8 @@
 	import { formatHoursMinutes, formatLocalDateTime } from 'core/model/time'
 	import { metricEmoji } from 'core/goals/goalStyle'
 	import type { TagMapping } from 'core/model/types/tags'
+	import { bulkColorChoices, tagColor } from 'core/model/chartColors'
+	import ColorSwatch from './ColorSwatch.svelte'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
 	import { instantTooltip } from 'app/kit/tooltip'
@@ -248,9 +250,8 @@
 			onclick={(event) =>
 				openColorMenu(
 					event,
-					undefined,
-					(color) => setColor(selected, color),
-					selected.some((tag) => mappingOf(tag)?.color !== undefined)
+					bulkColorChoices(selected.map((tag) => tagColor(tag, mappings))),
+					(color) => setColor(selected, color)
 				)}
 		>
 			Color…
@@ -330,17 +331,11 @@
 							/>
 						</td>
 						<td class="swatch-cell">
-							<button
-								class="swatch"
-								class:unset={mapping?.color === undefined}
-								style:background={mapping?.color ?? 'transparent'}
-								aria-label="Set color of {info.tag}"
-								use:instantTooltip
-								onclick={(event) =>
-									openColorMenu(event, mapping?.color, (color) =>
-										setColor([info.tag], color)
-									)}
-							></button>
+							<ColorSwatch
+								name={info.tag}
+								origin={{ own: tagColor(info.tag, mappings) }}
+								onpick={(color) => setColor([info.tag], color)}
+							/>
 						</td>
 						<td class="emoji-cell">
 							<button

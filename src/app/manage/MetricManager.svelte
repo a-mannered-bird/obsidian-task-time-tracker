@@ -16,6 +16,7 @@
 		AGGREGATION_RULE_NAMES,
 		AGGREGATION_RULES,
 		isAggregationRule,
+		metricColorOrigin,
 		metricEmoji,
 		metricRuleOf,
 		type MetricSettings,
@@ -39,6 +40,8 @@
 	import { issueLines, metricIssues } from 'core/manage/vaultIssues'
 	import { metricQuery } from 'core/manage/goalQuery'
 	import { formatLocalDateTime } from 'core/model/time'
+	import { bulkColorChoices } from 'core/model/chartColors'
+	import ColorSwatch from './ColorSwatch.svelte'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
 	import { instantTooltip } from 'app/kit/tooltip'
@@ -310,9 +313,8 @@
 			onclick={(event) =>
 				openColorMenu(
 					event,
-					undefined,
-					(color) => setColor(selected, color),
-					selected.some((metric) => settings[metric]?.color !== undefined)
+					bulkColorChoices(selected.map((metric) => settings[metric]?.color)),
+					(color) => setColor(selected, color)
 				)}
 		>
 			Color…
@@ -406,17 +408,11 @@
 							{/if}
 						</td>
 						<td class="swatch-cell">
-							<button
-								class="swatch"
-								class:unset={own?.color === undefined}
-								style:background={own?.color ?? 'transparent'}
-								aria-label="Set color of {label}"
-								use:instantTooltip
-								onclick={(event) =>
-									openColorMenu(event, own?.color, (color) =>
-										setColor([info.metric], color)
-									)}
-							></button>
+							<ColorSwatch
+								name={label}
+								origin={metricColorOrigin(info.metric, settings)}
+								onpick={(color) => setColor([info.metric], color)}
+							/>
 						</td>
 						<td class="emoji-cell">
 							<button

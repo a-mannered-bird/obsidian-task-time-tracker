@@ -32,8 +32,8 @@ The block menu offers:
 - **Duplicate as…**: copy a clock to another task, with the same start and end. To copy it to another time, drag the block with **Alt** held: the copy can then go to the same task too, as long as it does not overlap the original.
 - **Delete clock line**: remove the clock and keep the task.
 - **Manage task**: open the task in [Manage tasks](task-management.md), where its warnings show too.
-- **Task color…**: give the task a color of its own, or remove it.
-- **Tag color…**, on a tagged task: set or remove the color of its main tag (the first one with a color, else its first one), everywhere that tag shows.
+- **Color of** the task: give it a color of its own, or go back to its tag's (**Use #work's color**).
+- **Color of** its main tag (the first one with a color, else its first one), on a tagged task: set or remove it for all the tag's tasks. A task with a color of its own keeps it, and the menu says so.
 
 Every edit is saved when you let go, and its notice has an **Undo** button (see [Undo and redo](undo-redo.md)).
 

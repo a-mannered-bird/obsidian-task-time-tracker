@@ -1,19 +1,17 @@
 import { Menu } from 'obsidian'
-import { CHART_COLOR_PRESETS } from 'core/model/chartColors'
+import { CHART_COLOR_PRESETS, type ColorChoices } from 'core/model/chartColors'
 import { clickPoint } from './clickPoint'
 
 /**
- * Menu behind a color swatch: the theme palette presets, a native picker for
- * a custom hex, and a remove entry when a color is set (or `removable`).
+ * Menu behind a color swatch: the entry going back to the inherited or
+ * default color, the theme palette presets, and a native picker for a custom hex.
  * `onPick` receives the chosen CSS color, or null to clear it.
  */
 export function openColorMenu(
 	/** The click opening it, or where to open it without one. */
 	anchor: MouseEvent | Point,
-	current: string | undefined,
-	onPick: (color: string | null) => void,
-	/** Offer removal even without a single current color (bulk edits). */
-	removable = current !== undefined
+	{ current, clear }: ColorChoices,
+	onPick: (color: string | null) => void
 ): Menu {
 	// Created ahead of the click so the browser has laid the input out by the
 	// time the native picker anchors to it (a first-use race misplaced it).
@@ -21,6 +19,15 @@ export function openColorMenu(
 
 	const point = isClick(anchor) ? clickPoint(anchor) : anchor
 	const menu = new Menu()
+	if (clear) {
+		menu.addItem((item) =>
+			item
+				.setTitle(clear.title)
+				.setChecked(clear.checked)
+				.onClick(() => onPick(null))
+		)
+		menu.addSeparator()
+	}
 	for (const preset of CHART_COLOR_PRESETS) {
 		menu.addItem((item) =>
 			item
@@ -36,14 +43,6 @@ export function openColorMenu(
 			.setIcon('palette')
 			.onClick(() => pickCustomColor(anchor, point, current, onPick))
 	)
-	if (removable) {
-		menu.addItem((item) =>
-			item
-				.setTitle('Remove color')
-				.setIcon('trash')
-				.onClick(() => onPick(null))
-		)
-	}
 	menu.showAtPosition(
 		point,
 		isClick(anchor) ? anchor.view?.document : undefined

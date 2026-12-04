@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultGoalColor, goalCards } from './goalCards'
+import { defaultMetricColor, goalCards } from './goalCards'
 import {
 	cardColor,
 	cardEmoji,
@@ -8,6 +8,7 @@ import {
 	goalColor,
 	goalEmoji,
 	goalStreak,
+	metricColorOrigin,
 	metricRuleOf,
 	ownGoalBadge,
 	parseStampTexts,
@@ -39,9 +40,18 @@ describe('metric settings', () => {
 		const [time, distance, speed] = cards.map((card) => card.goal)
 		expect(goalColor(distance!, settings)).toBe('#ff0000')
 		expect(goalEmoji(distance!, settings)).toBe('🏃')
-		expect(goalColor(speed!, settings)).toBe(defaultGoalColor(speed!))
+		expect(goalColor(speed!, settings)).toBe(defaultMetricColor('speed'))
 		expect(goalEmoji(speed!, settings)).toBe('🎯')
 		expect(goalEmoji(time!, { time: { emoji: '⌛' } })).toBe('⌛')
+	})
+
+	it("tells a metric's own color from its default", () => {
+		const fallback = { color: defaultMetricColor('distance') }
+		expect(metricColorOrigin('distance', settings)).toEqual({
+			own: '#ff0000',
+			fallback,
+		})
+		expect(metricColorOrigin('distance', {})).toEqual({ fallback })
 	})
 
 	it('adds up with the rule set, else by unit', () => {
@@ -244,7 +254,7 @@ describe('tag goal cards', () => {
 		)
 		expect(cardEmoji({ goal: time, tag: '#work' }, {}, mappings)).toBe('💼')
 		expect(cardColor({ goal: time, tag: '#home' }, {}, mappings)).toBe(
-			defaultGoalColor(time)
+			defaultMetricColor('time')
 		)
 		expect(cardEmoji({ goal: time, tag: '#home' }, {}, mappings)).toBe('⏱')
 	})

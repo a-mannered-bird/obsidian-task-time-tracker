@@ -518,6 +518,12 @@ body.is-phone
 	height: 1em;
 	border-radius: 50%;
 	border: 1px solid var(--background-modifier-border);
+	background: var(--swatch-color, transparent);
+}
+
+.task-time-tracker-manager-modal .swatch.inherited {
+	background: transparent;
+	box-shadow: inset 0 0 0 0.2em var(--swatch-color);
 }
 
 .task-time-tracker-manager-modal .swatch.unset {

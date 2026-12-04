@@ -2,6 +2,7 @@ import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { obsidianPage } from 'wdio-obsidian-service'
+import { hoverForTooltip, waitForNoTooltip } from './support/tooltip'
 import { resetVault } from './support/vault'
 
 /**
@@ -382,5 +383,49 @@ describe('bulk operations', function () {
 		expect((await obsidianPage.read('2026-08-02.md')).split('\n')[0]).toBe(
 			'- [ ] Deep work #focus #deep'
 		)
+	})
+	it("shows a task's inherited color, and goes back to it from its own", async function () {
+		const saved = await browser.executeObsidian(({ plugins }) => {
+			const { taskColors, tagMappings } =
+				plugins.obsidianTaskTimeTracker.settings
+			return { taskColors, tagMappings }
+		})
+		const setColors = (values: typeof saved) =>
+			browser.executeObsidian(async ({ plugins }, values) => {
+				const plugin = plugins.obsidianTaskTimeTracker
+				Object.assign(plugin.settings, values)
+				await plugin.saveSettings()
+			}, values)
+		await setColors({
+			taskColors: {},
+			tagMappings: [{ tag: '#project', emoji: '', color: 'var(--color-blue)' }],
+		})
+		try {
+			const manager = await openManager()
+			const swatch = manager.$('button[aria-label="Set color of Task A"]')
+			const expectOrigin = async (origin: string) => {
+				// Off the swatch first: the tooltip is read as the pointer enters.
+				await manager.$('.modal-title').moveTo()
+				await waitForNoTooltip()
+				await hoverForTooltip(swatch)
+				await expect(browser.$('.tooltip')).toHaveText(
+					expect.stringContaining(origin)
+				)
+			}
+			const pick = async (choice: string) => {
+				await swatch.click()
+				const entry = browser.$(`.menu-item-title=${choice}`)
+				await expect(entry).toBeDisplayed()
+				await entry.click()
+			}
+
+			await expectOrigin('Blue, from #project')
+			await pick('Red')
+			await expectOrigin("Own color, replaces #project's")
+			await pick("Use #project's color")
+			await expectOrigin('Blue, from #project')
+		} finally {
+			await setColors(saved)
+		}
 	})
 })

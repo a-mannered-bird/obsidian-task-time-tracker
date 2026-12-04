@@ -16,7 +16,7 @@ One row per task name found in your notes, with its color, tags, number of notes
   - **Rename…** one task in every note. Renaming onto an existing name merges the two.
   - **Merge** several tasks into one, picking the name that stays. On a day where both appear, their lines become one: their clocks are joined (overlapping time counts once) and their goals combined.
   - **Change tags…** to give every line of the tasks exactly the tags you choose, in the order you drag them into, which settles tags drifting between notes.
-  - **Color**, used in the timeline and the statistics.
+  - **Color**, used in the timeline and the statistics (see [Colors](#colors)).
   - **Hide** from the task pickers, for tasks you no longer use. Typing a hidden task's exact name brings it back.
   - **Delete** the tasks and all their clocks from every note.
 
@@ -36,6 +36,16 @@ One row per goal metric (`distance`, `pages`…), plus a row for all time goals:
 - **Rename** a metric in every goal line, or **Merge** several into one (goals that meet on a task [combine](goals.md#how-results-combine) as the surviving metric's **Total shows** says).
 - **Change unit…** rewrites the unit of its goal lines. Values are never converted.
 - **Delete** removes every goal line of the metric from every note.
+
+## Colors
+
+Tags color tasks, and metrics color task goals:
+
+- A **task** shows its own color, else the color of its first tag that has one. The Tasks tab goes by the tags of its most recent note.
+- A **task goal** shows its metric's color, whatever its task's, so that several goals of one task stay apart. A metric without a color gets one picked from its name.
+- A **tag goal** shows its tag's color, else the color of time goals.
+
+The swatch at the start of each row tells where the color comes from: filled for a color of its own, a ring for one from a tag or by default, dashed for none. Hover it for the details, such as "Blue, from #work". Click it to pick a color; the first entry of the menu goes back to what shows without one, such as **Use #work's color**.
 
 ## Safety
 

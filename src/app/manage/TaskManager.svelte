@@ -25,8 +25,10 @@
 		type TaskSortKey,
 	} from 'core/manage/taskManager'
 	import { taskIssues } from 'core/manage/vaultIssues'
+	import { bulkColorChoices, taskColorOrigin } from 'core/model/chartColors'
 	import { formatHoursMinutes, formatLocalDateTime } from 'core/model/time'
 	import type { VaultTaskInfo } from 'core/index/vaultTaskIndex'
+	import ColorSwatch from './ColorSwatch.svelte'
 	import { dismissIssues } from './issueActions'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
@@ -58,12 +60,10 @@
 	}: Props = $props()
 
 	let infos = $state<VaultTaskInfo[] | null>(null)
-	// Local mirrors of the settings so the rows re-render on change; the
-	// one-time captures are fine, the plugin prop never changes.
-	// svelte-ignore state_referenced_locally
-	let taskColors = $state<Record<string, string>>({
-		...plugin.settings.taskColors,
-	})
+	const taskColors = $derived(plugin.liveSettings.current.taskColors)
+	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
+	// A local mirror of the setting so the rows re-render on change; the
+	// one-time capture is fine, the plugin prop never changes.
 	// svelte-ignore state_referenced_locally
 	let hiddenTasks = $state<string[]>([...plugin.settings.hiddenTasks])
 	/** Detected issues per task name, refreshed with the table. */
@@ -129,13 +129,11 @@
 	}
 
 	function setColorAll(names: string[], color: string | null) {
-		// The settings are replaced before the save is awaited.
 		void setTaskColors(plugin, names, color)
-		taskColors = { ...plugin.settings.taskColors }
 	}
 
 	/**
-	 * Run a bulk operation, then re-sync the settings mirrors it may have
+	 * Run a bulk operation, then re-sync the settings mirror it may have
 	 * migrated (the table itself follows the store's change events).
 	 */
 	async function runAction(action: () => Promise<boolean>) {
@@ -144,7 +142,6 @@
 			await action()
 		} finally {
 			busy = false
-			taskColors = { ...plugin.settings.taskColors }
 			hiddenTasks = [...plugin.settings.hiddenTasks]
 			selection.clear()
 			await load()
@@ -361,9 +358,8 @@
 			onclick={(event) =>
 				openColorMenu(
 					event,
-					undefined,
-					(color) => setColorAll(selected, color),
-					selected.some((name) => taskColors[name] !== undefined)
+					bulkColorChoices(selected.map((name) => taskColors[name])),
+					(color) => setColorAll(selected, color)
 				)}
 		>
 			Color…
@@ -457,17 +453,16 @@
 							/>
 						</td>
 						<td class="swatch-cell">
-							<button
-								class="swatch"
-								class:unset={taskColors[info.name] === undefined}
-								style:background={taskColors[info.name] ?? 'transparent'}
-								aria-label="Set color of {info.name}"
-								use:instantTooltip
-								onclick={(event) =>
-									openColorMenu(event, taskColors[info.name], (color) =>
-										setColorAll([info.name], color)
-									)}
-							></button>
+							<ColorSwatch
+								name={info.name}
+								origin={taskColorOrigin(
+									info.name,
+									info.tags,
+									taskColors,
+									tagMappings
+								)}
+								onpick={(color) => setColorAll([info.name], color)}
+							/>
 						</td>
 						<td>
 							<button

@@ -3,6 +3,7 @@ import { clickPoint } from 'app/kit/clickPoint'
 import { openColorMenu } from 'app/kit/colorMenu'
 import { chooseTagEmoji, knownTags, setTagColors } from 'app/manage/tagActions'
 import { openTagManager } from 'app/manage/TaskManagerModal'
+import { colorChoices, tagColor } from 'core/model/chartColors'
 import type TaskTimeTracker from 'main'
 
 /**
@@ -18,9 +19,7 @@ export async function openTagMenu(
 	const point = clickPoint(event)
 	await plugin.vaultTasks.ensureBuilt()
 	const known = knownTags(plugin).includes(tag)
-	const color = plugin.settings.tagMappings.find(
-		(mapping) => mapping.tag === tag
-	)?.color
+	const color = tagColor(tag, plugin.settings.tagMappings)
 
 	const menu = new Menu()
 	menu.addItem((item) =>
@@ -44,7 +43,7 @@ export async function openTagMenu(
 				onopen(
 					openColorMenu(
 						event,
-						color,
+						colorChoices({ own: color }),
 						(next) => void setTagColors(plugin, [tag], next)
 					)
 				)

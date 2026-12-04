@@ -932,6 +932,56 @@ describe('goals tab', function () {
 		}
 	})
 
+	it("changes the color of a metric's goals from a card", async function () {
+		const saved = await browser.executeObsidian(
+			({ plugins }) => plugins.obsidianTaskTimeTracker.settings.metricSettings
+		)
+		const setMetrics = (values: typeof saved) =>
+			browser.executeObsidian(async ({ plugins }, values) => {
+				const plugin = plugins.obsidianTaskTimeTracker
+				plugin.settings.metricSettings = values
+				await plugin.saveSettings()
+			}, values)
+		await setMetrics({ pages: { color: 'rgb(18, 52, 86)' } })
+		try {
+			await writeNote(today.path, [
+				'- [ ] Read',
+				'      [goal::pages 10/20]',
+				'- [ ] Write',
+				'      [goal::pages 1/2]',
+			])
+			await openGoals()
+			const pick = async (choice: string) => {
+				await card('Read · pages')
+					.$('button[aria-label="Actions for Read · pages"]')
+					.click()
+				const item = browser.$('.menu-item-title=Color of pages goals…')
+				await expect(item).toBeDisplayed()
+				await item.click()
+				const entry = browser.$(`.menu-item-title=${choice}`)
+				await expect(entry).toBeDisplayed()
+				await entry.click()
+			}
+
+			// The color is the metric's: the other task's goal follows.
+			await pick('Red')
+			await expect(card('Write · pages')).toHaveAttribute(
+				'style',
+				expect.stringContaining('--goal-color: var(--color-red)')
+			)
+			await pick('Use default color')
+			await browser.waitUntil(() =>
+				browser.executeObsidian(
+					({ plugins }) =>
+						plugins.obsidianTaskTimeTracker.settings.metricSettings.pages ===
+						undefined
+				)
+			)
+		} finally {
+			await setMetrics(saved)
+		}
+	})
+
 	it('gives a goal a done badge of its own', async function () {
 		const saved = await browser.executeObsidian(({ plugins }) => {
 			const { settings } = plugins.obsidianTaskTimeTracker

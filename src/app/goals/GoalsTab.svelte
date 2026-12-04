@@ -62,18 +62,24 @@
 		cardEmoji,
 		doneBadgeOf,
 		goalStreak,
+		metricColorOrigin,
 		ownGoalBadge,
 		stampText,
 		tagGoalStreak,
 	} from 'core/goals/goalStyle'
 	import type { IssuesByName } from 'core/manage/vaultIssues'
 	import { formatLocalDate } from 'core/model/time'
+	import { colorChoices, tagColor, tagColorTitle } from 'core/model/chartColors'
+	import { clickPoint } from 'app/kit/clickPoint'
+	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
 	import { arrowStep } from 'app/kit/stepper'
 	import { suggestionFlight } from 'app/kit/suggestionFlight'
 	import { selectOnFocus } from 'app/kit/selectOnFocus'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import IssueButton from 'app/manage/IssueButton.svelte'
+	import { updateMetricSettings } from 'app/manage/metricActions'
+	import { setTagColors } from 'app/manage/tagActions'
 	import { openMetricManager } from 'app/manage/TaskManagerModal'
 	import type TaskTimeTracker from 'main'
 
@@ -320,9 +326,34 @@
 			: setTagGoalTarget(plugin, file, card.tag, value)
 	}
 
+	/** The color is the metric's, or the tag's for a tag goal. */
+	function openCardColorMenu(
+		position: { x: number; y: number },
+		metric: string,
+		tag: string | null
+	) {
+		if (tag === null) {
+			openColorMenu(
+				position,
+				colorChoices(metricColorOrigin(metric, metricSettings)),
+				(color) =>
+					void updateMetricSettings(plugin, [metric], {
+						color: color ?? undefined,
+					})
+			)
+		} else {
+			openColorMenu(
+				position,
+				colorChoices({ own: tagColor(tag, tagMappings) }),
+				(color) => void setTagColors(plugin, [tag], color)
+			)
+		}
+	}
+
 	function openMenu(event: MouseEvent, card: GoalCard) {
 		if (!log) return
 		const file = log.file
+		const position = clickPoint(event)
 		const menu = new Menu()
 		const { tag } = card
 		if (card.key.metric !== null) {
@@ -349,6 +380,15 @@
 					.onClick(() => void toggleGoalBar(plugin, card.key))
 			)
 		}
+		const metric = goalLabel(card.goal)
+		menu.addItem((item) =>
+			item
+				.setTitle(
+					tag === null ? `Color of ${metric} goals…` : tagColorTitle(tag)
+				)
+				.setIcon('palette')
+				.onClick(() => openCardColorMenu(position, metric, tag))
+		)
 		menu.addItem((item) =>
 			item
 				.setTitle('Done badge…')
@@ -360,7 +400,7 @@
 				item
 					.setTitle('Manage goal')
 					.setIcon('gauge')
-					.onClick(() => openMetricManager(plugin, goalLabel(card.goal)))
+					.onClick(() => openMetricManager(plugin, metric))
 			)
 		}
 		menu.addItem((item) =>

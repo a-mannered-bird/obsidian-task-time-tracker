@@ -319,6 +319,16 @@ Decisions: [Clock warnings open the timeline](docs/decisions/2026-12-04-clock-wa
 - [x] E2E: a long block and a short one, each marked and in view.
 - [x] Guide.
 
+## Phase 27: Where colors come from
+
+Decisions: [Where colors come from](docs/decisions/2026-12-04-where-colors-come-from.md).
+
+- [x] Core: a color with its origin, its description and the choices of its menu; unit tests.
+- [x] The managers' swatches show inherited and default colors, and name their source.
+- [x] The color menu names what shows without an own color.
+- [x] The timeline's block menu and the goal cards' menu name what they color.
+- [x] E2E, guide and screenshot.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
@@ -334,7 +344,7 @@ Decisions: [Clock warnings open the timeline](docs/decisions/2026-12-04-clock-wa
 - [ ] Performance test on a vault with 5 years of daily notes (year blocks with `compare: both`, overlap on long ranges, open blocks with running clocks); optimize only what it shows.
 - [ ] Metric tag goals (`#sport distance /20 km`, the sum of the tasks' values), now that aggregation rules exist.
 - [ ] Stats: split-credit share (`share: split`), same period last year, best period ever, trend within the range; a "usual" line on the per-day chart; goal charts beyond the streak.
-- [ ] A goal's color from its card's ⋯ menu (today it goes through Manage goal). Done on 2026-11-25: hiding a goal from the tracker tab (Hide bar in tracker) and its emoji (the button in the card's ring).
+- [x] A goal's color from its card's ⋯ menu (Phase 27). Done on 2026-11-25: hiding a goal from the tracker tab (Hide bar in tracker) and its emoji (the button in the card's ring).
 - [x] Rename a metric across the vault (bulk operation, migrating its settings). Done in Phase 17.
 - [ ] Reading view and Live Preview rendering of clock and goal lines as chips.
 - [ ] Rethink the note syntax for clocks and goals, free of any Dataview compatibility constraint (vault-wide migration).

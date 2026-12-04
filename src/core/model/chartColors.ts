@@ -73,17 +73,86 @@ export function mainTag(
 	return tags.find((tag) => tagColor(tag, mappings)) ?? tags[0]
 }
 
+/** Where the color of a task, tag or metric comes from. */
+export type ColorOrigin = {
+	/** The color set on it. */
+	own?: string
+	/** What shows without one: a tag's color, or a default when `tag` is unset. */
+	fallback?: { color: string; tag?: string }
+}
+
 /**
  * A task's color: its own (set in the task manager), else that of its first
  * tag, in line order, that has one.
  */
+export function taskColorOrigin(
+	name: string,
+	tags: string[],
+	taskColors: Record<string, string>,
+	mappings: TagMapping[]
+): ColorOrigin {
+	const tag = mainTag(tags, mappings)
+	const color = tag === undefined ? undefined : tagColor(tag, mappings)
+	return {
+		own: taskColors[name],
+		fallback: color === undefined ? undefined : { color, tag },
+	}
+}
+
 export function taskColor(
 	name: string,
 	tags: string[],
 	taskColors: Record<string, string>,
 	mappings: TagMapping[]
 ): string | undefined {
-	return (
-		taskColors[name] ?? tags.map((tag) => tagColor(tag, mappings)).find(Boolean)
-	)
+	const { own, fallback } = taskColorOrigin(name, tags, taskColors, mappings)
+	return own ?? fallback?.color
+}
+
+/** The color's origin in words, for the tooltip of its swatch. */
+export function describeColorOrigin({ own, fallback }: ColorOrigin): string {
+	if (own !== undefined) {
+		return fallback?.tag === undefined
+			? 'Own color'
+			: `Own color, replaces ${fallback.tag}'s`
+	}
+	if (!fallback) return 'No color'
+	const name =
+		CHART_COLOR_PRESETS.find((preset) => preset.value === fallback.color)
+			?.name ?? fallback.color
+	return fallback.tag === undefined
+		? `${name}, by default`
+		: `${name}, from ${fallback.tag}`
+}
+
+/** What a color menu starts from. */
+export type ColorChoices = {
+	current?: string
+	/** The entry going back to no own color; null when there is none to clear. */
+	clear: { title: string; checked: boolean } | null
+}
+
+export function colorChoices({ own, fallback }: ColorOrigin): ColorChoices {
+	const title = !fallback
+		? 'No color'
+		: fallback.tag === undefined
+			? 'Use default color'
+			: `Use ${fallback.tag}'s color`
+	return { current: own, clear: { title, checked: own === undefined } }
+}
+
+/** For several items at once, whose fallbacks may differ. */
+export function bulkColorChoices(own: (string | undefined)[]): ColorChoices {
+	return {
+		clear: own.some((color) => color !== undefined)
+			? { title: 'Remove own colors', checked: false }
+			: null,
+	}
+}
+
+/** The menu entry for a tag's color, saying how far it reaches. */
+export function tagColorTitle(tag: string, taskHasOwnColor = false): string {
+	return taskHasOwnColor
+		? `Color of ${tag} (this task keeps its own)…`
+		: `Color of ${tag} (all its tasks)…`
 }

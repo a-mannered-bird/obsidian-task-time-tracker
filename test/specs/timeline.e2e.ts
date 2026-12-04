@@ -750,14 +750,20 @@ describe('timeline tab', function () {
 	}
 
 	/** The clock's actions, then its task's. */
-	const FINISHED_LATEST_CLOCK_MENU = [
+	const finishedLatestClockMenu = (task: string, ownColor = false) => [
 		[
 			'Go to clock line',
 			'Remove end time',
 			'Duplicate as…',
 			'Delete clock line',
 		],
-		['Manage task', 'Task color…', 'Tag color…'],
+		[
+			'Manage task',
+			`Color of ${task}…`,
+			ownColor
+				? 'Color of #project (this task keeps its own)…'
+				: 'Color of #project (all its tasks)…',
+		],
 	]
 
 	/** Pick `choice` in the task picker opened with `placeholder`. */
@@ -777,7 +783,7 @@ describe('timeline tab', function () {
 
 		await chooseFromMenu(
 			'Task A, 09:00 to 09:30',
-			FINISHED_LATEST_CLOCK_MENU,
+			finishedLatestClockMenu('Task A'),
 			'Delete clock line'
 		)
 		// The task line stays, without its only clock.
@@ -805,41 +811,51 @@ describe('timeline tab', function () {
 			await browser.waitUntil(async () => !(await modal.isExisting()))
 		}
 
-		await chooseFromMenu(taskA, FINISHED_LATEST_CLOCK_MENU, 'Manage task')
+		await chooseFromMenu(
+			taskA,
+			finishedLatestClockMenu('Task A'),
+			'Manage task'
+		)
 		await expect(modal.$('input[aria-label="Filter tasks"]')).toHaveValue(
 			'"Task A"'
 		)
 		await close()
 
-		/** Pick `color` in the color menu of `item`, and see `label` take it. */
-		const pickColor = async (item: string, color: string, label: string) => {
-			await chooseFromMenu(taskA, FINISHED_LATEST_CLOCK_MENU, item)
-			const choice = browser.$('.menu').$(`.menu-item*=${color}`)
-			await expect(choice).toBeDisplayed()
-			await choice.click()
-			await browser.waitUntil(async () =>
-				Boolean(
-					(await block(label).getAttribute('style'))?.includes(
-						`--color-${color.toLowerCase()}`
-					)
-				)
+		/** Pick `choice` in the color menu of `item`, and see `label` take `color`. */
+		const pick = async (
+			item: string,
+			choice: string,
+			label: string,
+			color: string,
+			ownColor = false
+		) => {
+			await chooseFromMenu(
+				taskA,
+				finishedLatestClockMenu('Task A', ownColor),
+				item
 			)
-		}
-		/** Back to no color, leaving the settings as they were. */
-		const removeColor = async (item: string, left: string) => {
-			await chooseFromMenu(taskA, FINISHED_LATEST_CLOCK_MENU, item)
-			await browser.$('.menu').$('.menu-item*=Remove color').click()
+			const entry = browser.$(`.menu-item-title=${choice}`)
+			await expect(entry).toBeDisplayed()
+			await entry.click()
 			await browser.waitUntil(async () =>
-				Boolean((await block(taskA).getAttribute('style'))?.includes(left))
+				Boolean((await block(label).getAttribute('style'))?.includes(color))
 			)
 		}
 
 		// Task B shares the tag, so it follows its color.
-		await pickColor('Tag color…', 'Blue', 'Task B, 09:15 to 09:45')
-		await pickColor('Task color…', 'Red', taskA)
-		await removeColor('Task color…', '--color-blue')
-		// Without its own color, Task A shows its tag's again until that goes too.
-		await removeColor('Tag color…', '--interactive-accent')
+		const taskB = 'Task B, 09:15 to 09:45'
+		await pick('Color of #project', 'Blue', taskB, '--color-blue')
+		await pick('Color of Task A', 'Red', taskA, '--color-red')
+		// Task A has its own color now, and its menu says the tag's will not show.
+		await pick('Color of #project', 'Green', taskB, '--color-green', true)
+		await pick(
+			'Color of Task A',
+			"Use #project's color",
+			taskA,
+			'--color-green',
+			true
+		)
+		await pick('Color of #project', 'No color', taskA, '--interactive-accent')
 	})
 
 	it('removes the end time of a clock from the block menu', async function () {
@@ -848,7 +864,7 @@ describe('timeline tab', function () {
 
 		await chooseFromMenu(
 			'Task B, 09:15 to 09:45',
-			FINISHED_LATEST_CLOCK_MENU,
+			finishedLatestClockMenu('Task B'),
 			'Remove end time'
 		)
 		await expect(block('Task B, 09:15 to now')).toBeDisplayed()
@@ -867,7 +883,7 @@ describe('timeline tab', function () {
 
 		await chooseFromMenu(
 			'Task A, 09:00 to 09:30',
-			FINISHED_LATEST_CLOCK_MENU,
+			finishedLatestClockMenu('Task A'),
 			'Duplicate as…'
 		)
 		// The picker offers the other tasks only: Task A's copy would count
@@ -904,7 +920,7 @@ describe('timeline tab', function () {
 		await block('Task B, 09:15 to 09:45').moveTo()
 		await expect(more).toBeDisplayed()
 		await more.click()
-		await chooseFromOpenMenu(FINISHED_LATEST_CLOCK_MENU, 'Duplicate as…')
+		await chooseFromOpenMenu(finishedLatestClockMenu('Task B'), 'Duplicate as…')
 		await pickTask('Duplicate 09:15–09:45 as…', 'Retro #team', 'Create')
 
 		await expect(block('Retro, 09:15 to 09:45')).toBeDisplayed()

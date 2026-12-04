@@ -300,11 +300,10 @@ export function placeTagGoals(
 }
 
 /**
- * Until per-metric colors are set in the settings, a goal's color is
- * picked from its metric name, so it stays the same from day to day.
+ * Until a metric's color is set in the settings, it is picked from its name
+ * (`time` for time goals), so it stays the same from day to day.
  */
-export function defaultGoalColor(goal: Goal): string {
-	const name = goalLabel(goal)
+export function defaultMetricColor(name: string): string {
 	let hash = 0
 	for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
 	return CHART_COLORS[hash % CHART_COLORS.length]!

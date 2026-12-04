@@ -1,10 +1,10 @@
 import type { AggregationRule, Goal, TagGoal } from 'core/model/types/goals'
 import type { TagMapping } from 'core/model/types/tags'
 import type { Task } from 'core/model/types/tasks'
-import { tagColor } from 'core/model/chartColors'
+import { tagColor, type ColorOrigin } from 'core/model/chartColors'
 import { addDays, startOfDay } from 'core/notes/dailyNotes'
 import {
-	defaultGoalColor,
+	defaultMetricColor,
 	goalCards,
 	goalLabel,
 	METRIC_GOAL_EMOJI,
@@ -60,7 +60,19 @@ export function isAggregationRule(value: unknown): value is AggregationRule {
 }
 
 export function goalColor(goal: Goal, settings: MetricSettings): string {
-	return settings[goalLabel(goal)]?.color ?? defaultGoalColor(goal)
+	const metric = goalLabel(goal)
+	return settings[metric]?.color ?? defaultMetricColor(metric)
+}
+
+/** Where a metric's color (`time` for time goals) comes from. */
+export function metricColorOrigin(
+	metric: string,
+	settings: MetricSettings
+): ColorOrigin {
+	return {
+		own: settings[metric]?.color,
+		fallback: { color: defaultMetricColor(metric) },
+	}
 }
 
 /** The metric settings with one metric's changed; empty fields are dropped. */
