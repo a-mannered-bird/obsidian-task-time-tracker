@@ -108,6 +108,8 @@
 	const NUDGE_SETTLE_MS = 600
 	/** Shortest block that shows its ⋯ button (18 px and its 3 px inset); a tap opens the same menu. */
 	const MORE_BUTTON_MIN_PX = 24
+	/** Below this, the gap drawn inside a block would cover nearly all of its color. */
+	const SLIVER_MAX_PX = 4
 	const VIEW_SAVE_MS = 500
 
 	/** Set for each note as it opens: its own saved zoom, else fitted to its day. */
@@ -1218,6 +1220,7 @@
 					<div
 						class="block"
 						class:running={block.running}
+						class:sliver={height < SLIVER_MAX_PX}
 						class:overlap={overlapping.has(block.id)}
 						class:selected={selectedId === block.id}
 						class:revealed={marked}
@@ -1487,6 +1490,11 @@
 		-webkit-user-select: none;
 		touch-action: pan-y;
 		z-index: 1;
+	}
+
+	.block.sliver {
+		box-shadow: none;
+		background: var(--block-color);
 	}
 
 	.block:focus-visible {

@@ -74,16 +74,20 @@ const overlaps = (a: FinishedClockTimes, b: FinishedClockTimes) =>
  * Calendar layout: blocks overlapping each other, directly or through a
  * chain, share the width in columns; each takes the leftmost column free at
  * its start, then widens over the columns to its right that stay free for
- * its whole span. Touching blocks do not overlap.
+ * its whole span. Touching blocks do not overlap. A block ending before it
+ * starts (a reversed clock, a running one set to start later) is drawn at its
+ * start, so it is placed there too.
  */
 export function layoutBlocks(spans: Span[]): Map<string, BlockPlacement> {
-	const sorted = [...spans].sort(
-		(a, b) =>
-			a.start.valueOf() - b.start.valueOf() ||
-			b.end.valueOf() -
-				b.start.valueOf() -
-				(a.end.valueOf() - a.start.valueOf())
-	)
+	const sorted = spans
+		.map((span) =>
+			span.end < span.start ? { ...span, end: span.start } : span
+		)
+		.sort(
+			(a, b) =>
+				a.start.valueOf() - b.start.valueOf() ||
+				b.end.valueOf() - a.end.valueOf()
+		)
 	const placements = new Map<string, BlockPlacement>()
 	let cluster: Span[] = []
 	let clusterEnd = 0

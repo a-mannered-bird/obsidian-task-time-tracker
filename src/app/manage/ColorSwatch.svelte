@@ -24,6 +24,6 @@
 	class:unset={origin.own === undefined && origin.fallback === undefined}
 	style:--swatch-color={origin.own ?? origin.fallback?.color}
 	aria-label="Set color of {name}"
-	use:instantTooltip={() => [describeColorOrigin(origin)]}
+	use:instantTooltip={() => [{ aside: describeColorOrigin(origin) }]}
 	onclick={(event) => openColorMenu(event, colorChoices(origin), onpick)}
 ></button>

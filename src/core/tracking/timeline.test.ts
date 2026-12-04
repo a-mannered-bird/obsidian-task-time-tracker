@@ -134,6 +134,16 @@ describe('layoutBlocks', () => {
 		expect(layout.get('d')).toEqual({ column: 1, span: 2, columns: 3 })
 	})
 
+	it('keeps a block ending before it starts off the one running at its start', () => {
+		const layout = layoutBlocks([
+			span('before', 8, 10),
+			span('across', 9, 12),
+			span('reversed', 10, 9),
+		])
+		expect(layout.get('across')).toEqual({ column: 1, span: 1, columns: 2 })
+		expect(layout.get('reversed')).toEqual({ column: 0, span: 1, columns: 2 })
+	})
+
 	it('lays out separate groups independently', () => {
 		const layout = layoutBlocks([
 			span('a', 9, 10),

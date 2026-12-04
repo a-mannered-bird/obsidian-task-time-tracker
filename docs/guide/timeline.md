@@ -6,7 +6,7 @@ The Timeline tab shows the day as a calendar: one block per clock line, from mid
 
 ## Reading the timeline
 
-- Each **block** is one clock: the task's tag emoji and name, then its times and duration, shortened as the block gets smaller. Hover a block for the full text.
+- Each **block** is one clock: the task's tag emoji and name, then its times and duration, shortened as the block gets smaller. Hover a block for the full text. A clock too short to draw, or whose end is before its start, is a thin line in its color.
 - Blocks take the **task's color** (set in [Manage tasks](task-management.md)), or the color of its first tag that has one, or the theme's accent color.
 - Clocks of **different tasks** running at the same time sit side by side. Two clocks of the **same task** overlapping get a warning outline, since the time would count twice.
 - A **warning triangle** marks a clock that overlaps an earlier one of its task or falls outside the start and end of day. Click it to see the fix in [Task management](task-management.md#warnings).
