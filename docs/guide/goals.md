@@ -35,6 +35,19 @@ When you tick a task from the plugin (its checkbox, Done, a "tick" command, End 
 
 A goal reaching its target stamps a badge on its card (a tick, a gold star, a rosette, a rubber stamp with a text of yours, a trophy, a streak flame showing the days in a row, or a random one) and plays a short chime. A goal going over its limit plays two falling notes. A time or tag goal crossed by its clocks also shows a notice naming it; a target you change on its card does not, as the ring already shows it. Badges and sounds are chosen in [Settings](settings.md#goals); a goal can have a badge of its own from its ⋯ menu.
 
+### All goals reached
+
+Reaching the last goal of the day is celebrated: confetti in your goals' colors, a fanfare, and a notice. The Goals tab then says so next to **Group by**, for as long as it is true.
+
+![The Goals tab once all the goals of the day are reached](../assets/all-goals-reached.png)
+
+- Every goal with a target counts, tag goals included. One goal is enough.
+- "At most" goals only have to be under their limit so far; the Goals tab reminds you to stay there. On a day with nothing but limits, the celebration comes when you end the day under them.
+- Add a goal afterwards and reach it, and it is celebrated again.
+- With the Goals tab in view, there is no notice. Confetti waits until you are back in Obsidian, and is left out when your system asks for reduced motion.
+
+**Celebrate when all goals are reached**, in [Settings](settings.md#goals), turns it off.
+
 ## Goal lines in the note
 
 The Goals tab, the tracker bars and the commands write goals for you. In the note, they are lines under the task line, before its clocks:

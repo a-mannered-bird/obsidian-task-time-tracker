@@ -1009,3 +1009,12 @@ body.is-mobile .task-time-tracker-manager-modal .emoji {
 .task-time-tracker-vault-run .modal:focus {
 	outline: none;
 }
+
+.task-time-tracker-confetti {
+	position: fixed;
+	inset: 0;
+	z-index: var(--layer-notice, 60);
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}

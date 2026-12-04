@@ -1,4 +1,6 @@
-import type { GoalSound } from 'core/goals/goalCrossings'
+import type { GoalAlert } from 'core/goals/allGoals'
+
+type Sound = NonNullable<GoalAlert['sound']>
 
 type Tone = {
 	frequency: number
@@ -12,15 +14,32 @@ type Tone = {
 /**
  * Synthesized rather than shipped as files: nothing to bundle or load. The
  * success is a rising major arpeggio with a bell-like octave on top; the
- * warning two falling notes, lower and duller.
+ * warning two falling notes, lower and duller. The celebration is a fanfare:
+ * three quick notes up to a held chord.
  */
-const SOUNDS: Record<GoalSound, Tone[]> = {
+const SOUNDS: Record<Sound, Tone[]> = {
 	reached: [
 		{ frequency: 1046.5, at: 0, duration: 0.5, type: 'sine', gain: 0.14 },
 		{ frequency: 1318.5, at: 0.08, duration: 0.5, type: 'sine', gain: 0.13 },
 		{ frequency: 1568, at: 0.16, duration: 0.6, type: 'sine', gain: 0.12 },
 		{ frequency: 2093, at: 0.24, duration: 0.9, type: 'sine', gain: 0.1 },
 		{ frequency: 4186, at: 0.24, duration: 0.5, type: 'sine', gain: 0.02 },
+	],
+	celebration: [
+		{ frequency: 523.3, at: 0, duration: 0.2, type: 'triangle', gain: 0.18 },
+		{ frequency: 659.3, at: 0.13, duration: 0.2, type: 'triangle', gain: 0.18 },
+		{ frequency: 784, at: 0.26, duration: 0.2, type: 'triangle', gain: 0.18 },
+		{ frequency: 523.3, at: 0.42, duration: 1.4, type: 'triangle', gain: 0.1 },
+		{ frequency: 784, at: 0.42, duration: 1.4, type: 'triangle', gain: 0.1 },
+		{
+			frequency: 1046.5,
+			at: 0.42,
+			duration: 1.6,
+			type: 'triangle',
+			gain: 0.14,
+		},
+		{ frequency: 1318.5, at: 0.42, duration: 1.5, type: 'sine', gain: 0.07 },
+		{ frequency: 2093, at: 0.55, duration: 1.2, type: 'sine', gain: 0.05 },
 	],
 	over: [
 		{ frequency: 440, at: 0, duration: 0.22, type: 'triangle', gain: 0.22 },
@@ -39,7 +58,7 @@ export class SoundPlayer {
 
 	constructor(private readonly enabled: () => boolean) {}
 
-	play(sound: GoalSound) {
+	play(sound: Sound) {
 		if (!this.enabled()) return
 		if (!this.context || this.context.state === 'closed')
 			this.context = new AudioContext()

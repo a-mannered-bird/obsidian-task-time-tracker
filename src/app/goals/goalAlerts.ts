@@ -1,12 +1,7 @@
 import type { DailyLog } from 'core/notes/dailyLogs'
 import { isSameDay } from 'core/notes/dailyNotes'
-import {
-	crossingSound,
-	noteGoalCards,
-	noticedCrossings,
-	soundedCrossings,
-	type GoalCrossing,
-} from 'core/goals/goalCrossings'
+import { allGoalsState, goalAlert } from 'core/goals/allGoals'
+import { noteGoalCards } from 'core/goals/goalCrossings'
 import { isRunning } from 'core/model/note'
 import type TaskTimeTracker from 'main'
 import { showCrossingNotices } from './goalNotices'
@@ -17,13 +12,7 @@ import { showCrossingNotices } from './goalNotices'
  * are watched: a bulk edit of past notes must not ring for each of them.
  */
 export function registerGoalAlerts(plugin: TaskTimeTracker): void {
-	const { app, dailyLogs, goalWatch: watch } = plugin
-
-	function alert(crossings: GoalCrossing[]) {
-		const sound = crossingSound(soundedCrossings(crossings))
-		if (sound) plugin.sounds.play(sound)
-		showCrossingNotices(noticedCrossings(crossings))
-	}
+	const { app, celebration, dailyLogs, goalWatch: watch } = plugin
 
 	function check(log: DailyLog, now: Date, before: DailyLog | null = null) {
 		const path = log.file.path
@@ -31,13 +20,20 @@ export function registerGoalAlerts(plugin: TaskTimeTracker): void {
 			watch.forget(path)
 			return
 		}
-		alert(
-			watch.observe(
-				path,
-				noteGoalCards(log, now),
-				before && noteGoalCards(before, now)
-			)
+		const cards = noteGoalCards(log, now)
+		const crossings = watch.observe(
+			path,
+			cards,
+			before && noteGoalCards(before, now)
 		)
+		const alert = goalAlert(crossings, cards, {
+			dayEnded: log.dayEnd !== null,
+			celebrate: plugin.settings.celebrateAllGoals,
+		})
+		if (alert.sound) plugin.sounds.play(alert.sound)
+		showCrossingNotices(alert.notices)
+		if (alert.celebrates) celebration.celebrate(path, cards)
+		else if (allGoalsState(cards) === 'open') celebration.cancel(path)
 	}
 
 	// Time goals of running clocks cross with time alone, without a change.

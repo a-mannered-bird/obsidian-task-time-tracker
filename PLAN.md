@@ -338,11 +338,11 @@ Two slices, the celebration first; each is usable and reviewed on its own.
 
 Celebration:
 
-- [ ] Core: whether a day's goals are all reached, the crossing that celebrates, the notice and header texts; unit tests.
-- [ ] Confetti, fanfare and notice from the goal alerts, with reduced motion and a window without focus handled.
-- [ ] Header of the Goals tab, and the "Celebrate when all goals are reached" setting.
-- [ ] E2E: the last goal reached, a limit broken afterwards, a day with only limits at End day, the setting off.
-- [ ] Guide (goals, settings) and screenshot.
+- [x] Core: whether a day's goals are all reached, the crossing that celebrates, the notice and header texts; unit tests.
+- [x] Confetti, fanfare and notice from the goal alerts, with reduced motion and a window without focus handled.
+- [x] Header of the Goals tab, and the "Celebrate when all goals are reached" setting.
+- [x] E2E: the last goal reached, a limit broken afterwards, a day with only limits at End day, the setting off.
+- [x] Guide (goals, settings) and screenshot.
 
 Streak:
 

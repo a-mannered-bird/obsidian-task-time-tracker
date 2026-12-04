@@ -67,6 +67,8 @@ export interface TaskTimeTrackerSettings {
 	dismissedGoalSuggestions: GoalSuggestionDismissal[]
 	/** A sound when a goal is reached, another when an "at most" one goes over. */
 	playSounds: boolean
+	/** Confetti, fanfare, notice and header once a day's goals are all reached. */
+	celebrateAllGoals: boolean
 	/** End day asks for the goals its ticked tasks have not reached. */
 	askGoalResultsOnEndDay: boolean
 	/** End day's "Has goals" boxes start ticked, deleting those tasks. */
@@ -101,6 +103,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	goalGrouping: DEFAULT_GOAL_GROUPINGS,
 	askGoalResultsOnEndDay: true,
 	playSounds: true,
+	celebrateAllGoals: true,
 	deleteGoalTasksOnEndDay: false,
 	stampTexts: DEFAULT_STAMP_TEXTS,
 	lastDailyViewTab: 'tracker',
@@ -185,11 +188,23 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName('Play sounds')
 			.setDesc(
-				'A chime when a goal is reached, a warning when an "at most" goal goes over its limit, while the daily view is open.'
+				'A chime when a goal is reached, a warning when an "at most" goal goes over its limit, a fanfare when all goals are reached.'
 			)
 			.addToggle((toggle) =>
 				toggle.setValue(settings.playSounds).onChange(async (value) => {
 					settings.playSounds = value
+					await this.plugin.saveSettings()
+				})
+			)
+
+		new Setting(containerEl)
+			.setName('Celebrate when all goals are reached')
+			.setDesc(
+				'Confetti, a fanfare and a notice when you reach the last goal of the day, and a line above the goal cards. When off, the last goal is like any other.'
+			)
+			.addToggle((toggle) =>
+				toggle.setValue(settings.celebrateAllGoals).onChange(async (value) => {
+					settings.celebrateAllGoals = value
 					await this.plugin.saveSettings()
 				})
 			)

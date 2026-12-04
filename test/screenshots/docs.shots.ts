@@ -2,6 +2,7 @@ import { browser, expect } from '@wdio/globals'
 import { execFileSync } from 'child_process'
 import * as path from 'path'
 import { obsidianPage } from 'wdio-obsidian-service'
+import { TEST_IDS } from '../../src/app/kit/testIds'
 import { openDailyView, selectDailyViewTab } from '../specs/support/dailyView'
 import { REVIEW_NOTE, demoTodayNote } from './demoVault'
 
@@ -64,6 +65,7 @@ describe('Documentation screenshots', () => {
 			Object.assign(plugin.settings, {
 				noteLocation: 'daily',
 				playSounds: false,
+				celebrateAllGoals: true,
 				doneBadge: 'flame',
 				seenTips: [],
 				tagMappings: [
@@ -111,6 +113,28 @@ describe('Documentation screenshots', () => {
 		await selectDailyViewTab('Goals')
 		await settle()
 		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('goals-tab'))
+	})
+
+	it('shows the goals tab once all goals are reached', async () => {
+		const path = demoTodayNote()
+		const note = await obsidianPage.read(path)
+		await obsidianPage.write(
+			path,
+			note
+				.replace('#work 6h', '#work 3h')
+				.replace('[goal::3h]', '[goal::2h]')
+				.replace('words 12/20', 'words 20/20')
+		)
+		await expect(browser.$('[role="tabpanel"] [role="status"]')).toHaveText(
+			/goals reached/
+		)
+		// Drawn frame by frame, unseen by settle().
+		await browser
+			.$(`[data-testid="${TEST_IDS.confetti}"]`)
+			.waitForExist({ reverse: true })
+		await settle()
+		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('all-goals-reached'))
+		await obsidianPage.write(path, note)
 	})
 
 	it('shows the timeline tab', async () => {

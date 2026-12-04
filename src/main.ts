@@ -54,7 +54,8 @@ import { registerGoalAlerts } from 'app/goals/goalAlerts'
 import { LiveSettings } from 'app/kit/liveSettings'
 import { MinuteClock } from 'app/kit/minuteClock'
 import { IssueWatch } from 'app/manage/issueWatch'
-import { hideCrossingNotices } from 'app/goals/goalNotices'
+import { GoalCelebration } from 'app/goals/celebration'
+import { hideGoalNotices } from 'app/goals/goalNotices'
 import { SoundPlayer } from 'app/goals/goalSounds'
 import {
 	openMetricManager,
@@ -100,6 +101,8 @@ export default class TaskTimeTracker extends Plugin {
 	readonly goalWatch = new GoalCrossingWatch()
 	/** Goal sounds, silent while the setting is off. */
 	readonly sounds = new SoundPlayer(() => this.settings.playSounds)
+	/** Confetti and notice once a day's goals are all reached. */
+	readonly celebration = new GoalCelebration(() => this.settings)
 	/** The settings as components follow them; see LiveSettings. */
 	readonly liveSettings = new LiveSettings(() => this.settings)
 	/** Command names by id within the plugin, for the shortcut tooltips. */
@@ -146,7 +149,8 @@ export default class TaskTimeTracker extends Plugin {
 		await this.loadSettings()
 		registerCustomIcons()
 		this.register(() => this.sounds.close())
-		this.register(hideCrossingNotices)
+		this.register(hideGoalNotices)
+		this.celebration.register(this)
 		this.dailyLogs.register(this)
 		this.clock.register(this)
 		this.issues.register()

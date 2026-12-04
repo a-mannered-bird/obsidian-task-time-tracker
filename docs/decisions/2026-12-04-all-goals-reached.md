@@ -1,6 +1,6 @@
 # All goals reached
 
-Decided on 2026-12-04. To be built in [Phase 28: All goals reached](../../PLAN.md#phase-28-all-goals-reached).
+Decided on 2026-12-04. Built in [Phase 28: All goals reached](../../PLAN.md#phase-28-all-goals-reached).
 
 Reaching the last goal of a day is celebrated, and the days in a row with every goal met are counted. Builds on [Goals](2026-11-18-goals.md).
 
@@ -12,8 +12,8 @@ Reaching the last goal of a day is celebrated, and the days in a row with every 
 - **The celebration:**
   - confetti in the goals' colors over the whole window for about 2 seconds, letting clicks through. Drawn on a canvas, without a library. None with reduced motion; while the window has no focus, it waits for it to come back, like the cards' pulse;
   - a fanfare instead of the chime, if "Play sounds" is on, played at once whether or not the window has the focus;
-  - one notice, "🎉 All 4 goals reached.", instead of the last goal's own. Left out when the Goals tab already shows that day, whose header says it;
-  - a header above the cards of the Goals tab, for as long as the goals are all reached. A limit broken afterwards removes it and gives the usual warning.
+  - one notice, "🎉 All 4 goals reached.", instead of the last goal's own. The only goal reached is named ("Goal of the day reached: …"), open limits are recalled ("Stay under your limits."), and a day with only limits says "All 2 limits held." Left out when the Goals tab already shows that day, whose header says it;
+  - a header above the cards of the Goals tab, for as long as the goals are all reached. A limit broken afterwards removes it and gives the usual warning. It sits beside the Group by menu, in a bar whose height is always reserved: a row of its own would push the cards from under the pointer of someone clicking a stepper past the target.
 
   It can happen with the daily view closed (a command, a running clock), so it does not live in the Goals tab alone. Left aside: a modal, which would take the focus while the user types.
 

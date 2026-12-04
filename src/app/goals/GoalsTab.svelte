@@ -41,6 +41,7 @@
 		type GoalCard,
 		type GoalSuggestion,
 	} from 'core/goals/goalCards'
+	import { describeAllGoals } from 'core/goals/allGoals'
 	import {
 		cardsReached,
 		goalCrossings,
@@ -68,6 +69,7 @@
 		tagGoalStreak,
 	} from 'core/goals/goalStyle'
 	import type { IssuesByName } from 'core/manage/vaultIssues'
+	import { NOTICE_ICON } from 'core/model/noticeText'
 	import { formatLocalDate } from 'core/model/time'
 	import { colorChoices, tagColor, tagColorTitle } from 'core/model/chartColors'
 	import { clickPoint } from 'app/kit/clickPoint'
@@ -192,6 +194,18 @@
 	const tagCards = $derived(
 		tagGoalCards(log?.tagGoals ?? [], log?.tasks ?? [], now, dayOver)
 	)
+	const celebrates = $derived(plugin.liveSettings.current.celebrateAllGoals)
+	const allGoals = $derived(
+		celebrates ? describeAllGoals([...cards, ...tagCards]) : null
+	)
+
+	let tabElement = $state<HTMLElement | null>(null)
+	const shownNote = $derived(log?.file.path ?? null)
+	$effect(() => {
+		if (!tabElement || shownNote === null) return
+		return plugin.celebration.showsNote(tabElement, shownNote)
+	})
+
 	const tagSuggestions = $derived(suggestions.filter((s) => s.tag !== null))
 
 	const device = Platform.isMobile ? 'mobile' : 'desktop'
@@ -444,7 +458,7 @@
 	const isToday = $derived(log ? isSameDay(log.date, now) : true)
 </script>
 
-<div class="goals-tab" aria-busy={loading}>
+<div class="goals-tab" aria-busy={loading} bind:this={tabElement}>
 	<div class="goals-header">
 		{#if log && (suggestions.length || daySuggestions.rejected.length)}
 			{@const date = log.date}
@@ -488,19 +502,30 @@
 				</button>
 			</div>
 		{/if}
-		<label class="group-by">
-			Group by
-			<select
-				class="dropdown"
-				aria-label="Group goals by"
-				value={grouping}
-				onchange={setGrouping}
-			>
-				{#each Object.entries(GOAL_GROUPING_NAMES) as [value, name] (value)}
-					<option {value}>{name}</option>
-				{/each}
-			</select>
-		</label>
+		<div class="goals-bar">
+			<label class="group-by">
+				Group by
+				<select
+					class="dropdown"
+					aria-label="Group goals by"
+					value={grouping}
+					onchange={setGrouping}
+				>
+					{#each Object.entries(GOAL_GROUPING_NAMES) as [value, name] (value)}
+						<option {value}>{name}</option>
+					{/each}
+				</select>
+			</label>
+			<!-- Beside the menu: a row of its own would push the cards from under a click on a stepper. -->
+			<div class="all-goals" role="status">
+				{#if allGoals}
+					<span>{NOTICE_ICON.celebration} {allGoals.title}</span>
+					{#if allGoals.hint}
+						<span class="all-goals-hint">{allGoals.hint}</span>
+					{/if}
+				{/if}
+			</div>
+		</div>
 	</div>
 
 	<!-- One grid for every list, so each task's cards fill the row after the last. -->
@@ -777,10 +802,36 @@
 
 	.group-by {
 		display: flex;
+		flex-shrink: 0;
 		align-items: center;
 		gap: var(--size-4-2);
 		color: var(--text-muted);
 		font-size: var(--font-ui-small);
+	}
+
+	/* As high as the three lines the celebration takes in a sidebar, so that it moves no card. */
+	.goals-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--size-4-2);
+		width: 100%;
+		min-height: 48px;
+	}
+
+	.all-goals {
+		display: grid;
+		justify-items: end;
+		text-align: end;
+		color: var(--color-green);
+		font-size: var(--font-ui-smaller);
+		font-weight: var(--font-semibold);
+		line-height: 1.3;
+	}
+
+	.all-goals-hint {
+		color: var(--text-muted);
+		font-weight: var(--font-normal);
 	}
 
 	.goals-toolbar {
