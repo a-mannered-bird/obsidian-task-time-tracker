@@ -924,10 +924,15 @@
 
 	.badge.is-flame {
 		padding: 3px 8px 3px 6px;
-		border: 2px solid var(--background-primary);
+		border: 2px solid
+			color-mix(in srgb, var(--color-orange) 55%, var(--background-primary));
 		border-radius: 999px;
-		background: linear-gradient(135deg, var(--color-orange), var(--color-red));
-		color: #fff;
+		background: color-mix(
+			in srgb,
+			var(--color-orange) 18%,
+			var(--background-primary)
+		);
+		color: var(--text-normal);
 		font-size: var(--font-ui-smaller);
 		font-weight: 700;
 		white-space: nowrap;
