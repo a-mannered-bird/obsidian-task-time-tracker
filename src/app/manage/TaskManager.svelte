@@ -14,6 +14,7 @@
 		describeIssue,
 		explainOutsideDay,
 		ISSUE_TITLES,
+		ignoreKindLabel,
 		issueKey,
 		type IssueKind,
 		type TaskIssue,
@@ -273,7 +274,7 @@
 		)
 		menu.addItem((item) =>
 			item
-				.setTitle(`Ignore every "${ISSUE_TITLES[kind]}" warning`)
+				.setTitle(ignoreKindLabel(kind))
 				.setIcon('bell-off')
 				.onClick(() => void dismiss([], kind))
 		)

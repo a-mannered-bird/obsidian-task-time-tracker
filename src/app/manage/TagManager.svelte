@@ -9,7 +9,7 @@
 		renameTag,
 		setTagColors,
 	} from './tagActions'
-	import { ISSUE_TITLES, issueKey, type TaskIssue } from 'core/index/issues'
+	import { ignoreKindLabel, issueKey, type TaskIssue } from 'core/index/issues'
 	import {
 		describeTagGoals,
 		filterTagInfos,
@@ -164,7 +164,7 @@
 		)
 		menu.addItem((item) =>
 			item
-				.setTitle(`Ignore every "${ISSUE_TITLES['similar-tag']}" warning`)
+				.setTitle(ignoreKindLabel('similar-tag'))
 				.setIcon('bell-off')
 				.onClick(
 					() => void runAction(() => dismissIssues(plugin, [], 'similar-tag'))

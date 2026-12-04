@@ -104,6 +104,24 @@ export const ISSUE_TITLES: Record<IssueKind, string> = {
 	'metric-units': 'Goal with several units',
 }
 
+/** What a kind of warning is raised on, hence the manager tab listing it. */
+function issueSubjects(kind: IssueKind): 'tasks' | 'tags' | 'goals' {
+	switch (kind) {
+		case 'similar-tag':
+			return 'tags'
+		case 'similar-metric':
+		case 'metric-units':
+			return 'goals'
+		default:
+			return 'tasks'
+	}
+}
+
+/** The menu entry switching off a whole kind of warning. */
+export function ignoreKindLabel(kind: IssueKind): string {
+	return `Ignore every "${ISSUE_TITLES[kind]}" warning across ${issueSubjects(kind)}`
+}
+
 /** What the user chose not to see again (see visibleIssues). */
 export type IssueDismissals = {
 	ignoredIssueKinds: IssueKind[]

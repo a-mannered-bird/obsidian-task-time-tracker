@@ -5,6 +5,7 @@ import {
 	detectIssues,
 	editDistance,
 	explainOutsideDay,
+	ignoreKindLabel,
 	issueKey,
 	issueKeyNames,
 	metricIssueKeyNames,
@@ -524,6 +525,18 @@ describe('describeIssue', () => {
 				lineIndex: 1,
 			})
 		).toBe('"distance" is written in different units: no unit, km')
+	})
+})
+
+describe('ignoreKindLabel', () => {
+	it.each([
+		['tag-drift', 'tasks'],
+		['unit-drift', 'tasks'],
+		['similar-tag', 'tags'],
+		['similar-metric', 'goals'],
+		['metric-units', 'goals'],
+	] as const)('says %s is ignored across %s', (kind, subjects) => {
+		expect(ignoreKindLabel(kind)).toMatch(new RegExp(` across ${subjects}$`))
 	})
 })
 

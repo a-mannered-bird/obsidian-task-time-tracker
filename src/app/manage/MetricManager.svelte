@@ -22,7 +22,7 @@
 		type MetricSettings,
 	} from 'core/goals/goalStyle'
 	import {
-		ISSUE_TITLES,
+		ignoreKindLabel,
 		issueKey,
 		type IssueKind,
 		type TaskIssue,
@@ -229,7 +229,7 @@
 		for (const kind of new Set(list.map((issue) => issue.kind))) {
 			menu.addItem((item) =>
 				item
-					.setTitle(`Ignore every "${ISSUE_TITLES[kind]}" warning`)
+					.setTitle(ignoreKindLabel(kind))
 					.setIcon('bell-off')
 					.onClick(() => void runAction(() => dismissIssues(plugin, [], kind)))
 			)
