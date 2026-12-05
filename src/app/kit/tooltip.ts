@@ -2,6 +2,7 @@ import { displayTooltip } from 'obsidian'
 import { plainLine, type RichLine } from 'core/model/richText'
 
 const LABEL = 'aria-label'
+const TOOLTIP_CLASS = 'task-time-tracker-tooltip'
 
 /** What a tap acts on, so that it shows no tooltip there. */
 const CONTROLS =
@@ -89,7 +90,7 @@ export function instantTooltip(el: HTMLElement, hint?: TooltipHint) {
 		shownLine = fragment.firstElementChild
 		// Delay 0 shows it at once, before Obsidian's listener on the body
 		// runs; any delay would be a timer that listener cancels.
-		displayTooltip(el, fragment, { delay: 0 })
+		displayTooltip(el, fragment, { delay: 0, classes: [TOOLTIP_CLASS] })
 	}
 
 	// The label can change while the pointer is over the element (a time

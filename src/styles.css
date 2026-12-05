@@ -822,6 +822,13 @@ body.is-phone
 	cursor: help;
 }
 
+/* Obsidian caps tooltips at 300px, which wraps each line of the help in
+   two; lines here are written to be read one per row, so they wrap only
+   when the window itself is narrower. */
+.tooltip.task-time-tracker-tooltip {
+	max-width: calc(100vw - 2 * var(--size-4-4));
+}
+
 .task-time-tracker-tooltip-warning {
 	color: var(--color-orange);
 }
