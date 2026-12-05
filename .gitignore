@@ -30,3 +30,6 @@ data.json
 
 # WebdriverIO DevTools traces
 test-results
+
+# Downloaded originals of the built-in recordings; only the trimmed clips are committed
+sound-originals

@@ -23,6 +23,14 @@ import {
 	type MetricSettings,
 } from 'core/goals/goalStyle'
 import { type GoalSuggestionDismissal } from 'core/goals/goalCards'
+import {
+	DEFAULT_TYPE_SOUNDS,
+	GOAL_SOUND_TYPE_NAMES,
+	GOAL_SOUND_TYPES,
+	soundChoiceName,
+	type TypeSounds,
+} from 'core/goals/goalSounds'
+import { pickTypeSound } from 'app/goals/SoundPickerModal'
 import type { GoalKey } from 'core/goals/goalEdits'
 import {
 	DEFAULT_GOAL_GROUPINGS,
@@ -65,8 +73,12 @@ export interface TaskTimeTrackerSettings {
 	hiddenGoalBars: GoalKey[]
 	/** Goal suggestions dismissed for a day (see pruneDismissals). */
 	dismissedGoalSuggestions: GoalSuggestionDismissal[]
-	/** A sound when a goal is reached, another when an "at most" one goes over. */
+	/** The master switch of the goal sounds, keeping the choices below. */
 	playSounds: boolean
+	/** The sound of each type, when no goal has its own. */
+	typeSounds: TypeSounds
+	/** From 0 to 1; 1 is the loudness the sounds are made for. */
+	soundVolume: number
 	/** Confetti, fanfare, notice and header once a day's goals are all reached. */
 	celebrateAllGoals: boolean
 	/** End day asks for the goals its ticked tasks have not reached. */
@@ -103,6 +115,8 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	goalGrouping: DEFAULT_GOAL_GROUPINGS,
 	askGoalResultsOnEndDay: true,
 	playSounds: true,
+	typeSounds: DEFAULT_TYPE_SOUNDS,
+	soundVolume: 1,
 	celebrateAllGoals: true,
 	deleteGoalTasksOnEndDay: false,
 	stampTexts: DEFAULT_STAMP_TEXTS,
@@ -188,14 +202,16 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName('Play sounds')
 			.setDesc(
-				'A chime when a goal is reached, a warning when an "at most" goal goes over its limit, a fanfare when all goals are reached.'
+				'A sound when a goal is reached, when an "at most" goal goes over its limit, and when all goals are reached. When off, nothing plays and your choices are kept.'
 			)
 			.addToggle((toggle) =>
 				toggle.setValue(settings.playSounds).onChange(async (value) => {
 					settings.playSounds = value
 					await this.plugin.saveSettings()
+					this.display()
 				})
 			)
+		if (settings.playSounds) this.displaySoundChoices(containerEl)
 
 		new Setting(containerEl)
 			.setName('Celebrate when all goals are reached')
@@ -206,6 +222,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 				toggle.setValue(settings.celebrateAllGoals).onChange(async (value) => {
 					settings.celebrateAllGoals = value
 					await this.plugin.saveSettings()
+					this.display()
 				})
 			)
 
@@ -255,6 +272,47 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 						})
 				)
 		}
+	}
+
+	private displaySoundChoices(containerEl: HTMLElement) {
+		const { settings } = this.plugin
+		const types = GOAL_SOUND_TYPES.filter(
+			(type) => type !== 'celebration' || settings.celebrateAllGoals
+		)
+		for (const type of types) {
+			new Setting(containerEl)
+				.setName(GOAL_SOUND_TYPE_NAMES[type])
+				.setClass('task-time-tracker-setting-indented')
+				.addButton((button) =>
+					button
+						.setButtonText(soundChoiceName(settings.typeSounds[type]))
+						.onClick(async () => {
+							const choice = await pickTypeSound(this.plugin, type)
+							if (choice === null) return
+							settings.typeSounds = { ...settings.typeSounds, [type]: choice }
+							await this.plugin.saveSettings()
+							this.display()
+						})
+				)
+		}
+
+		new Setting(containerEl)
+			.setName('Volume')
+			.setDesc('Plays the goal reached sound when changed.')
+			.setClass('task-time-tracker-setting-indented')
+			.addSlider((slider) =>
+				slider
+					.setLimits(0, 100, 5)
+					.setInstant(false)
+					.setDynamicTooltip()
+					.setValue(Math.round(settings.soundVolume * 100))
+					.onChange(async (value) => {
+						settings.soundVolume = value / 100
+						await this.plugin.saveSettings()
+						const sound = settings.typeSounds.reached
+						if (sound !== 'none') this.plugin.sounds.listen(sound, () => {})
+					})
+			)
 	}
 
 	private displayWarningsSection(containerEl: HTMLElement) {

@@ -89,7 +89,8 @@ export class GoalCelebration {
 
 	private start(day: GoalDay): void {
 		const { path, cards } = day
-		this.plugin.sounds.play('celebration')
+		const sound = this.plugin.settings.typeSounds.celebration
+		if (sound !== 'none') this.plugin.sounds.play(sound)
 		const tab = this.tabInView(path)
 		const win = tab?.element.win ?? window.activeWindow
 		this.whenSeen(win, path, () => {

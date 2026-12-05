@@ -10,6 +10,7 @@ import {
 	reachedBadges,
 } from './allGoals'
 import { goalCrossings, goalStates, noteGoalCards } from './goalCrossings'
+import { DEFAULT_TYPE_SOUNDS, type TypeSounds } from './goalSounds'
 
 const date = new Date(2026, 7, 16)
 const at = (hours: number, minutes = 0) =>
@@ -38,11 +39,12 @@ function cards(
 function alert(
 	before: ReturnType<typeof cards>,
 	after: ReturnType<typeof cards>,
-	options: { dayEnded?: boolean; celebrate?: boolean } = {}
+	options: { dayEnded?: boolean; celebrate?: boolean; sounds?: TypeSounds } = {}
 ) {
 	return goalAlert(goalCrossings(goalStates(before), after), after, {
 		dayEnded: false,
 		celebrate: true,
+		sounds: DEFAULT_TYPE_SOUNDS,
 		...options,
 	})
 }
@@ -137,11 +139,22 @@ describe('goalAlert', () => {
 		})
 	})
 
+	it("plays the goal's sound instead when the celebration has none", () => {
+		const before = cards([...run(10), ...write('09:50')])
+		const after = cards([...run(10), ...write('10:00')])
+		const { sound, notices, celebrates } = alert(before, after, {
+			sounds: { ...DEFAULT_TYPE_SOUNDS, celebration: 'none' },
+		})
+		expect(sound).toBe('chime')
+		expect(notices).toEqual([])
+		expect(celebrates).toBe(true)
+	})
+
 	it('keeps the chime and notice while another goal is open', () => {
 		const before = cards([...run(8), ...write('09:50')])
 		const after = cards([...run(8), ...write('10:00')])
 		const { sound, notices, celebrates } = alert(before, after)
-		expect(sound).toBe('reached')
+		expect(sound).toBe('chime')
 		expect(notices).toHaveLength(1)
 		expect(celebrates).toBe(false)
 	})
@@ -152,7 +165,7 @@ describe('goalAlert', () => {
 			cards(write('10:00')),
 			{ celebrate: false }
 		)
-		expect(sound).toBe('reached')
+		expect(sound).toBe('chime')
 		expect(notices).toHaveLength(1)
 		expect(celebrates).toBe(false)
 	})
@@ -176,7 +189,7 @@ describe('goalAlert', () => {
 		const before = cards([...run(8), ...snacks(2)])
 		const after = cards([...run(10), ...snacks(3)])
 		const { sound, celebrates } = alert(before, after)
-		expect(sound).toBe('over')
+		expect(sound).toBe('falling-notes')
 		expect(celebrates).toBe(false)
 	})
 

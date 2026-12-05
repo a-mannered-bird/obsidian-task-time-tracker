@@ -3,12 +3,11 @@ import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import type { TagMapping } from 'core/model/types/tags'
 import type { GoalCard, GoalDayStatus } from './goalCards'
 import {
-	crossingSound,
 	noticedCrossings,
 	soundedCrossings,
 	type GoalCrossing,
-	type GoalSound,
 } from './goalCrossings'
+import { alertSound, type BuiltInSound, type TypeSounds } from './goalSounds'
 import { cardColor, cardEmoji, type MetricSettings } from './goalStyle'
 
 /**
@@ -82,24 +81,28 @@ export function completesAllGoals(
 }
 
 export type GoalAlert = {
-	sound: GoalSound | null
+	/** The sound to play now; the celebration plays its own once it starts. */
+	sound: BuiltInSound | null
 	/** The goals with a notice of their own. */
 	notices: GoalCrossing[]
 	celebrates: boolean
 }
 
-/** A celebration, with its own sound, stands for those of the goals just reached. */
+/** A celebration stands for the notices of the goals just reached. */
 export function goalAlert(
 	crossings: GoalCrossing[],
 	cards: GoalCard[],
-	{ dayEnded, celebrate }: { dayEnded: boolean; celebrate: boolean }
+	{
+		dayEnded,
+		celebrate,
+		sounds,
+	}: { dayEnded: boolean; celebrate: boolean; sounds: TypeSounds }
 ): GoalAlert {
-	if (celebrate && completesAllGoals(crossings, cards, dayEnded))
-		return { sound: null, notices: [], celebrates: true }
+	const celebrates = celebrate && completesAllGoals(crossings, cards, dayEnded)
 	return {
-		sound: crossingSound(soundedCrossings(crossings)),
-		notices: noticedCrossings(crossings),
-		celebrates: false,
+		sound: alertSound(soundedCrossings(crossings), celebrates, sounds),
+		notices: celebrates ? [] : noticedCrossings(crossings),
+		celebrates,
 	}
 }
 

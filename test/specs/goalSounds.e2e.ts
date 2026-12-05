@@ -1,0 +1,93 @@
+import assert from 'node:assert'
+import { browser, expect } from '@wdio/globals'
+import type { ChainablePromiseElement } from 'webdriverio'
+import {
+	openSettings,
+	resetPluginSettings,
+	settingItem,
+} from './support/settings'
+
+async function topModal(): Promise<ChainablePromiseElement> {
+	const containers = await browser.$$('.modal-container').getElements()
+	return containers[containers.length - 1]!.$('.modal')
+}
+
+async function expectModal(title: string) {
+	const modal = await topModal()
+	await expect(modal.$('.modal-title')).toHaveText(title)
+	return modal
+}
+
+async function closeSettings(mainWindow: string) {
+	await browser.switchToWindow(mainWindow)
+	await browser.executeObsidian(({ app }) => {
+		const setting = Reflect.get(app, 'setting') as { close(): void }
+		setting.close()
+	})
+	await browser.waitUntil(
+		async () => (await browser.getWindowHandles()).length === 1
+	)
+}
+
+function savedTypeSounds() {
+	return browser.executeObsidian(
+		({ plugins }) => plugins.obsidianTaskTimeTracker.settings.typeSounds
+	)
+}
+
+describe('goal sounds', function () {
+	before(async function () {
+		// Sounds on for their settings to show, silent for whoever runs the specs.
+		await browser.executeObsidian(async ({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.playSounds = true
+			plugin.settings.soundVolume = 0
+			await plugin.saveSettings()
+		})
+	})
+
+	after(async function () {
+		await resetPluginSettings()
+	})
+
+	it('saves the sound picked for a type, and nothing when cancelled', async function () {
+		const mainWindow = await browser.getWindowHandle()
+		try {
+			await openSettings()
+			const reachedButton = settingItem('Goal reached').$('button')
+			await expect(reachedButton).toHaveText('Chime')
+			await reachedButton.click()
+
+			const picker = await expectModal('Goal reached sound')
+			// The success sounds come first for a goal reached.
+			await expect(picker.$('[role="group"]')).toHaveAttribute(
+				'aria-label',
+				'Success'
+			)
+			await picker.$('label=Marimba').click()
+			await expect(picker.$('label=Marimba').$('input')).toBeChecked()
+			// Picking a sound plays it.
+			await expect(
+				picker.$('button[aria-label="Stop Marimba"]')
+			).toBeDisplayed()
+			await picker.$('button=Save').click()
+			await expect(reachedButton).toHaveText('Marimba')
+
+			const overButton = settingItem('Over the limit').$('button')
+			await expect(overButton).toHaveText('Falling notes')
+			await overButton.click()
+			const cancelled = await expectModal('Over the limit sound')
+			await cancelled.$('label=No sound').click()
+			await expect(cancelled.$('label=No sound').$('input')).toBeChecked()
+			await cancelled.$('button=Cancel').click()
+			await expect(overButton).toHaveText('Falling notes')
+		} finally {
+			await closeSettings(mainWindow)
+		}
+		assert.deepStrictEqual(await savedTypeSounds(), {
+			reached: 'marimba',
+			over: 'falling-notes',
+			celebration: 'fanfare',
+		})
+	})
+})

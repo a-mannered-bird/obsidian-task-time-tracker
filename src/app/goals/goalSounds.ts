@@ -1,50 +1,299 @@
-import type { GoalSound } from 'core/goals/goalCrossings'
-
-type Sound = GoalSound | 'celebration'
+import type { BuiltInSound } from 'core/goals/goalSounds'
 
 type Tone = {
+	/** Hz; for noise, the center of its filter. */
 	frequency: number
 	/** Seconds after the sound starts. */
 	at: number
 	duration: number
-	type: OscillatorType
+	wave: OscillatorType | 'noise'
 	gain: number
+	/** Seconds to full gain; 10 ms unless set. */
+	attack?: number
+	/** Stays at full gain until its end, like a held note, instead of fading out. */
+	hold?: boolean
+	/** The frequency the tone slides to by its end. */
+	glideTo?: number
+	vibrato?: { rate: number; depth: number }
+	filter?: { type: BiquadFilterType; frequency: number; q?: number }
+}
+
+const C4 = 261.6
+const E4 = 329.6
+const G4 = 392
+const B4 = 493.9
+const C5 = 523.3
+const D5 = 587.3
+const E5 = 659.3
+const G5 = 784
+const A5 = 880
+const C6 = 1046.5
+const E6 = 1318.5
+const G6 = 1568
+const C7 = 2093
+
+function notes(
+	frequencies: number[],
+	step: number,
+	tone: Omit<Tone, 'frequency' | 'at'>
+): Tone[] {
+	return frequencies.map((frequency, index) => ({
+		...tone,
+		frequency,
+		at: index * step,
+	}))
+}
+
+function delayed(tones: Tone[], by: number): Tone[] {
+	return tones.map((tone) => ({ ...tone, at: tone.at + by }))
 }
 
 /**
  * Synthesized rather than shipped as files: nothing to bundle or load. The
- * success is a rising major arpeggio with a bell-like octave on top; the
- * warning two falling notes, lower and duller. The celebration is a fanfare:
- * three quick notes up to a held chord.
+ * melodies are original, none quoting a known tune. Square and sawtooth
+ * waves sound louder than sines at the same gain, hence their lower gains.
  */
-const SOUNDS: Record<Sound, Tone[]> = {
-	reached: [
-		{ frequency: 1046.5, at: 0, duration: 0.5, type: 'sine', gain: 0.14 },
-		{ frequency: 1318.5, at: 0.08, duration: 0.5, type: 'sine', gain: 0.13 },
-		{ frequency: 1568, at: 0.16, duration: 0.6, type: 'sine', gain: 0.12 },
-		{ frequency: 2093, at: 0.24, duration: 0.9, type: 'sine', gain: 0.1 },
-		{ frequency: 4186, at: 0.24, duration: 0.5, type: 'sine', gain: 0.02 },
+const SOUNDS: Record<BuiltInSound, Tone[]> = {
+	// A rising major arpeggio with a bell-like octave on top.
+	chime: [
+		{ frequency: C6, at: 0, duration: 0.5, wave: 'sine', gain: 0.14 },
+		{ frequency: E6, at: 0.08, duration: 0.5, wave: 'sine', gain: 0.13 },
+		{ frequency: G6, at: 0.16, duration: 0.6, wave: 'sine', gain: 0.12 },
+		{ frequency: C7, at: 0.24, duration: 0.9, wave: 'sine', gain: 0.1 },
+		{ frequency: 4186, at: 0.24, duration: 0.5, wave: 'sine', gain: 0.02 },
 	],
-	celebration: [
-		{ frequency: 523.3, at: 0, duration: 0.2, type: 'triangle', gain: 0.18 },
-		{ frequency: 659.3, at: 0.13, duration: 0.2, type: 'triangle', gain: 0.18 },
-		{ frequency: 784, at: 0.26, duration: 0.2, type: 'triangle', gain: 0.18 },
-		{ frequency: 523.3, at: 0.42, duration: 1.4, type: 'triangle', gain: 0.1 },
-		{ frequency: 784, at: 0.42, duration: 1.4, type: 'triangle', gain: 0.1 },
+	// Wooden bars: a short fundamental and a faint fourth harmonic.
+	marimba: [E5, G5, C6].flatMap((frequency, index) => [
 		{
-			frequency: 1046.5,
-			at: 0.42,
-			duration: 1.6,
-			type: 'triangle',
-			gain: 0.14,
+			frequency,
+			at: index * 0.11,
+			duration: index === 2 ? 0.8 : 0.4,
+			wave: 'sine' as const,
+			gain: 0.22,
 		},
-		{ frequency: 1318.5, at: 0.42, duration: 1.5, type: 'sine', gain: 0.07 },
-		{ frequency: 2093, at: 0.55, duration: 1.2, type: 'sine', gain: 0.05 },
+		{
+			frequency: frequency * 4,
+			at: index * 0.11,
+			duration: 0.06,
+			wave: 'sine' as const,
+			gain: 0.04,
+		},
+	]),
+	harp: [C5, E5, G5, C6, E6, G6, C7].map((frequency, index) => ({
+		frequency,
+		at: index * 0.045,
+		duration: 1.3 - index * 0.08,
+		wave: 'triangle',
+		gain: 0.11 - index * 0.008,
+	})),
+	'level-up': [
+		...notes([C5, E5, G5, C6, E6, G6], 0.065, {
+			duration: 0.07,
+			wave: 'square',
+			gain: 0.045,
+			hold: true,
+		}),
+		{ frequency: C7, at: 0.4, duration: 0.45, wave: 'square', gain: 0.04 },
 	],
-	over: [
-		{ frequency: 440, at: 0, duration: 0.22, type: 'triangle', gain: 0.22 },
-		{ frequency: 349.2, at: 0.2, duration: 0.38, type: 'triangle', gain: 0.22 },
+	coin: [
+		{
+			frequency: C6,
+			at: 0,
+			duration: 0.07,
+			wave: 'square',
+			gain: 0.05,
+			hold: true,
+		},
+		{ frequency: G6, at: 0.07, duration: 0.5, wave: 'square', gain: 0.05 },
 	],
+	// Three quick notes up to a held chord.
+	fanfare: [
+		{ frequency: C5, at: 0, duration: 0.2, wave: 'triangle', gain: 0.18 },
+		{ frequency: E5, at: 0.13, duration: 0.2, wave: 'triangle', gain: 0.18 },
+		{ frequency: G5, at: 0.26, duration: 0.2, wave: 'triangle', gain: 0.18 },
+		{ frequency: C5, at: 0.42, duration: 1.4, wave: 'triangle', gain: 0.1 },
+		{ frequency: G5, at: 0.42, duration: 1.4, wave: 'triangle', gain: 0.1 },
+		{ frequency: C6, at: 0.42, duration: 1.6, wave: 'triangle', gain: 0.14 },
+		{ frequency: E6, at: 0.42, duration: 1.5, wave: 'sine', gain: 0.07 },
+		{ frequency: C7, at: 0.55, duration: 1.2, wave: 'sine', gain: 0.05 },
+	],
+	// A short pickup chord, then the big one: brass from filtered sawtooths.
+	'ta-da': [
+		...[G4, B4, D5].flatMap((frequency) =>
+			brass(frequency, 0, 0.14, 0.07, true)
+		),
+		...[C5, E5, G5, C6].flatMap((frequency) =>
+			brass(frequency, 0.2, 1.4, 0.07)
+		),
+	],
+	'victory-march': [
+		...brass(C5, 0, 0.18, 0.12, true),
+		...brass(E5, 0.2, 0.1, 0.12, true),
+		...brass(G5, 0.32, 0.18, 0.12, true),
+		...brass(A5, 0.52, 0.12, 0.12, true),
+		...brass(G5, 0.66, 0.12, 0.12, true),
+		...brass(C6, 0.82, 1.1, 0.12),
+		...brass(C4, 0.82, 1.1, 0.06),
+		...brass(E4, 0.82, 1.1, 0.06),
+	],
+	'arcade-win': [
+		...notes([C5, G5, E5, C6, G5, E6, C6, G6], 0.055, {
+			duration: 0.06,
+			wave: 'square',
+			gain: 0.04,
+			hold: true,
+		}),
+		...delayed(
+			notes([C7, G6, C7, G6, C7, G6], 0.06, {
+				duration: 0.06,
+				wave: 'square',
+				gain: 0.035,
+				hold: true,
+			}),
+			0.44
+		),
+		{ frequency: C7, at: 0.8, duration: 0.4, wave: 'square', gain: 0.035 },
+	],
+	// A slow chord swelling note by note, from low to high.
+	sunrise: [C4, G4, C5, E5, G5, C6].map((frequency, index) => ({
+		frequency,
+		at: index * 0.3,
+		duration: 3.2 - index * 0.3,
+		wave: 'sine',
+		gain: 0.08,
+		attack: 0.5,
+	})),
+	// Two falling notes, lower and duller than the successes.
+	'falling-notes': [
+		{ frequency: 440, at: 0, duration: 0.22, wave: 'triangle', gain: 0.22 },
+		{ frequency: 349.2, at: 0.2, duration: 0.38, wave: 'triangle', gain: 0.22 },
+	],
+	// Two close low notes beating against each other.
+	buzzer: [
+		{
+			frequency: 98,
+			at: 0,
+			duration: 0.7,
+			wave: 'sawtooth',
+			gain: 0.08,
+			hold: true,
+			filter: { type: 'lowpass', frequency: 1800 },
+		},
+		{
+			frequency: 104,
+			at: 0,
+			duration: 0.7,
+			wave: 'square',
+			gain: 0.05,
+			hold: true,
+			filter: { type: 'lowpass', frequency: 1800 },
+		},
+	],
+	// Inharmonic partials with a long decay, and the thud of the strike.
+	gong: [
+		...[
+			{ frequency: 98, gain: 0.16, duration: 3.5 },
+			{ frequency: 147.5, gain: 0.09, duration: 3 },
+			{ frequency: 196.7, gain: 0.06, duration: 2.6 },
+			{ frequency: 265, gain: 0.05, duration: 2.2 },
+			{ frequency: 334, gain: 0.035, duration: 1.8 },
+			{ frequency: 431, gain: 0.02, duration: 1.4 },
+		].map(
+			(partial): Tone => ({
+				...partial,
+				at: 0,
+				wave: 'sine',
+				attack: 0.015,
+				glideTo: partial.frequency * 0.985,
+			})
+		),
+		{
+			frequency: 400,
+			at: 0,
+			duration: 0.25,
+			wave: 'noise',
+			gain: 0.06,
+			filter: { type: 'lowpass', frequency: 900 },
+		},
+	],
+	// A pea whistle: a high trilling tone over breath, a short blast then a long one.
+	'referee-whistle': [...whistle(0, 0.18), ...whistle(0.28, 0.7)],
+	// A dive klaxon: a buzzing tone sliding up an octave, twice.
+	'submarine-alarm': [...klaxon(0), ...klaxon(0.8)],
+}
+
+function brass(
+	frequency: number,
+	at: number,
+	duration: number,
+	gain: number,
+	hold = false
+): Tone[] {
+	return [
+		{ frequency, at, duration, wave: 'triangle', gain, hold, attack: 0.02 },
+		{
+			frequency,
+			at,
+			duration,
+			wave: 'sawtooth',
+			gain: gain * 0.35,
+			hold,
+			attack: 0.03,
+			filter: { type: 'lowpass', frequency: 2400 },
+		},
+	]
+}
+
+function whistle(at: number, duration: number): Tone[] {
+	return [
+		{
+			frequency: 2900,
+			at,
+			duration,
+			wave: 'sine',
+			gain: 0.07,
+			hold: true,
+			vibrato: { rate: 28, depth: 180 },
+		},
+		{
+			frequency: 2900,
+			at,
+			duration,
+			wave: 'noise',
+			gain: 0.05,
+			hold: true,
+			filter: { type: 'bandpass', frequency: 2900, q: 4 },
+		},
+	]
+}
+
+function klaxon(at: number): Tone[] {
+	const slide = { at, duration: 0.6, hold: true, attack: 0.03 }
+	return [
+		{
+			...slide,
+			frequency: 220,
+			glideTo: 440,
+			wave: 'sawtooth',
+			gain: 0.07,
+			filter: { type: 'lowpass', frequency: 1600 },
+		},
+		{
+			...slide,
+			frequency: 221,
+			glideTo: 442,
+			wave: 'square',
+			gain: 0.03,
+			filter: { type: 'lowpass', frequency: 1600 },
+		},
+	]
+}
+
+/** Seconds for a held tone to fade out once over, and for a stopped sound. */
+const RELEASE = 0.04
+
+function length(tones: Tone[]): number {
+	return Math.max(...tones.map((tone) => tone.at + tone.duration)) + RELEASE
 }
 
 /**
@@ -53,47 +302,156 @@ const SOUNDS: Record<Sound, Tone[]> = {
  */
 const STALE_AFTER_MS = 1000
 
+export type SoundSettings = { enabled: boolean; volume: number }
+
+/** A sound being previewed. */
+export type Preview = { stop(): void }
+
 export class SoundPlayer {
 	private context: AudioContext | null = null
+	private preview: { output: GainNode; timer: number } | null = null
 
-	constructor(private readonly enabled: () => boolean) {}
+	constructor(private readonly settings: () => SoundSettings) {}
 
-	play(sound: Sound) {
-		if (!this.enabled()) return
-		if (!this.context || this.context.state === 'closed')
-			this.context = new AudioContext()
-		const context = this.context
-		if (context.state === 'running') return schedule(context, SOUNDS[sound])
+	/** A goal alert's sound, unless sounds are off. */
+	play(sound: BuiltInSound) {
+		if (!this.settings().enabled) return
+		const context = this.audio()
+		if (context.state === 'running') {
+			this.schedule(context, sound)
+			return
+		}
 		const requested = performance.now()
 		context
 			.resume()
 			.then(() => {
 				if (performance.now() - requested < STALE_AFTER_MS)
-					schedule(context, SOUNDS[sound])
+					this.schedule(context, sound)
 			})
 			.catch(() => {})
 	}
 
+	/**
+	 * Plays the sound even with sounds off, as asked for, stopping the one
+	 * previewed before. `ended` is called once it is over or stopped.
+	 */
+	listen(sound: BuiltInSound, ended: () => void): Preview {
+		this.stopPreview()
+		const context = this.audio()
+		// Asked by a click, so the context may resume however long it takes.
+		void context.resume().catch(() => {})
+		const output = this.schedule(context, sound)
+		const finish = () => {
+			if (this.preview?.output !== output) return
+			this.stopPreview()
+			ended()
+		}
+		const timer = window.setTimeout(finish, length(SOUNDS[sound]) * 1000)
+		this.preview = { output, timer }
+		return { stop: finish }
+	}
+
+	stopPreview() {
+		if (!this.preview) return
+		const { output, timer } = this.preview
+		this.preview = null
+		window.clearTimeout(timer)
+		const now = output.context.currentTime
+		output.gain.cancelScheduledValues(now)
+		output.gain.setValueAtTime(output.gain.value, now)
+		output.gain.linearRampToValueAtTime(0, now + RELEASE)
+		window.setTimeout(() => output.disconnect(), RELEASE * 2000)
+	}
+
 	close() {
+		this.stopPreview()
 		void this.context?.close()
 		this.context = null
 	}
+
+	private audio(): AudioContext {
+		if (!this.context || this.context.state === 'closed')
+			this.context = new AudioContext()
+		return this.context
+	}
+
+	/** Schedules the tones behind one gain node, the volume. */
+	private schedule(context: AudioContext, sound: BuiltInSound): GainNode {
+		const output = context.createGain()
+		output.gain.value = this.settings().volume
+		output.connect(context.destination)
+		const start = context.currentTime
+		for (const tone of SOUNDS[sound]) scheduleTone(context, output, start, tone)
+		return output
+	}
 }
 
-function schedule(context: AudioContext, tones: Tone[]) {
-	const start = context.currentTime
-	for (const tone of tones) {
-		const at = start + tone.at
-		const oscillator = context.createOscillator()
-		oscillator.type = tone.type
-		oscillator.frequency.value = tone.frequency
-		const envelope = context.createGain()
-		// Exponential ramps cannot start from 0; a short attack avoids a click.
-		envelope.gain.setValueAtTime(0.0001, at)
-		envelope.gain.exponentialRampToValueAtTime(tone.gain, at + 0.01)
-		envelope.gain.exponentialRampToValueAtTime(0.0001, at + tone.duration)
-		oscillator.connect(envelope).connect(context.destination)
-		oscillator.start(at)
-		oscillator.stop(at + tone.duration + 0.05)
+function scheduleTone(
+	context: AudioContext,
+	output: AudioNode,
+	start: number,
+	tone: Tone
+) {
+	const at = start + tone.at
+	const end = at + tone.duration
+	const source =
+		tone.wave === 'noise'
+			? noiseSource(context, tone.duration)
+			: oscillator(context, tone, at, end)
+	const envelope = context.createGain()
+	// Exponential ramps cannot start from 0; a short attack avoids a click.
+	envelope.gain.setValueAtTime(0.0001, at)
+	envelope.gain.exponentialRampToValueAtTime(
+		tone.gain,
+		at + (tone.attack ?? 0.01)
+	)
+	if (tone.hold) envelope.gain.setValueAtTime(tone.gain, end - RELEASE)
+	envelope.gain.exponentialRampToValueAtTime(0.0001, end)
+	let chain: AudioNode = source
+	if (tone.filter) {
+		const filter = context.createBiquadFilter()
+		filter.type = tone.filter.type
+		filter.frequency.value = tone.filter.frequency
+		if (tone.filter.q !== undefined) filter.Q.value = tone.filter.q
+		chain = chain.connect(filter)
 	}
+	chain.connect(envelope).connect(output)
+	source.start(at)
+	source.stop(end + 0.05)
+}
+
+function oscillator(
+	context: AudioContext,
+	tone: Tone,
+	at: number,
+	end: number
+): OscillatorNode {
+	const node = context.createOscillator()
+	if (tone.wave !== 'noise') node.type = tone.wave
+	node.frequency.setValueAtTime(tone.frequency, at)
+	if (tone.glideTo)
+		node.frequency.exponentialRampToValueAtTime(tone.glideTo, end)
+	if (tone.vibrato) {
+		const lfo = context.createOscillator()
+		lfo.frequency.value = tone.vibrato.rate
+		const depth = context.createGain()
+		depth.gain.value = tone.vibrato.depth
+		lfo.connect(depth).connect(node.frequency)
+		lfo.start(at)
+		lfo.stop(end + 0.05)
+	}
+	return node
+}
+
+function noiseSource(
+	context: AudioContext,
+	duration: number
+): AudioBufferSourceNode {
+	const frames = Math.ceil((duration + 0.05) * context.sampleRate)
+	const buffer = context.createBuffer(1, frames, context.sampleRate)
+	const data = buffer.getChannelData(0)
+	for (let i = 0; i < frames; i++) data[i] = Math.random() * 2 - 1
+	const node = context.createBufferSource()
+	node.buffer = buffer
+	return node
 }

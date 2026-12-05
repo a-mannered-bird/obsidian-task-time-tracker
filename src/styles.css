@@ -1025,3 +1025,8 @@ body.is-mobile .task-time-tracker-manager-modal .emoji {
 	height: 100%;
 	pointer-events: none;
 }
+
+/* The sound rows under "Play sounds", which they depend on. */
+.task-time-tracker-setting-indented {
+	padding-left: var(--size-4-6);
+}

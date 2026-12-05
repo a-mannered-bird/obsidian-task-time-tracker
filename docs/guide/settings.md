@@ -24,14 +24,16 @@ The plugin asks once, the first time you use it, when you already keep daily not
 
 ## Goals
 
-| Setting                                  | What it does                                                                                                                           |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Done badge                               | The badge stamped on a goal's card when it is reached: none, tick, gold star, rosette, rubber stamp, trophy, streak flame, random.     |
-| Stamp texts                              | The texts of the rubber stamp badge, one per line.                                                                                     |
-| Play sounds                              | A chime when a goal is reached, a warning when an "at most" goal goes over its limit, a fanfare when all goals are reached.            |
-| Celebrate when all goals are reached     | [Confetti, a fanfare and a notice](goals.md#all-goals-reached) when you reach the last goal of the day, and a banner in the Goals tab. |
-| Ask for goal results when ending a day   | End day asks for the result of each goal of the tasks it ticks that is not reached yet.                                                |
-| Always delete unclocked tasks with goals | End day pre-selects the never-clocked tasks that have goals for removal, instead of keeping them.                                      |
+| Setting                                         | What it does                                                                                                                           |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Done badge                                      | The badge stamped on a goal's card when it is reached: none, tick, gold star, rosette, rubber stamp, trophy, streak flame, random.     |
+| Stamp texts                                     | The texts of the rubber stamp badge, one per line.                                                                                     |
+| Play sounds                                     | Sounds for goals reached, goals over their limit and all goals reached. Off, nothing plays and your choices are kept.                  |
+| Goal reached, Over the limit, All goals reached | Under Play sounds: the [sound of each kind](goals.md#choosing-the-sounds), or no sound.                                                |
+| Volume                                          | Under Play sounds: the loudness of every sound.                                                                                        |
+| Celebrate when all goals are reached            | [Confetti, a fanfare and a notice](goals.md#all-goals-reached) when you reach the last goal of the day, and a banner in the Goals tab. |
+| Ask for goal results when ending a day          | End day asks for the result of each goal of the tasks it ticks that is not reached yet.                                                |
+| Always delete unclocked tasks with goals        | End day pre-selects the never-clocked tasks that have goals for removal, instead of keeping them.                                      |
 
 ## Warnings
 

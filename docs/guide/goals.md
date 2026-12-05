@@ -47,7 +47,15 @@ When you tick a task from the plugin (its checkbox, Done, a "tick" command, End 
 
 ### Done badges and sounds
 
-A goal reaching its target stamps a badge on its card (a tick, a gold star, a rosette, a rubber stamp with a text of yours, a trophy, a streak flame showing the days in a row, or a random one) and plays a short chime. A goal going over its limit plays two falling notes. A time or tag goal crossed by its clocks also shows a notice naming it; a target you change on its card does not, as the ring already shows it. Badges and sounds are chosen in [Settings](settings.md#goals); a goal can have a badge of its own from its ⋯ menu.
+A goal reaching its target stamps a badge on its card (a tick, a gold star, a rosette, a rubber stamp with a text of yours, a trophy, a streak flame showing the days in a row, or a random one) and plays a short chime. A goal going over its limit plays two falling notes. A time or tag goal crossed by its clocks also shows a notice naming it; a target you change on its card does not, as the ring already shows it. Badges are chosen in [Settings](settings.md#goals); a goal can have a badge of its own from its ⋯ menu.
+
+#### Choosing the sounds
+
+Under **Play sounds** in [Settings](settings.md#goals), each kind of sound has its own button: **Goal reached**, **Over the limit**, and **All goals reached** (shown while the celebration is on). The button opens the list of sounds, grouped into success, celebration and warning sounds, with the group made for that kind first; you can still pick any of them. Click a sound to select it and hear it, or its play button to only listen. **No sound** mutes that kind alone. Nothing changes until you click **Save**.
+
+When several goals cross at once, you hear one sound: a goal over its limit wins over a goal reached, unless its kind has no sound. When the last goal of the day is celebrated, the celebration's sound plays instead of the goal's; if the celebration has no sound, the goal's plays.
+
+**Volume** sets the loudness of every sound, and plays the goal reached sound when you change it. Turning **Play sounds** off silences everything and keeps your choices.
 
 ### All goals reached
 

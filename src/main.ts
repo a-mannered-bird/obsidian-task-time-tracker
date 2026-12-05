@@ -58,6 +58,7 @@ import { IssueWatch } from 'app/manage/issueWatch'
 import { GoalCelebration } from 'app/goals/celebration'
 import { hideGoalNotices } from 'app/goals/goalNotices'
 import { SoundPlayer } from 'app/goals/goalSounds'
+import { readTypeSounds } from 'core/goals/goalSounds'
 import {
 	openMetricManager,
 	openTagManager,
@@ -101,7 +102,10 @@ export default class TaskTimeTracker extends Plugin {
 	/** What the goal alerts last saw, told of the targets typed in cards. */
 	readonly goalWatch = new GoalCrossingWatch()
 	/** Goal sounds, silent while the setting is off. */
-	readonly sounds = new SoundPlayer(() => this.settings.playSounds)
+	readonly sounds = new SoundPlayer(() => ({
+		enabled: this.settings.playSounds,
+		volume: this.settings.soundVolume,
+	}))
 	/** Confetti and notice once a day's goals are all reached. */
 	readonly celebration = new GoalCelebration(this)
 	/** The settings as components follow them; see LiveSettings. */
@@ -239,6 +243,7 @@ export default class TaskTimeTracker extends Plugin {
 			DEFAULT_SETTINGS,
 			data as Partial<TaskTimeTrackerSettings>
 		)
+		this.settings.typeSounds = readTypeSounds(data.typeSounds)
 		// The stats tab was dropped; a view last left on it opens the tracker.
 		if (!isDailyViewTab(this.settings.lastDailyViewTab))
 			this.settings.lastDailyViewTab = DEFAULT_SETTINGS.lastDailyViewTab

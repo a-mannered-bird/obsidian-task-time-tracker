@@ -30,6 +30,7 @@ export function registerGoalAlerts(plugin: TaskTimeTracker): void {
 		const alert = goalAlert(crossings, cards, {
 			dayEnded: log.dayEnd !== null,
 			celebrate: plugin.settings.celebrateAllGoals,
+			sounds: plugin.settings.typeSounds,
 		})
 		const day = {
 			path,
