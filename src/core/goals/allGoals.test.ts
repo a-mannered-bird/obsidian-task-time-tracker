@@ -7,8 +7,7 @@ import {
 	describeAllGoals,
 	describeCelebration,
 	goalAlert,
-	reachedGoalLines,
-	reachedIcons,
+	reachedBadges,
 } from './allGoals'
 import { goalCrossings, goalStates, noteGoalCards } from './goalCrossings'
 
@@ -212,27 +211,22 @@ const mixed = [
 describe('describeAllGoals', () => {
 	it('says nothing while a goal is open', () => {
 		expect(
-			describeAllGoals(cards(['- [ ] Read', '      [goal::pages 3/30]']), false)
+			describeAllGoals(cards(['- [ ] Read', '      [goal::pages 3/30]']))
 		).toBe(null)
 	})
 
 	it('counts the goals reached, and reminds of the limits still open', () => {
-		expect(describeAllGoals(cards(mixed), false)).toEqual({
+		expect(describeAllGoals(cards(mixed))).toEqual({
 			title: 'All 2 goals reached',
 			hint: 'Just stay under your limit goals for the rest of the day',
 		})
 	})
 
 	it('counts the limits too once the day is over', () => {
-		expect(describeAllGoals(cards(mixed, ended), true)).toEqual({
+		expect(describeAllGoals(cards(mixed, ended))).toEqual({
 			title: 'All 3 goals reached',
-			hint: 'Your day is complete',
+			hint: null,
 		})
-	})
-
-	it('adds nothing while a day without limits goes on', () => {
-		const lines = ['- [ ] Read', '      [goal::pages 30/30]']
-		expect(describeAllGoals(cards(lines), false)?.hint).toBe(null)
 	})
 
 	it('speaks of limits on a day with nothing else', () => {
@@ -241,58 +235,64 @@ describe('describeAllGoals', () => {
 			'      [goal::cookies 1/<2]',
 			'      [goal::sodas 0/<1]',
 		]
-		expect(describeAllGoals(cards(lines, ended), true)?.title).toBe(
+		expect(describeAllGoals(cards(lines, ended))?.title).toBe(
 			'All 2 limits held'
 		)
 	})
 })
 
-describe('reachedGoalLines', () => {
-	it('lists every goal reached, tag goals last, limits once held', () => {
-		const lines = [
-			...mixed,
-			'- [ ] Write #work',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-		]
-		const tagGoals = ['#work 1h']
-		expect(reachedGoalLines(cards(lines, { tagGoals }))).toEqual([
-			'Read · pages 30/30',
-			'Read · chapters 2/2',
-			'#work · 1h',
-		])
-		expect(reachedGoalLines(cards(lines, { tagGoals, ...ended }))).toContain(
-			'Snacks · cookies 1/<2'
-		)
-	})
-})
+describe('reachedBadges', () => {
+	const settings = {
+		pages: { emoji: '📖', color: 'red' },
+		chapters: { emoji: '📖', color: 'blue' },
+		cookies: { emoji: '🍪', color: 'brown' },
+	}
+	const work = [{ tag: '#work', emoji: '💼', color: 'green' }]
+	const lines = [
+		...mixed,
+		'- [ ] Write #work',
+		'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+	]
+	const tagGoals = ['#work 1h']
 
-describe('reachedIcons', () => {
-	it('shows an emoji shared by several goals once, in the first color', () => {
-		const shown = cards([
-			...mixed,
-			'- [ ] Run',
-			'      [goal::distance 10/10 km]',
+	it('gathers the goals sharing an emoji, in the first color, tag goals last', () => {
+		expect(reachedBadges(cards(lines, { tagGoals }), settings, work)).toEqual([
+			{
+				emoji: '📖',
+				color: 'red',
+				goals: ['Read · pages 30/30', 'Read · chapters 2/2'],
+			},
+			{ emoji: '💼', color: 'green', goals: ['#work · 1h'] },
 		])
-		const settings = {
-			pages: { emoji: '📖', color: 'red' },
-			chapters: { emoji: '📖', color: 'blue' },
-			distance: { emoji: '🏃', color: 'green' },
-		}
-		expect(reachedIcons(shown, settings, [])).toEqual([
-			{ emoji: '📖', color: 'red' },
-			{ emoji: '🏃', color: 'green' },
+	})
+
+	it('adds the limits once held', () => {
+		const badges = reachedBadges(
+			cards(lines, { tagGoals, ...ended }),
+			settings,
+			work
+		)
+		expect(badges.find(({ emoji }) => emoji === '🍪')?.goals).toEqual([
+			'Snacks · cookies 1/<2',
 		])
 	})
 })
 
 describe('describeCelebration', () => {
-	const notice = (shown: ReturnType<typeof cards>) =>
-		plainNoticeText(describeCelebration(shown, false) ?? '')
+	const notice = (shown: ReturnType<typeof cards>, streak = 1) =>
+		plainNoticeText(describeCelebration(shown, streak) ?? '')
 
 	it('names the goal when there is only one', () => {
 		expect(
 			notice(cards(['- [ ] Run', '      [goal::distance 10/10 km]']))
 		).toBe('🎉 Goal of the day reached: "Run" · distance 10/10 km.')
+	})
+
+	it('tells the streak from its second day on', () => {
+		const run = cards(['- [ ] Run', '      [goal::distance 10/10 km]'])
+		expect(notice(run, 5)).toBe(
+			'🎉 Goal of the day reached: "Run" · distance 10/10 km. 5 days in a row.'
+		)
 	})
 
 	it('counts several, with what is left to hold', () => {

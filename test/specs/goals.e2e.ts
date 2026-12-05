@@ -892,7 +892,7 @@ describe('goals tab', function () {
 			// Met today, yesterday and the day before.
 			await expect(
 				cards.$('[role="img"][aria-label="Met 3 days in a row"]')
-			).toHaveText('🔥 3')
+			).toHaveText('3')
 		} finally {
 			await browser.executeObsidian(async ({ plugins }, values) => {
 				const plugin = plugins.obsidianTaskTimeTracker
@@ -931,7 +931,7 @@ describe('goals tab', function () {
 
 			// The day before yesterday has no Anki: the streak stops there.
 			const flame = card('Anki · cards').$('[aria-label$="days in a row"]')
-			await expect(flame).toHaveText('🔥 2')
+			await expect(flame).toHaveText('2')
 
 			await card('Anki · cards')
 				.$('button[aria-label="Actions for Anki · cards"]')
@@ -942,7 +942,7 @@ describe('goals tab', function () {
 			await expect(skip).toBeDisplayed()
 			await skip.click()
 			// Skipping that day, the streak reaches back three days earlier.
-			await expect(flame).toHaveText('🔥 3')
+			await expect(flame).toHaveText('3')
 			await expect(flame).toHaveAttribute('aria-label', 'Met 3 days in a row')
 		} finally {
 			await browser.executeObsidian(async ({ plugins }, values) => {

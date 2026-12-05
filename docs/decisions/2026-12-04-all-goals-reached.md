@@ -15,12 +15,16 @@ Reaching the last goal of a day is celebrated, and the days in a row with every 
   - one notice, "🎉 All 4 goals reached.", instead of the last goal's own. The only goal reached is named ("Goal of the day reached: …"), open limits are recalled ("Stay under your limits."), and a day with only limits says "All 2 limits held." Left out when the Goals tab already shows that day, whose header says it;
   - a header above the cards of the Goals tab, for as long as the goals are all reached. A limit broken afterwards removes it and gives the usual warning. It sits beside the Group by menu, in a bar whose height is always reserved: a row of its own would push the cards from under the pointer of someone clicking a stepper past the target.
 
-  Changed 2026-12-04: the text beside the Group by menu was too small a reward. It is now a banner at the top of the Goals tab: a big medal, the title, the goals' emojis, and "Just stay under your limit goals for the rest of the day" while a limit is open, or "Your day is complete" once the day is over.
-  - Emojis: those of the goals' cards, in a ring of the goal's color. Goals sharing an emoji show it once, without a count, in the first one's color; the row's tooltip lists every goal reached, one per line.
+  Changed 2026-12-04: the text beside the Group by menu was too small a reward. It is now a banner at the top of the Goals tab: a big medal, the title, the goals' emojis, and "Just stay under your limit goals for the rest of the day" while a limit is open (nothing once the day is over, the medal says it).
+  - Emojis: those of the goals' cards, in a ring of the goal's color. Goals sharing an emoji show it once, without a count, in the first one's color; each emoji's tooltip lists the goals it stands for, one per line.
   - The tab scrolls to it, the medal stamps in and the banner glows for 3 seconds. The keyboard focus stays where it is.
   - With the tab in view, all of it (fanfare and confetti included) waits for a second without a click or key there, as the banner moves the cards: someone stepping from 9 to 12 km passes the target of 10 on the way. When a goal opens again, the banner's space stays for as long, for the same reason.
   - It celebrates once: ending the day only updates the banner's texts, except on a day with only limits, whose celebration that is.
   - The notice has a See it button opening the banner. The tab is never switched on its own.
+
+  - Streak (added 2026-12-04): under the emojis, the last seven days as circles (reached: filled green with a tick; missed: a cross in a ring filled by the share of goals reached, like the cards' rings; no goals: a full green ring, as nothing is missing; today dashed while a limit is open) and "🔥 5 days in a row", or "First day of a streak". A past day shows the streak as it was then. The notice tells it from the second day on, once the index is built. Left aside: a flame with the number on the medal, which reads like the cards' streak badge, and the line without the days.
+
+  - Look (changed 2026-12-04): a champion's award, in colors of its own whatever the theme's: dark green and gold in dark mode, ivory and gold in light mode, where the dark green was too heavy a block (mint with white rays and plain white were left aside); the trophy (an icon, not an emoji) on a gold medal between laurels, rays turning slowly behind it, and a band of light sweeping across the medal every 5 seconds. Both stand still with reduced motion. Left aside: a gold plaque, a starry night, a holographic card tilting under the pointer (phones have none), and a plaque improving with the streak.
 
   Left aside: a ring with one segment per goal, and a big number on solid green.
 
@@ -29,7 +33,7 @@ Reaching the last goal of a day is celebrated, and the days in a row with every 
 - **Setting:** "Celebrate when all goals are reached", on by default, for all four. Off, the last goal has its normal chime and notice. The streak in the stats does not depend on it. Left aside: a toggle for the confetti alone.
 - **Streak:** the days in a row whose goals were all met. A missed goal or a broken limit ends it. Days without goals are skipped, as days off have nothing to judge (a single goal's streak does end on a day without it, unless told to skip it). A day still open never ends it. Always computed from the notes, so a setting for the days without goals can come later.
 - **Where the streak shows:**
-  - the header of the Goals tab: "🔥 5 days in a row", today included; while a limit is still open, "🔥 5 days if you stay under your limits";
+  - the header of the Goals tab: "🔥 5 days in a row", today included; while a limit is still open, "🔥 5 days if you stay under your limits". Changed 2026-12-04: the banner, with the last seven days; an open limit shows as today's dashed dot and in the sentence below, the streak's text staying the same;
   - an "All goals" row at the top of the Goals table in the stats, with its days met and one dot per day. A block filtered to some tasks or tags leaves it out, as it would not be about all goals.
 
   A calendar of the year, with the current and best streaks, is Later. It would use the same verdict per day.

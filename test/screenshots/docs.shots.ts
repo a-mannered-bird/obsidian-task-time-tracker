@@ -118,6 +118,21 @@ describe('Documentation screenshots', () => {
 	it('shows the goals tab once all goals are reached', async () => {
 		const path = demoTodayNote()
 		const note = await obsidianPage.read(path)
+		// Three past days with their goals reached, for a streak to show.
+		const past = new Map<string, string>()
+		for (const back of [1, 2, 3]) {
+			const date = new Date()
+			date.setDate(date.getDate() - back)
+			const file = demoTodayNote(date)
+			const content = await obsidianPage.read(file)
+			past.set(file, content)
+			await obsidianPage.write(
+				file,
+				content
+					.replace(/(\[goal::[a-z]+ )\d+\/(\d+)/g, '$1$2/$2')
+					.replace('[goal::<30m]', '[goal::<45m]')
+			)
+		}
 		await obsidianPage.write(
 			path,
 			note
@@ -125,16 +140,30 @@ describe('Documentation screenshots', () => {
 				.replace('[goal::3h]', '[goal::2h]')
 				.replace('words 12/20', 'words 20/20')
 		)
-		await expect(browser.$('[role="tabpanel"] [role="status"]')).toHaveText(
-			/goals reached/
-		)
+		const banner = browser.$('[role="tabpanel"] [role="status"]')
+		await expect(banner).toHaveText(/goals reached[^]*days in a row/)
 		// Drawn frame by frame, unseen by settle().
 		await browser
 			.$(`[data-testid="${TEST_IDS.confetti}"]`)
 			.waitForExist({ reverse: true })
 		await settle()
+		// The rays and the shine never end: held at one moment, mid-sweep, the
+		// picture only changes when the banner does.
+		await browser.execute(() => {
+			for (const animation of document.getAnimations()) {
+				const { effect } = animation
+				if (
+					!(effect instanceof KeyframeEffect) ||
+					!effect.target?.closest('[role="tabpanel"] [role="status"]')
+				)
+					continue
+				animation.pause()
+				animation.currentTime = 1750
+			}
+		})
 		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('all-goals-reached'))
 		await obsidianPage.write(path, note)
+		for (const [file, content] of past) await obsidianPage.write(file, content)
 	})
 
 	it('shows the timeline tab', async () => {

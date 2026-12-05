@@ -51,9 +51,17 @@ A goal reaching its target stamps a badge on its card (a tick, a gold star, a ro
 
 ### All goals reached
 
-Reaching the last goal of the day is celebrated: confetti in your goals' colors, a fanfare, and a notice. The Goals tab scrolls up to a banner with a medal, which stays for as long as it is true. Under the medal are the emojis of the goals you reached, each shown once; hover or tap them for the list of goals.
+Reaching the last goal of the day is celebrated: confetti in your goals' colors, a fanfare, and a notice. The Goals tab scrolls up to a banner with a medal, which stays for as long as it is true. Under the medal are the emojis of the goals you reached, each shown once; hover or tap one for the goals it stands for. Below come your last seven days and your streak, the days in a row with all goals reached:
+
+- a day with a goal missed or a limit broken ends the streak; its circle is filled by the share of its goals you reached;
+- days without goals, a plain green circle, are skipped, so a weekend off does not end it;
+- today counts at once, with a dashed outline while a limit can still be broken.
+
+Hover or tap a day for its result.
 
 ![The Goals tab once all the goals of the day are reached](../assets/all-goals-reached.png)
+
+What to know about the celebration:
 
 - Every goal with a target counts, tag goals included. One goal is enough.
 - "At most" goals only have to be under their limit so far; the banner reminds you to stay there. On a day with nothing but limits, the celebration comes when you end the day under them. Otherwise ending the day does not celebrate again.

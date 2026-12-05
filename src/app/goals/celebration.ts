@@ -1,4 +1,5 @@
 import { allGoalsState, describeCelebration } from 'core/goals/allGoals'
+import { allGoalsStreak } from 'core/goals/allGoalsStreak'
 import type { GoalCard } from 'core/goals/goalCards'
 import { cardColor } from 'core/goals/goalStyle'
 import { afterLastInput } from 'app/kit/lastInput'
@@ -7,7 +8,12 @@ import { throwConfetti } from './confetti'
 import { showCelebrationNotice } from './goalNotices'
 
 /** The goals of a note, as they stand. */
-type GoalDay = { path: string; cards: GoalCard[]; dayOver: boolean }
+type GoalDay = {
+	path: string
+	date: Date
+	cards: GoalCard[]
+	dayOver: boolean
+}
 
 /** An open Goals tab, whose banner takes part in the celebration. */
 export type CelebratingTab = {
@@ -81,7 +87,8 @@ export class GoalCelebration {
 		this.stopConfetti = null
 	}
 
-	private start({ path, cards, dayOver }: GoalDay): void {
+	private start(day: GoalDay): void {
+		const { path, cards } = day
 		this.plugin.sounds.play('celebration')
 		const tab = this.tabInView(path)
 		const win = tab?.element.win ?? window.activeWindow
@@ -93,8 +100,20 @@ export class GoalCelebration {
 			this.stopConfetti = throwConfetti(win, [...new Set(colors)])
 			this.tabInView(path)?.play()
 		})
-		const message = describeCelebration(cards, dayOver)
-		if (message && !tab)
+		if (!tab) void this.notify(day)
+	}
+
+	/** The streak reads every note, the first time after a start. */
+	private async notify({ path, date, cards, dayOver }: GoalDay): Promise<void> {
+		const { vaultTasks } = this.plugin
+		await vaultTasks.ensureBuilt()
+		const { count } = allGoalsStreak(
+			vaultTasks.notes(),
+			{ date, cards, dayOver },
+			new Date()
+		)
+		const message = describeCelebration(cards, count)
+		if (message)
 			showCelebrationNotice(message, () => void this.openBanner(path))
 	}
 

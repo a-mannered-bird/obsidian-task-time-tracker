@@ -346,10 +346,10 @@ Celebration:
 
 Streak:
 
-- [ ] Core: the verdict of each day and the days in a row, days without goals skipped; unit tests.
-- [ ] The count in the header of the Goals tab.
+- [x] Core: the verdict of each day and the days in a row, days without goals skipped; unit tests.
+- [x] The count and the last seven days in the banner of the Goals tab, the count in the notice; E2E, guide and screenshot.
 - [ ] "All goals" row of the stats' Goals table, left out of filtered blocks.
-- [ ] E2E, guide (goals, stats) and screenshot.
+- [ ] E2E and guide (goals, stats) of that row.
 
 ## Later
 

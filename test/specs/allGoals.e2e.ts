@@ -90,12 +90,18 @@ describe('all goals reached', function () {
 
 	it('celebrates the last goal in the Goals tab, until a limit breaks', async function () {
 		await writeToday([
+			'---',
+			'tag_goals:',
+			'  - "#project 30m"',
+			'---',
 			'- [ ] Snacks',
 			'      [goal::cookies 2/<2]',
 			'- [ ] Run',
 			'      [goal::distance 9/10 km]',
 			'- [ ] Read',
 			'      [goal::pages 29/30]',
+			'- [ ] Write #project',
+			`      [clock::${today.date}T00:00:00--${today.date}T00:30:00]`,
 		])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Goals')
@@ -111,17 +117,22 @@ describe('all goals reached', function () {
 
 		await increase('Read · pages').click()
 		await expect(result('Read · pages')).toHaveValue('30')
-		await expect(banner('All 2 goals reached')).toBeDisplayed()
+		await expect(banner('All 3 goals reached')).toBeDisplayed()
 		await expect(
 			banner('Just stay under your limit goals for the rest of the day')
 		).toBeDisplayed()
-		// Both goals have the default emoji, shown once for the two.
-		const icons = status().$('[role="img"]')
-		await expect(icons).toHaveText('🎯')
-		await hoverForTooltip(icons)
+		// Run and Read have the default emoji: one badge for the two, whose
+		// tooltip leaves out the tag goal of the other.
+		const shared = status().$('[role="img"][aria-label^="Run"]')
+		await expect(shared).toHaveText('🎯')
+		await hoverForTooltip(shared)
 		await expect(browser.$('.tooltip')).toHaveText(
 			/^Run · distance 10\/10 km\s+Read · pages 30\/30$/
 		)
+		const tag = status().$('[role="img"][aria-label^="#project"]')
+		await expect(tag).toHaveText('⭐️')
+		await tag.moveTo()
+		await expect(browser.$('.tooltip')).toHaveText('#project · 30m')
 		// The banner says it already.
 		assert.strictEqual(await countNotices('goals reached'), 0)
 
@@ -157,6 +168,48 @@ describe('all goals reached', function () {
 		await expect(banner('Goal of the day reached')).toBeDisplayedInViewport()
 	})
 
+	it('shows the streak and the last seven days', async function () {
+		const run = (distance: number) =>
+			`- [ ] Run\n      [goal::distance ${distance}/10 km]\n`
+		const snacks = '- [ ] Snacks\n      [goal::cookies 1/<2]\n'
+		// Missed four days ago, then two days reached around one without goals.
+		await obsidianPage.write(dayNote(-4).path, run(8) + snacks)
+		await obsidianPage.write(dayNote(-3).path, run(10))
+		await obsidianPage.write(dayNote(-2).path, '- [x] Email\n')
+		await obsidianPage.write(dayNote(-1).path, run(12))
+		await obsidianPage.write(today.path, run(9) + snacks)
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Tracker')
+
+		await obsidianPage.write(today.path, run(10) + snacks)
+		const notice = noticeWith('Goal of the day reached')
+		await expect(notice).toHaveText(expect.stringContaining('3 days in a row.'))
+		await clickNoticeButton(notice, 'See it')
+
+		await expect(banner('3 days in a row')).toBeDisplayed()
+		const week = status().$('[role="list"][aria-label="Last seven days"]')
+		await expect(week).toHaveChildren(7)
+		const verdicts = [
+			'no goals',
+			'no goals',
+			'1 of 2 goals reached',
+			'· 1 goal reached',
+			'no goals',
+			'· 1 goal reached',
+			'limits still to hold',
+		]
+		for (const [i, verdict] of verdicts.entries()) {
+			await expect(
+				week.$(`[role="listitem"]:nth-child(${i + 1})`)
+			).toHaveAttribute('aria-label', expect.stringContaining(verdict))
+		}
+		const current = week.$('[aria-current="date"]')
+		await hoverForTooltip(current)
+		await expect(browser.$('.tooltip')).toHaveText(
+			expect.stringContaining('limits still to hold')
+		)
+	})
+
 	it('celebrates a day with only limits once it is ended', async function () {
 		await writeToday([
 			'---',
@@ -172,7 +225,6 @@ describe('all goals reached', function () {
 
 		await endDay()
 		await expect(banner('Limit held')).toBeDisplayed()
-		await expect(banner('Your day is complete')).toBeDisplayed()
 		await returnToWindow()
 		await expect(confetti()).toBeDisplayed()
 	})
@@ -196,7 +248,6 @@ describe('all goals reached', function () {
 
 		await endDay()
 		await expect(banner('All 2 goals reached')).toBeDisplayed()
-		await expect(banner('Your day is complete')).toBeDisplayed()
 		// Longer than the wait for the last click.
 		await browser.pause(1500)
 		await returnToWindow()

@@ -31,7 +31,12 @@ export function registerGoalAlerts(plugin: TaskTimeTracker): void {
 			dayEnded: log.dayEnd !== null,
 			celebrate: plugin.settings.celebrateAllGoals,
 		})
-		const day = { path, cards, dayOver: isDayOver(log, now) }
+		const day = {
+			path,
+			date: log.date,
+			cards,
+			dayOver: isDayOver(log, now),
+		}
 		if (alert.celebrates) celebration.celebrate(day)
 		else celebration.follow(day)
 		if (alert.sound) plugin.sounds.play(alert.sound)

@@ -7,15 +7,13 @@ import {
 	isDayOver,
 	tagGoalCards,
 	type GoalCard,
+	type GoalDayStatus,
 } from 'core/goals/goalCards'
 import { formatGoalNumber, type GoalKey } from 'core/goals/goalEdits'
 import { aggregate, type AggregationRuleOf } from 'core/model/goals'
 import type { GoalDirection } from './progression'
 import { startOfDay, startOfWeek } from './ranges'
 import { formatHoursMinutes } from 'core/model/time'
-
-/** A goal's verdict on one day; pending while an open day may still meet it. */
-export type GoalDayStatus = 'met' | 'missed' | 'pending' | 'none'
 
 /** A goal over a range: the task's goal lines (or the tag goal) of each day. */
 export type GoalStatsRow = {

@@ -26,6 +26,12 @@ import {
  */
 export type GoalCardState = 'open' | 'done' | 'over'
 
+/**
+ * The verdict on one day of a goal, or of all its goals together; pending
+ * while an open day may still change it.
+ */
+export type GoalDayStatus = 'met' | 'missed' | 'pending' | 'none'
+
 export type GoalCard = {
 	key: GoalKey
 	id: string

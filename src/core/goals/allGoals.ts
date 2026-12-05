@@ -1,7 +1,7 @@
 import { formatGoal } from 'core/model/goals'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import type { TagMapping } from 'core/model/types/tags'
-import type { GoalCard } from './goalCards'
+import type { GoalCard, GoalDayStatus } from './goalCards'
 import {
 	crossingSound,
 	noticedCrossings,
@@ -38,6 +38,28 @@ export function allGoalsState(cards: GoalCard[]): AllGoalsState {
 		!judged.some((card) => card.state === 'over')
 		? 'limits-open'
 		: 'open'
+}
+
+export type AllGoalsCount = { reached: number; total: number }
+
+/** How many of the day's goals are reached, limits once held. */
+export function countGoals(cards: GoalCard[]): AllGoalsCount {
+	return {
+		reached: reachedCards(cards).length,
+		total: judgedCards(cards).length,
+	}
+}
+
+/** The verdict on the day's goals taken together. */
+export function allGoalsStatus(
+	cards: GoalCard[],
+	dayOver: boolean
+): GoalDayStatus {
+	if (judgedCards(cards).length === 0) return 'none'
+	if (allGoalsState(cards) === 'reached') return 'met'
+	return dayOver || cards.some((card) => card.state === 'over')
+		? 'missed'
+		: 'pending'
 }
 
 /**
@@ -83,23 +105,18 @@ export function goalAlert(
 
 export type AllGoalsText = {
 	title: string
-	/** What is left of the day, if anything is worth saying. */
+	/** What is still to hold, while a limit is open. */
 	hint: string | null
 }
 
 /** The banner of a day whose goals are all reached, null for any other. */
-export function describeAllGoals(
-	cards: GoalCard[],
-	dayOver: boolean
-): AllGoalsText | null {
+export function describeAllGoals(cards: GoalCard[]): AllGoalsText | null {
 	const state = allGoalsState(cards)
 	if (state === 'open') return null
 	const hint =
 		state === 'limits-open'
 			? 'Just stay under your limit goals for the rest of the day'
-			: dayOver
-				? 'Your day is complete'
-				: null
+			: null
 	const judged = judgedCards(cards)
 	const reached = reachedCards(cards).length
 	if (judged.every((card) => card.goal.atMost)) {
@@ -121,42 +138,58 @@ function reachedCards(cards: GoalCard[]): GoalCard[] {
 	return judgedCards(cards).filter((card) => card.state === 'done')
 }
 
-/** The goals behind the banner, one line each: `Run · distance 10/10 km`. */
-export function reachedGoalLines(cards: GoalCard[]): string[] {
-	return reachedCards(cards).map(
-		(card) => `${card.tag ?? card.key.taskName} · ${formatGoal(card.goal)}`
-	)
+export type ReachedBadge = {
+	emoji: string
+	color: string
+	/** The goals it stands for: `Run · distance 10/10 km`. */
+	goals: string[]
 }
 
-export type ReachedIcon = { emoji: string; color: string }
-
-/** The reached goals' emojis, each shown once, in its first goal's color. */
-export function reachedIcons(
+/** The reached goals by emoji, in the color of the first one with it. */
+export function reachedBadges(
 	cards: GoalCard[],
 	settings: MetricSettings,
 	mappings: TagMapping[]
-): ReachedIcon[] {
-	const icons = new Map<string, ReachedIcon>()
+): ReachedBadge[] {
+	const badges = new Map<string, ReachedBadge>()
 	for (const card of reachedCards(cards)) {
 		const emoji = cardEmoji(card, settings, mappings)
-		if (!icons.has(emoji))
-			icons.set(emoji, { emoji, color: cardColor(card, settings, mappings) })
+		const badge = badges.get(emoji) ?? {
+			emoji,
+			color: cardColor(card, settings, mappings),
+			goals: [],
+		}
+		badge.goals.push(
+			`${card.tag ?? card.key.taskName} · ${formatGoal(card.goal)}`
+		)
+		badges.set(emoji, badge)
 	}
-	return [...icons.values()]
+	return [...badges.values()]
 }
 
-/** The celebration's notice, naming the goal when it is the only one. */
+export function describeStreak(count: number): string {
+	return count === 1 ? 'First day of a streak' : `${count} days in a row`
+}
+
+/**
+ * The celebration's notice, naming the goal when it is the only one, and
+ * the streak from its second day on.
+ */
 export function describeCelebration(
 	cards: GoalCard[],
-	dayOver: boolean
+	streak: number
 ): string | null {
-	const text = describeAllGoals(cards, dayOver)
+	const text = describeAllGoals(cards)
 	if (!text) return null
 	const reached = reachedCards(cards)
 	const only = reached.length === 1 ? reached[0] : undefined
 	const named = only
 		? `: ${only.tag ?? noticeTask(only.key.taskName)} · ${formatGoal(only.goal)}`
 		: ''
-	const hint = text.hint ? ` ${text.hint}.` : ''
-	return `${NOTICE_ICON.celebration} ${text.title}${named}.${hint}`
+	const sentences = [
+		`${text.title}${named}`,
+		streak > 1 ? describeStreak(streak) : null,
+		text.hint,
+	].filter((sentence) => sentence !== null)
+	return `${NOTICE_ICON.celebration} ${sentences.map((s) => `${s}.`).join(' ')}`
 }

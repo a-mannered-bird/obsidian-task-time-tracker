@@ -40,11 +40,8 @@
 		type GoalCard,
 		type GoalSuggestion,
 	} from 'core/goals/goalCards'
-	import {
-		describeAllGoals,
-		reachedGoalLines,
-		reachedIcons,
-	} from 'core/goals/allGoals'
+	import { describeAllGoals, reachedBadges } from 'core/goals/allGoals'
+	import { allGoalsStreak } from 'core/goals/allGoalsStreak'
 	import {
 		cardsReached,
 		goalCrossings,
@@ -210,8 +207,15 @@
 	let bannerElement = $state<HTMLElement | null>(null)
 	let bannerHeight = $state(0)
 	const banner = $derived(
-		celebrates && !bannerHeld
-			? describeAllGoals([...cards, ...tagCards], dayOver)
+		celebrates && !bannerHeld ? describeAllGoals([...cards, ...tagCards]) : null
+	)
+	const allStreak = $derived(
+		banner && log && indexReady
+			? allGoalsStreak(
+					plugin.vaultTasks.notes(),
+					{ date: log.date, cards: [...cards, ...tagCards], dayOver },
+					now
+				)
 			: null
 	)
 	/** The note whose banner just went, its space kept until the last click. */
@@ -525,12 +529,15 @@
 		bind:this={bannerElement}
 	>
 		{#if banner}
-			{@const all = [...cards, ...tagCards]}
 			<div bind:offsetHeight={bannerHeight}>
 				<AllGoalsBanner
 					text={banner}
-					icons={reachedIcons(all, metricSettings, tagMappings)}
-					goals={reachedGoalLines(all)}
+					badges={reachedBadges(
+						[...cards, ...tagCards],
+						metricSettings,
+						tagMappings
+					)}
+					streak={allStreak}
 					playing={bannerPlaying}
 				/>
 			</div>
@@ -821,8 +828,10 @@
 						? `Met ${days} day${days === 1 ? '' : 's'} in a row`
 						: (stamp ?? 'Done')}
 				>
-					{#if badge === 'tick'}✓{:else if badge === 'trophy'}🏆{:else if badge === 'flame'}🔥
-						{days}{:else if badge === 'stamp'}{stamp}{/if}
+					{#if badge === 'tick'}✓{:else if badge === 'trophy'}🏆{:else if badge === 'flame'}<span
+							class="flame"
+							use:icon={'flame'}
+						></span>{days}{:else if badge === 'stamp'}{stamp}{/if}
 				</span>
 			{/if}
 		{/if}
@@ -1061,6 +1070,9 @@
 	}
 
 	.badge.is-flame {
+		display: flex;
+		align-items: center;
+		gap: 3px;
 		padding: 3px 8px 3px 6px;
 		border: 2px solid
 			color-mix(in srgb, var(--color-orange) 55%, var(--background-primary));
@@ -1075,6 +1087,13 @@
 		font-weight: 700;
 		white-space: nowrap;
 		rotate: -6deg;
+	}
+
+	.flame {
+		--icon-size: 14px;
+		--icon-stroke: 2.25px;
+		display: flex;
+		color: var(--color-orange);
 	}
 
 	.goal-card.is-done {
