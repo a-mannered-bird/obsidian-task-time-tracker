@@ -6,7 +6,6 @@ import {
 	describeClockAdded,
 	describeClockDeleted,
 	describeClockDuplicated,
-	duplicateTargets,
 	finishClock,
 	formatTimeOfDay,
 	removeClock,
@@ -126,7 +125,7 @@ export async function duplicateClockLine(
 ): Promise<boolean> {
 	const note = await readTaskNote(plugin, file)
 	const picked = await pickNoteTask(plugin, file.path, note, {
-		choices: (version) => duplicateTargets(version.tasks, key, times),
+		choices: (version) => version.tasks,
 		placeholder: `Duplicate ${formatTimeOfDay(times.start)}–${formatTimeOfDay(times.end)} as…`,
 		includeVault: true,
 	})

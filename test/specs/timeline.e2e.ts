@@ -886,8 +886,6 @@ describe('timeline tab', function () {
 			finishedLatestClockMenu('Task A'),
 			'Duplicate as…'
 		)
-		// The picker offers the other tasks only: Task A's copy would count
-		// its time twice.
 		await pickTask('Duplicate 09:00–09:30 as…', 'Email', 'Email')
 
 		await expect(block('Email, 09:00 to 09:30')).toBeDisplayed()
@@ -907,6 +905,45 @@ describe('timeline tab', function () {
 		)
 		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
 		assert.strictEqual(await waitForChange(duplicated), before)
+	})
+
+	it('duplicates a clock as its own task, then resizes the copy', async function () {
+		await openTimeline()
+		const before = await obsidianPage.read(NOTE)
+
+		await chooseFromMenu(
+			'Task A, 09:00 to 09:30',
+			finishedLatestClockMenu('Task A'),
+			'Duplicate as…'
+		)
+		await pickTask('Duplicate 09:00–09:30 as…', 'Task A', 'Task A')
+
+		const clock = '[clock::2026-08-03T09:00:00--2026-08-03T09:30:00]'
+		const duplicated = await waitForChange(before)
+		assert.strictEqual(
+			duplicated,
+			before.replace(clock, `${clock}\n      ${clock}`)
+		)
+		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
+
+		// Grab one of the two (30 px tall) 2 px above its bottom, on the
+		// resize handle, and pull 30 px down: its end goes to 10:00.
+		await browser
+			.action('pointer', { parameters: { pointerType: 'mouse' } })
+			.move({ origin: block('Task A, 09:00 to 09:30'), y: 13 })
+			.down()
+			.move({ origin: 'pointer', y: 30 })
+			.up()
+			.perform()
+		await expect(block('Task A, 09:00 to 10:00')).toBeDisplayed()
+		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
+		assert.strictEqual(
+			await waitForChange(duplicated),
+			before.replace(
+				clock,
+				`[clock::2026-08-03T09:00:00--2026-08-03T10:00:00]\n      ${clock}`
+			)
+		)
 	})
 
 	it('opens the block menu from its ⋯ button and duplicates a clock as a new task', async function () {

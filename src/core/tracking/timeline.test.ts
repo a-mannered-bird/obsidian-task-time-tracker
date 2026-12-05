@@ -7,7 +7,6 @@ import {
 	describeClockDeleted,
 	describeClockAdded,
 	describeClockDuplicated,
-	duplicateTargets,
 	describeClockEdit,
 	dragCopyTimes,
 	dragDayMark,
@@ -666,6 +665,29 @@ describe('addClock', () => {
 		)
 	})
 
+	it('keeps a copy of a clock of the same task, to be resized next', () => {
+		expect(
+			addClock(
+				note,
+				{ name: 'Email', tags: [] },
+				{ start: at(10), end: at(10, 20) }
+			)
+		).toBe(
+			[
+				'- [ ] Deep work #project',
+				'      [goal::4h]',
+				'      [clock::2026-08-03T09:00:00--2026-08-03T10:30:00]',
+				'- [ ] Email',
+				'      [goal::<30m]',
+				'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
+				'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
+				'      [clock::2026-08-03T13:00:00]',
+				'- [ ] Deep work #focus',
+				'      [clock::2026-08-03T10:15:00--2026-08-03T11:00:00]',
+			].join('\n')
+		)
+	})
+
 	it('adds a missing task after the last one, with its tags and goal targets', () => {
 		const [earlier] = parseTasks(['- [ ] Review', '  [goal::PRs 2/3]'])
 		expect(
@@ -750,45 +772,6 @@ describe('clockActions', () => {
 
 	it('duplicates a running clock too, but never reopens it', () => {
 		expect(actionsAt('Email', at(13))).toEqual(['open', 'duplicate', 'delete'])
-	})
-})
-
-describe('duplicateTargets', () => {
-	const times = { start: at(9), end: at(10) }
-
-	it('offers every task of the note but the source, all its lines included', () => {
-		const tasks = parseTasks([
-			'- [ ] Deep work #project',
-			'- [ ] Email',
-			'- [x] Review',
-			'- [ ] Deep work #focus',
-		])
-		expect(
-			duplicateTargets(tasks, { taskName: 'Deep work', ...times }, times).map(
-				(task) => task.name
-			)
-		).toEqual(['Email', 'Review'])
-	})
-
-	it('tells apart names differing in case, as task identity does', () => {
-		const tasks = parseTasks(['- [ ] Email', '- [ ] email'])
-		expect(
-			duplicateTargets(tasks, { taskName: 'Email', ...times }, times).map(
-				(task) => task.name
-			)
-		).toEqual(['email'])
-	})
-
-	it('offers the source too once the copy no longer overlaps it', () => {
-		const tasks = parseTasks(['- [ ] Deep work', '- [ ] Email'])
-		const namesAt = (start: Date, end: Date) =>
-			duplicateTargets(
-				tasks,
-				{ taskName: 'Deep work', ...times },
-				{ start, end }
-			).map((task) => task.name)
-		expect(namesAt(at(9, 45), at(10, 45))).toEqual(['Email'])
-		expect(namesAt(at(10), at(11))).toEqual(['Deep work', 'Email'])
 	})
 })
 

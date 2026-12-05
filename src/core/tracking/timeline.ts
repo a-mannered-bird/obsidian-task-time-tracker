@@ -755,20 +755,6 @@ export function clockActions(
 	return actions
 }
 
-/**
- * The note's tasks the clock `source` may be duplicated to, at `times`: its
- * own task only when the copy is clear of it, since an overlapping one would
- * count the same time twice.
- */
-export function duplicateTargets(
-	tasks: Task[],
-	source: ClockKey & FinishedClockTimes,
-	times: FinishedClockTimes
-): Task[] {
-	if (!sameTimes(source, times) && !overlaps(source, times)) return tasks
-	return tasks.filter((task) => task.name !== source.taskName)
-}
-
 /** `🗑️ Deleted "Deep work" 09:00–10:30`, shown with the undo button. */
 export function describeClockDeleted(name: string, times: ClockTimes): string {
 	return `${NOTICE_ICON.remove} Deleted ${noticeTask(name)} ${formatRange(times)}`
