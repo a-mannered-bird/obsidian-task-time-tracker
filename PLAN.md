@@ -351,6 +351,32 @@ Streak:
 - [x] "All goals" row of the stats' Goals table, "All goals shown" in filtered blocks; unit tests.
 - [x] E2E and guide (goals, stats) of that row.
 
+## Phase 29: Goal sounds
+
+Decisions: [Goal sounds](docs/decisions/2026-12-05-goal-sounds.md).
+
+Three slices, each usable and reviewed on its own: built-in choices first, then a goal's own sound, then custom files.
+
+Built-in sounds per type:
+
+- [ ] Core: the sound of a change (types, the goal's own, muted goals skipped, the celebration replacing or falling back); unit tests.
+- [ ] The built-in list: new synthesized sounds; the 6 CC0 recordings found, approved by ear and embedded within 150 KB, sources listed.
+- [ ] Settings: the three rows under "Play sounds", the volume slider; the picker modal (click selects and plays, play/stop, Save).
+- [ ] Guide (goals, settings).
+
+A goal's own sound:
+
+- [ ] "Goal sound…" in the card's ⋯ menu, with "Default (…)"; stored like the goal badges and migrated on rename and merge; unit tests.
+- [ ] E2E: choosing a goal's sound and the setting it leaves in the plugin data; guide.
+
+Custom sounds:
+
+- [ ] Core: custom sound list, what removing one reverts (and its confirmation text), the fallbacks, the leveling gain; unit tests.
+- [ ] "Add custom sound…": vault audio files, "Import from this device…" into the attachment folder, 10 MB limit, path kept on rename and move.
+- [ ] Playback of files: 10 s cap with fade, leveling, the missing or unplayable notice with "Replace…", once per sound per session.
+- [ ] The picker's custom rows: remove (with its confirmation when used), the warning row and its tooltip, Replace.
+- [ ] E2E: adding, removing a used sound, a missing file shown and replaced; guide.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
