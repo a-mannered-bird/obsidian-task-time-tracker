@@ -916,7 +916,16 @@ describe('timeline tab', function () {
 			finishedLatestClockMenu('Task A'),
 			'Duplicate as…'
 		)
-		await pickTask('Duplicate 09:00–09:30 as…', 'Task A', 'Task A')
+		// The source task comes first and highlighted: Enter picks it.
+		const picker = browser.$('.prompt')
+		await expect(picker.$('input')).toHaveAttribute(
+			'placeholder',
+			'Duplicate 09:00–09:30 as…'
+		)
+		await expect(picker.$('.suggestion-item')).toHaveText(
+			expect.stringContaining('Task A')
+		)
+		await browser.keys(['Enter'])
 
 		const clock = '[clock::2026-08-03T09:00:00--2026-08-03T09:30:00]'
 		const duplicated = await waitForChange(before)

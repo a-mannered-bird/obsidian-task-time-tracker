@@ -61,6 +61,8 @@ export type PickTaskRequest = {
 	 * again when the note changes while it is open, so it stays current.
 	 */
 	choices: (note: TaskNote) => Task[]
+	/** The choice listed first and highlighted, until something is typed. */
+	first?: string
 	placeholder: string
 	/**
 	 * Offer vault-wide tasks besides the choices; picking one adds it to

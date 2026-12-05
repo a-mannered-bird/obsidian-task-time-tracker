@@ -124,11 +124,13 @@ describe('taskSuggestions', () => {
 			otherLimit: number
 			offersCreate: boolean
 			vault: VaultRows
+			first: string
 		}> = {}
 	) =>
 		taskSuggestions({
 			query,
 			tasks,
+			first: options.first,
 			noteNames,
 			vault: options.vault === undefined ? vault : options.vault,
 			match: containing(query),
@@ -153,6 +155,19 @@ describe('taskSuggestions', () => {
 			'note:Done early',
 			'vault:Deep work',
 			'vault:Deep dive',
+		])
+	})
+
+	it('lists the task asked first on top until something is typed', () => {
+		expect(suggest('', { first: 'Done early' }).slice(0, 3)).toEqual([
+			'note:Done early',
+			'note:Running now',
+			'note:Worked on last',
+		])
+		// Typed, the matches rank by score alone.
+		expect(suggest('ed', { first: 'Worked on first' }).slice(0, 2)).toEqual([
+			'note:Never started',
+			'note:Worked on last',
 		])
 	})
 

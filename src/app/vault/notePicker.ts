@@ -24,6 +24,7 @@ export function pickNoteTask(
 	})
 	return pickTask(app, {
 		placeholder: request.placeholder,
+		first: request.first,
 		tagMappings: settings.tagMappings,
 		note: shown(note),
 		watch: (update) =>

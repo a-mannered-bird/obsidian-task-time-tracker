@@ -38,6 +38,8 @@ export type PickerNote = {
 
 type Options = {
 	placeholder: string
+	/** The note's task listed first and highlighted, until something is typed. */
+	first?: string
 	tagMappings: TagMapping[]
 	note: PickerNote
 	/**
@@ -138,6 +140,7 @@ class TaskSuggestModal extends FuzzySuggestModal<ModalItem> {
 		const rows = taskSuggestions({
 			query,
 			tasks: this.note.tasks,
+			first: this.options.first,
 			noteNames: this.note.names,
 			vault: this.options.vaultEntries
 				? (this.vaultEntries ?? 'loading')

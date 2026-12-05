@@ -55,6 +55,8 @@ export type SuggestionRequest<Match> = {
 	query: string
 	/** The note's tasks offered. */
 	tasks: Task[]
+	/** The task of `tasks` listed first, and so highlighted, while nothing is typed. */
+	first?: string
 	/**
 	 * Every task name of the note, offered or not: neither the vault rows
 	 * nor the create row may offer a twin of one left out of `tasks`.
@@ -112,9 +114,10 @@ export function taskSuggestions<Match extends { score: number }>(
 			: null
 
 	return [
-		...ranked(sortForPicker(request.tasks), (task) => task.name).map(
-			({ item, match }) => ({ kind: 'note' as const, task: item, match })
-		),
+		...ranked(
+			sortForPicker(request.tasks, typed ? undefined : request.first),
+			(task) => task.name
+		).map(({ item, match }) => ({ kind: 'note' as const, task: item, match })),
 		...ranked(visible, (info) => info.name)
 			.slice(0, request.otherLimit)
 			.map(({ item, match }) => ({
@@ -274,11 +277,14 @@ export function resurfacedEntry(
 }
 
 /**
- * Picker order: running tasks first, then unticked before ticked, then the
- * most recently worked on. Does not mutate the input.
+ * Picker order: `first` when given, then running tasks, then unticked
+ * before ticked, then the most recently worked on. Does not mutate the
+ * input.
  */
-export function sortForPicker(tasks: Task[]): Task[] {
+export function sortForPicker(tasks: Task[], first?: string): Task[] {
 	return [...tasks].sort((a, b) => {
+		const firstDiff = Number(b.name === first) - Number(a.name === first)
+		if (firstDiff !== 0) return firstDiff
 		const runningDiff = Number(isRunning(b)) - Number(isRunning(a))
 		if (runningDiff !== 0) return runningDiff
 		const tickedDiff = Number(a.ticked) - Number(b.ticked)

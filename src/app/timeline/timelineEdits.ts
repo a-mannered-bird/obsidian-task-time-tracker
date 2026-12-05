@@ -126,6 +126,7 @@ export async function duplicateClockLine(
 	const note = await readTaskNote(plugin, file)
 	const picked = await pickNoteTask(plugin, file.path, note, {
 		choices: (version) => version.tasks,
+		first: key.taskName,
 		placeholder: `Duplicate ${formatTimeOfDay(times.start)}–${formatTimeOfDay(times.end)} as…`,
 		includeVault: true,
 	})

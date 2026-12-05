@@ -30,7 +30,7 @@ The block menu offers:
 
 - **Go to clock line**: open the note at that line.
 - **Remove end time**: make the task's latest clock run again.
-- **Duplicate as…**: copy a clock, with the same start and end, to another task or to its own, then resize the copy. To copy it to another time, drag the block with **Alt** held. A copy that overlaps a clock of its own task gets the warning outline until you resize it.
+- **Duplicate as…**: copy a clock, with the same start and end, to another task or to its own, then resize the copy. Its own task comes first in the list: press **Enter** to pick it. To copy it to another time, drag the block with **Alt** held. A copy that overlaps a clock of its own task gets the warning outline until you resize it.
 - **Delete clock line**: remove the clock and keep the task.
 - **Manage task**: open the task in [Manage tasks](task-management.md), where its warnings show too.
 - **Color of** the task: give it a color of its own, or go back to its tag's (**Use #work's color**).
