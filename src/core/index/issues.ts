@@ -1,5 +1,6 @@
 import type { Clock, FinishedClockTimes } from 'core/model/types/tasks'
 import { isReversed } from 'core/model/intervals'
+import { addDays } from 'core/notes/dailyNotes'
 import { startOfDay } from 'core/stats/ranges'
 import {
 	formatHoursMinutes,
@@ -40,7 +41,7 @@ export type TaskIssue =
 	| ({ kind: 'clock-overlap'; name: string } & ClockRef)
 	/** A clock ending before it starts, which counts no time. */
 	| ({ kind: 'reversed-clock'; name: string } & ClockRef)
-	/** A clock still running in a note that is not today's. */
+	/** A clock still running in a past note (see `isPastNote`). */
 	| ({ kind: 'stale-clock'; name: string } & ClockRef)
 	/** A clock lying entirely before the note's start of day or after its end of day. */
 	| ({
@@ -347,6 +348,7 @@ export const OUTLIER_MEDIAN_FACTOR = 5
  */
 export function detectIssues(index: VaultTaskIndex, now: Date): TaskIssue[] {
 	const names = index.snapshot(now).map((info) => info.name)
+	const latestNote = latestNoteDate(index, now)
 	const issues: TaskIssue[] = [...similarNames(names)]
 	const occurrencesByName = new Map(
 		names.map((name) => [name, index.occurrences(name)])
@@ -361,7 +363,7 @@ export function detectIssues(index: VaultTaskIndex, now: Date): TaskIssue[] {
 			...(drift ? [drift] : []),
 			...clockOverlaps(name, occurrences),
 			...reversedClocks(name, occurrences),
-			...staleClocks(name, occurrences, now),
+			...staleClocks(name, occurrences, latestNote, now),
 			...outsideDay(name, occurrences),
 			...goalSyntax(name, occurrences)
 		)
@@ -654,15 +656,37 @@ function reversedClocks(
 
 // ----- stale running clocks -----
 
+/** The latest note up to today: one made ahead for a later day ends none. */
+function latestNoteDate(index: VaultTaskIndex, now: Date): Date | null {
+	let latest: Date | null = null
+	for (const { date } of index.notes()) {
+		if (date > now) continue
+		if (!latest || date > latest) latest = date
+	}
+	return latest
+}
+
+/**
+ * Whether the note of `date` is over: a later note exists, or a whole day
+ * has passed since its own ended. Until then it is where the user still
+ * tracks, the next day's note not being created yet, and a clock running
+ * past midnight in it is ongoing, not forgotten.
+ */
+function isPastNote(date: Date, latestNote: Date | null, now: Date): boolean {
+	const day = startOfDay(date)
+	if (latestNote && day < startOfDay(latestNote)) return true
+	return now >= addDays(day, 2)
+}
+
 function staleClocks(
 	name: string,
 	occurrences: VaultTaskOccurrence[],
+	latestNote: Date | null,
 	now: Date
 ): TaskIssue[] {
-	const today = startOfDay(now).valueOf()
 	const issues: TaskIssue[] = []
 	for (const { path, date, task } of occurrences) {
-		if (startOfDay(date).valueOf() >= today) continue
+		if (!isPastNote(date, latestNote, now)) continue
 		for (const clock of task.clocks) {
 			if (clock.end === null) {
 				issues.push({

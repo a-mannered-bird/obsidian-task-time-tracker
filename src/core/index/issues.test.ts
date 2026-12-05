@@ -277,6 +277,33 @@ describe('detectIssues: stale running clocks', () => {
 			},
 		])
 	})
+
+	it('leaves the latest note alone until a whole day has passed since its own', async () => {
+		const notes = {
+			'2026-08-04.md': [
+				'- [ ] Deep work',
+				'      [clock::2026-08-04T23:00:00]',
+			].join('\n'),
+		}
+		const { source } = fakeVault(notes)
+		const index = new VaultTaskIndex(source)
+		await index.ensureBuilt()
+		expect(ofKind(detectIssues(index, now), 'stale-clock')).toEqual([])
+		expect(
+			ofKind(detectIssues(index, new Date(2026, 7, 6)), 'stale-clock')
+		).toHaveLength(1)
+	})
+
+	it('does not count a note made ahead for a later day', async () => {
+		const issues = await issuesOf({
+			'2026-08-04.md': [
+				'- [ ] Deep work',
+				'      [clock::2026-08-04T23:00:00]',
+			].join('\n'),
+			'2026-08-07.md': '- [ ] Email',
+		})
+		expect(ofKind(issues, 'stale-clock')).toEqual([])
+	})
 })
 
 describe('issuesByTask', () => {
