@@ -2,6 +2,7 @@ import type { TFile } from 'obsidian'
 import { describe, expect, it } from 'vitest'
 import type { DailyLog } from 'core/notes/dailyLogs'
 import {
+	computeAllGoals,
 	computeGoalStats,
 	describeAchieved,
 	goalShare,
@@ -140,6 +141,59 @@ describe('computeGoalStats', () => {
 			tags: ['#none'],
 		})
 		expect(filtered.map((row) => row.title)).toEqual(['Snacks · cookies'])
+	})
+})
+
+describe('computeAllGoals', () => {
+	const reached = (pages: number) => [
+		'- [ ] Run #sport',
+		'      [goal::distance 10/10 km]',
+		'      [goal::laps 4/4]',
+		'- [ ] Read',
+		`      [goal::pages ${pages}/30]`,
+		'- [ ] Snacks',
+		'      [goal::cookies 1/<2]',
+	]
+	const days = [
+		log(15, reached(30)),
+		log(16, ['- [ ] Email']),
+		log(17, reached(12)),
+		log(18, reached(30)),
+	]
+
+	it('meets a day once all of its goals are, limits held', () => {
+		const all = computeAllGoals(days, range, now)
+		expect(all).toMatchObject({
+			title: 'All goals',
+			// 4 on the 15th, 3 on the 17th, 3 so far on the 18th.
+			achieved: 10,
+			target: 12,
+			daysMet: 1,
+			daysWithTarget: 3,
+		})
+		expect(all?.days.map((day) => day.status)).toEqual([
+			'met',
+			'none',
+			'missed',
+			'pending',
+		])
+	})
+
+	it('only judges the goals a filtered block shows, under another name', () => {
+		const all = computeAllGoals(days, range, now, {
+			keepTasks: (tasks) => tasks.filter((task) => task.name === 'Run'),
+			tags: ['#sport'],
+		})
+		expect(all).toMatchObject({
+			title: 'All goals shown',
+			achieved: 6,
+			target: 6,
+			daysMet: 3,
+		})
+	})
+
+	it('is null without a goal to reach', () => {
+		expect(computeAllGoals([log(16, ['- [ ] Email'])], range, now)).toBe(null)
 	})
 })
 

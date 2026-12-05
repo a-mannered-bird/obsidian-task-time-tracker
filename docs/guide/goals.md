@@ -138,6 +138,8 @@ Time goals have no such setting: statistics add up their time.
 
 The `goals` metric of a [`task-stats` block](stats.md) adds a Goals table: each goal's result against its target over the range, the share of the target, the days it was met, and a streak with one dot per day (met, missed, no goal; today's dot stays pending). Rows of the main table with a time goal also show how much of it was reached.
 
+Once the table has two goals or more, its first row, **All goals**, takes them together: how many were reached of those set, and the days all of them were. In a block with a `filter` it is called **All goals shown** and only judges the goals of that block, so its days can differ from the streak of the Goals tab: a day can have all its `#sport` goals reached and still miss another.
+
 ## Commands
 
 | Command                         | What it does                                           |

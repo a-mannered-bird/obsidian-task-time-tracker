@@ -2,6 +2,7 @@ import type { Goal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import type { DailyLog } from 'core/notes/dailyLogs'
 import { addDays } from 'core/notes/dailyNotes'
+import { allGoalsStatus, countGoals } from 'core/goals/allGoals'
 import {
 	goalCards,
 	isDayOver,
@@ -9,7 +10,7 @@ import {
 	type GoalCard,
 	type GoalDayStatus,
 } from 'core/goals/goalCards'
-import { formatGoalNumber, type GoalKey } from 'core/goals/goalEdits'
+import { formatGoalNumber, goalKeyId, type GoalKey } from 'core/goals/goalEdits'
 import { aggregate, type AggregationRuleOf } from 'core/model/goals'
 import type { GoalDirection } from './progression'
 import { startOfDay, startOfWeek } from './ranges'
@@ -38,6 +39,91 @@ export type GoalStatsRow = {
 	days: { date: Date; status: GoalDayStatus }[]
 }
 
+/** Which goals a block shows: those of the tasks kept, and of these tags. */
+export type GoalFilter = {
+	keepTasks: (tasks: Task[]) => Task[]
+	tags: string[]
+}
+
+const NO_FILTER: GoalFilter = { keepTasks: (tasks) => tasks, tags: [] }
+
+function rangeDays(range: { start: Date; end: Date }): Date[] {
+	const days: Date[] = []
+	for (
+		let date = startOfDay(range.start);
+		date <= range.end;
+		date = addDays(date, 1)
+	) {
+		days.push(date)
+	}
+	return days
+}
+
+function shownCards(
+	log: DailyLog,
+	now: Date,
+	filter: GoalFilter,
+	dayOver: boolean
+): GoalCard[] {
+	const tagGoals = filter.tags.length
+		? log.tagGoals.filter((goal) => filter.tags.includes(goal.tag))
+		: log.tagGoals
+	return [
+		...goalCards(filter.keepTasks(log.tasks), now, dayOver),
+		...tagGoalCards(tagGoals, log.tasks, now, dayOver),
+	]
+}
+
+/**
+ * The goals a block shows taken together, as a goal of its own: how many were
+ * reached of those set, each day met when all of its were. Null without any.
+ */
+export function computeAllGoals(
+	logs: DailyLog[],
+	range: { start: Date; end: Date },
+	now: Date,
+	filter: GoalFilter = NO_FILTER
+): GoalStatsRow | null {
+	const byDay = new Map(
+		logs.map((log) => [startOfDay(log.date).valueOf(), log])
+	)
+	let reached = 0
+	let total = 0
+	const days = rangeDays(range).map((date) => {
+		const log = byDay.get(date.valueOf())
+		if (!log) return { date, status: 'none' as const }
+		const dayOver = isDayOver(log, now)
+		const cards = shownCards(log, now, filter, dayOver)
+		const count = countGoals(cards)
+		reached += count.reached
+		total += count.total
+		return { date, status: allGoalsStatus(cards, dayOver) }
+	})
+	if (total === 0) return null
+	// No task has an empty name: the id is its own.
+	const key: GoalKey = { taskName: '', metric: 'goals', unit: '' }
+	return {
+		id: goalKeyId(key),
+		key,
+		tag: null,
+		title: filter.tags.length ? 'All goals shown' : 'All goals',
+		goal: {
+			kind: 'metric',
+			metric: 'goals',
+			achieved: reached,
+			target: total,
+			atMost: false,
+			unit: '',
+			decimalComma: false,
+		},
+		achieved: reached,
+		target: total,
+		daysWithTarget: days.filter((day) => day.status !== 'none').length,
+		daysMet: days.filter((day) => day.status === 'met').length,
+		days,
+	}
+}
+
 /**
  * Every goal set on a day of the range, task goals first in order of
  * appearance, then tag goals. A block's filter keeps the goals of the tasks
@@ -48,22 +134,12 @@ export function computeGoalStats(
 	range: { start: Date; end: Date },
 	now: Date,
 	ruleOf: AggregationRuleOf,
-	filter: { keepTasks: (tasks: Task[]) => Task[]; tags: string[] } = {
-		keepTasks: (tasks) => tasks,
-		tags: [],
-	}
+	filter: GoalFilter = NO_FILTER
 ): GoalStatsRow[] {
 	const byDay = new Map(
 		logs.map((log) => [startOfDay(log.date).valueOf(), log])
 	)
-	const days: Date[] = []
-	for (
-		let date = startOfDay(range.start);
-		date <= range.end;
-		date = addDays(date, 1)
-	) {
-		days.push(date)
-	}
+	const days = rangeDays(range)
 
 	type Entry = { date: Date; card: GoalCard; dayOver: boolean }
 	const entries = new Map<string, Entry[]>()
@@ -71,13 +147,7 @@ export function computeGoalStats(
 		const log = byDay.get(date.valueOf())
 		if (!log) continue
 		const dayOver = isDayOver(log, now)
-		const tagGoals = filter.tags.length
-			? log.tagGoals.filter((goal) => filter.tags.includes(goal.tag))
-			: log.tagGoals
-		const cards = [
-			...goalCards(filter.keepTasks(log.tasks), now, dayOver),
-			...tagGoalCards(tagGoals, log.tasks, now, dayOver),
-		]
+		const cards = shownCards(log, now, filter, dayOver)
 		const seen = new Set<string>()
 		for (const card of cards) {
 			// A goal set twice in a note (two lines of a task) counts once.

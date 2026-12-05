@@ -90,7 +90,7 @@ describe('buildGoalsTable', () => {
 	}
 
 	it('shows each goal with its values, days met and streak', () => {
-		const table = buildGoalsTable(stats.goals)
+		const table = buildGoalsTable(stats)
 		expect(table.columns.map((column) => column.label)).toEqual([
 			'Goal',
 			'Achieved',
@@ -98,7 +98,7 @@ describe('buildGoalsTable', () => {
 			'Days met',
 			'Streak',
 		])
-		expect(table.rows[1]?.cells.map((cell) => cell.text)).toEqual([
+		expect(table.rows[2]?.cells.map((cell) => cell.text)).toEqual([
 			'Run · distance',
 			'17 / 30 km',
 			'57%',
@@ -107,8 +107,35 @@ describe('buildGoalsTable', () => {
 		])
 	})
 
+	it('starts with all goals together', () => {
+		const table = buildGoalsTable(stats, comparison)
+		// The 15th: time and the tag goal of 4. The 17th: distance and cookies
+		// of 5. The 18th is not over: none of 2 yet.
+		expect(table.rows[0]?.cells.map((cell) => cell.text)).toEqual([
+			'All goals',
+			'4 / 11',
+			'36%',
+			'0 / 3',
+			'0 of 4 met',
+			'▲ 3 · +300%',
+		])
+		expect(table.rows[0]?.emphasis).toBe(true)
+	})
+
+	it('leaves all goals out when there is only one', () => {
+		const single = computeRangeStats(logs, {
+			range,
+			groupBy: 'task',
+			filter: ['Snacks'],
+			now,
+		})
+		expect(
+			buildGoalsTable(single).rows.map((row) => row.cells[0]?.text)
+		).toEqual(['Snacks · cookies'])
+	})
+
 	it('colors a change its goal calls good: a fall under a limit, not a fall of a minimum', () => {
-		const table = buildGoalsTable(stats.goals, comparison)
+		const table = buildGoalsTable(stats, comparison)
 		const trend = (title: string) =>
 			table.rows.find((row) => row.cells[0]?.text === title)?.cells[5]
 		// Distance fell from 20 to 17 km, an "at least" goal: neutral.

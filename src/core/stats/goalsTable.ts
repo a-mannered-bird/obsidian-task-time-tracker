@@ -14,6 +14,7 @@ import {
 	type ReadyComparison,
 } from './progression'
 import { strong, type RichLine } from 'core/model/richText'
+import type { RangeStats } from './stats'
 import {
 	plural,
 	type StatsRow,
@@ -30,14 +31,20 @@ const STREAK_HELP: RichLine[] = [
 	],
 ]
 
+const ALL_GOALS_HELP: RichLine[] = [
+	[{ text: 'How many of the goals in this table were reached.' }],
+	[{ text: 'A day is met when all of its goals here were.' }],
+]
+
 /**
  * The Goals table of a `task-stats` block: per goal, achieved and target
  * over the days with a target (combined with the metric's rule), the share
  * reached, the days met, the streak, and a Trend column once compared, in
- * the success color when the goal's direction calls the change good.
+ * the success color when the goal's direction calls the change good. Above
+ * them, all goals together, which would only repeat a single one.
  */
 export function buildGoalsTable(
-	goals: GoalStatsRow[],
+	{ goals, allGoals }: Pick<RangeStats, 'goals' | 'allGoals'>,
 	comparison: ReadyComparison | null = null
 ): { columns: TableColumn[]; rows: StatsRow[] } {
 	const columns: TableColumn[] = [
@@ -66,11 +73,14 @@ export function buildGoalsTable(
 			],
 		})
 	}
-	const rows = goals.map((row) => {
+	const all = goals.length > 1 ? allGoals : null
+	const rows = [...(all ? [all] : []), ...goals].map((row) => {
 		const share = goalShare(row)
 		const dots = streakDots(row)
 		const cells: TableCell[] = [
-			{ text: row.title },
+			row === all
+				? { text: row.title, tooltip: ALL_GOALS_HELP }
+				: { text: row.title },
 			{ text: describeAchieved(row) },
 			{ text: share ?? '–' },
 			{ text: `${row.daysMet} / ${row.daysWithTarget}` },
@@ -80,7 +90,7 @@ export function buildGoalsTable(
 			},
 		]
 		if (comparison) cells.push(goalTrendCell(row, comparison))
-		return { key: row.id, cells }
+		return { key: row.id, cells, ...(row === all ? { emphasis: true } : {}) }
 	})
 	return { columns, rows }
 }
@@ -108,7 +118,7 @@ export function goalTrendCell(
 		tooltip.push([
 			{
 				text: before
-					? `${label} · ${formatGoalValue(goal, before.achieved)} · met on ${plural(Math.round(before.daysMet), 'day')}`
+					? `${label} · ${formatGoalValue(goal, roundedAverage(before.achieved))} · met on ${plural(Math.round(before.daysMet), 'day')}`
 					: `${label} · no such goal`,
 			},
 		])
@@ -133,6 +143,11 @@ export function goalTrendCell(
 			? { tone: 'good' as const }
 			: {}),
 	}
+}
+
+/** A usual value is an average, with more decimals than worth reading. */
+function roundedAverage(value: number | null): number | null {
+	return value === null ? null : Number(value.toFixed(2))
 }
 
 /** `▲ 2h 00m · +12%` for a time goal, `▲ 2 km · +20%` for a metric. */

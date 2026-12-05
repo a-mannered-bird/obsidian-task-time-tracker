@@ -6,6 +6,7 @@
 		cells: TableCell[]
 		/** CSS color of the row's chart series, shown before its first cell. */
 		swatch?: string
+		emphasis?: boolean
 	}
 
 	type Props = {
@@ -61,7 +62,7 @@
 		</thead>
 		<tbody>
 			{#each rows as row, r (r)}
-				<tr>
+				<tr class:emphasis={row.emphasis}>
 					{#each row.cells as cell, i (i)}
 						<td
 							class:numeric={columns[i]?.numeric}
@@ -187,6 +188,10 @@
 	.dot.is-none,
 	.dot.is-pending {
 		background: var(--background-modifier-border);
+	}
+
+	.key-value-table tbody tr.emphasis td {
+		font-weight: var(--font-semibold);
 	}
 
 	.key-value-table tfoot td {

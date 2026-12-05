@@ -40,7 +40,12 @@ export type TableColumn = {
 	tooltip?: RichLine[]
 }
 
-export type StatsRow = { key: string; cells: TableCell[] }
+export type StatsRow = {
+	key: string
+	cells: TableCell[]
+	/** Stands for the other rows together. */
+	emphasis?: boolean
+}
 
 export type FooterRow = { cells: TableCell[]; emphasis?: boolean }
 

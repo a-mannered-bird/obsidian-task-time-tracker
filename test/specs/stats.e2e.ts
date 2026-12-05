@@ -198,9 +198,19 @@ describe('task-stats block', function () {
 			main.$('tbody tr:nth-child(1) td:nth-child(4) span')
 		).toHaveElementClass('is-good')
 
-		await expect(goals.$('tbody')).toHaveChildren(2)
-		// Time: met on the 27th (1h), missed on the 28th (30m).
+		await expect(goals.$('tbody')).toHaveChildren(3)
+		// Each day reached one of its two goals, so neither is met; the
+		// previous days reached none.
 		await expectRow(goals.$('tbody tr:nth-child(1)'), [
+			'All goals',
+			'2 / 4',
+			'50%',
+			'0 / 2',
+			'',
+			'▲ 2',
+		])
+		// Time: met on the 27th (1h), missed on the 28th (30m).
+		await expectRow(goals.$('tbody tr:nth-child(2)'), [
 			'Run · time',
 			'1h 30m / 2h 00m',
 			'75%',
@@ -209,7 +219,7 @@ describe('task-stats block', function () {
 			'▲ 1h 15m · +500%',
 		])
 		// Distance adds up: 8 + 10 of 10 + 10; the previous days held 6.
-		await expectRow(goals.$('tbody tr:nth-child(2)'), [
+		await expectRow(goals.$('tbody tr:nth-child(3)'), [
 			'Run · distance',
 			'18 / 20 km',
 			'90%',
@@ -217,9 +227,54 @@ describe('task-stats block', function () {
 			'',
 			'▲ 12 km · +200%',
 		])
-		await expect(goals.$('tbody tr:nth-child(2) [role="img"]')).toHaveAttribute(
+		await expect(goals.$('tbody tr:nth-child(3) [role="img"]')).toHaveAttribute(
 			'aria-label',
 			'1 of 2 met'
 		)
+	})
+
+	it('judges all goals together, only those shown in a filtered block', async function () {
+		await obsidianPage.write(
+			'2026-07-27.md',
+			[
+				'- [x] Run',
+				'      [goal::distance 10/10 km]',
+				'      [goal::laps 4/4]',
+				'- [x] Read',
+				'      [goal::pages 12/30]',
+				'',
+			].join('\n')
+		)
+		const options = [
+			'range: 2026-07-27..2026-07-27',
+			'metrics: [goals]',
+			'compare: none',
+		]
+		await obsidianPage.write(STATS_NOTE, statsNote(options))
+		await obsidianPage.openFile(STATS_NOTE)
+		const table = browser.$('.block-language-task-stats table')
+		await expect(table.$('tbody')).toHaveChildren(4)
+		// Read missed its pages: the day is not met.
+		await expectRow(table.$('tbody tr:nth-child(1)'), [
+			'All goals',
+			'2 / 3',
+			'67%',
+			'0 / 1',
+			'',
+		])
+
+		await obsidianPage.write(
+			STATS_NOTE,
+			statsNote([...options, 'filter: ["Run"]'])
+		)
+		// Run reached both of its goals, the only ones this block shows.
+		await expect(table.$('tbody')).toHaveChildren(3)
+		await expectRow(table.$('tbody tr:nth-child(1)'), [
+			'All goals shown',
+			'2 / 2',
+			'100%',
+			'1 / 1',
+			'',
+		])
 	})
 })

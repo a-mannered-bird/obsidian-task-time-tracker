@@ -14,7 +14,7 @@ export type PeriodValues = {
 	unlogged: number | null
 	dayStart: number | null
 	dayEnd: number | null
-	/** Each goal's combined achieved value and days met, by goal id. */
+	/** By goal id, all goals together included: combined achieved value, days met. */
 	goals: Record<string, GoalValues>
 }
 
@@ -57,10 +57,9 @@ export function periodValues(stats: RangeStats): PeriodValues {
 		byKey: Object.fromEntries(stats.byKey),
 		...stats.timeOfDay,
 		goals: Object.fromEntries(
-			stats.goals.map((row) => [
-				row.id,
-				{ achieved: row.achieved, daysMet: row.daysMet },
-			])
+			[...stats.goals, ...(stats.allGoals ? [stats.allGoals] : [])].map(
+				(row) => [row.id, { achieved: row.achieved, daysMet: row.daysMet }]
+			)
 		),
 	}
 }

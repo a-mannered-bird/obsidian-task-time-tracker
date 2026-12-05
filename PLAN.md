@@ -348,8 +348,8 @@ Streak:
 
 - [x] Core: the verdict of each day and the days in a row, days without goals skipped; unit tests.
 - [x] The count and the last seven days in the banner of the Goals tab, the count in the notice; E2E, guide and screenshot.
-- [ ] "All goals" row of the stats' Goals table, left out of filtered blocks.
-- [ ] E2E and guide (goals, stats) of that row.
+- [x] "All goals" row of the stats' Goals table, "All goals shown" in filtered blocks; unit tests.
+- [x] E2E and guide (goals, stats) of that row.
 
 ## Later
 

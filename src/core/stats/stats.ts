@@ -14,7 +14,12 @@ import {
 	type TaskOverlap,
 	type TaskSpan,
 } from './overlap'
-import { computeGoalStats, type GoalStatsRow } from './goalStats'
+import {
+	computeAllGoals,
+	computeGoalStats,
+	type GoalFilter,
+	type GoalStatsRow,
+} from './goalStats'
 import {
 	defaultAggregationRuleOf,
 	type AggregationRuleOf,
@@ -74,6 +79,8 @@ export type RangeStats = {
 	}
 	/** The goals set on the range's days. */
 	goals: GoalStatsRow[]
+	/** Those goals taken together; null without any. */
+	allGoals: GoalStatsRow | null
 }
 
 /**
@@ -117,6 +124,10 @@ export function computeRangeStats(
 	}
 	const loggedDays = perDay.filter((point) => point.covered > 0).length
 	const days = countDays(range)
+	const goalFilter: GoalFilter = {
+		keepTasks: (tasks) => filterTasks(tasks, options.filter),
+		tags: options.filter ?? [],
+	}
 
 	return {
 		days,
@@ -139,11 +150,9 @@ export function computeRangeStats(
 			range,
 			now,
 			options.ruleOf ?? defaultAggregationRuleOf,
-			{
-				keepTasks: (tasks) => filterTasks(tasks, options.filter),
-				tags: options.filter ?? [],
-			}
+			goalFilter
 		),
+		allGoals: computeAllGoals(logs, range, now, goalFilter),
 	}
 }
 

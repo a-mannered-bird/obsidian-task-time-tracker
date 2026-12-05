@@ -26,7 +26,6 @@
 		showsOverlap,
 	} from 'core/stats/statsTable'
 	import { formatClockMinutes, formatHoursMinutes } from 'core/model/time'
-	import type { GoalStatsRow } from 'core/stats/goalStats'
 	import { buildGoalsTable } from 'core/stats/goalsTable'
 	import { cardColor, metricRuleOf } from 'core/goals/goalStyle'
 	import { icon } from 'app/kit/icon'
@@ -65,11 +64,13 @@
 
 	const ready = $derived(comparison?.status === 'ready' ? comparison : null)
 
-	const goalsTable = $derived(buildGoalsTable(stats?.goals ?? [], ready))
+	const goalsTable = $derived(stats ? buildGoalsTable(stats, ready) : null)
 	const taskColors = $derived(plugin.liveSettings.current.taskColors)
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
 	const metricSettings = $derived(plugin.liveSettings.current.metricSettings)
-	function goalSwatch(row: GoalStatsRow | undefined) {
+	/** None for the row of all goals. */
+	function goalSwatch(id: string) {
+		const row = stats?.goals.find((goal) => goal.id === id)
 		return row ? cardColor(row, metricSettings, tagMappings) : undefined
 	}
 
@@ -275,13 +276,14 @@
 		/>
 	{/if}
 
-	{#if show('goals') && goalsTable.rows.length}
+	{#if show('goals') && goalsTable?.rows.length}
 		<h4 class="goals-title">🎯 Goals</h4>
 		<KeyValueTable
 			columns={goalsTable.columns}
-			rows={goalsTable.rows.map((row, i) => ({
+			rows={goalsTable.rows.map((row) => ({
 				cells: row.cells,
-				swatch: goalSwatch(stats.goals[i]),
+				swatch: goalSwatch(row.key),
+				emphasis: row.emphasis,
 			}))}
 		/>
 	{/if}
