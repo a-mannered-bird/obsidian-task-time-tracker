@@ -64,6 +64,13 @@ describe('goal sounds', function () {
 				'aria-label',
 				'Success'
 			)
+			// A recording plays to its end, 0.65 s for the stamp: a clip that
+			// failed to decode would end at once.
+			const started = Date.now()
+			await picker.$('label=Stamp').click()
+			await expect(picker.$('button[aria-label="Stop Stamp"]')).toBeDisplayed()
+			await expect(picker.$('button[aria-label="Play Stamp"]')).toBeDisplayed()
+			assert.ok(Date.now() - started >= 600, 'the stamp played to its end')
 			await picker.$('label=Marimba').click()
 			await expect(picker.$('label=Marimba').$('input')).toBeChecked()
 			// Picking a sound plays it.

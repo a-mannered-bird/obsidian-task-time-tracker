@@ -360,7 +360,7 @@ Three slices, each usable and reviewed on its own: built-in choices first, then 
 Built-in sounds per type:
 
 - [x] Core: the sound of a change (types, muted types skipped, the celebration replacing or falling back); unit tests.
-- [ ] The built-in list: new synthesized sounds; the 6 CC0 recordings found, approved by ear and embedded within 150 KB, sources listed.
+- [ ] The built-in list: new synthesized sounds; the 5 CC0 recordings found, approved by ear and embedded within 150 KB, sources listed.
 - [x] Settings: the three rows under "Play sounds", the volume slider; the picker modal (click selects and plays, play/stop, Save).
 - [x] Guide (goals, settings).
 

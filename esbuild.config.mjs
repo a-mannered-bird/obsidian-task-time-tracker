@@ -54,6 +54,7 @@ const context = await esbuild.context({
 	logLevel: 'info',
 	sourcemap: prod ? false : 'inline',
 	treeShaking: true,
+	loader: { '.mp3': 'binary' },
 	outfile: 'main.js',
 	minify: prod,
 	plugins: [

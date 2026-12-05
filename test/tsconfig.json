@@ -7,6 +7,10 @@
 			"wdio-obsidian-service"
 		]
 	},
-	"include": ["specs/**/*.ts", "screenshots/**/*.ts"],
+	"include": [
+		"specs/**/*.ts",
+		"screenshots/**/*.ts",
+		"../src/types/assets.d.ts"
+	],
 	"exclude": []
 }

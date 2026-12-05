@@ -1,4 +1,11 @@
 import type { BuiltInSound } from 'core/goals/goalSounds'
+import applause from './sounds/applause.mp3'
+import boxingBell from './sounds/boxing-bell.mp3'
+import boxingBell2 from './sounds/boxing-bell-2.mp3'
+import boxingBell3 from './sounds/boxing-bell-3.mp3'
+import partyHorn from './sounds/party-horn.mp3'
+import sadTrombone from './sounds/sad-trombone.mp3'
+import stamp from './sounds/stamp.mp3'
 
 type Tone = {
 	/** Hz; for noise, the center of its filter. */
@@ -49,11 +56,32 @@ function delayed(tones: Tone[], by: number): Tone[] {
 }
 
 /**
+ * What synthesis cannot fake: CC0 clips embedded in main.js, a release
+ * shipping no other file. Sources in sounds/SOURCES.md.
+ */
+const RECORDINGS = {
+	applause,
+	'boxing-bell': boxingBell,
+	'boxing-bell-2': boxingBell2,
+	'boxing-bell-3': boxingBell3,
+	'party-horn': partyHorn,
+	'sad-trombone': sadTrombone,
+	stamp,
+} satisfies Partial<Record<BuiltInSound, Uint8Array>>
+
+type RecordedSound = keyof typeof RECORDINGS
+type SynthesizedSound = Exclude<BuiltInSound, RecordedSound>
+
+function isRecorded(sound: BuiltInSound): sound is RecordedSound {
+	return sound in RECORDINGS
+}
+
+/**
  * Synthesized rather than shipped as files: nothing to bundle or load. The
  * melodies are original, none quoting a known tune. Square and sawtooth
  * waves sound louder than sines at the same gain, hence their lower gains.
  */
-const SOUNDS: Record<BuiltInSound, Tone[]> = {
+const SOUNDS: Record<SynthesizedSound, Tone[]> = {
 	// A rising major arpeggio with a bell-like octave on top.
 	chime: [
 		{ frequency: C6, at: 0, duration: 0.5, wave: 'sine', gain: 0.14 },
@@ -309,7 +337,9 @@ export type Preview = { stop(): void }
 
 export class SoundPlayer {
 	private context: AudioContext | null = null
-	private preview: { output: GainNode; timer: number } | null = null
+	private preview: { output: GainNode; timer: number | null } | null = null
+	/** Decoded once: an AudioBuffer plays in any context, a new one included. */
+	private decoded = new Map<RecordedSound, Promise<AudioBuffer>>()
 
 	constructor(private readonly settings: () => SoundSettings) {}
 
@@ -340,14 +370,19 @@ export class SoundPlayer {
 		const context = this.audio()
 		// Asked by a click, so the context may resume however long it takes.
 		void context.resume().catch(() => {})
-		const output = this.schedule(context, sound)
+		const { output, duration } = this.schedule(context, sound)
 		const finish = () => {
 			if (this.preview?.output !== output) return
 			this.stopPreview()
 			ended()
 		}
-		const timer = window.setTimeout(finish, length(SOUNDS[sound]) * 1000)
-		this.preview = { output, timer }
+		this.preview = { output, timer: null }
+		duration
+			.then((seconds) => {
+				if (this.preview?.output === output)
+					this.preview.timer = window.setTimeout(finish, seconds * 1000)
+			})
+			.catch(finish)
 		return { stop: finish }
 	}
 
@@ -355,7 +390,7 @@ export class SoundPlayer {
 		if (!this.preview) return
 		const { output, timer } = this.preview
 		this.preview = null
-		window.clearTimeout(timer)
+		if (timer !== null) window.clearTimeout(timer)
 		const now = output.context.currentTime
 		output.gain.cancelScheduledValues(now)
 		output.gain.setValueAtTime(output.gain.value, now)
@@ -375,14 +410,45 @@ export class SoundPlayer {
 		return this.context
 	}
 
-	/** Schedules the tones behind one gain node, the volume. */
-	private schedule(context: AudioContext, sound: BuiltInSound): GainNode {
+	/**
+	 * Starts the sound behind one gain node, the volume. A recording starts
+	 * once decoded, the first time a few milliseconds late; `duration`
+	 * resolves once it has started.
+	 */
+	private schedule(
+		context: AudioContext,
+		sound: BuiltInSound
+	): { output: GainNode; duration: Promise<number> } {
 		const output = context.createGain()
 		output.gain.value = this.settings().volume
 		output.connect(context.destination)
-		const start = context.currentTime
-		for (const tone of SOUNDS[sound]) scheduleTone(context, output, start, tone)
-		return output
+		if (!isRecorded(sound)) {
+			const start = context.currentTime
+			const tones = SOUNDS[sound]
+			for (const tone of tones) scheduleTone(context, output, start, tone)
+			return { output, duration: Promise.resolve(length(tones)) }
+		}
+		const duration = this.decode(context, sound).then((buffer) => {
+			const source = context.createBufferSource()
+			source.buffer = buffer
+			source.connect(output)
+			source.start()
+			return buffer.duration
+		})
+		return { output, duration }
+	}
+
+	private decode(
+		context: AudioContext,
+		sound: RecordedSound
+	): Promise<AudioBuffer> {
+		const known = this.decoded.get(sound)
+		if (known) return known
+		// decodeAudioData takes the buffer over, so it gets a copy.
+		const decoding = context.decodeAudioData(RECORDINGS[sound].slice().buffer)
+		decoding.catch(() => this.decoded.delete(sound))
+		this.decoded.set(sound, decoding)
+		return decoding
 	}
 }
 
