@@ -297,14 +297,22 @@ export type TypedTargetUnit =
 	| { target: number | null; atMost: boolean; unit: string }
 	| { error: string }
 
+/**
+ * A new metric's target and unit (`10 km`, `<3 cups`), or its unit alone
+ * (`km`) or nothing for a goal without a target.
+ */
 export function parseTypedTargetUnit(text: string): TypedTargetUnit {
-	const match = /^(<)?\s*(\d+(?:[.,]\d+)?)\s*(.*)$/.exec(text.trim())
-	if (!match || /^[\d/<]/.test(match[3]!)) {
+	const match = /^(<)?\s*(\d+(?:[.,]\d+)?)?\s*(.*)$/.exec(text.trim())
+	const [, atMost, number, unit = ''] = match ?? []
+	if (!match || (atMost && !number) || /^[\d/<]/.test(unit)) {
 		return { error: 'Type a target and a unit, like 10 km or <3 cups' }
 	}
 	return {
-		...metricTarget(Number(match[2]!.replace(',', '.')), Boolean(match[1])),
-		unit: match[3]!.trim(),
+		...metricTarget(
+			number === undefined ? null : Number(number.replace(',', '.')),
+			Boolean(atMost)
+		),
+		unit: unit.trim(),
 	}
 }
 

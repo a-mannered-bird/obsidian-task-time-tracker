@@ -16,7 +16,7 @@ A target starting with `<` is a maximum; anything else is a minimum. An "at leas
 
 The Goals tab of the daily view shows one card per goal of the day, grouped by task. Each card has a ring filling up in the goal's color, its result and target as fields you can type in, and − / + buttons to step the result. Typing `+2` or `-1` adds to or takes from the value already there. A goal that is done closes its ring and gets a green tint and a badge.
 
-- **Add goal**, the first card, adds a goal: pick a task or a tag, then a metric (or a new one, or time), then the target.
+- **Add goal**, the first card, adds a goal: pick a task or a tag, then a metric (or a new one, or time), then the target. A goal of your own can start without one: leave the target empty, or type only the unit for a new metric.
 - **Suggestions:** for every task of the day, the goals of the last day it had some are offered as faded cards. Nothing is written until you accept a card; ✕ dismisses it for the day. The toolbar above the cards accepts or rejects them all at once, or brings back those you rejected.
 - **Group by** shows the cards by task (the default), by first tag, or side by side.
 - **Tags**, the last group, holds the tag goals, with its own Add tag goal card.

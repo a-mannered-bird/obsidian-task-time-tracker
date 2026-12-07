@@ -170,6 +170,19 @@ describe('typed values', () => {
 		expect(parseTypedTimeTarget('0m')).toHaveProperty('error')
 	})
 
+	it("reads a new metric's unit alone, or nothing, as no target", () => {
+		expect(parseTypedTargetUnit('km')).toEqual({
+			target: null,
+			atMost: false,
+			unit: 'km',
+		})
+		expect(parseTypedTargetUnit('')).toEqual({
+			target: null,
+			atMost: false,
+			unit: '',
+		})
+	})
+
 	it("reads a new metric's target with its unit", () => {
 		expect(parseTypedTargetUnit('<80 kg')).toEqual({
 			target: 80,
@@ -177,7 +190,8 @@ describe('typed values', () => {
 			unit: 'kg',
 		})
 		expect(parseTypedTargetUnit('12 km/h')).toMatchObject({ unit: 'km/h' })
-		expect(parseTypedTargetUnit('km')).toHaveProperty('error')
+		expect(parseTypedTargetUnit('< km')).toHaveProperty('error')
+		expect(parseTypedTargetUnit('/10 km')).toHaveProperty('error')
 		expect(parseTypedTargetUnit('0 km')).toEqual({
 			target: null,
 			atMost: false,

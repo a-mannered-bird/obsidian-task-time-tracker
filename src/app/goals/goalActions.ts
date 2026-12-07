@@ -593,7 +593,7 @@ async function promptGoal(
 		const typed = await promptText(app, {
 			title: `${metric.metric} goal for ${taskName}`,
 			description:
-				'Type the target and its unit. Put < in front for at most, like <3 cups.',
+				'Type the target and its unit, or only the unit for no target. Put < in front for at most, like <3 cups.',
 			label: 'Target and unit',
 			placeholder: '10 km',
 			validate: (text) => errorOf(parseTypedTargetUnit(text)),
@@ -612,25 +612,20 @@ async function promptGoal(
 		title: `${metric.metric} goal for ${taskName}`,
 		description: [
 			unit ? `In ${unit}.` : null,
-			'Put < in front for at most, like <80.',
+			'Put < in front for at most, like <80. Leave it empty for no target.',
 		]
 			.filter(Boolean)
 			.join(' '),
-		label: 'Target',
+		label: 'Target (optional)',
 		placeholder: '10',
-		validate: (text) => {
-			const parsed = parseTypedTarget(text)
-			if ('error' in parsed) return parsed.error
-			return parsed.target === null ? 'Type a target, like 10 or <80' : null
-		},
+		validate: (text) => errorOf(parseTypedTarget(text)),
 	})
 	if (typed === null) return null
 	const parsed = parseTypedTarget(typed)
-	return 'error' in parsed || parsed.target === null
+	return 'error' in parsed
 		? null
 		: metricGoal(metric.metric, {
-				target: parsed.target,
-				atMost: parsed.atMost,
+				...parsed,
 				unit,
 				decimalComma: typed.includes(','),
 			})
