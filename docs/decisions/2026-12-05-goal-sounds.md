@@ -30,3 +30,10 @@ The goal sounds can be chosen among built-in ones or files of the vault, per typ
   - A file there but not playable (corrupt, a format this device cannot decode) is handled the same way, worded "can't be played on this device".
   - Replace (from the notice or the warning row) points the custom sound at another file, so every type and goal using it is mended at once. Changing a single goal stays its menu's job.
 - **Where it lives:** choosing the sound of a crossing, the fallbacks, what removing a sound reverts and the leveling are core functions with unit tests; the picker and the settings rows only render them. The E2E specs keep sounds off, as until now.
+
+Changed 2026-12-07, after listening:
+
+- Chime, Harp and Level up all climbed the same C major arpeggio, the most common "success" figure there is, and Victory march was too close to Fanfare. Harp now runs up the F Lydian scale, Level up a whole-tone run landing a half step up, and Victory march is a snare roll into a one-note bugle call in G. Chime stays as it was, being the default. A new sound avoids the major arpeggio unless it is that sound's point.
+- Some clips sounded much louder than the others at -20 LUFS and are leveled lower: the Stamp and the one-ring Boxing bell to -27, the two and three rings to -24.
+- The picker marks the selected sound with a check mark instead of the radio button, which looked like an eye when zoomed out; the radio stays for the keyboard and screen readers.
+- Sounds now also play for yesterday's note until a later note exists, as the tracker still treats it as current (work going on past midnight). Older notes and notes followed by a later one stay silent, unless a clock runs in them.

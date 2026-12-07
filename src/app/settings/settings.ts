@@ -295,7 +295,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 							if (choice === null) return
 							settings.typeSounds = { ...settings.typeSounds, [type]: choice }
 							await this.plugin.saveSettings()
-							this.display()
+							button.setButtonText(soundChoiceName(choice))
 						})
 				)
 		}

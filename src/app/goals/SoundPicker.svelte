@@ -74,6 +74,23 @@
 	></button>
 {/snippet}
 
+<!-- A check mark rather than the radio itself, which looks like an eye
+     when zoomed out; the radio stays for the keyboard and screen readers. -->
+{#snippet radio(choice: SoundChoice | null, name: string)}
+	<input
+		type="radio"
+		name={group}
+		checked={selected === choice}
+		onclick={() => choose(choice)}
+	/>
+	<span
+		class="task-time-tracker-sound-check"
+		style:visibility={selected === choice ? 'visible' : 'hidden'}
+		use:icon={'check'}
+	></span>
+	<span class="task-time-tracker-sound-name">{name}</span>
+{/snippet}
+
 <div
 	class="task-time-tracker-sound-picker"
 	role="radiogroup"
@@ -82,13 +99,7 @@
 	{#if fallback}
 		<div class="task-time-tracker-sound-row">
 			<label>
-				<input
-					type="radio"
-					name={group}
-					checked={selected === null}
-					onclick={() => choose(null)}
-				/>
-				<span class="task-time-tracker-sound-name">{fallback.label}</span>
+				{@render radio(null, fallback.label)}
 			</label>
 			{#if fallback.sound !== 'none'}
 				{@render playButton(FALLBACK_ROW, fallback.sound, fallback.label)}
@@ -96,13 +107,7 @@
 		</div>
 	{/if}
 	<label class="task-time-tracker-sound-row">
-		<input
-			type="radio"
-			name={group}
-			checked={selected === 'none'}
-			onclick={() => choose('none')}
-		/>
-		<span class="task-time-tracker-sound-name">No sound</span>
+		{@render radio('none', 'No sound')}
 	</label>
 	{#each sections as section (section.title)}
 		<div role="group" aria-label={section.title}>
@@ -112,13 +117,7 @@
 			{#each section.sounds as { sound, name, isDefault } (sound)}
 				<div class="task-time-tracker-sound-row">
 					<label>
-						<input
-							type="radio"
-							name={group}
-							checked={selected === sound}
-							onclick={() => choose(sound)}
-						/>
-						<span class="task-time-tracker-sound-name">{name}</span>
+						{@render radio(sound, name)}
 						{#if isDefault}
 							<span class="task-time-tracker-option-note">Default</span>
 						{/if}
@@ -155,6 +154,34 @@
 
 	.task-time-tracker-sound-row:hover {
 		background: var(--background-modifier-hover);
+	}
+
+	/* Kept inside its row: positioned against the modal, the hidden radios
+	   grew the modal a scrollbar of its own, and focusing one on a click
+	   scrolled to where it sat instead of the row. */
+	.task-time-tracker-sound-row {
+		position: relative;
+	}
+
+	.task-time-tracker-sound-row input {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		opacity: 0;
+		overflow: hidden;
+		pointer-events: none;
+	}
+
+	.task-time-tracker-sound-row:has(input:focus-visible) {
+		box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+	}
+
+	.task-time-tracker-sound-check {
+		display: flex;
+		flex-shrink: 0;
+		width: var(--icon-s);
+		color: var(--interactive-accent);
 	}
 
 	.task-time-tracker-sound-row label {

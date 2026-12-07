@@ -26,18 +26,21 @@ type Tone = {
 }
 
 const C4 = 261.6
-const E4 = 329.6
 const G4 = 392
 const B4 = 493.9
 const C5 = 523.3
 const D5 = 587.3
 const E5 = 659.3
 const G5 = 784
-const A5 = 880
 const C6 = 1046.5
 const E6 = 1318.5
 const G6 = 1568
 const C7 = 2093
+
+/** The frequency of a MIDI note: 60 is middle C, 69 the A at 440 Hz. */
+function pitch(midi: number): number {
+	return 440 * 2 ** ((midi - 69) / 12)
+}
 
 function notes(
 	frequencies: number[],
@@ -107,21 +110,38 @@ const SOUNDS: Record<SynthesizedSound, Tone[]> = {
 			gain: 0.04,
 		},
 	]),
-	harp: [C5, E5, G5, C6, E6, G6, C7].map((frequency, index) => ({
-		frequency,
-		at: index * 0.045,
-		duration: 1.3 - index * 0.08,
+	// A glissando up the F Lydian scale, whose raised fourth (B) gives it a
+	// dreamy color, unlike the plain major arpeggios of the other sounds.
+	harp: [65, 67, 69, 71, 72, 76, 77, 79, 81, 84].map((midi, index) => ({
+		frequency: pitch(midi),
+		at: index * 0.05,
+		duration: 1.6 - index * 0.08,
 		wave: 'triangle',
-		gain: 0.11 - index * 0.008,
+		gain: 0.1 - index * 0.005,
 	})),
+	// A whole-tone run up, all steps equal so it never settles, then a half
+	// step up onto a B major fifth.
 	'level-up': [
-		...notes([C5, E5, G5, C6, E6, G6], 0.065, {
-			duration: 0.07,
+		...notes([70, 72, 74, 76, 78, 80, 82].map(pitch), 0.05, {
+			duration: 0.05,
 			wave: 'square',
-			gain: 0.045,
+			gain: 0.04,
 			hold: true,
 		}),
-		{ frequency: C7, at: 0.4, duration: 0.45, wave: 'square', gain: 0.04 },
+		{
+			frequency: pitch(83),
+			at: 0.36,
+			duration: 0.5,
+			wave: 'square',
+			gain: 0.04,
+		},
+		{
+			frequency: pitch(90),
+			at: 0.36,
+			duration: 0.5,
+			wave: 'square',
+			gain: 0.025,
+		},
 	],
 	coin: [
 		{
@@ -154,15 +174,17 @@ const SOUNDS: Record<SynthesizedSound, Tone[]> = {
 			brass(frequency, 0.2, 1.4, 0.07)
 		),
 	],
+	// A snare roll, then a bugle call on one note, in G rather than C: the
+	// rhythm carries it, where the fanfare climbs an arpeggio.
 	'victory-march': [
-		...brass(C5, 0, 0.18, 0.12, true),
-		...brass(E5, 0.2, 0.1, 0.12, true),
-		...brass(G5, 0.32, 0.18, 0.12, true),
-		...brass(A5, 0.52, 0.12, 0.12, true),
-		...brass(G5, 0.66, 0.12, 0.12, true),
-		...brass(C6, 0.82, 1.1, 0.12),
-		...brass(C4, 0.82, 1.1, 0.06),
-		...brass(E4, 0.82, 1.1, 0.06),
+		...snareRoll(0, 0.6),
+		...brass(pitch(74), 0.62, 0.12, 0.12, true),
+		...brass(pitch(74), 0.78, 0.12, 0.12, true),
+		...brass(pitch(74), 0.94, 0.3, 0.12, true),
+		...[67, 71, 74, 79].flatMap((midi) =>
+			brass(pitch(midi), 1.28, 1.1, midi === 79 ? 0.11 : 0.07)
+		),
+		...snareHit(1.28, 0.06),
 	],
 	'arcade-win': [
 		...notes([C5, G5, E5, C6, G5, E6, C6, G6], 0.055, {
@@ -270,6 +292,40 @@ function brass(
 			filter: { type: 'lowpass', frequency: 2400 },
 		},
 	]
+}
+
+function snareHit(at: number, gain: number): Tone[] {
+	return [
+		{
+			frequency: 1800,
+			at,
+			duration: 0.09,
+			wave: 'noise',
+			gain,
+			attack: 0.002,
+			filter: { type: 'highpass', frequency: 1800 },
+		},
+		{
+			frequency: 190,
+			at,
+			duration: 0.06,
+			wave: 'triangle',
+			gain: gain * 0.8,
+			attack: 0.002,
+		},
+	]
+}
+
+/** Hits closer and closer, and louder, like a drummer rolling into a call. */
+function snareRoll(at: number, duration: number): Tone[] {
+	const hits: Tone[] = []
+	for (
+		let t = 0, gap = 0.09;
+		t < duration;
+		t += gap, gap = Math.max(0.035, gap * 0.85)
+	)
+		hits.push(...snareHit(at + t, 0.02 + (0.04 * t) / duration))
+	return hits
 }
 
 function whistle(at: number, duration: number): Tone[] {

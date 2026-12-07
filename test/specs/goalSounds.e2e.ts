@@ -145,6 +145,16 @@ describe('goal sounds', function () {
 			'aria-label',
 			'Success'
 		)
+		// A row far down the list stays in view once clicked, in the one
+		// scrolling list of the modal.
+		const sunrise = picker.$('label=Sunrise')
+		await sunrise.click()
+		await expect(sunrise.$('input')).toBeChecked()
+		await expect(sunrise).toBeDisplayedInViewport()
+		assert.ok(
+			await picker.execute((modal) => modal.scrollHeight <= modal.clientHeight),
+			'the modal itself does not scroll'
+		)
 		await picker.$('label=Coin').click()
 		await expect(picker.$('label=Coin').$('input')).toBeChecked()
 		await picker.$('button=Save').click()

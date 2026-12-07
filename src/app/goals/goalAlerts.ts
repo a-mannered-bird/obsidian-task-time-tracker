@@ -1,5 +1,5 @@
 import type { DailyLog } from 'core/notes/dailyLogs'
-import { isSameDay } from 'core/notes/dailyNotes'
+import { isPastDay, isSameDay } from 'core/notes/dailyNotes'
 import { goalAlert } from 'core/goals/allGoals'
 import { isDayOver } from 'core/goals/goalCards'
 import { noteGoalCards } from 'core/goals/goalCrossings'
@@ -8,16 +8,26 @@ import type TaskTimeTracker from 'main'
 import { showCrossingNotices } from './goalNotices'
 
 /**
- * Goal sounds and notices, whether or not a daily view is open. Only today's
- * note and the notes with a running clock (one left running past midnight)
- * are watched: a bulk edit of past notes must not ring for each of them.
+ * Goal sounds and notices, whether or not a daily view is open. Only the
+ * notes not past yet (today's, and yesterday's until a later note exists,
+ * for work going on past midnight) and the notes with a running clock are
+ * watched: a bulk edit of past notes must not ring for each of them.
  */
 export function registerGoalAlerts(plugin: TaskTimeTracker): void {
 	const { app, celebration, dailyLogs, goalWatch: watch } = plugin
 
+	function isWatched(log: DailyLog, now: Date): boolean {
+		if (log.tasks.some(isRunning)) return true
+		if (log.date > now) return false
+		const config = plugin.getDailyNotesConfig()
+		if (!config) return isSameDay(log.date, now)
+		const target = { date: log.date, path: log.file.path, file: log.file }
+		return !isPastDay(app, config, target, now)
+	}
+
 	function check(log: DailyLog, now: Date, before: DailyLog | null = null) {
 		const path = log.file.path
-		if (!isSameDay(log.date, now) && !log.tasks.some(isRunning)) {
+		if (!isWatched(log, now)) {
 			watch.forget(path)
 			return
 		}
