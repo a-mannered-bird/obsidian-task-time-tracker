@@ -317,12 +317,23 @@ describe('unmetMetricGoals', () => {
 			'      [goal::pace /6 min/km]',
 			'      [goal::heart rate 160/<150 bpm]',
 			'      [goal::snacks 1/<2]',
-			'      [goal::steps 9000]',
 		])
 		expect(unmetMetricGoals(task!).map((goal) => goal.metric)).toEqual([
 			'distance',
 			'pace',
 			'heart rate',
+		])
+	})
+
+	it('asks a goal without a target once, until any result is recorded', () => {
+		const [task] = parseTasks([
+			'- [ ] Run',
+			'      [goal::steps 9000]',
+			'      [goal::calories 0 kcal]',
+			'      [goal::distance / km]',
+		])
+		expect(unmetMetricGoals(task!).map((goal) => goal.metric)).toEqual([
+			'distance',
 		])
 	})
 })
@@ -336,9 +347,12 @@ describe('newlyTicked', () => {
 })
 
 describe('missingResults', () => {
-	it('lists the metric targets without a result', () => {
-		const missing = missingResults(tasks)
-		expect(missing).toEqual(['Run · speed'])
+	it('lists the metric goals without a result, with a target or not', () => {
+		const missing = missingResults([
+			...tasks,
+			...parseTasks(['- [ ] Read', '      [goal::pages]']),
+		])
+		expect(missing).toEqual(['Run · speed', 'Read · pages'])
 	})
 })
 

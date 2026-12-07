@@ -33,6 +33,7 @@ import {
 	parseTypedTarget,
 	parseTypedTargetEdit,
 	parseTypedTargetUnit,
+	metricTargetAfter,
 	parseTypedTimeTarget,
 	parseTypedTimeTargetEdit,
 	removeGoal,
@@ -140,11 +141,7 @@ export async function setGoalTarget(
 		key,
 		(goal) =>
 			goal.kind === 'metric'
-				? {
-						...goal,
-						target: applyChange(goal.target, target.change),
-						atMost: target.atMost,
-					}
+				? { ...goal, ...metricTargetAfter(goal, target) }
 				: goal,
 		describeGoalSet
 	)

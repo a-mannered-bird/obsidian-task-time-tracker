@@ -8,6 +8,7 @@ import {
 	goalColor,
 	goalEmoji,
 	goalStreak,
+	latestTarget,
 	metricColorOrigin,
 	metricRuleOf,
 	ownGoalBadge,
@@ -193,6 +194,48 @@ describe('goalStreak', () => {
 		const at = new Date(2026, 7, 16)
 		expect(goalStreak(occurrences, key, at, true)).toBe(3)
 		expect(goalStreak(occurrences, key, at, false)).toBe(2)
+	})
+
+	it('skips the days holding the goal without a target, whatever the setting', () => {
+		const occurrences = [
+			day(12, ['  [goal::cards 100/200]']),
+			day(13, ['  [goal::cards 200/200]']),
+			day(14, ['  [goal::cards 50]']),
+			day(15, ['  [goal::cards 200/200]']),
+			day(16, ['  [goal::cards 30]']),
+		]
+		const at = new Date(2026, 7, 16)
+		expect(goalStreak(occurrences, key, at, false)).toBe(2)
+		expect(goalStreak(occurrences, key, at, true)).toBe(2)
+	})
+})
+
+describe('latestTarget', () => {
+	const day = (date: number, lines: string[]) => ({
+		date: new Date(2026, 7, date),
+		task: parseTasks(['- [ ] Run', ...lines])[0]!,
+	})
+	const key = { taskName: 'Run', metric: 'distance', unit: 'km' }
+
+	it('finds the most recent target before the day, skipping days without', () => {
+		const occurrences = [
+			day(14, ['  [goal::distance 8/<12 km]']),
+			day(12, ['  [goal::distance 5/10 km]']),
+			day(15, ['  [goal::distance 6 km]']),
+			day(16, ['  [goal::distance 3/4 km]']),
+		]
+		expect(latestTarget(occurrences, key, new Date(2026, 7, 16))).toEqual({
+			target: 12,
+			atMost: true,
+		})
+	})
+
+	it('is null when the goal never had a target', () => {
+		const occurrences = [
+			day(14, ['  [goal::distance 8 km]']),
+			day(15, ['  [goal::distance 5/10 mi]']),
+		]
+		expect(latestTarget(occurrences, key, new Date(2026, 7, 16))).toBeNull()
 	})
 })
 

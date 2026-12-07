@@ -5,7 +5,11 @@ import type {
 	TimeGoal,
 } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
-import { formatGoalMinutes, parseGoalDuration } from 'core/model/goals'
+import {
+	formatGoalMinutes,
+	metricTarget,
+	parseGoalDuration,
+} from 'core/model/goals'
 import { TaskNote } from 'core/model/note'
 
 /**
@@ -163,7 +167,7 @@ export function applyChange(
 	return Number(sum.toFixed(decimals))
 }
 
-/** A typed target: `<` in front for at most; empty clears it. */
+/** A typed target: `<` in front for at most; empty or `0` clears it. */
 export type TypedTarget =
 	| { target: number | null; atMost: boolean }
 	| { error: string }
@@ -172,7 +176,15 @@ export function parseTypedTarget(text: string): TypedTarget {
 	const edit = parseTypedTargetEdit(text)
 	if ('error' in edit) return edit
 	if ('add' in edit.change) return { error: 'Type a target, like 10 or <80' }
-	return { target: edit.change.set, atMost: edit.atMost }
+	return metricTarget(edit.change.set, edit.atMost)
+}
+
+/** A metric goal's target and direction once a typed edit applies to it. */
+export function metricTargetAfter(
+	goal: MetricGoal,
+	edit: { change: TypedChange; atMost: boolean }
+): Pick<MetricGoal, 'target' | 'atMost'> {
+	return metricTarget(applyChange(goal.target, edit.change), edit.atMost)
 }
 
 /** A target typed over a goal's: `<` in front for at most, then a change. */
@@ -282,7 +294,7 @@ export function stepTypedTimeTarget(
 
 /** A new metric's target and unit typed together: `10 km`, `<3 cups`. */
 export type TypedTargetUnit =
-	| { target: number; atMost: boolean; unit: string }
+	| { target: number | null; atMost: boolean; unit: string }
 	| { error: string }
 
 export function parseTypedTargetUnit(text: string): TypedTargetUnit {
@@ -291,8 +303,7 @@ export function parseTypedTargetUnit(text: string): TypedTargetUnit {
 		return { error: 'Type a target and a unit, like 10 km or <3 cups' }
 	}
 	return {
-		target: Number(match[2]!.replace(',', '.')),
-		atMost: Boolean(match[1]),
+		...metricTarget(Number(match[2]!.replace(',', '.')), Boolean(match[1])),
 		unit: match[3]!.trim(),
 	}
 }
@@ -327,7 +338,9 @@ export function stepAchieved(goal: MetricGoal, direction: 1 | -1): number {
  * A typed result or target one step up or down, the goal's step following
  * the decimals typed, never below zero; `+n` / `-n` is applied to the
  * recorded value first, and an unreadable value steps from the recorded
- * one. A decimal comma typed stays a comma.
+ * one. A decimal comma typed stays a comma. An "at least" target stops one
+ * step above zero, as 0 would remove it: removing a target is never a side
+ * effect of stepping down.
  */
 export function stepTypedValue(
 	goal: MetricGoal,
@@ -340,7 +353,10 @@ export function stepTypedValue(
 		'error' in parsed ? goal[field] : applyChange(goal[field], parsed)
 	const step = goalStep({ ...goal, [field]: value })
 	const decimals = String(step).split('.')[1]?.length ?? 0
-	const next = Math.max(0, (value ?? 0) + direction * step)
+	const keepsTarget = field === 'target' && !goal.atMost
+	if (keepsTarget && direction === -1 && !value) return typed
+	const floor = keepsTarget ? step : 0
+	const next = Math.max(floor, (value ?? 0) + direction * step)
 	return formatGoalNumber(Number(next.toFixed(decimals)), typed.includes(','))
 }
 
@@ -353,7 +369,7 @@ export function stepTypedTarget(
 	const trimmed = typed.trim()
 	const atMost = trimmed.startsWith('<')
 	const body = atMost ? trimmed.slice(1) : trimmed
-	const stepped = stepTypedValue(goal, 'target', body, direction)
+	const stepped = stepTypedValue({ ...goal, atMost }, 'target', body, direction)
 	return atMost ? `<${stepped}` : stepped
 }
 

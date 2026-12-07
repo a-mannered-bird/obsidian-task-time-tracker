@@ -443,19 +443,20 @@ export function restoreDismissals(
 }
 
 /**
- * A task's metric goals with a target it has not reached: no result yet,
- * under an "at least" target, or over an "at most" one. Time goals are
- * left out, their result coming from the clocks.
+ * A task's metric goals still to ask a result for: without one yet, or with
+ * a target not reached (under an "at least" target, over an "at most" one).
+ * A goal without a target is asked once, any result recording it. Time
+ * goals are left out, their result coming from the clocks.
  */
 export function unmetMetricGoals(task: Task): MetricGoal[] {
 	return task.goals.filter(
 		(goal): goal is GoalLine & MetricGoal =>
 			goal.kind === 'metric' &&
-			goal.target !== null &&
 			(goal.achieved === null ||
-				(goal.atMost
-					? goal.achieved > goal.target
-					: goal.achieved < goal.target))
+				(goal.target !== null &&
+					(goal.atMost
+						? goal.achieved > goal.target
+						: goal.achieved < goal.target)))
 	)
 }
 
@@ -469,16 +470,11 @@ export function newlyTicked(before: Task[], after: Task[]): string[] {
 	]
 }
 
-/** The metric targets of the note still without a result. */
+/** The metric goals of the note still without a result, target or not. */
 export function missingResults(tasks: Task[]): string[] {
 	return tasks.flatMap((task) =>
 		task.goals
-			.filter(
-				(goal) =>
-					goal.kind === 'metric' &&
-					goal.target !== null &&
-					goal.achieved === null
-			)
+			.filter((goal) => goal.kind === 'metric' && goal.achieved === null)
 			.map((goal) => `${task.name} · ${goalLabel(goal)}`)
 	)
 }

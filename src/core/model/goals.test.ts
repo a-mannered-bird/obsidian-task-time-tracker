@@ -73,6 +73,18 @@ describe('parseGoal', () => {
 		})
 	})
 
+	it('reads a target of 0 as no target, and writes it without one', () => {
+		const parsed = parseGoal('distance 8/0 km')
+		expect(parsed).toMatchObject({ goal: { target: null, atMost: false } })
+		expect('goal' in parsed && formatGoal(parsed.goal)).toBe('distance 8 km')
+	})
+
+	it('keeps a limit of 0', () => {
+		expect(parseGoal('snacks 1/<0')).toMatchObject({
+			goal: { achieved: 1, target: 0, atMost: true },
+		})
+	})
+
 	it.each([
 		['90', BARE_NUMBER_PROBLEM],
 		['<90', BARE_NUMBER_PROBLEM],

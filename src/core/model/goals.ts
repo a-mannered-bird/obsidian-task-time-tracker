@@ -65,12 +65,28 @@ export function parseGoal(text: string): ParsedGoal {
 			kind: 'metric',
 			metric,
 			achieved: achieved === undefined ? null : parseNumber(achieved),
-			target: target === undefined ? null : parseNumber(target),
-			atMost: Boolean(atMost && target),
+			...metricTarget(
+				target === undefined ? null : parseNumber(target),
+				Boolean(atMost)
+			),
 			unit: unit.trim(),
 			decimalComma: [achieved, target].some((n) => n?.includes(',')),
 		},
 	}
+}
+
+/**
+ * A metric's target as the plugin keeps it: an "at least" 0, which any
+ * result reaches, is no target; `<0` stays a limit ("no snacks").
+ */
+export function metricTarget(
+	target: number | null,
+	atMost: boolean
+): Pick<MetricGoal, 'target' | 'atMost'> {
+	if (target === null || (target === 0 && !atMost)) {
+		return { target: null, atMost: false }
+	}
+	return { target, atMost }
 }
 
 /**

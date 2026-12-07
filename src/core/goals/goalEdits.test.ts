@@ -7,6 +7,7 @@ import {
 	targetField,
 	typedFieldValue,
 	goalStep,
+	metricTargetAfter,
 	parseTypedChange,
 	parseTypedNumber,
 	parseTypedTarget,
@@ -132,6 +133,31 @@ describe('typed values', () => {
 		expect(parseTypedTarget('<')).toHaveProperty('error')
 	})
 
+	it('reads a target of 0 as none, a limit of 0 as a limit', () => {
+		expect(parseTypedTarget('0')).toEqual({ target: null, atMost: false })
+		expect(parseTypedTarget('<0')).toEqual({ target: 0, atMost: true })
+	})
+
+	it('removes a target edited down to 0, and its at most with it', () => {
+		const edit = (typed: string) => {
+			const parsed = parseTypedTargetEdit(typed)
+			if ('error' in parsed) throw new Error(parsed.error)
+			return parsed
+		}
+		expect(metricTargetAfter(metric('distance 8/10 km'), edit('-10'))).toEqual({
+			target: null,
+			atMost: false,
+		})
+		expect(metricTargetAfter(metric('snacks /<2'), edit('<0'))).toEqual({
+			target: 0,
+			atMost: true,
+		})
+		expect(metricTargetAfter(metric('distance 8 km'), edit('+5'))).toEqual({
+			target: 5,
+			atMost: false,
+		})
+	})
+
 	it('reads a time target as a duration or bare minutes', () => {
 		expect(parseTypedTimeTarget('1h30m')).toEqual({
 			minutes: 90,
@@ -151,6 +177,11 @@ describe('typed values', () => {
 		})
 		expect(parseTypedTargetUnit('12 km/h')).toMatchObject({ unit: 'km/h' })
 		expect(parseTypedTargetUnit('km')).toHaveProperty('error')
+		expect(parseTypedTargetUnit('0 km')).toEqual({
+			target: null,
+			atMost: false,
+			unit: 'km',
+		})
 	})
 
 	it('shows a target as typed back', () => {
@@ -257,17 +288,22 @@ describe('stepping', () => {
 		expect(step('80,9', -1)).toBe('80,8')
 	})
 
-	it('steps a typed target the same way, never below zero', () => {
+	it('steps a typed target the same way, stopping one step above zero', () => {
 		const cards = metric('cards 120/200')
 		expect(stepTypedValue(cards, 'target', '200', 1)).toBe('201')
-		expect(stepTypedValue(cards, 'target', '0', -1)).toBe('0')
+		expect(stepTypedValue(cards, 'target', '1', -1)).toBe('1')
+		expect(stepTypedValue(cards, 'target', '0.5', -1)).toBe('0.4')
+		expect(stepTypedValue(cards, 'target', '0.1', -1)).toBe('0.1')
+		expect(stepTypedValue(cards, 'target', '', -1)).toBe('')
 		expect(stepTypedValue(cards, 'target', '', 1)).toBe('1')
 	})
 
-	it('steps a typed target keeping the < of an at most', () => {
+	it('steps a typed target keeping the < of an at most, down to <0', () => {
 		const coffee = metric('coffee 2/<3 cups')
 		expect(stepTypedTarget(coffee, '<3', -1)).toBe('<2')
+		expect(stepTypedTarget(coffee, '<1', -1)).toBe('<0')
 		expect(stepTypedTarget(coffee, '3', 1)).toBe('4')
+		expect(stepTypedTarget(coffee, '1', -1)).toBe('1')
 	})
 
 	it('steps a typed time target by 5 minutes, onto a multiple of 5', () => {

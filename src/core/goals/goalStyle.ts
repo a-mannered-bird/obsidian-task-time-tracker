@@ -1,4 +1,9 @@
-import type { AggregationRule, Goal, TagGoal } from 'core/model/types/goals'
+import type {
+	AggregationRule,
+	Goal,
+	MetricGoal,
+	TagGoal,
+} from 'core/model/types/goals'
 import type { TagMapping } from 'core/model/types/tags'
 import type { Task } from 'core/model/types/tasks'
 import { tagColor, type ColorOrigin } from 'core/model/chartColors'
@@ -14,6 +19,7 @@ import {
 	type GoalCard,
 } from './goalCards'
 import {
+	findGoal,
 	formatGoalNumber,
 	formatTargetField,
 	goalKeyId,
@@ -266,8 +272,9 @@ export type DatedTask = { date: Date; task: Task }
  * The days in a row, ending on `day`, the goal was met; a day it was set
  * and missed ends the streak. A day without the task or the goal ends it
  * too, unless `skipMissing` (the goal's own setting): then only the days
- * holding the goal count. Past days are judged as over ("at most" goals
- * that stayed under count).
+ * holding the goal count. A day holding the goal without a target is
+ * always skipped: it was chosen not to be judged. Past days are judged as
+ * over ("at most" goals that stayed under count).
  */
 export function goalStreak(
 	occurrences: DatedTask[],
@@ -276,15 +283,35 @@ export function goalStreak(
 	skipMissing = false
 ): number {
 	const id = goalKeyId(key)
-	const metOn = new Map<number, boolean>()
+	const metOn = new Map<number, DayVerdict>()
 	for (const { date, task } of occurrences) {
 		const time = startOfDay(date).valueOf()
-		if (time > startOfDay(day).valueOf() || metOn.get(time)) continue
+		if (time > startOfDay(day).valueOf() || metOn.get(time) === 'met') continue
 		// A past day's clocks are closed, so `now` only matters for today's.
 		const card = goalCards([task], new Date(), true).find((c) => c.id === id)
-		if (card) metOn.set(time, card.state === 'done')
+		if (card) metOn.set(time, verdictOf(card))
 	}
 	return countStreak(metOn, day, skipMissing)
+}
+
+/**
+ * The most recent target of the goal on a day before `before`, to offer
+ * back to a goal left without one; null when it never had one.
+ */
+export function latestTarget(
+	occurrences: DatedTask[],
+	key: GoalKey,
+	before: Date
+): Pick<MetricGoal, 'target' | 'atMost'> | null {
+	let latest: { date: Date; goal: MetricGoal } | null = null
+	for (const { date, task } of occurrences) {
+		if (date >= before || (latest && date <= latest.date)) continue
+		const goal = findGoal(task, key)
+		if (goal?.kind === 'metric' && goal.target !== null) {
+			latest = { date, goal }
+		}
+	}
+	return latest && { target: latest.goal.target, atMost: latest.goal.atMost }
 }
 
 /** A note as the index holds it, for the tag goals' streaks. */
@@ -297,37 +324,47 @@ export function tagGoalStreak(
 	day: Date,
 	skipMissing = false
 ): number {
-	const metOn = new Map<number, boolean>()
+	const metOn = new Map<number, DayVerdict>()
 	for (const note of notes) {
 		const time = startOfDay(note.date).valueOf()
 		if (time > startOfDay(day).valueOf()) continue
 		const goals = note.tagGoals.filter((goal) => goal.tag === tag)
 		const [card] = tagGoalCards(goals, note.tasks, new Date(), true)
-		if (card) metOn.set(time, card.state === 'done')
+		if (card) metOn.set(time, verdictOf(card))
 	}
 	return countStreak(metOn, day, skipMissing)
 }
 
-/** Days in a row met, back from `day`, the missing ones ending it or skipped. */
+/** How a day counts in a goal's streak; `unjudged` without a target. */
+type DayVerdict = 'met' | 'missed' | 'unjudged'
+
+function verdictOf(card: GoalCard): DayVerdict {
+	if (card.target === null) return 'unjudged'
+	return card.state === 'done' ? 'met' : 'missed'
+}
+
+/**
+ * Days in a row met, back from `day`: unjudged days are skipped, missing
+ * ones end it or are skipped too with `skipMissing`.
+ */
 function countStreak(
-	metOn: Map<number, boolean>,
+	verdicts: Map<number, DayVerdict>,
 	day: Date,
 	skipMissing: boolean
 ): number {
 	if (skipMissing) {
-		const days = [...metOn].sort(([a], [b]) => b - a)
-		const missed = days.findIndex(([, met]) => !met)
+		const days = [...verdicts]
+			.filter(([, verdict]) => verdict !== 'unjudged')
+			.sort(([a], [b]) => b - a)
+		const missed = days.findIndex(([, verdict]) => verdict === 'missed')
 		return missed === -1 ? days.length : missed
 	}
 	let streak = 0
-	for (
-		let date = startOfDay(day);
-		metOn.get(date.valueOf());
-		date = addDays(date, -1)
-	) {
-		streak++
+	for (let date = startOfDay(day); ; date = addDays(date, -1)) {
+		const verdict = verdicts.get(date.valueOf())
+		if (verdict === 'met') streak++
+		else if (verdict !== 'unjudged') return streak
 	}
-	return streak
 }
 
 /** The bars under a tracker row: every goal but those hidden from it. */

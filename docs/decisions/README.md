@@ -30,3 +30,4 @@ Why the plugin is the way it is: one file per decision, named after the day it w
 - 2026-12-04: [Clock warnings open the timeline](2026-12-04-clock-warnings-open-the-timeline.md)
 - 2026-12-04: [Where colors come from](2026-12-04-where-colors-come-from.md)
 - 2026-12-05: [Goal sounds](2026-12-05-goal-sounds.md)
+- 2026-12-07: [Goals without a target](2026-12-07-goals-without-a-target.md)
