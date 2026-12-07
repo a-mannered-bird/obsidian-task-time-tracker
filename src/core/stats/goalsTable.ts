@@ -1,6 +1,7 @@
 import type { Goal } from 'core/model/types/goals'
 import {
 	describeAchieved,
+	describeWithoutTarget,
 	formatGoalValue,
 	goalDirection,
 	goalShare,
@@ -58,6 +59,11 @@ export function buildGoalsTable(
 						text: 'Over the days with a target, combined as "Total shows" says in Manage goals: the sum, the average, the latest, the lowest or the highest.',
 					},
 				],
+				[
+					{
+						text: 'Results of days without a target add a total of every day, "in all".',
+					},
+				],
 			],
 		},
 		{ label: '%', centered: true },
@@ -81,7 +87,7 @@ export function buildGoalsTable(
 			row === all
 				? { text: row.title, tooltip: ALL_GOALS_HELP }
 				: { text: row.title },
-			{ text: describeAchieved(row) },
+			achievedCell(row),
 			{ text: share ?? '–' },
 			{ text: `${row.daysMet} / ${row.daysWithTarget}` },
 			{
@@ -93,6 +99,13 @@ export function buildGoalsTable(
 		return { key: row.id, cells, ...(row === all ? { emphasis: true } : {}) }
 	})
 	return { columns, rows }
+}
+
+function achievedCell(row: GoalStatsRow): TableCell {
+	const without = describeWithoutTarget(row)
+	return without
+		? { text: describeAchieved(row), tooltip: [[{ text: without }]] }
+		: { text: describeAchieved(row) }
 }
 
 /**

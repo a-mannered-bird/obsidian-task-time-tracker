@@ -386,7 +386,7 @@ Decisions: [Goals without a target](docs/decisions/2026-12-07-goals-without-a-ta
 - [x] Goals tab: card without a ring, values row without `/`, "+ Target" filled with the most recent target, "Remove target" in the ⋯ menu, "no target" on suggested cards. (2026-12-07: "Remove target" shows an Undo notice like Delete goal; the suggested card reads "No target"; the guide's Goals tab section has a "Days without a target" part.)
 - [x] Tracker: the dotted line and its tooltip. (2026-12-07: the tooltip reads `🏃 distance · 8 km · no target`.)
 - [x] Add goal and Set goal…: "Target (optional)" for a known metric, a unit alone or nothing for a new one. (2026-12-07: both prompts' hints say how to leave the target out; Set goal… with an empty target on a goal the task already has removes its target, as typing it would.)
-- [ ] Stats: "in all" total on the Goals table's rows and its tooltip; unit tests.
+- [x] Stats: "in all" total on the Goals table's rows and its tooltip; unit tests. (2026-12-07: a goal with no target on any day of the range shows its total alone, "27 km in all"; the Achieved column's help mentions it.)
 - [ ] E2E: removing a target from the menu and adding it back with "+ Target" (exact markdown after each), a tick asking once, the celebration when removing the last target not reached.
 - [ ] Guide (goals, stats) and screenshot.
 

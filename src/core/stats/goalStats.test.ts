@@ -5,6 +5,7 @@ import {
 	computeAllGoals,
 	computeGoalStats,
 	describeAchieved,
+	describeWithoutTarget,
 	goalShare,
 	streakDots,
 	timeGoalRow,
@@ -141,6 +142,60 @@ describe('computeGoalStats', () => {
 			tags: ['#none'],
 		})
 		expect(filtered.map((row) => row.title)).toEqual(['Snacks · cookies'])
+	})
+})
+
+describe('days without a target', () => {
+	const rest = [
+		log(15, ['- [ ] Run', '      [goal::distance 5/6 km]']),
+		log(16, ['- [ ] Run', '      [goal::distance 8 km]']),
+		log(17, ['- [ ] Run', '      [goal::distance 14/12 km]']),
+		log(18, ['- [ ] Run', '      [goal::distance / km]']),
+	]
+	const [distance] = computeGoalStats(rest, range, now, metricRuleOf({}))
+
+	it('judges only the days with a target, and totals every day apart', () => {
+		// 5 + 14 of 6 + 12 judged; the 8 km of the 16th only add to the
+		// total, 27 km. The 18th has neither target nor result.
+		expect(distance).toMatchObject({
+			achieved: 19,
+			target: 18,
+			daysWithTarget: 2,
+			withoutTarget: { achieved: 8, inAll: 27 },
+		})
+		expect(describeAchieved(distance!)).toBe('19 / 18 km · 27 km in all')
+		expect(goalShare(distance!)).toBe('106%')
+		expect(describeWithoutTarget(distance!)).toBe(
+			'8 km on days without a target'
+		)
+	})
+
+	it('shows the total alone when no day had a target', () => {
+		const [pace] = computeGoalStats(
+			[
+				log(15, ['- [ ] Run', '      [goal::pace 5,6 min/km]']),
+				log(16, ['- [ ] Run', '      [goal::pace 5,2 min/km]']),
+			],
+			range,
+			now,
+			metricRuleOf({})
+		)
+		// A rate averages: (5.6 + 5.2) / 2.
+		expect(describeAchieved(pace!)).toBe('5,4 min/km in all')
+	})
+
+	it('adds nothing when the days without a target recorded no result', () => {
+		const [goal] = computeGoalStats(
+			[
+				log(15, ['- [ ] Run', '      [goal::distance 5/6 km]']),
+				log(16, ['- [ ] Run', '      [goal::distance / km]']),
+			],
+			range,
+			now,
+			metricRuleOf({})
+		)
+		expect(goal!.withoutTarget).toBeNull()
+		expect(describeAchieved(goal!)).toBe('5 / 6 km')
 	})
 })
 

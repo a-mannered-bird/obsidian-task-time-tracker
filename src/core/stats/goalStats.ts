@@ -34,6 +34,11 @@ export type GoalStatsRow = {
 	achieved: number | null
 	target: number | null
 	daysWithTarget: number
+	/**
+	 * The results of days the goal had no target, combined with the rule,
+	 * and of every day; null when no such day recorded one.
+	 */
+	withoutTarget: { achieved: number; inAll: number } | null
 	daysMet: number
 	/** One status per day of the range, oldest first. */
 	days: { date: Date; status: GoalDayStatus }[]
@@ -119,6 +124,7 @@ export function computeAllGoals(
 		achieved: reached,
 		target: total,
 		daysWithTarget: days.filter((day) => day.status !== 'none').length,
+		withoutTarget: null,
 		daysMet: days.filter((day) => day.status === 'met').length,
 		days,
 	}
@@ -179,6 +185,15 @@ function goalRow(
 			? ruleOf(latest.goal.metric, latest.goal.unit)
 			: 'sum'
 	const targeted = list.filter(({ card }) => card.target !== null)
+	const results = (entries: typeof list) =>
+		entries.flatMap(({ card }) =>
+			card.achieved === null ? [] : [card.achieved]
+		)
+	const untargeted = aggregate(
+		rule,
+		results(list.filter(({ card }) => card.target === null))
+	)
+	const inAll = aggregate(rule, results(list))
 	const statusOn = new Map(
 		list.map(({ date, card, dayOver }) => [
 			date.valueOf(),
@@ -191,12 +206,7 @@ function goalRow(
 		tag: latest.tag,
 		title: latest.title,
 		goal: latest.goal,
-		achieved: aggregate(
-			rule,
-			targeted.flatMap(({ card }) =>
-				card.achieved === null ? [] : [card.achieved]
-			)
-		),
+		achieved: aggregate(rule, results(targeted)),
 		target: aggregate(
 			rule,
 			targeted.flatMap(({ card }) =>
@@ -204,6 +214,10 @@ function goalRow(
 			)
 		),
 		daysWithTarget: targeted.length,
+		withoutTarget:
+			untargeted === null || inAll === null
+				? null
+				: { achieved: untargeted, inAll },
 		daysMet: [...statusOn.values()].filter((status) => status === 'met').length,
 		days: days.map((date) => ({
 			date,
@@ -269,18 +283,38 @@ export function formatGoalValue(goal: Goal, value: number | null): string {
 /**
  * The achieved and target cell: `8 / 10 km`, `22h 00m / 23h 00m`. An "at
  * most" goal shows the room left under its limit instead, `6 left of
- * <12`, or how far it went over, `2 over <12`.
+ * <12`, or how far it went over, `2 over <12`. Results recorded on days
+ * without a target add the total of every day: `19 / 18 km · 27 km in all`,
+ * or that total alone when no day had a target.
  */
 export function describeAchieved(row: GoalStatsRow): string {
+	const { goal, withoutTarget } = row
+	const unit = goal.kind === 'metric' && goal.unit ? ` ${goal.unit}` : ''
+	const inAll =
+		withoutTarget &&
+		`${formatGoalValue(goal, withoutTarget.inAll)}${unit} in all`
+	if (inAll && row.daysWithTarget === 0) return inAll
+	const judged = describeJudged(row, unit)
+	return inAll ? `${judged} · ${inAll}` : judged
+}
+
+function describeJudged(row: GoalStatsRow, unit: string): string {
 	const { goal } = row
 	const target = `${goal.atMost ? '<' : ''}${formatGoalValue(goal, row.target)}`
-	const unit = goal.kind === 'metric' && goal.unit ? ` ${goal.unit}` : ''
 	if (!goal.atMost || row.target === null || row.achieved === null) {
 		return `${formatGoalValue(goal, row.achieved)} / ${target}${unit}`
 	}
 	const room = row.target - row.achieved
 	const amount = formatGoalValue(goal, roundLike(Math.abs(room), row))
 	return `${amount} ${room >= 0 ? 'left of' : 'over'} ${target}${unit}`
+}
+
+/** The achieved cell's tooltip, when days without a target add to it. */
+export function describeWithoutTarget(row: GoalStatsRow): string | null {
+	if (!row.withoutTarget) return null
+	const unit =
+		row.goal.kind === 'metric' && row.goal.unit ? ` ${row.goal.unit}` : ''
+	return `${formatGoalValue(row.goal, row.withoutTarget.achieved)}${unit} on days without a target`
 }
 
 /** A difference of two goal values, rid of floating-point noise. */
