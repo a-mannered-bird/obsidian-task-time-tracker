@@ -324,6 +324,62 @@ describe('goals tab', function () {
 		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(2)
 	})
 
+	it('removes a target from its menu or its field, and adds the latest back', async function () {
+		await writeNote(yesterday.path, [
+			'- [x] Run',
+			'      [goal::distance 9/10 km]',
+		])
+		const content = await writeNote(today.path, [
+			'- [ ] Run',
+			'      [goal::distance 8/12 km]',
+		])
+		await openGoals()
+		await expect(field('Target of Run · distance')).toHaveValue('12')
+
+		await card('Run · distance')
+			.$('button[aria-label="Actions for Run · distance"]')
+			.click()
+		const removeItem = browser.$('.menu-item-title=Remove target')
+		await expect(removeItem).toBeDisplayed()
+		await removeItem.click()
+		const removed = await waitForChange(content)
+		assert.deepStrictEqual(goalLines(removed), ['      [goal::distance 8 km]'])
+		const addTarget = browser.$(
+			'button[aria-label="Add a target to Run · distance"]'
+		)
+		await expect(addTarget).toBeDisplayed()
+
+		await clickNoticeButton(noticeWith('Removed the target'), 'Undo')
+		await browser.waitUntil(
+			async () => (await obsidianPage.read(today.path)) === content,
+			{ timeoutMsg: 'the target did not come back' }
+		)
+		await expect(field('Target of Run · distance')).toHaveValue('12')
+
+		// A target of 0 is none.
+		await typeInto(field('Target of Run · distance'), '0')
+		const zeroed = await waitForChange(content)
+		assert.deepStrictEqual(goalLines(zeroed), ['      [goal::distance 8 km]'])
+		await expect(addTarget).toBeDisplayed()
+
+		// "+ Target" offers the latest target before today's note, 10; Esc
+		// leaves the goal without one.
+		await addTarget.click()
+		const offered = field('Target of Run · distance')
+		await expect(offered).toBeFocused()
+		await expect(offered).toHaveValue('10')
+		await browser.keys('Escape')
+		await expect(addTarget).toBeDisplayed()
+		assert.strictEqual(await obsidianPage.read(today.path), zeroed)
+
+		await addTarget.click()
+		await expect(field('Target of Run · distance')).toHaveValue('10')
+		await browser.keys('Enter')
+		const added = await waitForChange(zeroed)
+		assert.deepStrictEqual(goalLines(added), ['      [goal::distance 8/10 km]'])
+		await expect(field('Target of Run · distance')).toHaveValue('10')
+	})
+
 	it("suggests a task's last goals the note lacks and adds them", async function () {
 		await writeNote(yesterday.path, [
 			'- [x] Anki',
@@ -754,6 +810,43 @@ describe('goals tab', function () {
 			'      [goal::30m]',
 			'',
 		])
+	})
+
+	it('asks once for the result of a goal without a target when its task is ticked', async function () {
+		await writeNote(today.path, [
+			'- [ ] Read',
+			'      [goal::pages / pages]',
+			'      [goal::words 300]',
+		])
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Tracker')
+		const bars = browser.$('ul[aria-label="Goals"]')
+		await expect(bars).toHaveChildren(2)
+		await expect(
+			bars.$('button[aria-label="🎯 pages · 0 pages · no target"]')
+		).toBeDisplayed()
+		await browser.$('input[aria-label="Mark Read done"]').click()
+
+		// Words already has a result: only pages is asked.
+		const prompt = await topModal()
+		await expect(prompt.$('.modal-title')).toHaveText('Read · pages')
+		await browser.keys([...'25', 'Enter'])
+		await browser.waitUntil(
+			async () => (await obsidianPage.read(today.path)).includes('pages 25'),
+			{ timeoutMsg: 'the result was not written' }
+		)
+		const after = await obsidianPage.read(today.path)
+		assert.deepStrictEqual(after.split('\n'), [
+			'- [x] Read',
+			'      [goal::pages 25 pages]',
+			'      [goal::words 300]',
+			'',
+		])
+		await expect(
+			bars.$('button[aria-label="🎯 pages · 25 pages · no target"]')
+		).toBeDisplayed()
+		const modals = await browser.$$('.modal-container').getElements()
+		assert.strictEqual(modals.length, 0)
 	})
 
 	it('shows goal bars on tracker rows, recording a result from a bar', async function () {

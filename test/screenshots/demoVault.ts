@@ -157,7 +157,7 @@ function todayNote(now: Date): string {
 		'      [goal::words 12/20]',
 		clock(100, 70),
 		'- [ ] Reading #leisure',
-		'      [goal::pages 30]',
+		'      [goal::pages 18/30]',
 		'- [ ] Cooking #home',
 		'',
 	].join('\n')

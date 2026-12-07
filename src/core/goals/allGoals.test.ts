@@ -222,6 +222,54 @@ const mixed = [
 	'      [goal::cookies 1/<2]',
 ]
 
+describe('goalAlert when a target is removed', () => {
+	const before = cards([
+		'- [ ] Run',
+		'      [goal::distance 10/10 km]',
+		'- [ ] Read',
+		'      [goal::pages 5/30]',
+	])
+	const after = cards([
+		'- [ ] Run',
+		'      [goal::distance 10/10 km]',
+		'- [ ] Read',
+		'      [goal::pages 5]',
+	])
+	const released = (options: { dayEnded?: boolean } = {}) =>
+		goalAlert([], after, {
+			dayEnded: false,
+			celebrate: true,
+			sounds: DEFAULT_TYPE_SOUNDS,
+			goalSounds: [],
+			released: true,
+			...options,
+		})
+
+	it('celebrates when the last goal not reached loses its target', () => {
+		expect(alert(before, after).celebrates).toBe(false)
+		expect(released().celebrates).toBe(true)
+	})
+
+	it('waits for the end of a day left with only limits', () => {
+		const lines = [
+			'- [ ] Snacks',
+			'      [goal::cookies 1/<2]',
+			'- [ ] Read',
+			'      [goal::pages 5]',
+		]
+		const alertOn = (dayEnded: boolean) =>
+			goalAlert([], cards(lines, dayEnded ? ended : {}), {
+				dayEnded,
+				celebrate: true,
+				sounds: DEFAULT_TYPE_SOUNDS,
+				goalSounds: [],
+				released: true,
+			})
+		expect(alertOn(false).celebrates).toBe(false)
+		expect(alertOn(true).celebrates).toBe(true)
+	})
+})
+
 describe('describeAllGoals', () => {
 	it('says nothing while a goal is open', () => {
 		expect(

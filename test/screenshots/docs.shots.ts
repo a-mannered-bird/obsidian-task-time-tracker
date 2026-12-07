@@ -139,6 +139,7 @@ describe('Documentation screenshots', () => {
 				.replace('#work 6h', '#work 3h')
 				.replace('[goal::3h]', '[goal::2h]')
 				.replace('words 12/20', 'words 20/20')
+				.replace('pages 18/30', 'pages 30/30')
 		)
 		const banner = browser.$('[role="tabpanel"] [role="status"]')
 		await expect(banner).toHaveText(/goals reached[^]*days in a row/)

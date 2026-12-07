@@ -67,18 +67,20 @@ export function allGoalsStatus(
 }
 
 /**
- * Whether these crossings complete the day: an "at least" goal was reached
- * and all are now. A day with only limits has nothing to reach, and is
- * completed by its end being set, not by midnight passing over a clock
- * still running.
+ * Whether these crossings complete the day: an "at least" goal was reached,
+ * or a goal not reached lost its target (`released`), and all are now. A
+ * day with only limits has nothing to reach, and is completed by its end
+ * being set, not by midnight passing over a clock still running.
  */
 export function completesAllGoals(
 	crossings: GoalCrossing[],
 	cards: GoalCard[],
-	dayEnded: boolean
+	dayEnded: boolean,
+	released = false
 ): boolean {
 	if (allGoalsState(cards) === 'open') return false
 	const onlyLimits = judgedCards(cards).every((card) => card.goal.atMost)
+	if (released) return !onlyLimits || dayEnded
 	return crossings.some(
 		({ card, sound }) =>
 			sound === 'reached' && (onlyLimits ? dayEnded : !card.goal.atMost)
@@ -102,14 +104,18 @@ export function goalAlert(
 		celebrate,
 		sounds,
 		goalSounds,
+		released = false,
 	}: {
 		dayEnded: boolean
 		celebrate: boolean
 		sounds: TypeSounds
 		goalSounds: GoalOwnSound[]
+		/** A goal not reached lost its target in this change. */
+		released?: boolean
 	}
 ): GoalAlert {
-	const celebrates = celebrate && completesAllGoals(crossings, cards, dayEnded)
+	const celebrates =
+		celebrate && completesAllGoals(crossings, cards, dayEnded, released)
 	return {
 		sound: alertSound(
 			soundedCrossings(crossings),

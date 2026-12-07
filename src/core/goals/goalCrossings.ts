@@ -10,11 +10,30 @@ import {
 	type GoalCardState,
 } from './goalCards'
 
-/** Each goal's state by card id, as last shown. */
-export type GoalStates = ReadonlyMap<string, GoalCardState>
+/**
+ * Each goal's state by card id, as last shown; `unjudged` for a goal
+ * without a target, which neither counts as reached nor as missed.
+ */
+export type GoalStates = ReadonlyMap<string, GoalCardState | 'unjudged'>
 
 export function goalStates(cards: GoalCard[]): GoalStates {
-	return new Map(cards.map((card) => [card.id, card.state]))
+	return new Map(
+		cards.map((card) => [
+			card.id,
+			card.target === null ? 'unjudged' : card.state,
+		])
+	)
+}
+
+/** The goals not reached in `before` that have no target any more. */
+export function cardsReleased(
+	before: GoalStates,
+	cards: GoalCard[]
+): GoalCard[] {
+	return cards.filter((card) => {
+		const was = before.get(card.id)
+		return card.target === null && (was === 'open' || was === 'over')
+	})
 }
 
 /**
@@ -164,14 +183,26 @@ export class GoalCrossingWatch {
 		cards: GoalCard[],
 		before: GoalCard[] | null = null
 	): GoalCrossing[] {
+		return this.observeChange(path, cards, before).crossings
+	}
+
+	/** The crossings, and the goals not reached that lost their target. */
+	observeChange(
+		path: string,
+		cards: GoalCard[],
+		before: GoalCard[] | null = null
+	): { crossings: GoalCrossing[]; released: GoalCard[] } {
 		const known = this.states.get(path) ?? (before && goalStates(before))
 		this.states.set(path, goalStates(cards))
 		const fromCards = this.takeCardTargets(path, cards)
-		if (!known) return []
-		return goalCrossings(known, cards).map((crossing) => ({
-			...crossing,
-			fromCard: fromCards.has(crossing.card.id),
-		}))
+		if (!known) return { crossings: [], released: [] }
+		return {
+			crossings: goalCrossings(known, cards).map((crossing) => ({
+				...crossing,
+				fromCard: fromCards.has(crossing.card.id),
+			})),
+			released: cardsReleased(known, cards),
+		}
 	}
 
 	/** The cards now showing the target announced for them. */

@@ -147,6 +147,32 @@ describe('all goals reached', function () {
 		await expect(status()).toHaveText('')
 	})
 
+	it('celebrates when removing the last target not reached', async function () {
+		await writeToday([
+			'- [ ] Run',
+			'      [goal::distance 10/10 km]',
+			'- [ ] Read',
+			'      [goal::pages 5/30]',
+		])
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Goals')
+		await expect(result('Read · pages')).toHaveValue('5')
+		await expect(status()).toHaveText('')
+
+		await browser.$('button[aria-label="Actions for Read · pages"]').click()
+		const removeItem = browser.$('.menu-item-title=Remove target')
+		await expect(removeItem).toBeDisplayed()
+		await removeItem.click()
+		await expect(
+			browser.$('button[aria-label="Add a target to Read · pages"]')
+		).toBeDisplayed()
+
+		// Read is no longer judged: Run is the day's only goal, reached.
+		await expect(banner('Goal of the day reached')).toBeDisplayed()
+		await returnToWindow()
+		await expect(confetti()).toBeDisplayed()
+	})
+
 	it('tells it in a notice when the Goals tab is not shown', async function () {
 		await writeToday(['- [ ] Run', '      [goal::distance 9/10 km]'])
 		await obsidianPage.openFile(today.path)

@@ -32,13 +32,14 @@ export function registerGoalAlerts(plugin: TaskTimeTracker): void {
 			return
 		}
 		const cards = noteGoalCards(log, now)
-		const crossings = watch.observe(
+		const { crossings, released } = watch.observeChange(
 			path,
 			cards,
 			before && noteGoalCards(before, now)
 		)
 		const alert = goalAlert(crossings, cards, {
 			dayEnded: log.dayEnd !== null,
+			released: released.length > 0,
 			celebrate: plugin.settings.celebrateAllGoals,
 			sounds: plugin.settings.typeSounds,
 			goalSounds: plugin.settings.goalSounds,

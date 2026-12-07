@@ -224,6 +224,32 @@ describe('GoalCrossingWatch', () => {
 		expect(sounds(crossings)).toEqual(['reached'])
 	})
 
+	it('reports the goals not reached that lost their target', () => {
+		const watch = new GoalCrossingWatch()
+		const read = (lines: string[]) => noteGoalCards(note(lines), at(12))
+		watch.observe(
+			path,
+			read([
+				'- [ ] Run',
+				'      [goal::distance 10/10 km]',
+				'- [ ] Read',
+				'      [goal::pages 5/30]',
+			])
+		)
+		const change = watch.observeChange(
+			path,
+			read([
+				'- [ ] Run',
+				'      [goal::distance 10 km]',
+				'- [ ] Read',
+				'      [goal::pages 5]',
+			])
+		)
+		// Run was reached already: only Read lost a target it still missed.
+		expect(change.released.map((card) => card.title)).toEqual(['Read · pages'])
+		expect(change.crossings).toEqual([])
+	})
+
 	describe('with a target typed in a card', () => {
 		const clock = '      [clock::2026-08-16T09:00:00--2026-08-16T09:50:00]'
 		const cards = (target: string) =>

@@ -387,8 +387,8 @@ Decisions: [Goals without a target](docs/decisions/2026-12-07-goals-without-a-ta
 - [x] Tracker: the dotted line and its tooltip. (2026-12-07: the tooltip reads `🏃 distance · 8 km · no target`.)
 - [x] Add goal and Set goal…: "Target (optional)" for a known metric, a unit alone or nothing for a new one. (2026-12-07: both prompts' hints say how to leave the target out; Set goal… with an empty target on a goal the task already has removes its target, as typing it would.)
 - [x] Stats: "in all" total on the Goals table's rows and its tooltip; unit tests. (2026-12-07: a goal with no target on any day of the range shows its total alone, "27 km in all"; the Achieved column's help mentions it.)
-- [ ] E2E: removing a target from the menu and adding it back with "+ Target" (exact markdown after each), a tick asking once, the celebration when removing the last target not reached.
-- [ ] Guide (goals, stats) and screenshot.
+- [x] E2E: removing a target from the menu and adding it back with "+ Target" (exact markdown after each), a tick asking once, the celebration when removing the last target not reached. (2026-12-07: the celebration spec found that removing a target crossed nothing, so nothing celebrated; the goal watch now reports goals not reached that lose their target (`observeChange`, `cardsReleased`), and `completesAllGoals` counts that change like a goal reached.)
+- [x] Guide (goals, stats) and screenshot. (2026-12-07: the guide pages were updated with each step. The README shots keep goals with targets: the demo's Reading goal, until then without a target, gets one (`pages 18/30`, filled in the all-goals-reached shot), so the tracker, hero and all-goals-reached shots changed; the others only moved with the demo's dates and were left as they were.)
 
 ## Later
 
