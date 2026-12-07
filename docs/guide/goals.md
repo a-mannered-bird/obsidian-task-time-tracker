@@ -56,7 +56,17 @@ Under **Play sounds** in [Settings](settings.md#goals), each kind of sound has i
 
 A goal can have a sound of its own: **Goal sound…** in its card's ⋯ menu opens the same list, with **Default (…)** first, naming the sound its kind has now; the goal keeps following that kind until you pick something else. A goal with its own sound plays it even when its kind is set to **No sound**, and **No sound** in its menu mutes that goal alone.
 
+#### Your own sounds
+
+**Add custom sound…**, at the bottom of the list, adds an audio file of your vault not in the list yet (MP3, WAV, M4A, OGG, FLAC…), or one from your device with **Import from this device…**, which copies it into your attachment folder. It is added to the list at once, for every kind and every goal, and synced with your vault. A file you rename or move inside Obsidian keeps its sound. Files over 10 MB can't be added, longer sounds play their first 10 seconds, and each one is brought to about the loudness of the built-in sounds.
+
+The bin button next to a sound takes it off the list; the file stays in your vault. If the sound is in use, you are told where first: the kinds using it go back to their default sound, the goals to their kind's.
+
+A sound whose file isn't there (deleted, or not synced to this device yet) shows a warning sign; click its name to choose another file, which mends every kind and goal using it. When such a sound should play, another plays instead (the goal's kind's, or the built-in default) and a notice offers **Replace…**.
+
 When several goals cross at once, you hear one sound: a goal over its limit wins over a goal reached, unless it has no sound. Among goals of the same kind, one with a sound of its own wins over those following their kind. When the last goal of the day is celebrated, the celebration's sound plays instead of the goal's; if the celebration has no sound, the goal's plays.
+
+A new sound always cuts off the one still playing, so sounds never pile up.
 
 **Volume** sets the loudness of every sound, and plays the goal reached sound when you change it. Turning **Play sounds** off silences everything and keeps your choices.
 

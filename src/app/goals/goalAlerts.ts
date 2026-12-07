@@ -51,7 +51,7 @@ export function registerGoalAlerts(plugin: TaskTimeTracker): void {
 		}
 		if (alert.celebrates) celebration.celebrate(day)
 		else celebration.follow(day)
-		if (alert.sound) plugin.sounds.play(alert.sound)
+		plugin.sounds.play(alert.sound)
 		showCrossingNotices(alert.notices)
 	}
 

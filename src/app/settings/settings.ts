@@ -28,7 +28,9 @@ import {
 	GOAL_SOUND_TYPE_NAMES,
 	GOAL_SOUND_TYPES,
 	soundChoiceName,
+	type CustomSound,
 	type GoalOwnSound,
+	type GoalSoundType,
 	type TypeSounds,
 } from 'core/goals/goalSounds'
 import { pickTypeSound } from 'app/goals/SoundPickerModal'
@@ -80,6 +82,8 @@ export interface TaskTimeTrackerSettings {
 	typeSounds: TypeSounds
 	/** Goals with a sound of their own, set from their card's menu. */
 	goalSounds: GoalOwnSound[]
+	/** Audio files of the vault added to the sounds offered. */
+	customSounds: CustomSound[]
 	/** From 0 to 1; 1 is the loudness the sounds are made for. */
 	soundVolume: number
 	/** Confetti, fanfare, notice and header once a day's goals are all reached. */
@@ -120,6 +124,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	playSounds: true,
 	typeSounds: DEFAULT_TYPE_SOUNDS,
 	goalSounds: [],
+	customSounds: [],
 	soundVolume: 1,
 	celebrateAllGoals: true,
 	deleteGoalTasksOnEndDay: false,
@@ -288,15 +293,15 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 				.setName(GOAL_SOUND_TYPE_NAMES[type])
 				.setClass('task-time-tracker-setting-indented')
 				.addButton((button) =>
-					button
-						.setButtonText(soundChoiceName(settings.typeSounds[type]))
-						.onClick(async () => {
-							const choice = await pickTypeSound(this.plugin, type)
-							if (choice === null) return
+					button.setButtonText(this.typeSoundName(type)).onClick(async () => {
+						const choice = await pickTypeSound(this.plugin, type)
+						if (choice !== null) {
 							settings.typeSounds = { ...settings.typeSounds, [type]: choice }
 							await this.plugin.saveSettings()
-							button.setButtonText(soundChoiceName(choice))
-						})
+						}
+						// Removing a custom sound in the picker may have reset it.
+						button.setButtonText(this.typeSoundName(type))
+					})
 				)
 		}
 
@@ -314,9 +319,15 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 						settings.soundVolume = value / 100
 						await this.plugin.saveSettings()
 						const sound = settings.typeSounds.reached
-						if (sound !== 'none') this.plugin.sounds.listen(sound, () => {})
+						if (sound !== 'none')
+							this.plugin.sounds.listen(sound, { ended: () => {} })
 					})
 			)
+	}
+
+	private typeSoundName(type: GoalSoundType): string {
+		const { typeSounds, customSounds } = this.plugin.settings
+		return soundChoiceName(typeSounds[type], customSounds)
 	}
 
 	private displayWarningsSection(containerEl: HTMLElement) {

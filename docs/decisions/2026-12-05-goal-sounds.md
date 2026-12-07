@@ -37,3 +37,12 @@ Changed 2026-12-07, after listening:
 - Some clips sounded much louder than the others at -20 LUFS and are leveled lower: the Stamp and the one-ring Boxing bell to -27, the two and three rings to -24.
 - The picker marks the selected sound with a check mark instead of the radio button, which looked like an eye when zoomed out; the radio stays for the keyboard and screen readers.
 - Sounds now also play for yesterday's note until a later note exists, as the tracker still treats it as current (work going on past midnight). Older notes and notes followed by a later one stay silent, unless a clock runs in them.
+
+Changed 2026-12-07, building the custom sounds:
+
+- A custom sound keeps an id of its own (`custom:…`) next to its path, so a file moved or replaced changes one path and every type and goal using it follows.
+- The fallbacks form a chain, tried in order: a goal's own sound, its type's, the type's built-in default. A type set to "No sound" is skipped, so a goal whose own file is missing still plays the built-in default rather than nothing.
+- On a missing or unplayable row, a click on its name chooses another file instead of selecting it; the warning sign beside it carries the explanation, a tap on it showing the tooltip without acting.
+- A sound never plays over another: any sound starting, alert or preview, cuts off the one playing.
+- The file list of "Add custom sound…" and "Replace" leaves out the files already in the list.
+- Leveling measures the part that plays (the first 10 s) in 400 ms blocks, silent ones left out, without EBU R 128's frequency weighting; the gain is capped at +12 dB and never lifts the peak past the clips' ceiling.

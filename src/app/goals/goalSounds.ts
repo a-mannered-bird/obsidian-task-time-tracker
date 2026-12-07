@@ -1,4 +1,16 @@
-import type { BuiltInSound } from 'core/goals/goalSounds'
+import {
+	CUSTOM_SOUND_LIMIT_SECONDS,
+	levelingGain,
+	type SoundProblem,
+} from 'core/goals/customSounds'
+import {
+	isBuiltInSound,
+	type BuiltInSound,
+	type CustomSound,
+	type CustomSoundId,
+	type PlayableSound,
+	type SoundChain,
+} from 'core/goals/goalSounds'
 import applause from './sounds/applause.mp3'
 import boxingBell from './sounds/boxing-bell.mp3'
 import boxingBell2 from './sounds/boxing-bell-2.mp3'
@@ -376,6 +388,9 @@ function klaxon(at: number): Tone[] {
 /** Seconds for a held tone to fade out once over, and for a stopped sound. */
 const RELEASE = 0.04
 
+/** Seconds a custom sound fades out over when cut at its limit. */
+const LIMIT_FADE = 0.5
+
 function length(tones: Tone[]): number {
 	return Math.max(...tones.map((tone) => tone.at + tone.duration)) + RELEASE
 }
@@ -388,23 +403,76 @@ const STALE_AFTER_MS = 1000
 
 export type SoundSettings = { enabled: boolean; volume: number }
 
+/** Where the custom sounds come from, and who hears of those that fail. */
+export type CustomSoundSource = {
+	find(id: CustomSoundId): CustomSound | undefined
+	/** The file's bytes; null when the vault has no file there. */
+	read(path: string): Promise<ArrayBuffer | null>
+	/** A goal alert's custom sound could not play; `instead` played. */
+	failed(
+		sound: CustomSound,
+		problem: SoundProblem,
+		instead: PlayableSound | null
+	): void
+}
+
+/** What a preview tells its picker. */
+export type ListenEvents = {
+	/** Over or stopped, failed included. */
+	ended: () => void
+	/** Started; `cut` when the file is longer than what plays of it. */
+	started?: (cut: boolean) => void
+	failed?: (problem: SoundProblem) => void
+}
+
 /** A sound being previewed. */
 export type Preview = { stop(): void }
 
+class SoundLoadError extends Error {
+	constructor(readonly problem: SoundProblem) {
+		super(problem)
+	}
+}
+
+/** Anything else going wrong with a file it read is the file's fault too. */
+function problemOf(error: unknown): SoundProblem {
+	return error instanceof SoundLoadError ? error.problem : 'unplayable'
+}
+
+type Playing = { seconds: number; cut: boolean }
+
+/** A decoded recording, and the gain leveling it. */
+type Decoded = { buffer: AudioBuffer; gain: number }
+
 export class SoundPlayer {
 	private context: AudioContext | null = null
-	private preview: { output: GainNode; timer: number | null } | null = null
-	/** Decoded once: an AudioBuffer plays in any context, a new one included. */
-	private decoded = new Map<RecordedSound, Promise<AudioBuffer>>()
+	private preview: {
+		output: GainNode
+		timer: number | null
+		ended: () => void
+	} | null = null
+	/** The sound heard last, alert or preview: the next one cuts it off. */
+	private sounding: GainNode | null = null
+	/**
+	 * Decoded once, by built-in name or file path: an AudioBuffer plays in
+	 * any context, a new one included.
+	 */
+	private decoded = new Map<string, Promise<Decoded>>()
 
-	constructor(private readonly settings: () => SoundSettings) {}
+	constructor(
+		private readonly settings: () => SoundSettings,
+		private readonly custom: CustomSoundSource
+	) {}
 
-	/** A goal alert's sound, unless sounds are off. */
-	play(sound: BuiltInSound) {
-		if (!this.settings().enabled) return
+	/**
+	 * A goal alert's sound, unless sounds are off: the first of the chain
+	 * that plays, each custom sound failing reported.
+	 */
+	play(chain: SoundChain) {
+		if (!this.settings().enabled || chain.length === 0) return
 		const context = this.audio()
 		if (context.state === 'running') {
-			this.schedule(context, sound)
+			void this.playChain(context, chain)
 			return
 		}
 		const requested = performance.now()
@@ -412,52 +480,72 @@ export class SoundPlayer {
 			.resume()
 			.then(() => {
 				if (performance.now() - requested < STALE_AFTER_MS)
-					this.schedule(context, sound)
+					void this.playChain(context, chain)
 			})
 			.catch(() => {})
 	}
 
 	/**
-	 * Plays the sound even with sounds off, as asked for, stopping the one
-	 * previewed before. `ended` is called once it is over or stopped.
+	 * Plays the sound even with sounds off, as asked for, cutting off the
+	 * sound playing.
 	 */
-	listen(sound: BuiltInSound, ended: () => void): Preview {
-		this.stopPreview()
+	listen(sound: PlayableSound, events: ListenEvents): Preview {
 		const context = this.audio()
 		// Asked by a click, so the context may resume however long it takes.
 		void context.resume().catch(() => {})
-		const { output, duration } = this.schedule(context, sound)
+		const { output, playing } = this.schedule(context, sound)
 		const finish = () => {
-			if (this.preview?.output !== output) return
-			this.stopPreview()
-			ended()
+			if (this.preview?.output === output) this.stopPreview()
 		}
-		this.preview = { output, timer: null }
-		duration
-			.then((seconds) => {
-				if (this.preview?.output === output)
-					this.preview.timer = window.setTimeout(finish, seconds * 1000)
+		this.preview = { output, timer: null, ended: events.ended }
+		playing
+			.then(({ seconds, cut }) => {
+				if (this.preview?.output !== output) return
+				events.started?.(cut)
+				this.preview.timer = window.setTimeout(finish, seconds * 1000)
 			})
-			.catch(finish)
+			.catch((error: unknown) => {
+				if (this.preview?.output !== output) return
+				events.failed?.(problemOf(error))
+				finish()
+			})
 		return { stop: finish }
 	}
 
+	/** Stops the sound previewed, telling its picker. */
 	stopPreview() {
 		if (!this.preview) return
-		const { output, timer } = this.preview
+		const { output, timer, ended } = this.preview
 		this.preview = null
 		if (timer !== null) window.clearTimeout(timer)
-		const now = output.context.currentTime
-		output.gain.cancelScheduledValues(now)
-		output.gain.setValueAtTime(output.gain.value, now)
-		output.gain.linearRampToValueAtTime(0, now + RELEASE)
-		window.setTimeout(() => output.disconnect(), RELEASE * 2000)
+		fadeOut(output)
+		ended()
+	}
+
+	/** A file replaced or changed plays anew. */
+	forget(path: string) {
+		this.decoded.delete(path)
 	}
 
 	close() {
 		this.stopPreview()
 		void this.context?.close()
 		this.context = null
+	}
+
+	private async playChain(context: AudioContext, chain: SoundChain) {
+		for (const [index, sound] of chain.entries()) {
+			try {
+				await this.schedule(context, sound).playing
+				return
+			} catch (error) {
+				const custom = isBuiltInSound(sound)
+					? undefined
+					: this.custom.find(sound)
+				if (custom)
+					this.custom.failed(custom, problemOf(error), chain[index + 1] ?? null)
+			}
+		}
 	}
 
 	private audio(): AudioContext {
@@ -468,44 +556,111 @@ export class SoundPlayer {
 
 	/**
 	 * Starts the sound behind one gain node, the volume. A recording starts
-	 * once decoded, the first time a few milliseconds late; `duration`
-	 * resolves once it has started.
+	 * once decoded, the first time a few milliseconds late (a custom file
+	 * once read too); `playing` resolves once it has started, and rejects
+	 * with a SoundLoadError when it cannot.
 	 */
 	private schedule(
 		context: AudioContext,
-		sound: BuiltInSound
-	): { output: GainNode; duration: Promise<number> } {
+		sound: PlayableSound
+	): { output: GainNode; playing: Promise<Playing> } {
+		this.stopPreview()
+		if (this.sounding) fadeOut(this.sounding)
 		const output = context.createGain()
 		output.gain.value = this.settings().volume
 		output.connect(context.destination)
-		if (!isRecorded(sound)) {
+		this.sounding = output
+		if (isBuiltInSound(sound) && !isRecorded(sound)) {
 			const start = context.currentTime
 			const tones = SOUNDS[sound]
 			for (const tone of tones) scheduleTone(context, output, start, tone)
-			return { output, duration: Promise.resolve(length(tones)) }
+			return {
+				output,
+				playing: Promise.resolve({ seconds: length(tones), cut: false }),
+			}
 		}
-		const duration = this.decode(context, sound).then((buffer) => {
-			const source = context.createBufferSource()
-			source.buffer = buffer
-			source.connect(output)
-			source.start()
-			return buffer.duration
-		})
-		return { output, duration }
+		const playing = this.load(context, sound).then(
+			({ buffer, gain }) => startRecording(context, output, buffer, gain),
+			(error: unknown) => {
+				output.disconnect()
+				throw error
+			}
+		)
+		return { output, playing }
 	}
 
-	private decode(
+	private load(
 		context: AudioContext,
-		sound: RecordedSound
-	): Promise<AudioBuffer> {
-		const known = this.decoded.get(sound)
-		if (known) return known
-		// decodeAudioData takes the buffer over, so it gets a copy.
-		const decoding = context.decodeAudioData(RECORDINGS[sound].slice().buffer)
-		decoding.catch(() => this.decoded.delete(sound))
-		this.decoded.set(sound, decoding)
-		return decoding
+		sound: RecordedSound | CustomSoundId
+	): Promise<Decoded> {
+		if (isBuiltInSound(sound)) {
+			return this.decode(sound, () =>
+				// decodeAudioData takes the buffer over, so it gets a copy.
+				context
+					.decodeAudioData(RECORDINGS[sound].slice().buffer)
+					.then((buffer) => ({ buffer, gain: 1 }))
+			)
+		}
+		const custom = this.custom.find(sound)
+		if (!custom) return Promise.reject(new SoundLoadError('missing'))
+		return this.decode(custom.path, async () => {
+			const bytes = await this.custom.read(custom.path)
+			if (!bytes) throw new SoundLoadError('missing')
+			const buffer = await context
+				.decodeAudioData(bytes)
+				.catch(() => Promise.reject(new SoundLoadError('unplayable')))
+			const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+				buffer.getChannelData(i)
+			)
+			return { buffer, gain: levelingGain(channels, buffer.sampleRate) }
+		})
 	}
+
+	/** A failure is not kept: the file may be synced or fixed meanwhile. */
+	private decode(key: string, load: () => Promise<Decoded>): Promise<Decoded> {
+		const known = this.decoded.get(key)
+		if (known) return known
+		const loading = load()
+		loading.catch(() => this.decoded.delete(key))
+		this.decoded.set(key, loading)
+		return loading
+	}
+}
+
+/** Custom files stop at their limit, fading out just before it. */
+function startRecording(
+	context: AudioContext,
+	output: AudioNode,
+	buffer: AudioBuffer,
+	gain: number
+): Playing {
+	const source = context.createBufferSource()
+	source.buffer = buffer
+	const envelope = context.createGain()
+	envelope.gain.value = gain
+	source.connect(envelope).connect(output)
+	const start = context.currentTime
+	// A source cannot be told when to stop before it is started.
+	source.start(start)
+	const cut = buffer.duration > CUSTOM_SOUND_LIMIT_SECONDS
+	if (cut) {
+		const end = start + CUSTOM_SOUND_LIMIT_SECONDS
+		envelope.gain.setValueAtTime(gain, end - LIMIT_FADE)
+		envelope.gain.linearRampToValueAtTime(0, end)
+		source.stop(end)
+	}
+	return {
+		seconds: Math.min(buffer.duration, CUSTOM_SOUND_LIMIT_SECONDS),
+		cut,
+	}
+}
+
+function fadeOut(output: GainNode) {
+	const now = output.context.currentTime
+	output.gain.cancelScheduledValues(now)
+	output.gain.setValueAtTime(output.gain.value, now)
+	output.gain.linearRampToValueAtTime(0, now + RELEASE)
+	window.setTimeout(() => output.disconnect(), RELEASE * 2000)
 }
 
 function scheduleTone(

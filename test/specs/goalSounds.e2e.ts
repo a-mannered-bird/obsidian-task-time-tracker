@@ -1,4 +1,5 @@
 import assert from 'node:assert'
+import { readFileSync } from 'node:fs'
 import { browser, expect } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { obsidianPage } from 'wdio-obsidian-service'
@@ -9,6 +10,7 @@ import {
 	resetPluginSettings,
 	settingItem,
 } from './support/settings'
+import { hoverForTooltip } from './support/tooltip'
 import { resetVault } from './support/vault'
 
 const today = dayNote(0)
@@ -50,6 +52,47 @@ async function openGoalSoundPicker() {
 	await expect(item).toBeDisplayed()
 	await item.click()
 	return expectModal('Goal sound')
+}
+
+function savedSounds() {
+	return browser.executeObsidian(({ plugins }) => {
+		const { customSounds, typeSounds, goalSounds } =
+			plugins.obsidianTaskTimeTracker.settings
+		return { customSounds, typeSounds, goalSounds }
+	})
+}
+
+/** A real clip, for the file to decode: the stamp, 0.65 s. */
+const clip = readFileSync(
+	new URL('../../src/app/goals/sounds/stamp.mp3', import.meta.url)
+)
+
+/** A 12 s tone: longer than what plays of a custom sound. */
+const longClip = readFileSync(
+	new URL('../fixtures/long-tone.mp3', import.meta.url)
+)
+
+async function setUpGoal() {
+	await resetVault()
+	await obsidianPage.write('Ding.mp3', clip)
+	await obsidianPage.write('Bell.mp3', clip)
+	await obsidianPage.write('Long.mp3', longClip)
+	await obsidianPage.write(
+		today.path,
+		'- [ ] Read\n      [goal::pages 10/30]\n'
+	)
+	await obsidianPage.openFile(today.path)
+	await openDailyView('Goals')
+}
+
+/** Picks a vault file in the file list opened by Add or Replace. */
+async function pickFile(placeholder: string, name: string) {
+	const files = browser.$(`.prompt input[placeholder="${placeholder}"]`)
+	await expect(files).toBeDisplayed()
+	await browser.keys([...name])
+	const file = browser.$('.prompt').$(`span=${name}`)
+	await expect(file).toBeDisplayed()
+	await file.click()
 }
 
 function savedTypeSounds() {
@@ -168,5 +211,126 @@ describe('goal sounds', function () {
 		await expect(picker.$('label=Default (Harp)').$('input')).toBeChecked()
 		await picker.$('button=Save').click()
 		assert.deepStrictEqual(await savedGoalSounds(), [])
+	})
+
+	it('adds a custom sound, then removes it while used', async function () {
+		await setUpGoal()
+		let picker = await openGoalSoundPicker()
+		await picker.$('button=Add custom sound…').click()
+		await pickFile('Add custom sound', 'Ding')
+		// Added, selected and played: the file decodes.
+		picker = await expectModal('Goal sound')
+		const ding = picker.$('label=Ding')
+		await expect(ding.$('input')).toBeChecked()
+		await expect(picker.$('button[aria-label="Play Ding"]')).toBeDisplayed()
+		// A file already listed is not offered again.
+		await picker.$('button=Add custom sound…').click()
+		const files = browser.$('.prompt input[placeholder="Add custom sound"]')
+		await expect(files).toBeDisplayed()
+		await browser.keys([...'Ding'])
+		await expect(browser.$('.prompt .prompt-results')).toHaveChildren(1)
+		await expect(browser.$('.prompt .suggestion-item')).toHaveText(
+			'Import from this device…'
+		)
+		await browser.keys('Escape')
+		picker = await expectModal('Goal sound')
+		await picker.$('button=Save').click()
+		const added = await savedSounds()
+		assert.strictEqual(added.customSounds.length, 1)
+		const [sound] = added.customSounds
+		assert.strictEqual(sound?.path, 'Ding.mp3')
+		assert.deepStrictEqual(added.goalSounds, [
+			{ key: { taskName: 'Read', metric: 'pages', unit: '' }, sound: sound.id },
+		])
+
+		// A file renamed in Obsidian keeps its sound.
+		await browser.executeObsidian(async ({ app }) => {
+			const file = app.vault.getFileByPath('Ding.mp3')
+			await app.vault.createFolder('Chimes')
+			if (file) await app.fileManager.renameFile(file, 'Chimes/Ding.mp3')
+		})
+		await browser.waitUntil(
+			async () =>
+				(await savedSounds()).customSounds[0]?.path === 'Chimes/Ding.mp3'
+		)
+
+		picker = await openGoalSoundPicker()
+		await picker.$('button[aria-label="Remove Ding"]').click()
+		// In use, so its removal says what goes back to its default.
+		const confirmation = await expectModal('Remove Ding?')
+		await expect(
+			confirmation.$('li=Read · pages: back to the default sound')
+		).toBeDisplayed()
+		await confirmation.$('button=Remove').click()
+		picker = await expectModal('Goal sound')
+		await expect(
+			picker.$('[role="group"][aria-label="Custom"]')
+		).toHaveChildren(2)
+		await expect(picker.$('label=Default (Harp)').$('input')).toBeChecked()
+		await picker.$('button=Cancel').click()
+		// Applied at once, even though the picker was cancelled; the file stays.
+		assert.deepStrictEqual(await savedSounds(), {
+			customSounds: [],
+			typeSounds: {
+				reached: 'harp',
+				over: 'falling-notes',
+				celebration: 'fanfare',
+			},
+			goalSounds: [],
+		})
+		assert.ok(
+			await browser.executeObsidian(
+				({ app }) => app.vault.getFileByPath('Chimes/Ding.mp3') !== null
+			),
+			'the file stays in the vault'
+		)
+	})
+
+	it('plays the first 10 s of a longer file', async function () {
+		await setUpGoal()
+		const picker = await openGoalSoundPicker()
+		await picker.$('button=Add custom sound…').click()
+		await pickFile('Add custom sound', 'Long')
+		await expect(picker.$('label=Long').$('input')).toBeChecked()
+		await expect(picker.$('button[aria-label="Stop Long"]')).toBeDisplayed()
+		await expect(picker.$('span=Plays the first 10 s')).toBeDisplayed()
+		// Another sound cuts it off.
+		await picker.$('button[aria-label="Play Chime"]').click()
+		await expect(picker.$('button[aria-label="Play Long"]')).toBeDisplayed()
+		await expect(picker.$('button[aria-label="Stop Chime"]')).toBeDisplayed()
+		await picker.$('button=Cancel').click()
+	})
+
+	it('shows a missing file, and replaces it', async function () {
+		await setUpGoal()
+		await browser.executeObsidian(async ({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.customSounds = [{ id: 'custom:gone', path: 'Gone.mp3' }]
+			plugin.settings.typeSounds = {
+				...plugin.settings.typeSounds,
+				reached: 'custom:gone',
+			}
+			await plugin.saveSettings()
+		})
+		const picker = await openGoalSoundPicker()
+		await expect(picker.$('label=Default (Gone)').$('input')).toBeChecked()
+		const warning = picker.$('[aria-label="File not found"]')
+		await hoverForTooltip(warning)
+		await expect(browser.$('.tooltip')).toHaveText(
+			expect.stringContaining('Not found at Gone.mp3')
+		)
+		// Its name opens the file list rather than choosing it.
+		await picker.$('label=Gone').click()
+		await pickFile('Replace Gone', 'Bell')
+		await expect(picker.$('label=Bell').$('input')).toBeChecked()
+		await expect(picker.$('label=Default (Bell)')).toBeDisplayed()
+		await expect(picker.$('button[aria-label="Play Bell"]')).toBeDisplayed()
+		await picker.$('button=Cancel').click()
+		// The sound kept its id, so the type using it is mended.
+		const { customSounds, typeSounds } = await savedSounds()
+		assert.deepStrictEqual(customSounds, [
+			{ id: 'custom:gone', path: 'Bell.mp3' },
+		])
+		assert.strictEqual(typeSounds.reached, 'custom:gone')
 	})
 })

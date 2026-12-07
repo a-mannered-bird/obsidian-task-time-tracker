@@ -9,7 +9,7 @@ import {
 } from './goalCrossings'
 import {
 	alertSound,
-	type BuiltInSound,
+	type SoundChain,
 	type GoalOwnSound,
 	type TypeSounds,
 } from './goalSounds'
@@ -87,7 +87,7 @@ export function completesAllGoals(
 
 export type GoalAlert = {
 	/** The sound to play now; the celebration plays its own once it starts. */
-	sound: BuiltInSound | null
+	sound: SoundChain
 	/** The goals with a notice of their own. */
 	notices: GoalCrossing[]
 	celebrates: boolean

@@ -2,6 +2,7 @@ import { allGoalsState, describeCelebration } from 'core/goals/allGoals'
 import { allGoalsStreak } from 'core/goals/allGoalsStreak'
 import type { GoalCard } from 'core/goals/goalCards'
 import { cardColor } from 'core/goals/goalStyle'
+import { typeSoundChain } from 'core/goals/goalSounds'
 import { afterLastInput } from 'app/kit/lastInput'
 import type TaskTimeTracker from 'main'
 import { throwConfetti } from './confetti'
@@ -89,8 +90,9 @@ export class GoalCelebration {
 
 	private start(day: GoalDay): void {
 		const { path, cards } = day
-		const sound = this.plugin.settings.typeSounds.celebration
-		if (sound !== 'none') this.plugin.sounds.play(sound)
+		this.plugin.sounds.play(
+			typeSoundChain('celebration', this.plugin.settings.typeSounds)
+		)
 		const tab = this.tabInView(path)
 		const win = tab?.element.win ?? window.activeWindow
 		this.whenSeen(win, path, () => {

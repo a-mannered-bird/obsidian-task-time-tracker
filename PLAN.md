@@ -372,11 +372,11 @@ A goal's own sound:
 
 Custom sounds:
 
-- [ ] Core: custom sound list, what removing one reverts (and its confirmation text), the fallbacks, the leveling gain; unit tests.
-- [ ] "Add custom sound…": vault audio files, "Import from this device…" into the attachment folder, 10 MB limit, path kept on rename and move.
-- [ ] Playback of files: 10 s cap with fade, leveling, the missing or unplayable notice with "Replace…", once per sound per session.
-- [ ] The picker's custom rows: remove (with its confirmation when used), the warning row and its tooltip, Replace.
-- [ ] E2E: adding, removing a used sound, a missing file shown and replaced; guide.
+- [x] Core: custom sound list, what removing one reverts (and its confirmation text), the fallbacks, the leveling gain; unit tests.
+- [x] "Add custom sound…": vault audio files, "Import from this device…" into the attachment folder, 10 MB limit, path kept on rename and move.
+- [x] Playback of files: 10 s cap with fade, leveling, the missing or unplayable notice with "Replace…", once per sound per session.
+- [x] The picker's custom rows: remove (with its confirmation when used), the warning row and its tooltip, Replace.
+- [x] E2E: adding, removing a used sound, a missing file shown and replaced; guide.
 
 ## Later
 

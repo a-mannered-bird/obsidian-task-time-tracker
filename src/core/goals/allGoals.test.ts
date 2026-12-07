@@ -134,7 +134,7 @@ describe('goalAlert', () => {
 		const before = cards([...run(10), ...write('09:50')])
 		const after = cards([...run(10), ...write('10:00')])
 		expect(alert(before, after)).toEqual({
-			sound: null,
+			sound: [],
 			notices: [],
 			celebrates: true,
 		})
@@ -146,7 +146,7 @@ describe('goalAlert', () => {
 		const { sound, notices, celebrates } = alert(before, after, {
 			sounds: { ...DEFAULT_TYPE_SOUNDS, celebration: 'none' },
 		})
-		expect(sound).toBe('chime')
+		expect(sound).toEqual(['chime'])
 		expect(notices).toEqual([])
 		expect(celebrates).toBe(true)
 	})
@@ -155,7 +155,7 @@ describe('goalAlert', () => {
 		const before = cards([...run(8), ...write('09:50')])
 		const after = cards([...run(8), ...write('10:00')])
 		const { sound, notices, celebrates } = alert(before, after)
-		expect(sound).toBe('chime')
+		expect(sound).toEqual(['chime'])
 		expect(notices).toHaveLength(1)
 		expect(celebrates).toBe(false)
 	})
@@ -166,7 +166,7 @@ describe('goalAlert', () => {
 			cards(write('10:00')),
 			{ celebrate: false }
 		)
-		expect(sound).toBe('chime')
+		expect(sound).toEqual(['chime'])
 		expect(notices).toHaveLength(1)
 		expect(celebrates).toBe(false)
 	})
@@ -190,7 +190,7 @@ describe('goalAlert', () => {
 		const before = cards([...run(8), ...snacks(2)])
 		const after = cards([...run(10), ...snacks(3)])
 		const { sound, celebrates } = alert(before, after)
-		expect(sound).toBe('falling-notes')
+		expect(sound).toEqual(['falling-notes'])
 		expect(celebrates).toBe(false)
 	})
 

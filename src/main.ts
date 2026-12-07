@@ -58,7 +58,15 @@ import { IssueWatch } from 'app/manage/issueWatch'
 import { GoalCelebration } from 'app/goals/celebration'
 import { hideGoalNotices } from 'app/goals/goalNotices'
 import { SoundPlayer } from 'app/goals/goalSounds'
-import { readGoalSounds, readTypeSounds } from 'core/goals/goalSounds'
+import {
+	readCustomSounds,
+	readGoalSounds,
+	readTypeSounds,
+} from 'core/goals/goalSounds'
+import {
+	customSoundSource,
+	registerCustomSoundPaths,
+} from 'app/goals/customSounds'
 import {
 	openMetricManager,
 	openTagManager,
@@ -102,10 +110,13 @@ export default class TaskTimeTracker extends Plugin {
 	/** What the goal alerts last saw, told of the targets typed in cards. */
 	readonly goalWatch = new GoalCrossingWatch()
 	/** Goal sounds, silent while the setting is off. */
-	readonly sounds = new SoundPlayer(() => ({
-		enabled: this.settings.playSounds,
-		volume: this.settings.soundVolume,
-	}))
+	readonly sounds = new SoundPlayer(
+		() => ({
+			enabled: this.settings.playSounds,
+			volume: this.settings.soundVolume,
+		}),
+		customSoundSource(this)
+	)
 	/** Confetti and notice once a day's goals are all reached. */
 	readonly celebration = new GoalCelebration(this)
 	/** The settings as components follow them; see LiveSettings. */
@@ -161,6 +172,7 @@ export default class TaskTimeTracker extends Plugin {
 		this.issues.register()
 		// Before any daily view subscribes: the sound comes with the ring.
 		registerGoalAlerts(this)
+		registerCustomSoundPaths(this)
 		this.watchNoteSource()
 		registerUserEditLog(this)
 
@@ -243,8 +255,10 @@ export default class TaskTimeTracker extends Plugin {
 			DEFAULT_SETTINGS,
 			data as Partial<TaskTimeTrackerSettings>
 		)
-		this.settings.typeSounds = readTypeSounds(data.typeSounds)
-		this.settings.goalSounds = readGoalSounds(data.goalSounds)
+		const customSounds = readCustomSounds(data.customSounds)
+		this.settings.customSounds = customSounds
+		this.settings.typeSounds = readTypeSounds(data.typeSounds, customSounds)
+		this.settings.goalSounds = readGoalSounds(data.goalSounds, customSounds)
 		// The stats tab was dropped; a view last left on it opens the tracker.
 		if (!isDailyViewTab(this.settings.lastDailyViewTab))
 			this.settings.lastDailyViewTab = DEFAULT_SETTINGS.lastDailyViewTab

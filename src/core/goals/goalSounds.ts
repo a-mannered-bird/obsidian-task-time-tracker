@@ -73,8 +73,33 @@ export const BUILT_IN_SOUND_NAMES: Record<BuiltInSound, string> = {
 	'sad-trombone': 'Sad trombone',
 }
 
-/** A type's sound: one of the built-in sounds, or none. */
-export type SoundChoice = BuiltInSound | 'none'
+/** An audio file of the vault, offered with the built-in sounds. */
+export type CustomSound = { id: CustomSoundId; path: string }
+
+/** Kept when the file moves or is replaced, so the choices using it stay. */
+export type CustomSoundId = `custom:${string}`
+
+export function isCustomSoundId(value: unknown): value is CustomSoundId {
+	return typeof value === 'string' && value.startsWith('custom:')
+}
+
+/** The file name without its folder and extension. */
+export function customSoundName(sound: Pick<CustomSound, 'path'>): string {
+	const file = sound.path.slice(sound.path.lastIndexOf('/') + 1)
+	const dot = file.lastIndexOf('.')
+	return dot > 0 ? file.slice(0, dot) : file
+}
+
+export type PlayableSound = BuiltInSound | CustomSoundId
+
+/** A type's or a goal's sound: a built-in one, a custom one, or none. */
+export type SoundChoice = PlayableSound | 'none'
+
+/**
+ * A sound to play, then those to play instead if it cannot be: a custom
+ * file missing or unplayable. Empty: silence.
+ */
+export type SoundChain = PlayableSound[]
 
 export type TypeSounds = Record<GoalSoundType, SoundChoice>
 
@@ -93,18 +118,29 @@ export function isBuiltInSound(value: unknown): value is BuiltInSound {
 	return BUILT_IN_SOUNDS.some((sound) => sound === value)
 }
 
-function isSoundChoice(value: unknown): value is SoundChoice {
-	return value === 'none' || isBuiltInSound(value)
+/** A sound known now: a custom one must still be in the list. */
+type KnownSound = (value: unknown) => value is SoundChoice
+
+function knownSound(customSounds: CustomSound[]): KnownSound {
+	return (value): value is SoundChoice =>
+		value === 'none' ||
+		isBuiltInSound(value) ||
+		customSounds.some(({ id }) => id === value)
 }
 
 /**
  * The type sounds as saved, each unknown or missing one at its default: a
- * sound removed by an update, or data from before the setting existed.
+ * sound removed by an update, a custom sound removed on another device, or
+ * data from before the setting existed.
  */
-export function readTypeSounds(saved: unknown): TypeSounds {
+export function readTypeSounds(
+	saved: unknown,
+	customSounds: CustomSound[]
+): TypeSounds {
 	if (typeof saved !== 'object' || saved === null) return DEFAULT_TYPE_SOUNDS
+	const isKnown = knownSound(customSounds)
 	const valid = (value: unknown, type: GoalSoundType) =>
-		isSoundChoice(value) ? value : DEFAULT_TYPE_SOUNDS[type]
+		isKnown(value) ? value : DEFAULT_TYPE_SOUNDS[type]
 	return {
 		reached: valid('reached' in saved ? saved.reached : null, 'reached'),
 		over: valid('over' in saved ? saved.over : null, 'over'),
@@ -200,8 +236,30 @@ export function soundSections(
 	}))
 }
 
-export function soundChoiceName(choice: SoundChoice): string {
-	return choice === 'none' ? 'No sound' : BUILT_IN_SOUND_NAMES[choice]
+export function soundChoiceName(
+	choice: SoundChoice,
+	customSounds: CustomSound[]
+): string {
+	if (choice === 'none') return 'No sound'
+	if (isBuiltInSound(choice)) return BUILT_IN_SOUND_NAMES[choice]
+	const custom = customSounds.find(({ id }) => id === choice)
+	return custom ? customSoundName(custom) : 'Unknown sound'
+}
+
+function isCustomSound(value: unknown): value is CustomSound {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'id' in value &&
+		isCustomSoundId(value.id) &&
+		'path' in value &&
+		typeof value.path === 'string' &&
+		value.path !== ''
+	)
+}
+
+export function readCustomSounds(saved: unknown): CustomSound[] {
+	return Array.isArray(saved) ? saved.filter(isCustomSound) : []
 }
 
 /** A goal's own sound, overriding its type's. */
@@ -229,23 +287,54 @@ function isGoalKey(value: unknown): value is GoalKey {
 	)
 }
 
-function isGoalOwnSound(value: unknown): value is GoalOwnSound {
-	return (
-		typeof value === 'object' &&
-		value !== null &&
-		'key' in value &&
-		isGoalKey(value.key) &&
-		'sound' in value &&
-		isSoundChoice(value.sound)
+/**
+ * The goals' own sounds as saved, without those whose sound is unknown (a
+ * sound removed by an update, a custom sound removed on another device):
+ * they follow their type again.
+ */
+export function readGoalSounds(
+	saved: unknown,
+	customSounds: CustomSound[]
+): GoalOwnSound[] {
+	if (!Array.isArray(saved)) return []
+	const isKnown = knownSound(customSounds)
+	return saved.filter(
+		(value: unknown): value is GoalOwnSound =>
+			typeof value === 'object' &&
+			value !== null &&
+			'key' in value &&
+			isGoalKey(value.key) &&
+			'sound' in value &&
+			isKnown(value.sound)
 	)
 }
 
 /**
- * The goals' own sounds as saved, without those whose sound is unknown (a
- * sound removed by an update): they follow their type again.
+ * A choice and what plays if it is a custom file that cannot: its type's
+ * sound for a goal's own one (`type` given), then the type's built-in
+ * default. A built-in sound always plays, so the chain ends there.
  */
-export function readGoalSounds(saved: unknown): GoalOwnSound[] {
-	return Array.isArray(saved) ? saved.filter(isGoalOwnSound) : []
+function soundChain(
+	choice: PlayableSound,
+	type: GoalSoundType,
+	typeSound: SoundChoice | null
+): SoundChain {
+	const chain: SoundChain = []
+	for (const sound of [choice, typeSound, DEFAULT_TYPE_SOUNDS[type]]) {
+		if (sound === null || sound === 'none' || chain.includes(sound)) continue
+		chain.push(sound)
+		if (isBuiltInSound(sound)) break
+	}
+	return chain
+}
+
+/** A type's sound and its fallback; empty when the type has no sound. */
+export function typeSoundChain(
+	type: GoalSoundType,
+	sounds: TypeSounds
+): SoundChain {
+	const choice = sounds[type]
+	return choice === 'none' ? [] : soundChain(choice, type, null)
 }
 
 /**
@@ -255,15 +344,16 @@ export function readGoalSounds(saved: unknown): GoalOwnSound[] {
  * Among the goals of the type that wins, one with a sound of its own plays
  * it, else the first in card order. A celebration plays its own sound
  * instead, unless it has none: then the goals keep theirs, so the last
- * success of the day is not the only silent one.
+ * success of the day is not the only silent one. The sound comes with its
+ * fallbacks (see `soundChain`).
  */
 export function alertSound(
 	crossings: GoalCrossing[],
 	celebrates: boolean,
 	sounds: TypeSounds,
 	goalSounds: GoalOwnSound[]
-): BuiltInSound | null {
-	if (celebrates && sounds.celebration !== 'none') return null
+): SoundChain {
+	if (celebrates && sounds.celebration !== 'none') return []
 	const audible = crossings.flatMap((crossing) => {
 		const own = ownGoalSound(goalSounds, crossing.card.key)
 		const choice = own ?? sounds[crossing.sound]
@@ -271,5 +361,9 @@ export function alertSound(
 	})
 	const type = crossingSound(audible.map(({ crossing }) => crossing))
 	const ofType = audible.filter(({ crossing }) => crossing.sound === type)
-	return (ofType.find(({ own }) => own !== null) ?? ofType[0])?.choice ?? null
+	const played = ofType.find(({ own }) => own !== null) ?? ofType[0]
+	if (!played) return []
+	const { crossing, own, choice } = played
+	const typeSound = own === null ? null : sounds[crossing.sound]
+	return soundChain(choice, crossing.sound, typeSound)
 }
