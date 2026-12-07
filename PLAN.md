@@ -383,8 +383,8 @@ Custom sounds:
 Decisions: [Goals without a target](docs/decisions/2026-12-07-goals-without-a-target.md).
 
 - [x] Core: a `0` target read and typed as no target (`<0` kept), the target stepper stopping above 0, the most recent target of a goal, results asked once for goals without a target (tick, End day's list), the streak skipping days without a target; unit tests. (2026-12-07: `metricTarget` in `core/model/goals.ts` is the one place deciding it, used by the parser, the typed targets and `metricTargetAfter`, which the card's target edit now goes through; an at most target still steps down to `<0`; `latestTarget` in `core/goals/goalStyle.ts`, beside `goalStreak`, waits for the card's "+ Target".)
-- [ ] Goals tab: card without a ring, values row without `/`, "+ Target" filled with the most recent target, "Remove target" in the ⋯ menu, "no target" on suggested cards.
-- [ ] Tracker: the dotted line and its tooltip.
+- [x] Goals tab: card without a ring, values row without `/`, "+ Target" filled with the most recent target, "Remove target" in the ⋯ menu, "no target" on suggested cards. (2026-12-07: "Remove target" shows an Undo notice like Delete goal; the suggested card reads "No target"; the guide's Goals tab section has a "Days without a target" part.)
+- [x] Tracker: the dotted line and its tooltip. (2026-12-07: the tooltip reads `🏃 distance · 8 km · no target`.)
 - [ ] Add goal and Set goal…: "Target (optional)" for a known metric, a unit alone or nothing for a new one.
 - [ ] Stats: "in all" total on the Goals table's rows and its tooltip; unit tests.
 - [ ] E2E: removing a target from the menu and adding it back with "+ Target" (exact markdown after each), a tick asking once, the celebration when removing the last target not reached.

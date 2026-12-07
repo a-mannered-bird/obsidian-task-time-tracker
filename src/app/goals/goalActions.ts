@@ -3,6 +3,7 @@ import type { Goal, MetricGoal, TagGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import {
 	describeGoalDeleted,
+	describeTargetRemoved,
 	describeGoalRecorded,
 	describeGoalSet,
 	describeGoalsAdded,
@@ -54,6 +55,7 @@ import {
 	type DoneBadgeChoice,
 } from 'core/goals/goalStyle'
 import { TaskNote } from 'core/model/note'
+import { metricTarget } from 'core/model/goals'
 import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import { NOTICE_ICON } from 'core/model/noticeText'
 import { noteTagGoals, setTagGoals } from 'core/model/tagGoals'
@@ -184,6 +186,27 @@ export async function deleteGoal(
 	const write = recorder.written()
 	if (!wrote(outcome) || !write || !deleted) return
 	showUndoNotice(plugin, edit, describeGoalDeleted(key.taskName, deleted))
+}
+
+/** Remove a metric goal's target, keeping its result: undone from its notice. */
+export async function removeGoalTarget(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	key: GoalKey
+): Promise<void> {
+	const edit = plugin.history.begin()
+	let written: Goal | null = null
+	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
+		updateGoal(content, key, (goal) => {
+			written =
+				goal.kind === 'metric'
+					? { ...goal, ...metricTarget(null, false) }
+					: goal
+			return written
+		})
+	)
+	if (!wrote(outcome) || !written) return
+	showUndoNotice(plugin, edit, describeTargetRemoved(key.taskName, written))
 }
 
 /** Write suggested goals as if typed, targets only. */

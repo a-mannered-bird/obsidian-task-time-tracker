@@ -8,6 +8,7 @@
 		chooseGoalEmoji,
 		deleteGoal,
 		dismissGoalSuggestions,
+		removeGoalTarget,
 		goalBarHidden,
 		rejectGoalSuggestions,
 		resetGoalSuggestions,
@@ -52,7 +53,9 @@
 	import {
 		achievedField,
 		hasGoalKey,
+		offeredTarget,
 		targetField,
+		stepTypedTarget,
 		stepTypedTimeTarget,
 		stepTypedValue,
 		typedFieldValue,
@@ -64,6 +67,7 @@
 		cardEmoji,
 		doneBadgeOf,
 		goalStreak,
+		latestTarget,
 		metricColorOrigin,
 		ownGoalBadge,
 		stampText,
@@ -172,6 +176,34 @@
 					skip
 				)
 			: tagGoalStreak(plugin.vaultTasks.notes(), card.tag, log.date, skip)
+	}
+
+	/** The metric card whose "+ Target" was clicked, showing its field. */
+	let addingTarget = $state<string | null>(null)
+
+	/** What "+ Target" fills its field with: the goal's latest target. */
+	function offered(card: GoalCard): string {
+		if (card.goal.kind !== 'metric' || !log || !indexReady) return ''
+		const occurrences = plugin.vaultTasks.occurrences(card.key.taskName)
+		return offeredTarget(
+			card.goal,
+			latestTarget(occurrences, card.key, log.date)
+		)
+	}
+
+	/** Leave the field "+ Target" opened: Enter writes, Esc leaves none. */
+	function commitAdded(
+		event: FocusEvent & { currentTarget: HTMLInputElement },
+		card: GoalCard
+	) {
+		addingTarget = null
+		const value = event.currentTarget.value.trim()
+		if (value !== '' && log) void writeTarget(card, log.file, value)
+	}
+
+	function focusAdded(input: HTMLInputElement) {
+		input.focus()
+		input.select()
 	}
 
 	/** The badge of a done card: its own, else the setting's. */
@@ -486,6 +518,14 @@
 					.onClick(() => void toggleGoalBar(plugin, card.key))
 			)
 		}
+		if (card.goal.kind === 'metric' && card.target !== null) {
+			menu.addItem((item) =>
+				item
+					.setTitle('Remove target')
+					.setIcon('target')
+					.onClick(() => void removeGoalTarget(plugin, file, card.key))
+			)
+		}
 		menu.addItem((item) =>
 			item
 				.setTitle('Delete goal (this note only)')
@@ -677,6 +717,8 @@
 	{@const achieved =
 		card.goal.kind === 'metric' ? achievedField(card.goal) : null}
 	{@const target = targetField(card.goal)}
+	{@const untargeted = card.goal.kind === 'metric' && card.target === null}
+	{@const adding = untargeted && addingTarget === card.id}
 	{@const found = issues.get(goalLabel(card.goal)) ?? []}
 	<div
 		class="goal-card"
@@ -721,8 +763,14 @@
 					onclick={() => log && void stepGoal(plugin, log.file, card.key, -1)}
 				></button>
 			{/if}
-			<div class="ring-stack" class:pops={popped.has(card.id)}>
-				<div class="ring" role="img" aria-label={describeRing(card)}></div>
+			<div
+				class="ring-stack"
+				class:is-unringed={untargeted}
+				class:pops={popped.has(card.id)}
+			>
+				{#if !untargeted}
+					<div class="ring" role="img" aria-label={describeRing(card)}></div>
+				{/if}
 				<button
 					class="ring-emoji"
 					aria-label="Emoji of {card.title}"
@@ -770,8 +818,26 @@
 					>{formatGoalMinutes(card.achieved ?? 0)}</span
 				>
 			{/if}
-			<span aria-hidden="true">/</span>
-			{#if target.type === 'number'}
+			{#if adding}
+				<span aria-hidden="true">/</span>
+				<input
+					class="field"
+					aria-label="Target of {card.title}"
+					type="text"
+					inputmode="decimal"
+					value={offered(card)}
+					size={size(offered(card))}
+					use:focusAdded
+					onblur={(event) => commitAdded(event, card)}
+					onkeydown={(event) =>
+						fieldKeys(event, '', (typed, direction) =>
+							card.goal.kind === 'metric'
+								? stepTypedTarget(card.goal, typed, direction)
+								: typed
+						)}
+				/>
+			{:else if !untargeted && target.type === 'number'}
+				<span aria-hidden="true">/</span>
 				{#if target.atMost}
 					<span class="at-most" use:instantTooltip={() => ['At most']}
 						>&lt;</span
@@ -796,7 +862,8 @@
 								: typed
 						)}
 				/>
-			{:else}
+			{:else if !untargeted}
+				<span aria-hidden="true">/</span>
 				<input
 					class="field"
 					aria-label="Target of {card.title}"
@@ -817,6 +884,14 @@
 			{/if}
 			{#if card.goal.kind === 'metric' && card.goal.unit}
 				<span class="unit">{card.goal.unit}</span>
+			{/if}
+			{#if untargeted && !adding}
+				<button
+					class="add-target"
+					aria-label="Add a target to {card.title}"
+					disabled={!log}
+					onclick={() => (addingTarget = card.id)}>+ Target</button
+				>
 			{/if}
 		</div>
 		{#if card.state === 'done'}
@@ -1261,6 +1336,12 @@
 		grid-area: 1 / 1;
 	}
 
+	/* Without its ring, the emoji keeps the ring's place: cards stay aligned. */
+	.ring-stack.is-unringed {
+		width: 54px;
+		height: 54px;
+	}
+
 	/* Pinned against theme button styles, as the step buttons below are. */
 	.goal-card .ring-stack button.ring-emoji {
 		display: grid;
@@ -1398,6 +1479,25 @@
 	.unit,
 	.at-most {
 		color: var(--text-muted);
+	}
+
+	/* Unset: a text link in the values row, not one of Obsidian's buttons. */
+	.goal-card .values button.add-target {
+		all: unset;
+		padding: 0 4px;
+		border-radius: 5px;
+		color: var(--text-accent);
+		font-size: var(--font-ui-small);
+		line-height: 1.5;
+		cursor: pointer;
+	}
+
+	.goal-card .values button.add-target:hover:enabled {
+		background: var(--background-modifier-hover);
+	}
+
+	.goal-card .values button.add-target:focus-visible {
+		box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
 	}
 
 	.goal-card.is-suggested {

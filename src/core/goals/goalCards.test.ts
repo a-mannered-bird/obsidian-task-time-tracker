@@ -262,6 +262,18 @@ describe('goalSuggestions', () => {
 		])
 	})
 
+	it('says when a suggested goal comes without a target', () => {
+		const [anki] = parseTasks(['- [ ] Anki', '  [goal::cards 120]'])
+		const suggestions = goalSuggestions(note, (name) =>
+			name === 'Anki'
+				? { date: new Date(2026, 7, 15), goals: anki!.goals }
+				: null
+		)
+		expect(suggestions.map((s) => describeSuggestedTarget(s.goal))).toEqual([
+			'No target',
+		])
+	})
+
 	it("sets apart the ones rejected for the note's day", () => {
 		const dismissals = [
 			{ day: '2026-08-16', taskName: 'Anki', metric: 'cards', unit: '' },

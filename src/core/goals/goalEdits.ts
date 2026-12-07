@@ -417,6 +417,17 @@ export function typedFieldValue(field: GoalField, value: string): string {
 }
 
 /** A target as its field shows it: `10`, `<80`, `1h30m`, `<30m`. */
+/**
+ * What "+ Target" puts in the field of a goal without a target: its most
+ * recent target, or nothing when it never had one.
+ */
+export function offeredTarget(
+	goal: MetricGoal,
+	latest: Pick<MetricGoal, 'target' | 'atMost'> | null
+): string {
+	return latest ? formatTargetField({ ...goal, ...latest }) : ''
+}
+
 export function formatTargetField(goal: Goal): string {
 	if (goal.kind === 'time') {
 		return `${goal.atMost ? '<' : ''}${formatGoalMinutes(goal.minutes)}`

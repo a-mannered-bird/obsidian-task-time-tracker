@@ -483,9 +483,10 @@ export function missingResults(tasks: Task[]): string[] {
 export const MISSING_RESULTS_MESSAGE =
 	'No results entered for the following goals:'
 
-/** A suggestion's line under the ring: `/ 50 reviews`, `1h`. */
+/** A suggestion's line under the ring: `/ 50 reviews`, `1h`, `No target`. */
 export function describeSuggestedTarget(goal: Goal): string {
 	if (goal.kind === 'time') return formatTargetField(goal)
+	if (goal.target === null) return 'No target'
 	return `/ ${formatTargetField(goal)} ${goal.unit}`.trim()
 }
 
@@ -504,6 +505,10 @@ export function describeGoalRecorded(taskName: string, goal: Goal): string {
 
 export function describeGoalDeleted(taskName: string, goal: Goal): string {
 	return `${NOTICE_ICON.remove} Deleted the goal ${noticeGoal(taskName, goal)}.`
+}
+
+export function describeTargetRemoved(taskName: string, goal: Goal): string {
+	return `${NOTICE_ICON.remove} Removed the target of ${noticeTask(taskName)} · ${goalLabel(goal)}.`
 }
 
 export function describeTagGoalSet(goal: TagGoal): string {

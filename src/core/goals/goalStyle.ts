@@ -375,15 +375,18 @@ export function trackerGoalBars(
 	return cards.filter((card) => !hasGoalKey(hidden, card.key))
 }
 
-/** A bar's tooltip: `🏃 distance · 8 / 10 km · 80%`. */
+/** A bar's tooltip: `🏃 distance · 8 / 10 km · 80%`, `… · 8 km · no target`. */
 export function describeGoalBar(card: GoalCard, emoji: string): string {
 	const { goal } = card
 	const achieved =
 		goal.kind === 'time'
 			? formatGoalMinutes(card.achieved ?? 0)
 			: formatGoalNumber(card.achieved ?? 0, goal.decimalComma)
-	const limit = formatTargetField(goal) || '…'
 	const unit = goal.kind === 'metric' && goal.unit ? ` ${goal.unit}` : ''
+	if (card.target === null) {
+		return `${emoji} ${goalLabel(goal)} · ${achieved}${unit} · no target`
+	}
+	const limit = formatTargetField(goal)
 	const share = Math.round(card.progress * 100)
 	const status =
 		card.state === 'over'

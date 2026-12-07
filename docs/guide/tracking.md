@@ -70,7 +70,7 @@ When other notes hold the task with other tags, saving asks where the change goe
 
 ### Goals in the tracker
 
-A task with [goals](goals.md) shows one thin bar per goal under its row, filling up as you go. Hover it for the numbers; click it to record a result.
+A task with [goals](goals.md) shows one thin bar per goal under its row, filling up as you go. Hover it for the numbers; click it to record a result. A goal without a target that day shows as a dotted line instead.
 
 ## The day
 

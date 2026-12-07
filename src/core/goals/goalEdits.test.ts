@@ -8,6 +8,7 @@ import {
 	typedFieldValue,
 	goalStep,
 	metricTargetAfter,
+	offeredTarget,
 	parseTypedChange,
 	parseTypedNumber,
 	parseTypedTarget,
@@ -182,6 +183,16 @@ describe('typed values', () => {
 			atMost: false,
 			unit: 'km',
 		})
+	})
+
+	it('offers back the latest target, as typed, or nothing', () => {
+		const distance = metric('distance 8 km')
+		expect(offeredTarget(distance, { target: 10, atMost: false })).toBe('10')
+		expect(offeredTarget(distance, { target: 12, atMost: true })).toBe('<12')
+		expect(
+			offeredTarget(metric('pace 5,2 min/km'), { target: 5.5, atMost: true })
+		).toBe('<5,5')
+		expect(offeredTarget(distance, null)).toBe('')
 	})
 
 	it('shows a target as typed back', () => {

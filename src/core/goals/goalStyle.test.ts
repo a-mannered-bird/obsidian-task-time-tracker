@@ -261,6 +261,15 @@ describe('tracker bars', () => {
 			'• weight · 81,4 / <80 kg · over the limit',
 		])
 	})
+
+	it('describes a bar without a target by its result alone', () => {
+		const [card] = goalCards(
+			parseTasks(['- [ ] Run', '      [goal::distance 8 km]']),
+			now,
+			false
+		)
+		expect(describeGoalBar(card!, '•')).toBe('• distance · 8 km · no target')
+	})
 })
 
 describe('tagGoalStreak', () => {

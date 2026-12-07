@@ -21,6 +21,10 @@ The Goals tab of the daily view shows one card per goal of the day, grouped by t
 - **Group by** shows the cards by task (the default), by first tag, or side by side.
 - **Tags**, the last group, holds the tag goals, with its own Add tag goal card.
 
+### Days without a target
+
+A goal of your own can go without a target on some days: you still record its result, but nothing judges it that day, so a rest day breaks no streak. Its card has no ring, only the emoji, and shows the result alone (`8 km`) with a **+ Target** button. The button opens the target field filled with the goal's latest target: press Enter to put it back, type another one, or press Esc to stay without. To remove a target, choose **Remove target** in the card's ⋯ menu, or clear the field or type `0`. A limit of `<0` ("no snacks") stays a limit. Time and tag goals always have a target.
+
 Each card's ⋯ menu has two parts: what all the goals of the metric share, then what belongs to this goal alone. On a `distance` goal:
 
 | Entry                                 | What it changes                                               |
@@ -32,6 +36,7 @@ Each card's ⋯ menu has two parts: what all the goals of the metric share, then
 | **Goal sound…**                       | This task's distance goal, on every day                       |
 | **Skip days without goal in streaks** | This task's distance goal, on every day                       |
 | **Hide goal bar in tracker**          | This task's distance goal, on every day                       |
+| **Remove target**                     | The goal of this note keeps its result, without a target      |
 | **Delete goal (this note only)**      | The goal of this note; other days keep theirs                 |
 
 On a tag goal, the first part holds the tag's color.
@@ -40,7 +45,7 @@ The emoji inside the ring is a button that changes the emoji of every goal of th
 
 ### In the tracker
 
-Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its emoji to open the card on the Goals tab. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one.
+Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its emoji to open the card on the Goals tab. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one. A goal without a target that day shows as a dotted line, which records a result all the same.
 
 ### Results asked when you tick
 
