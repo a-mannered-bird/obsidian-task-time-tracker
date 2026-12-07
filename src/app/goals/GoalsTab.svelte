@@ -4,6 +4,7 @@
 	import {
 		addSuggestedGoals,
 		chooseGoalBadge,
+		chooseGoalSound,
 		chooseGoalEmoji,
 		deleteGoal,
 		dismissGoalSuggestions,
@@ -462,6 +463,12 @@
 				.setTitle('Goal done badge…')
 				.setIcon('award')
 				.onClick(() => void chooseGoalBadge(plugin, card.key))
+		)
+		menu.addItem((item) =>
+			item
+				.setTitle('Goal sound…')
+				.setIcon('volume-2')
+				.onClick(() => void chooseGoalSound(plugin, card))
 		)
 		menu.addItem((item) =>
 			item

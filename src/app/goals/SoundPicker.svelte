@@ -10,25 +10,36 @@
 	let {
 		sections,
 		initial,
+		fallback,
 		listen,
 		onselect,
 	}: {
 		sections: SoundSection[]
-		initial: SoundChoice
+		/** null: following the fallback. */
+		initial: SoundChoice | null
+		/** A first row choosing to follow another setting, and what it plays now. */
+		fallback?: { label: string; sound: SoundChoice }
 		listen: (sound: BuiltInSound, ended: () => void) => Preview
-		onselect: (choice: SoundChoice) => void
+		onselect: (choice: SoundChoice | null) => void
 	} = $props()
+
+	const FALLBACK_ROW = 'fallback'
 
 	// svelte-ignore state_referenced_locally
 	let selected = $state(initial)
-	let playing = $state<BuiltInSound | null>(null)
+	/** The row playing: a sound, or the fallback row. */
+	let playing = $state<string | null>(null)
 	let preview: Preview | null = null
 	const group = `task-time-tracker-sound-${Math.random().toString(36).slice(2)}`
 
-	function play(sound: BuiltInSound) {
-		playing = sound
+	function play(row: string, sound: SoundChoice) {
+		if (sound === 'none') {
+			stop()
+			return
+		}
+		playing = row
 		preview = listen(sound, () => {
-			if (playing === sound) playing = null
+			if (playing === row) playing = null
 		})
 	}
 
@@ -40,24 +51,50 @@
 
 	// A click on a row selects it and plays it, the row already selected
 	// included: radios report arrow keys and Space as clicks too.
-	function choose(choice: SoundChoice) {
+	function choose(choice: SoundChoice | null) {
 		selected = choice
 		onselect(choice)
-		if (choice === 'none') stop()
-		else play(choice)
+		if (choice === null) {
+			if (fallback) play(FALLBACK_ROW, fallback.sound)
+		} else play(choice, choice)
 	}
 
-	function toggle(sound: BuiltInSound) {
-		if (playing === sound) stop()
-		else play(sound)
+	function toggle(row: string, sound: SoundChoice) {
+		if (playing === row) stop()
+		else play(row, sound)
 	}
 </script>
+
+{#snippet playButton(row: string, sound: SoundChoice, name: string)}
+	<button
+		class="clickable-icon"
+		aria-label={playing === row ? `Stop ${name}` : `Play ${name}`}
+		use:icon={playing === row ? 'square' : 'play'}
+		onclick={() => toggle(row, sound)}
+	></button>
+{/snippet}
 
 <div
 	class="task-time-tracker-sound-picker"
 	role="radiogroup"
 	aria-label="Sounds"
 >
+	{#if fallback}
+		<div class="task-time-tracker-sound-row">
+			<label>
+				<input
+					type="radio"
+					name={group}
+					checked={selected === null}
+					onclick={() => choose(null)}
+				/>
+				<span class="task-time-tracker-sound-name">{fallback.label}</span>
+			</label>
+			{#if fallback.sound !== 'none'}
+				{@render playButton(FALLBACK_ROW, fallback.sound, fallback.label)}
+			{/if}
+		</div>
+	{/if}
 	<label class="task-time-tracker-sound-row">
 		<input
 			type="radio"
@@ -86,12 +123,7 @@
 							<span class="task-time-tracker-option-note">Default</span>
 						{/if}
 					</label>
-					<button
-						class="clickable-icon"
-						aria-label={playing === sound ? `Stop ${name}` : `Play ${name}`}
-						use:icon={playing === sound ? 'square' : 'play'}
-						onclick={() => toggle(sound)}
-					></button>
+					{@render playButton(sound, sound, name)}
 				</div>
 			{/each}
 		</div>

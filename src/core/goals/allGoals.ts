@@ -7,7 +7,12 @@ import {
 	soundedCrossings,
 	type GoalCrossing,
 } from './goalCrossings'
-import { alertSound, type BuiltInSound, type TypeSounds } from './goalSounds'
+import {
+	alertSound,
+	type BuiltInSound,
+	type GoalOwnSound,
+	type TypeSounds,
+} from './goalSounds'
 import { cardColor, cardEmoji, type MetricSettings } from './goalStyle'
 
 /**
@@ -96,11 +101,22 @@ export function goalAlert(
 		dayEnded,
 		celebrate,
 		sounds,
-	}: { dayEnded: boolean; celebrate: boolean; sounds: TypeSounds }
+		goalSounds,
+	}: {
+		dayEnded: boolean
+		celebrate: boolean
+		sounds: TypeSounds
+		goalSounds: GoalOwnSound[]
+	}
 ): GoalAlert {
 	const celebrates = celebrate && completesAllGoals(crossings, cards, dayEnded)
 	return {
-		sound: alertSound(soundedCrossings(crossings), celebrates, sounds),
+		sound: alertSound(
+			soundedCrossings(crossings),
+			celebrates,
+			sounds,
+			goalSounds
+		),
 		notices: celebrates ? [] : noticedCrossings(crossings),
 		celebrates,
 	}

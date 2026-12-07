@@ -58,7 +58,7 @@ import { IssueWatch } from 'app/manage/issueWatch'
 import { GoalCelebration } from 'app/goals/celebration'
 import { hideGoalNotices } from 'app/goals/goalNotices'
 import { SoundPlayer } from 'app/goals/goalSounds'
-import { readTypeSounds } from 'core/goals/goalSounds'
+import { readGoalSounds, readTypeSounds } from 'core/goals/goalSounds'
 import {
 	openMetricManager,
 	openTagManager,
@@ -244,6 +244,7 @@ export default class TaskTimeTracker extends Plugin {
 			data as Partial<TaskTimeTrackerSettings>
 		)
 		this.settings.typeSounds = readTypeSounds(data.typeSounds)
+		this.settings.goalSounds = readGoalSounds(data.goalSounds)
 		// The stats tab was dropped; a view last left on it opens the tracker.
 		if (!isDailyViewTab(this.settings.lastDailyViewTab))
 			this.settings.lastDailyViewTab = DEFAULT_SETTINGS.lastDailyViewTab

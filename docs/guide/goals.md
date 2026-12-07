@@ -29,6 +29,7 @@ Each card's ⋯ menu has two parts: what all the goals of the metric share, then
 | **Change unit of distance goals…**    | Every distance goal, in every note; values are not converted  |
 | **Manage distance goals**             | Opens [Manage goals](task-management.md#goals) on that metric |
 | **Goal done badge…**                  | This task's distance goal, on every day                       |
+| **Goal sound…**                       | This task's distance goal, on every day                       |
 | **Skip days without goal in streaks** | This task's distance goal, on every day                       |
 | **Hide goal bar in tracker**          | This task's distance goal, on every day                       |
 | **Delete goal (this note only)**      | The goal of this note; other days keep theirs                 |
@@ -53,7 +54,9 @@ A goal reaching its target stamps a badge on its card (a tick, a gold star, a ro
 
 Under **Play sounds** in [Settings](settings.md#goals), each kind of sound has its own button: **Goal reached**, **Over the limit**, and **All goals reached** (shown while the celebration is on). The button opens the list of sounds, grouped into success, celebration and warning sounds, with the group made for that kind first; you can still pick any of them. Click a sound to select it and hear it, or its play button to only listen. **No sound** mutes that kind alone. Nothing changes until you click **Save**.
 
-When several goals cross at once, you hear one sound: a goal over its limit wins over a goal reached, unless its kind has no sound. When the last goal of the day is celebrated, the celebration's sound plays instead of the goal's; if the celebration has no sound, the goal's plays.
+A goal can have a sound of its own: **Goal sound…** in its card's ⋯ menu opens the same list, with **Default (…)** first, naming the sound its kind has now; the goal keeps following that kind until you pick something else. A goal with its own sound plays it even when its kind is set to **No sound**, and **No sound** in its menu mutes that goal alone.
+
+When several goals cross at once, you hear one sound: a goal over its limit wins over a goal reached, unless it has no sound. Among goals of the same kind, one with a sound of its own wins over those following their kind. When the last goal of the day is celebrated, the celebration's sound plays instead of the goal's; if the celebration has no sound, the goal's plays.
 
 **Volume** sets the loudness of every sound, and plays the goal reached sound when you change it. Turning **Play sounds** off silences everything and keeps your choices.
 

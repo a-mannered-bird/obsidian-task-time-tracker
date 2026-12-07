@@ -1,8 +1,10 @@
+import type { Goal } from 'core/model/types/goals'
 import {
 	crossingSound,
 	type GoalCrossing,
 	type GoalSound,
 } from './goalCrossings'
+import { goalKeyId, type GoalKey } from './goalEdits'
 
 /** What a sound is played for: a goal reached, a limit gone over, all goals reached. */
 export type GoalSoundType = GoalSound | 'celebration'
@@ -80,6 +82,11 @@ export const DEFAULT_TYPE_SOUNDS: TypeSounds = {
 	reached: 'chime',
 	over: 'falling-notes',
 	celebration: 'fanfare',
+}
+
+/** The type a goal plays: an "at most" goal only ever goes over. */
+export function goalSoundType(goal: Pick<Goal, 'atMost'>): GoalSound {
+	return goal.atMost ? 'over' : 'reached'
 }
 
 export function isBuiltInSound(value: unknown): value is BuiltInSound {
@@ -170,9 +177,14 @@ export type SoundSection = {
 
 /**
  * The built-in sounds as a type's picker lists them: every sound, in its
- * group, the group made for the type first; its default sound marked.
+ * group, the group made for the type first. The type's own default sound is
+ * marked, unless `markDefault` is off: a goal's picker offers following its
+ * type instead.
  */
-export function soundSections(type: GoalSoundType): SoundSection[] {
+export function soundSections(
+	type: GoalSoundType,
+	markDefault = true
+): SoundSection[] {
 	const first = TYPE_GROUPS[type]
 	const groups = [
 		...SOUND_GROUPS.filter(({ group }) => group === first),
@@ -183,7 +195,7 @@ export function soundSections(type: GoalSoundType): SoundSection[] {
 		sounds: sounds.map((sound) => ({
 			sound,
 			name: BUILT_IN_SOUND_NAMES[sound],
-			isDefault: DEFAULT_TYPE_SOUNDS[type] === sound,
+			isDefault: markDefault && DEFAULT_TYPE_SOUNDS[type] === sound,
 		})),
 	}))
 }
@@ -192,22 +204,72 @@ export function soundChoiceName(choice: SoundChoice): string {
 	return choice === 'none' ? 'No sound' : BUILT_IN_SOUND_NAMES[choice]
 }
 
+/** A goal's own sound, overriding its type's. */
+export type GoalOwnSound = { key: GoalKey; sound: SoundChoice }
+
+/** The goal's own sound; null when it follows its type. */
+export function ownGoalSound(
+	goalSounds: GoalOwnSound[],
+	key: GoalKey
+): SoundChoice | null {
+	const id = goalKeyId(key)
+	return goalSounds.find((entry) => goalKeyId(entry.key) === id)?.sound ?? null
+}
+
+function isGoalKey(value: unknown): value is GoalKey {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'taskName' in value &&
+		typeof value.taskName === 'string' &&
+		'metric' in value &&
+		(value.metric === null || typeof value.metric === 'string') &&
+		'unit' in value &&
+		typeof value.unit === 'string'
+	)
+}
+
+function isGoalOwnSound(value: unknown): value is GoalOwnSound {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'key' in value &&
+		isGoalKey(value.key) &&
+		'sound' in value &&
+		isSoundChoice(value.sound)
+	)
+}
+
 /**
- * The one sound a change of the note's goals plays, if any. The muted types
- * are left out first, so a success is heard when the limit gone over at the
- * same time has no sound. A celebration plays its own sound instead, unless
- * it has none: then the goals keep theirs, so the last success of the day
- * is not the only silent one.
+ * The goals' own sounds as saved, without those whose sound is unknown (a
+ * sound removed by an update): they follow their type again.
+ */
+export function readGoalSounds(saved: unknown): GoalOwnSound[] {
+	return Array.isArray(saved) ? saved.filter(isGoalOwnSound) : []
+}
+
+/**
+ * The one sound a change of the note's goals plays, if any. Each goal plays
+ * its own sound, else its type's; the muted ones are left out first, so a
+ * success is heard when the limit gone over at the same time has no sound.
+ * Among the goals of the type that wins, one with a sound of its own plays
+ * it, else the first in card order. A celebration plays its own sound
+ * instead, unless it has none: then the goals keep theirs, so the last
+ * success of the day is not the only silent one.
  */
 export function alertSound(
 	crossings: GoalCrossing[],
 	celebrates: boolean,
-	sounds: TypeSounds
+	sounds: TypeSounds,
+	goalSounds: GoalOwnSound[]
 ): BuiltInSound | null {
 	if (celebrates && sounds.celebration !== 'none') return null
-	const audible = crossings.filter(({ sound }) => sounds[sound] !== 'none')
-	const type = crossingSound(audible)
-	if (!type) return null
-	const choice = sounds[type]
-	return choice === 'none' ? null : choice
+	const audible = crossings.flatMap((crossing) => {
+		const own = ownGoalSound(goalSounds, crossing.card.key)
+		const choice = own ?? sounds[crossing.sound]
+		return choice === 'none' ? [] : [{ crossing, own, choice }]
+	})
+	const type = crossingSound(audible.map(({ crossing }) => crossing))
+	const ofType = audible.filter(({ crossing }) => crossing.sound === type)
+	return (ofType.find(({ own }) => own !== null) ?? ofType[0])?.choice ?? null
 }

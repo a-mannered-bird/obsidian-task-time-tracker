@@ -45,6 +45,7 @@ function alert(
 		dayEnded: false,
 		celebrate: true,
 		sounds: DEFAULT_TYPE_SOUNDS,
+		goalSounds: [],
 		...options,
 	})
 }

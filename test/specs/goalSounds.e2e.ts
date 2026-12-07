@@ -1,11 +1,17 @@
 import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
+import { obsidianPage } from 'wdio-obsidian-service'
+import { openDailyView } from './support/dailyView'
+import { dayNote } from './support/days'
 import {
 	openSettings,
 	resetPluginSettings,
 	settingItem,
 } from './support/settings'
+import { resetVault } from './support/vault'
+
+const today = dayNote(0)
 
 async function topModal(): Promise<ChainablePromiseElement> {
 	const containers = await browser.$$('.modal-container').getElements()
@@ -27,6 +33,23 @@ async function closeSettings(mainWindow: string) {
 	await browser.waitUntil(
 		async () => (await browser.getWindowHandles()).length === 1
 	)
+}
+
+function savedGoalSounds() {
+	return browser.executeObsidian(
+		({ plugins }) => plugins.obsidianTaskTimeTracker.settings.goalSounds
+	)
+}
+
+async function openGoalSoundPicker() {
+	await browser
+		.$('[role="listitem"][aria-label="Read · pages"]')
+		.$('button[aria-label="Actions for Read · pages"]')
+		.click()
+	const item = browser.$('div=Goal sound…')
+	await expect(item).toBeDisplayed()
+	await item.click()
+	return expectModal('Goal sound')
 }
 
 function savedTypeSounds() {
@@ -96,5 +119,44 @@ describe('goal sounds', function () {
 			over: 'falling-notes',
 			celebration: 'fanfare',
 		})
+	})
+
+	it("gives a goal a sound of its own, then back to its type's", async function () {
+		await resetVault()
+		await browser.executeObsidian(async ({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.typeSounds = {
+				...plugin.settings.typeSounds,
+				reached: 'harp',
+			}
+			await plugin.saveSettings()
+		})
+		await obsidianPage.write(
+			today.path,
+			'- [ ] Read\n      [goal::pages 10/30]\n'
+		)
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Goals')
+
+		let picker = await openGoalSoundPicker()
+		// A goal follows its type's sound, named as it is now, until given one.
+		await expect(picker.$('label=Default (Harp)').$('input')).toBeChecked()
+		await expect(picker.$('[role="group"]')).toHaveAttribute(
+			'aria-label',
+			'Success'
+		)
+		await picker.$('label=Coin').click()
+		await expect(picker.$('label=Coin').$('input')).toBeChecked()
+		await picker.$('button=Save').click()
+		assert.deepStrictEqual(await savedGoalSounds(), [
+			{ key: { taskName: 'Read', metric: 'pages', unit: '' }, sound: 'coin' },
+		])
+
+		picker = await openGoalSoundPicker()
+		await expect(picker.$('label=Coin').$('input')).toBeChecked()
+		await picker.$('label=Default (Harp)').click()
+		await expect(picker.$('label=Default (Harp)').$('input')).toBeChecked()
+		await picker.$('button=Save').click()
+		assert.deepStrictEqual(await savedGoalSounds(), [])
 	})
 })

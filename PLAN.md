@@ -360,15 +360,15 @@ Three slices, each usable and reviewed on its own: built-in choices first, then 
 Built-in sounds per type:
 
 - [x] Core: the sound of a change (types, muted types skipped, the celebration replacing or falling back); unit tests.
-- [ ] The built-in list: new synthesized sounds; the 5 CC0 recordings found, approved by ear and embedded within 150 KB, sources listed.
+- [x] The built-in list: new synthesized sounds; the 5 CC0 recordings found, approved by ear and embedded within 160 KB, sources listed.
 - [x] Settings: the three rows under "Play sounds", the volume slider; the picker modal (click selects and plays, play/stop, Save).
 - [x] Guide (goals, settings).
 
 A goal's own sound:
 
-- [ ] Core: a goal's own sound in the choice of sound (winning over its type, over goals following theirs).
-- [ ] "Goal sound…" in the card's ⋯ menu, with "Default (…)"; stored like the goal badges and migrated on rename and merge; unit tests.
-- [ ] E2E: choosing a goal's sound and the setting it leaves in the plugin data; guide.
+- [x] Core: a goal's own sound in the choice of sound (winning over its type, over goals following theirs).
+- [x] "Goal sound…" in the card's ⋯ menu, with "Default (…)"; stored like the goal badges and migrated on rename and merge; unit tests.
+- [x] E2E: choosing a goal's sound and the setting it leaves in the plugin data; guide.
 
 Custom sounds:
 

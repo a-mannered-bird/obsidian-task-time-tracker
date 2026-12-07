@@ -57,6 +57,7 @@ import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import { NOTICE_ICON } from 'core/model/noticeText'
 import { noteTagGoals, setTagGoals } from 'core/model/tagGoals'
 import { formatLocalDate } from 'core/model/time'
+import type { SoundChoice } from 'core/goals/goalSounds'
 import type { TaskChoice } from 'core/tracking/toggle'
 import { pickOption, type PickerOption } from 'app/kit/OptionSuggestModal'
 import {
@@ -77,6 +78,7 @@ import {
 import { chooseTagEmoji } from 'app/manage/tagActions'
 import { pickNoteTask } from 'app/vault/notePicker'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
+import { pickGoalSound } from './SoundPickerModal'
 
 /** Record the achieved value of a metric goal typed in a card; null clears it. */
 export async function setGoalAchieved(
@@ -450,6 +452,31 @@ export async function chooseGoalBadge(
 	)
 	if (!choice) return false
 	await setGoalBadge(plugin, key, choice.badge)
+	return true
+}
+
+/** Set the goal's own sound; null goes back to its type's. */
+export async function setGoalSound(
+	plugin: TaskTimeTracker,
+	key: GoalKey,
+	sound: SoundChoice | null
+): Promise<void> {
+	const { settings } = plugin
+	const others = settings.goalSounds.filter(
+		(entry) => goalKeyId(entry.key) !== goalKeyId(key)
+	)
+	settings.goalSounds = sound === null ? others : [...others, { key, sound }]
+	await plugin.saveSettings()
+}
+
+/** Pick the goal's own sound, or its type's. */
+export async function chooseGoalSound(
+	plugin: TaskTimeTracker,
+	card: Pick<GoalCard, 'key' | 'goal'>
+): Promise<boolean> {
+	const picked = await pickGoalSound(plugin, card)
+	if (!picked) return false
+	await setGoalSound(plugin, card.key, picked.sound)
 	return true
 }
 

@@ -28,6 +28,7 @@ import {
 	GOAL_SOUND_TYPE_NAMES,
 	GOAL_SOUND_TYPES,
 	soundChoiceName,
+	type GoalOwnSound,
 	type TypeSounds,
 } from 'core/goals/goalSounds'
 import { pickTypeSound } from 'app/goals/SoundPickerModal'
@@ -77,6 +78,8 @@ export interface TaskTimeTrackerSettings {
 	playSounds: boolean
 	/** The sound of each type, when no goal has its own. */
 	typeSounds: TypeSounds
+	/** Goals with a sound of their own, set from their card's menu. */
+	goalSounds: GoalOwnSound[]
 	/** From 0 to 1; 1 is the loudness the sounds are made for. */
 	soundVolume: number
 	/** Confetti, fanfare, notice and header once a day's goals are all reached. */
@@ -116,6 +119,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	askGoalResultsOnEndDay: true,
 	playSounds: true,
 	typeSounds: DEFAULT_TYPE_SOUNDS,
+	goalSounds: [],
 	soundVolume: 1,
 	celebrateAllGoals: true,
 	deleteGoalTasksOnEndDay: false,
