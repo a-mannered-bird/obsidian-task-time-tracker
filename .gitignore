@@ -33,3 +33,6 @@ test-results
 
 # Downloaded originals of the built-in recordings; only the trimmed clips are committed
 sound-originals
+
+# Vitest coverage report (npm run test:coverage)
+coverage

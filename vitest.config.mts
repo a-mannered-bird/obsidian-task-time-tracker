@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vitest/config'
+import { coverageConfigDefaults, defineConfig } from 'vitest/config'
 import tsconfigPaths from 'vite-tsconfig-paths'
 
 export default defineConfig({
@@ -13,5 +13,12 @@ export default defineConfig({
 	},
 	test: {
 		include: ['src/**/*.test.ts'],
+		coverage: {
+			// app/ is exercised by the E2E suite, which Vitest cannot measure.
+			include: ['src/core/**/*.ts'],
+			// Type-only modules compile to nothing and would show as 0%.
+			exclude: [...coverageConfigDefaults.exclude, 'src/core/model/types/**'],
+			reporter: ['text', 'html'],
+		},
 	},
 })
