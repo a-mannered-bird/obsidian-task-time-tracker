@@ -116,6 +116,7 @@ export type SoundSettings = {
 	customSounds: CustomSound[]
 	typeSounds: TypeSounds
 	goalSounds: GoalOwnSound[]
+	goalWarningSounds: GoalOwnSound[]
 }
 
 export type CustomSoundUses = { types: GoalSoundType[]; goals: GoalKey[] }
@@ -126,7 +127,7 @@ export function customSoundUses(
 ): CustomSoundUses {
 	return {
 		types: GOAL_SOUND_TYPES.filter((type) => settings.typeSounds[type] === id),
-		goals: settings.goalSounds
+		goals: [...settings.goalSounds, ...settings.goalWarningSounds]
 			.filter(({ sound }) => sound === id)
 			.map(({ key }) => key),
 	}
@@ -151,6 +152,9 @@ export function removeCustomSound(
 		customSounds: settings.customSounds.filter((sound) => sound.id !== id),
 		typeSounds,
 		goalSounds: settings.goalSounds.filter(({ sound }) => sound !== id),
+		goalWarningSounds: settings.goalWarningSounds.filter(
+			({ sound }) => sound !== id
+		),
 	}
 }
 

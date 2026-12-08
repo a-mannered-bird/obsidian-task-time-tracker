@@ -114,6 +114,7 @@ src_app_manage-->src_app_notes
 src_app_notes-->src_app_kit
 src_app_notes-->src_app_vault
 src_app_settings-->src_app_goals
+src_app_settings-->src_app_kit
 src_app_settings-->src_app_manage
 src_app_settings-->src_app_notes
 src_app_stats-->src_app_kit

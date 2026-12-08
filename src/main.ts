@@ -55,6 +55,7 @@ import { registerCustomIcons } from 'app/kit/customIcons'
 import { registerGoalAlerts } from 'app/goals/goalAlerts'
 import { LiveSettings } from 'app/kit/liveSettings'
 import { MinuteClock } from 'app/kit/minuteClock'
+import { registerSystemNotices } from 'app/kit/systemNotice'
 import { IssueWatch } from 'app/manage/issueWatch'
 import { GoalCelebration } from 'app/goals/celebration'
 import { hideGoalNotices } from 'app/goals/goalNotices'
@@ -64,7 +65,11 @@ import {
 	readGoalSounds,
 	readTypeSounds,
 } from 'core/goals/goalSounds'
-import { GoalWarningWatch, readTypeWarnings } from 'core/goals/goalWarnings'
+import {
+	GoalWarningWatch,
+	readGoalWarnings,
+	readTypeWarnings,
+} from 'core/goals/goalWarnings'
 import {
 	customSoundSource,
 	registerCustomSoundPaths,
@@ -174,6 +179,7 @@ export default class TaskTimeTracker extends Plugin {
 		this.clock.register(this)
 		this.issues.register()
 		// Before any daily view subscribes: the sound comes with the ring.
+		registerSystemNotices(this)
 		registerGoalAlerts(this, (names) => stopTasks(this, names, false))
 		registerCustomSoundPaths(this)
 		this.watchNoteSource()
@@ -263,6 +269,11 @@ export default class TaskTimeTracker extends Plugin {
 		this.settings.typeSounds = readTypeSounds(data.typeSounds, customSounds)
 		this.settings.goalSounds = readGoalSounds(data.goalSounds, customSounds)
 		this.settings.typeWarnings = readTypeWarnings(data.typeWarnings)
+		this.settings.goalWarnings = readGoalWarnings(data.goalWarnings)
+		this.settings.goalWarningSounds = readGoalSounds(
+			data.goalWarningSounds,
+			customSounds
+		)
 		// The stats tab was dropped; a view last left on it opens the tracker.
 		if (!isDailyViewTab(this.settings.lastDailyViewTab))
 			this.settings.lastDailyViewTab = DEFAULT_SETTINGS.lastDailyViewTab

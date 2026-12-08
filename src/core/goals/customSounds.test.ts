@@ -76,6 +76,7 @@ describe('removing a custom sound', () => {
 			{ key: read, sound: ding.id },
 			{ key: work, sound: horn.id },
 		],
+		goalWarningSounds: [{ key: work, sound: ding.id }],
 	}
 
 	it('sends its type back to the default and its goals to their type', () => {
@@ -83,15 +84,17 @@ describe('removing a custom sound', () => {
 			customSounds: [horn],
 			typeSounds: DEFAULT_TYPE_SOUNDS,
 			goalSounds: [{ key: work, sound: horn.id }],
+			goalWarningSounds: [],
 		})
 	})
 
 	it('names where it is used in its confirmation', () => {
 		const uses = customSoundUses(settings, ding.id)
-		expect(uses).toEqual({ types: ['over'], goals: [read] })
+		expect(uses).toEqual({ types: ['over'], goals: [read, work] })
 		expect(removalConfirmation(ding, uses).items).toEqual([
 			'Over the limit: back to Falling notes',
 			'Read · pages: back to the default sound',
+			'#work: back to the default sound',
 		])
 	})
 

@@ -19,6 +19,8 @@ export async function resetPluginSettings() {
 		plugin.settings.noteLocation = 'daily'
 		// Goals crossed by the specs would chime through the hidden windows.
 		plugin.settings.playSounds = false
+		// The hidden windows have no focus: every notice would reach the system.
+		plugin.settings.systemNotifications = false
 		// Its notice stays until dismissed, over the view the specs click in; the
 		// specs about it turn it on.
 		plugin.settings.celebrateAllGoals = false

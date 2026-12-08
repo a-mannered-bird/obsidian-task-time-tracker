@@ -150,6 +150,7 @@ export async function removeCustomSoundAsked(
 	settings.customSounds = removed.customSounds
 	settings.typeSounds = removed.typeSounds
 	settings.goalSounds = removed.goalSounds
+	settings.goalWarningSounds = removed.goalWarningSounds
 	await plugin.saveSettings()
 	return true
 }

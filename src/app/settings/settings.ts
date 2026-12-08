@@ -35,8 +35,10 @@ import {
 } from 'core/goals/goalSounds'
 import { pickTypeSound } from 'app/goals/SoundPickerModal'
 import { renderWarningRows } from 'app/goals/warningRows'
+import { supportsSystemNotices } from 'app/kit/systemNotice'
 import {
 	DEFAULT_TYPE_WARNINGS,
+	type GoalOwnWarnings,
 	type TypeWarnings,
 } from 'core/goals/goalWarnings'
 import type { GoalKey } from 'core/goals/goalEdits'
@@ -89,6 +91,12 @@ export interface TaskTimeTrackerSettings {
 	goalSounds: GoalOwnSound[]
 	/** When time goals warn before their limit or target. */
 	typeWarnings: TypeWarnings
+	/** Goals with warnings of their own, set from their card's menu. */
+	goalWarnings: GoalOwnWarnings[]
+	/** Goals with a warning sound of their own, set with their warnings. */
+	goalWarningSounds: GoalOwnSound[]
+	/** Goal notices also as system notifications while Obsidian is in the background. */
+	systemNotifications: boolean
 	/** Audio files of the vault added to the sounds offered. */
 	customSounds: CustomSound[]
 	/** From 0 to 1; 1 is the loudness the sounds are made for. */
@@ -132,6 +140,9 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	typeSounds: DEFAULT_TYPE_SOUNDS,
 	goalSounds: [],
 	typeWarnings: DEFAULT_TYPE_WARNINGS,
+	goalWarnings: [],
+	goalWarningSounds: [],
+	systemNotifications: true,
 	customSounds: [],
 	soundVolume: 1,
 	celebrateAllGoals: true,
@@ -231,6 +242,22 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 		if (settings.playSounds) this.displaySoundChoices(containerEl)
 
 		this.displayWarningChoices(containerEl)
+
+		if (supportsSystemNotices()) {
+			new Setting(containerEl)
+				.setName('Show system notifications')
+				.setDesc(
+					"While Obsidian is in the background, goal warnings and goals reached or over their limit also show as your system's notifications, so you see them from another app."
+				)
+				.addToggle((toggle) =>
+					toggle
+						.setValue(settings.systemNotifications)
+						.onChange(async (value) => {
+							settings.systemNotifications = value
+							await this.plugin.saveSettings()
+						})
+				)
+		}
 
 		new Setting(containerEl)
 			.setName('Celebrate when all goals are reached')

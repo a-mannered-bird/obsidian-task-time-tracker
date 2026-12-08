@@ -3,8 +3,11 @@ import { isRunning } from 'core/model/note'
 import type { Task } from 'core/model/types/tasks'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import type { GoalCard } from './goalCards'
+import { goalKeyId, isGoalKey, type GoalKey } from './goalEdits'
 import {
-	typeSoundChain,
+	ownGoalSound,
+	soundChain,
+	type GoalOwnSound,
 	type SoundChain,
 	type TypeSounds,
 	type WarningSound,
@@ -128,12 +131,61 @@ export function readTypeWarnings(saved: unknown): TypeWarnings {
 	}
 }
 
-/** The thresholds a goal follows. */
+/** A goal's own warnings, replacing its kind's; empty: no warnings. */
+export type GoalOwnWarnings = { key: GoalKey; thresholds: WarningThreshold[] }
+
+/** The goal's own warnings; null when it follows its kind's. */
+export function ownGoalWarnings(
+	goalWarnings: GoalOwnWarnings[],
+	key: GoalKey
+): WarningThreshold[] | null {
+	const id = goalKeyId(key)
+	return (
+		goalWarnings.find((entry) => goalKeyId(entry.key) === id)?.thresholds ??
+		null
+	)
+}
+
+/** The goals' own warnings as saved, their thresholds read as a kind's are. */
+export function readGoalWarnings(saved: unknown): GoalOwnWarnings[] {
+	if (!Array.isArray(saved)) return []
+	return saved.flatMap((value: unknown) => {
+		if (typeof value !== 'object' || value === null) return []
+		if (!('key' in value) || !isGoalKey(value.key)) return []
+		const thresholds = readThresholds(
+			'thresholds' in value ? value.thresholds : null
+		)
+		return thresholds ? [{ key: value.key, thresholds }] : []
+	})
+}
+
+/** The thresholds a goal follows: its own, else its kind's. */
 export function cardThresholds(
-	card: GoalCard,
-	warnings: TypeWarnings
+	card: Pick<GoalCard, 'key' | 'goal'>,
+	warnings: TypeWarnings,
+	goalWarnings: GoalOwnWarnings[] = []
 ): WarningThreshold[] {
-	return card.goal.atMost ? warnings.atMost : warnings.atLeast
+	return (
+		ownGoalWarnings(goalWarnings, card.key) ??
+		(card.goal.atMost ? warnings.atMost : warnings.atLeast)
+	)
+}
+
+/** `at 80%`, `5m before`, joined; "No warnings" for none. */
+export function describeThresholds(thresholds: WarningThreshold[]): string {
+	if (thresholds.length === 0) return 'No warnings'
+	return sortThresholds(thresholds)
+		.map(({ unit, value }) =>
+			unit === 'percent' ? `at ${value}%` : `${formatGoalMinutes(value)} before`
+		)
+		.join(', ')
+}
+
+/** The type a goal's warnings play: one goal only ever plays one. */
+export function warningSoundTypeOf(
+	goal: Pick<GoalCard['goal'], 'atMost'>
+): WarningSound {
+	return goal.atMost ? 'limit-near' : 'almost-there'
 }
 
 /**
@@ -250,17 +302,32 @@ export function runningTaskNames(card: GoalCard, tasks: Task[]): string[] {
 		.map((task) => task.name)
 }
 
-/** The type of a warning: a limit coming close wins over a target. */
-export function warningSoundType(warnings: GoalWarning[]): WarningSound | null {
-	if (warnings.some(({ card }) => card.goal.atMost)) return 'limit-near'
-	return warnings.length ? 'almost-there' : null
-}
-
-/** The one sound the warnings of a change play, if any. */
+/**
+ * The one sound the warnings of a change play, if any. As with crossings,
+ * each goal plays its own warning sound, else its type's; the muted ones
+ * are left out first, then a limit coming close wins over a target, and
+ * among the goals of that type one with a sound of its own wins.
+ */
 export function warningSound(
 	warnings: GoalWarning[],
-	sounds: TypeSounds
+	sounds: TypeSounds,
+	goalWarningSounds: GoalOwnSound[] = []
 ): SoundChain {
-	const type = warningSoundType(warnings)
-	return type ? typeSoundChain(type, sounds) : []
+	const audible = warnings.flatMap(({ card }) => {
+		const type = warningSoundTypeOf(card.goal)
+		const own = ownGoalSound(goalWarningSounds, card.key)
+		const choice = own ?? sounds[type]
+		return choice === 'none' ? [] : [{ type, own, choice }]
+	})
+	const type = audible.some(({ type }) => type === 'limit-near')
+		? 'limit-near'
+		: 'almost-there'
+	const ofType = audible.filter((entry) => entry.type === type)
+	const played = ofType.find(({ own }) => own !== null) ?? ofType[0]
+	if (!played) return []
+	return soundChain(
+		played.choice,
+		type,
+		played.own === null ? null : sounds[type]
+	)
 }

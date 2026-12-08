@@ -401,20 +401,20 @@ Warnings per type:
 
 - [x] Core: the thresholds of a goal (time left or share, the ones skipped, same-minute ones merged), which threshold a change passes (crossed by a running clock, a clock started inside, only the nearest, none for a change made by hand, armed again above), the notice text; unit tests. (2026-12-08: `core/goals/goalWarnings.ts`, `GoalWarningWatch` beside the crossing watch; a change made by hand is told apart by reading the note as it was before the change at the same moment: a threshold that reading had not passed was passed by the change. A goal added by hand inside a threshold stays silent too. Goal cards now say whether a clock counting toward them runs (`running`).)
 - [x] The watch: warnings from the goal alerts, beside the crossings; the notice, replaced per goal, closing when the clock stops, "Stop clock" on "at most" warnings. (2026-12-08: a crossing's sound wins over a warning's in the same change; Stop clock reads the note again when clicked and stops what runs then, through the tracker tab's stop, injected from `main.ts` since `app/tracking` already imports `app/goals`.)
-- [ ] Sounds: the "Limit near" and "Almost there" types and their two synthesized defaults, approved by ear.
+- [x] Sounds: the "Limit near" and "Almost there" types and their two synthesized defaults, approved by ear. (2026-12-08: Double tick and Rising pip, approved.)
 - [x] Settings: the threshold rows (stepper, unit, remove, "Add warning" up to 3) for "At most goals" and "At least goals"; the two sound rows under "Play sounds". (2026-12-08: the two lists are named "Warnings before a limit" and "Warnings before a target", each with a description; rows save as they change, sorted, and keep their place until the tab is drawn again.)
 - [x] E2E: a running clock reaching the default warning of a limit, its notice and "Stop clock" (exact markdown after); guide (goals, settings).
 
 A goal's own warnings:
 
-- [ ] Core: a goal's own list replacing its type's, its own warning sound in the choice of sound; stored like the goal sounds and migrated on rename and merge; unit tests.
-- [ ] "Goal warnings…" in the card's ⋯ menu: "Default (…)", "No warnings" or its own rows, and the "Sound" button.
-- [ ] E2E: a goal's own warnings and the setting they leave in the plugin data; guide.
+- [x] Core: a goal's own list replacing its type's, its own warning sound in the choice of sound; stored like the goal sounds and migrated on rename and merge; unit tests. (2026-12-08: `goalWarnings` and `goalWarningSounds` in the plugin data, moved and dropped with the other goal-keyed settings; a custom sound used as a warning sound counts as used, and removing it sends the goal back to its type's. As with crossings, a muted warning never silences another goal's.)
+- [x] "Goal warnings…" in the card's ⋯ menu: "Default (…)", "No warnings" or its own rows, and the "Sound" button. (2026-12-08: time and tag goals only; a Warnings dropdown ("Default (5m before)", "No warnings", "Custom", which starts from the kind's list), the settings' rows, the Sound button disabled on No warnings, Save and Cancel.)
+- [x] E2E: a goal's own warnings and the setting they leave in the plugin data; guide.
 
 System notifications:
 
-- [ ] Verify against Electron's documentation: the permission request, and mobile.
-- [ ] A system notification for warnings and crossings while the window has no focus, opening Obsidian on click; "Show system notifications" setting, on by default; guide.
+- [x] Verify against Electron's documentation: the permission request, and mobile. (2026-12-08: see the decision; granted without a prompt in Obsidian on macOS, hidden on mobile.)
+- [x] A system notification for warnings and crossings while the window has no focus, opening Obsidian on click; "Show system notifications" setting, on by default; guide. (2026-12-08: `app/kit/systemNotice.ts`, called for every kept goal notice; the E2E reset turns it off, the hidden test windows having no focus; a spec checks the notification sent with a stand-in for the API.)
 
 ## Later
 

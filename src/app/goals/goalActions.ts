@@ -61,6 +61,7 @@ import { NOTICE_ICON } from 'core/model/noticeText'
 import { noteTagGoals, setTagGoals } from 'core/model/tagGoals'
 import { formatLocalDate } from 'core/model/time'
 import type { SoundChoice } from 'core/goals/goalSounds'
+import type { WarningThreshold } from 'core/goals/goalWarnings'
 import type { TaskChoice } from 'core/tracking/toggle'
 import { pickOption, type PickerOption } from 'app/kit/OptionSuggestModal'
 import {
@@ -486,6 +487,31 @@ export async function setGoalSound(
 		(entry) => goalKeyId(entry.key) !== goalKeyId(key)
 	)
 	settings.goalSounds = sound === null ? others : [...others, { key, sound }]
+	await plugin.saveSettings()
+}
+
+/**
+ * Set the goal's own warnings (null: its kind's, empty: none) and warning
+ * sound (null: its type's).
+ */
+export async function setGoalWarnings(
+	plugin: TaskTimeTracker,
+	key: GoalKey,
+	thresholds: WarningThreshold[] | null,
+	sound: SoundChoice | null
+): Promise<void> {
+	const { settings } = plugin
+	const id = goalKeyId(key)
+	const warnings = settings.goalWarnings.filter(
+		(entry) => goalKeyId(entry.key) !== id
+	)
+	settings.goalWarnings =
+		thresholds === null ? warnings : [...warnings, { key, thresholds }]
+	const sounds = settings.goalWarningSounds.filter(
+		(entry) => goalKeyId(entry.key) !== id
+	)
+	settings.goalWarningSounds =
+		sound === null ? sounds : [...sounds, { key, sound }]
 	await plugin.saveSettings()
 }
 

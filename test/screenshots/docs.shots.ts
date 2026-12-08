@@ -65,6 +65,7 @@ describe('Documentation screenshots', () => {
 			Object.assign(plugin.settings, {
 				noteLocation: 'daily',
 				playSounds: false,
+				systemNotifications: false,
 				celebrateAllGoals: true,
 				doneBadge: 'flame',
 				seenTips: [],

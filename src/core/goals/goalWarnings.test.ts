@@ -7,8 +7,10 @@ import { DEFAULT_TYPE_SOUNDS } from './goalSounds'
 import {
 	cardThresholds,
 	DEFAULT_TYPE_WARNINGS,
+	describeThresholds,
 	describeWarning,
 	GoalWarningWatch,
+	readGoalWarnings,
 	readTypeWarnings,
 	runningTaskNames,
 	sortThresholds,
@@ -296,9 +298,66 @@ describe('warningSound', () => {
 		)
 		expect(warnings).toHaveLength(2)
 		expect(warningSound(warnings, DEFAULT_TYPE_SOUNDS)).toEqual(['double-tick'])
+		// A muted limit leaves the target's warning heard.
 		expect(
 			warningSound(warnings, { ...DEFAULT_TYPE_SOUNDS, 'limit-near': 'none' })
+		).toEqual(['rising-pip'])
+		// A goal's own warning sound plays, its type's behind it.
+		const social = { taskName: 'Social media', metric: null, unit: '' }
+		expect(
+			warningSound(warnings, DEFAULT_TYPE_SOUNDS, [
+				{ key: social, sound: 'custom:tick' },
+			])
+		).toEqual(['custom:tick', 'double-tick'])
+		// Muted on its own, it lets the other goal be heard.
+		expect(
+			warningSound(warnings, DEFAULT_TYPE_SOUNDS, [
+				{ key: social, sound: 'none' },
+			])
+		).toEqual(['rising-pip'])
+	})
+})
+
+describe("a goal's own warnings", () => {
+	const social = { taskName: 'Social media', metric: null, unit: '' }
+	const [card] = noteGoalCards(socialRunning, at(9))
+
+	it('replace the warnings of its kind, an empty list silencing it', () => {
+		if (!card) throw new Error('No card')
+		const own = [{ unit: 'percent' as const, value: 50 }]
+		expect(
+			cardThresholds(card, DEFAULT_TYPE_WARNINGS, [
+				{ key: social, thresholds: own },
+			])
+		).toEqual(own)
+		expect(
+			cardThresholds(card, DEFAULT_TYPE_WARNINGS, [
+				{ key: social, thresholds: [] },
+			])
 		).toEqual([])
+		expect(cardThresholds(card, DEFAULT_TYPE_WARNINGS, [])).toEqual(
+			DEFAULT_TYPE_WARNINGS.atMost
+		)
+	})
+
+	it('are read back without the entries that cannot be', () => {
+		expect(
+			readGoalWarnings([
+				{ key: social, thresholds: [] },
+				{ key: { taskName: 'Write' }, thresholds: [] },
+				{ key: social },
+			])
+		).toEqual([{ key: social, thresholds: [] }])
+	})
+
+	it('are named in the default choice of the dialog', () => {
+		expect(
+			describeThresholds([
+				{ unit: 'minutes', value: 5 },
+				{ unit: 'percent', value: 80 },
+			])
+		).toBe('at 80%, 5m before')
+		expect(describeThresholds([])).toBe('No warnings')
 	})
 })
 

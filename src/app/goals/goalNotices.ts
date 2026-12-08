@@ -1,6 +1,7 @@
 import type { Notice } from 'obsidian'
 import { describeCrossing, type GoalCrossing } from 'core/goals/goalCrossings'
 import { describeWarning, type GoalWarning } from 'core/goals/goalWarnings'
+import { showSystemNotice } from 'app/kit/systemNotice'
 import { showActionNotice, type NoticeAction } from 'app/kit/undoNotice'
 
 /** The notice of each goal by card id: a goal crossing again replaces its own. */
@@ -33,6 +34,7 @@ function showKept(id: string, message: string, action?: NoticeAction): void {
 	}
 	const notice = showActionNotice(message, actions, 0)
 	shown.set(id, notice)
+	showSystemNotice(message)
 }
 
 /** One notice per goal behind a sound. */

@@ -42,6 +42,15 @@ const settings: NameKeyedSettings = {
 	goalSounds: [
 		{ key: { taskName: 'Deep wok', metric: null, unit: '' }, sound: 'gong' },
 	],
+	goalWarnings: [
+		{
+			key: { taskName: 'Deep wok', metric: null, unit: '' },
+			thresholds: [{ unit: 'minutes', value: 10 }],
+		},
+	],
+	goalWarningSounds: [
+		{ key: { taskName: 'Deep wok', metric: null, unit: '' }, sound: 'coin' },
+	],
 }
 
 describe('migrateTaskNames', () => {
@@ -74,6 +83,15 @@ describe('migrateTaskNames', () => {
 		])
 		expect(migrated.goalSounds).toEqual([
 			{ key: { taskName: 'Deep work', metric: null, unit: '' }, sound: 'gong' },
+		])
+		expect(migrated.goalWarnings).toEqual([
+			{
+				key: { taskName: 'Deep work', metric: null, unit: '' },
+				thresholds: [{ unit: 'minutes', value: 10 }],
+			},
+		])
+		expect(migrated.goalWarningSounds).toEqual([
+			{ key: { taskName: 'Deep work', metric: null, unit: '' }, sound: 'coin' },
 		])
 		expect(migrated.hiddenGoalBars).toEqual([
 			{ taskName: 'Deep work', metric: null, unit: '' },
@@ -218,6 +236,8 @@ const tagSettings: TagKeyedSettings = {
 		{ key: { taskName: '#work', metric: null, unit: '' }, badge: 'flame' },
 	],
 	goalSounds: [],
+	goalWarnings: [],
+	goalWarningSounds: [],
 }
 
 describe('migrateTags', () => {
@@ -237,6 +257,8 @@ describe('migrateTags', () => {
 				{ key: { taskName: '#work', metric: null, unit: '' }, badge: 'flame' },
 			],
 			goalSounds: [],
+			goalWarnings: [],
+			goalWarningSounds: [],
 		})
 	})
 
@@ -285,6 +307,8 @@ describe('forgetTag', () => {
 				{ key: { taskName: '#work', metric: null, unit: '' }, badge: 'flame' },
 			],
 			goalSounds: [],
+			goalWarnings: [],
+			goalWarningSounds: [],
 		})
 	})
 })
@@ -315,6 +339,8 @@ const metricSettings: MetricKeyedSettings = {
 		{ key: { taskName: 'Bike', metric: 'km', unit: 'km' }, badge: 'flame' },
 	],
 	goalSounds: [],
+	goalWarnings: [],
+	goalWarningSounds: [],
 }
 
 describe('migrateMetrics', () => {

@@ -1,6 +1,7 @@
 import type { GoalSuggestionDismissal } from 'core/goals/goalCards'
 import { goalKeyId, type GoalKey } from 'core/goals/goalEdits'
 import type { GoalOwnSound } from 'core/goals/goalSounds'
+import type { GoalOwnWarnings } from 'core/goals/goalWarnings'
 import type {
 	GoalBadge,
 	MetricSetting,
@@ -33,6 +34,10 @@ type GoalKeyedSettings = {
 	goalBadges: GoalBadge[]
 	/** Goals with a sound of their own; they follow their task. */
 	goalSounds: GoalOwnSound[]
+	/** Goals with warnings of their own; they follow their task. */
+	goalWarnings: GoalOwnWarnings[]
+	/** Goals with a warning sound of their own; they follow their task. */
+	goalWarningSounds: GoalOwnSound[]
 }
 
 /** The settings keyed by task name. */
@@ -149,9 +154,9 @@ export function forgetTag(
 }
 
 /**
- * Dismissed warnings and goal suggestions and per-goal streak, bar, badge
- * and sound settings move to the target; for a goal both had, the target's
- * own badge and sound win, else the first source's.
+ * Dismissed warnings and goal suggestions and per-goal streak, bar, badge,
+ * sound and warning settings move to the target; for a goal both had, the
+ * target's own win, else the first source's.
  */
 function moveGoalKeyed(
 	settings: GoalKeyedSettings,
@@ -236,6 +241,20 @@ function remapGoalKeys(
 		),
 		goalSounds: remapEntries(
 			settings.goalSounds,
+			(entry) => entry.key,
+			(entry, key) => ({ ...entry, key }),
+			(entry) => goalKeyId(entry.key),
+			remap
+		),
+		goalWarnings: remapEntries(
+			settings.goalWarnings,
+			(entry) => entry.key,
+			(entry, key) => ({ ...entry, key }),
+			(entry) => goalKeyId(entry.key),
+			remap
+		),
+		goalWarningSounds: remapEntries(
+			settings.goalWarningSounds,
 			(entry) => entry.key,
 			(entry, key) => ({ ...entry, key }),
 			(entry) => goalKeyId(entry.key),

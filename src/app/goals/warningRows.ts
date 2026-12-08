@@ -60,6 +60,7 @@ export function renderWarningRows(
 			row.addDropdown((dropdown) => {
 				for (const [unit, name] of Object.entries(WARNING_UNIT_NAMES))
 					dropdown.addOption(unit, name)
+				dropdown.selectEl.setAttr('aria-label', `Unit of warning ${index + 1}`)
 				dropdown.setValue(threshold.unit).onChange((value) => {
 					if (isWarningUnit(value)) set(thresholdInUnit(current(), value))
 				})

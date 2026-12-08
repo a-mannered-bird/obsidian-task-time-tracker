@@ -93,6 +93,7 @@
 	import { openMetricManager } from 'app/manage/TaskManagerModal'
 	import type TaskTimeTracker from 'main'
 	import AllGoalsBanner from './AllGoalsBanner.svelte'
+	import { chooseGoalWarnings } from './GoalWarningsModal'
 
 	type Props = {
 		plugin: TaskTimeTracker
@@ -502,6 +503,14 @@
 				.setIcon('volume-2')
 				.onClick(() => void chooseGoalSound(plugin, card))
 		)
+		if (card.goal.kind === 'time') {
+			menu.addItem((item) =>
+				item
+					.setTitle('Goal warnings…')
+					.setIcon('alarm-clock')
+					.onClick(() => void chooseGoalWarnings(plugin, card))
+			)
+		}
 		menu.addItem((item) =>
 			item
 				.setTitle('Skip days without goal in streaks')

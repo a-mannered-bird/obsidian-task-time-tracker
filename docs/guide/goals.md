@@ -39,7 +39,7 @@ Each card's ⋯ menu has two parts: what all the goals of the metric share, then
 | **Remove target**                     | The goal of this note keeps its result, without a target      |
 | **Delete goal (this note only)**      | The goal of this note; other days keep theirs                 |
 
-On a tag goal, the first part holds the tag's color.
+On a time or tag goal, **Goal warnings…** follows **Goal sound…**: [its own warnings](#warnings-before-the-limit), on every day. On a tag goal, the first part holds the tag's color.
 
 The emoji inside the ring is a button that changes the emoji of every goal of that metric. A warning triangle means the metric has several units or a name close to another's; click it to see it in [Manage goals](task-management.md#warnings).
 
@@ -61,7 +61,11 @@ While the clock of a time goal runs, the goal can warn you before it crosses: a 
 
 A goal starting its clock with less time left than a warning tells you at once. When several warnings are passed together (Obsidian was closed, or your computer asleep), you get the nearest one only. A change you make yourself, such as lowering a limit, doesn't warn, as you see the numbers; the next warning still comes as the clock runs. Each warning is given once a day, and again if the time left goes back above it.
 
+A goal can have warnings of its own: **Goal warnings…** in its card's ⋯ menu. **Default (…)** follows the settings, named as they are now; **No warnings** silences that goal alone; **Custom** gives it its own list, which replaces the settings' rather than adding to them. **Sound** there picks the goal's own warning sound, its kind's by default. Nothing changes until you click **Save**.
+
 The notice stays until you dismiss it, its goal crosses, or its clock stops. On a limit, **Stop clock** stops the clocks counting toward it (for a tag goal, every running task with that tag); undo it like any stop.
+
+While Obsidian is in the background, warnings, goals reached and goals over their limit also show as your system's notifications, so you see them from another app; click one to come back to Obsidian. Turn **Show system notifications** off in [Settings](settings.md#goals) if you'd rather not. Your system may ask once whether Obsidian can send notifications.
 
 #### Choosing the sounds
 

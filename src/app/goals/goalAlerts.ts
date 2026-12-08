@@ -56,9 +56,10 @@ export function registerGoalAlerts(
 			cards,
 			beforeCards
 		)
-		const { typeWarnings, typeSounds } = plugin.settings
+		const { typeWarnings, goalWarnings, typeSounds, goalWarningSounds } =
+			plugin.settings
 		const warnings = warningWatch.observe(path, cards, beforeCards, (card) =>
-			cardThresholds(card, typeWarnings)
+			cardThresholds(card, typeWarnings, goalWarnings)
 		)
 		const alert = goalAlert(crossings, cards, {
 			dayEnded: log.dayEnd !== null,
@@ -79,7 +80,7 @@ export function registerGoalAlerts(
 		plugin.sounds.play(
 			alert.sound.length || alert.celebrates
 				? alert.sound
-				: warningSound(warnings, typeSounds)
+				: warningSound(warnings, typeSounds, goalWarningSounds)
 		)
 		hideWarningNotices(
 			cards.filter((card) => !card.running).map((card) => card.id)

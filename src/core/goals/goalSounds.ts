@@ -4,7 +4,7 @@ import {
 	type GoalCrossing,
 	type GoalSound,
 } from './goalCrossings'
-import { goalKeyId, type GoalKey } from './goalEdits'
+import { goalKeyId, isGoalKey, type GoalKey } from './goalEdits'
 
 /** A time goal coming close: to its limit, or to its target. */
 export type WarningSound = 'limit-near' | 'almost-there'
@@ -295,19 +295,6 @@ export function ownGoalSound(
 	return goalSounds.find((entry) => goalKeyId(entry.key) === id)?.sound ?? null
 }
 
-function isGoalKey(value: unknown): value is GoalKey {
-	return (
-		typeof value === 'object' &&
-		value !== null &&
-		'taskName' in value &&
-		typeof value.taskName === 'string' &&
-		'metric' in value &&
-		(value.metric === null || typeof value.metric === 'string') &&
-		'unit' in value &&
-		typeof value.unit === 'string'
-	)
-}
-
 /**
  * The goals' own sounds as saved, without those whose sound is unknown (a
  * sound removed by an update, a custom sound removed on another device):
@@ -332,10 +319,10 @@ export function readGoalSounds(
 
 /**
  * A choice and what plays if it is a custom file that cannot: its type's
- * sound for a goal's own one (`type` given), then the type's built-in
+ * sound for a goal's own one (`typeSound` given), then the type's built-in
  * default. A built-in sound always plays, so the chain ends there.
  */
-function soundChain(
+export function soundChain(
 	choice: PlayableSound,
 	type: GoalSoundType,
 	typeSound: SoundChoice | null

@@ -19,6 +19,19 @@ import { TaskNote } from 'core/model/note'
  */
 export type GoalKey = { taskName: string; metric: string | null; unit: string }
 
+export function isGoalKey(value: unknown): value is GoalKey {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'taskName' in value &&
+		typeof value.taskName === 'string' &&
+		'metric' in value &&
+		(value.metric === null || typeof value.metric === 'string') &&
+		'unit' in value &&
+		typeof value.unit === 'string'
+	)
+}
+
 export function goalKey(taskName: string, goal: Goal): GoalKey {
 	return goal.kind === 'time'
 		? { taskName, metric: null, unit: '' }

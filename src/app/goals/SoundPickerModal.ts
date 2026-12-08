@@ -15,6 +15,7 @@ import {
 	type SoundSection,
 } from 'core/goals/goalSounds'
 import { customSoundRows, type CustomSoundRow } from 'core/goals/customSounds'
+import { warningSoundTypeOf } from 'core/goals/goalWarnings'
 import type TaskTimeTracker from 'main'
 import {
 	addCustomSoundFile,
@@ -51,12 +52,39 @@ export function pickGoalSound(
 	plugin: TaskTimeTracker,
 	card: Pick<GoalCard, 'key' | 'goal'>
 ): Promise<Picked | null> {
-	const { settings, liveSettings } = plugin
-	const type = goalSoundType(card.goal)
-	return pickSound(plugin, {
+	return pickOwnSound(plugin, {
 		title: 'Goal sound',
+		type: goalSoundType(card.goal),
+		initial: ownGoalSound(plugin.settings.goalSounds, card.key),
+	})
+}
+
+/** Choose a goal's own warning sound, or its type's, starting from `initial`. */
+export function pickGoalWarningSound(
+	plugin: TaskTimeTracker,
+	card: Pick<GoalCard, 'goal'>,
+	initial: SoundChoice | null
+): Promise<Picked | null> {
+	return pickOwnSound(plugin, {
+		title: 'Warning sound',
+		type: warningSoundTypeOf(card.goal),
+		initial,
+	})
+}
+
+function pickOwnSound(
+	plugin: TaskTimeTracker,
+	{
+		title,
+		type,
+		initial,
+	}: { title: string; type: GoalSoundType; initial: SoundChoice | null }
+): Promise<Picked | null> {
+	const { liveSettings } = plugin
+	return pickSound(plugin, {
+		title,
 		sections: soundSections(type, false),
-		initial: ownGoalSound(settings.goalSounds, card.key),
+		initial,
 		afterRemoval: null,
 		fallback: () => {
 			const { typeSounds, customSounds } = liveSettings.current
@@ -70,7 +98,7 @@ export function pickGoalSound(
 }
 
 /** null: following the fallback row. */
-type Picked = { sound: SoundChoice | null }
+export type Picked = { sound: SoundChoice | null }
 
 type PickerOptions = {
 	title: string
