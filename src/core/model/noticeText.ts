@@ -19,6 +19,7 @@ export const NOTICE_ICON = {
 	info: 'ℹ️',
 	location: '📁',
 	warning: '⚠️',
+	timeLeft: '⏳',
 } as const
 
 /*

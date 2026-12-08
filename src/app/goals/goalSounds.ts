@@ -225,6 +225,38 @@ const SOUNDS: Record<SynthesizedSound, Tone[]> = {
 		gain: 0.08,
 		attack: 0.5,
 	})),
+	// A short pip gliding up a fifth: the target is close, not reached yet,
+	// so it stays smaller and quieter than any success.
+	'rising-pip': [
+		{
+			frequency: G5,
+			glideTo: D5 * 2,
+			at: 0,
+			duration: 0.16,
+			wave: 'sine',
+			gain: 0.12,
+		},
+		{ frequency: D5 * 2, at: 0.14, duration: 0.22, wave: 'sine', gain: 0.07 },
+	],
+	// Two soft clock ticks, a woodblock-like tap each: a limit coming close,
+	// gentler than the falling notes of going over.
+	'double-tick': [0, 0.18].flatMap((at) => [
+		{
+			frequency: 1800,
+			at,
+			duration: 0.05,
+			wave: 'triangle' as const,
+			gain: 0.14,
+		},
+		{
+			frequency: 2600,
+			at,
+			duration: 0.04,
+			wave: 'noise' as const,
+			gain: 0.03,
+			filter: { type: 'bandpass' as const, frequency: 2600, q: 4 },
+		},
+	]),
 	// Two falling notes, lower and duller than the successes.
 	'falling-notes': [
 		{ frequency: 440, at: 0, duration: 0.22, wave: 'triangle', gain: 0.22 },

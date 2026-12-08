@@ -12,6 +12,7 @@ import {
 	registerNoteNavigationCommands,
 } from 'app/notes/noteNavigation'
 import { registerTrackingCommands } from 'app/tracking/tracking'
+import { stopTasks } from 'app/tracking/trackerActions'
 import { registerPlanCommand } from 'app/tracking/plan'
 import { registerHistory } from 'app/history/undo'
 import { registerUserEditLog, type UserEdit } from 'app/vault/userEdits'
@@ -63,6 +64,7 @@ import {
 	readGoalSounds,
 	readTypeSounds,
 } from 'core/goals/goalSounds'
+import { GoalWarningWatch, readTypeWarnings } from 'core/goals/goalWarnings'
 import {
 	customSoundSource,
 	registerCustomSoundPaths,
@@ -109,6 +111,7 @@ export default class TaskTimeTracker extends Plugin {
 	readonly issues = new IssueWatch(this)
 	/** What the goal alerts last saw, told of the targets typed in cards. */
 	readonly goalWatch = new GoalCrossingWatch()
+	readonly warningWatch = new GoalWarningWatch()
 	/** Goal sounds, silent while the setting is off. */
 	readonly sounds = new SoundPlayer(
 		() => ({
@@ -171,7 +174,7 @@ export default class TaskTimeTracker extends Plugin {
 		this.clock.register(this)
 		this.issues.register()
 		// Before any daily view subscribes: the sound comes with the ring.
-		registerGoalAlerts(this)
+		registerGoalAlerts(this, (names) => stopTasks(this, names, false))
 		registerCustomSoundPaths(this)
 		this.watchNoteSource()
 		registerUserEditLog(this)
@@ -259,6 +262,7 @@ export default class TaskTimeTracker extends Plugin {
 		this.settings.customSounds = customSounds
 		this.settings.typeSounds = readTypeSounds(data.typeSounds, customSounds)
 		this.settings.goalSounds = readGoalSounds(data.goalSounds, customSounds)
+		this.settings.typeWarnings = readTypeWarnings(data.typeWarnings)
 		// The stats tab was dropped; a view last left on it opens the tracker.
 		if (!isDailyViewTab(this.settings.lastDailyViewTab))
 			this.settings.lastDailyViewTab = DEFAULT_SETTINGS.lastDailyViewTab

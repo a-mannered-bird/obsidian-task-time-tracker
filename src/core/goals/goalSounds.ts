@@ -6,19 +6,29 @@ import {
 } from './goalCrossings'
 import { goalKeyId, type GoalKey } from './goalEdits'
 
-/** What a sound is played for: a goal reached, a limit gone over, all goals reached. */
-export type GoalSoundType = GoalSound | 'celebration'
+/** A time goal coming close: to its limit, or to its target. */
+export type WarningSound = 'limit-near' | 'almost-there'
+
+/**
+ * What a sound is played for: a goal reached, a limit gone over, all goals
+ * reached, a goal coming close to either.
+ */
+export type GoalSoundType = GoalSound | 'celebration' | WarningSound
 
 export const GOAL_SOUND_TYPES: GoalSoundType[] = [
 	'reached',
 	'over',
 	'celebration',
+	'almost-there',
+	'limit-near',
 ]
 
 export const GOAL_SOUND_TYPE_NAMES: Record<GoalSoundType, string> = {
 	reached: 'Goal reached',
 	over: 'Over the limit',
 	celebration: 'All goals reached',
+	'almost-there': 'Almost there',
+	'limit-near': 'Limit near',
 }
 
 export const BUILT_IN_SOUNDS = [
@@ -31,6 +41,7 @@ export const BUILT_IN_SOUNDS = [
 	'boxing-bell-2',
 	'boxing-bell-3',
 	'stamp',
+	'rising-pip',
 	'fanfare',
 	'ta-da',
 	'victory-march',
@@ -44,6 +55,7 @@ export const BUILT_IN_SOUNDS = [
 	'referee-whistle',
 	'submarine-alarm',
 	'sad-trombone',
+	'double-tick',
 ] as const
 
 export type BuiltInSound = (typeof BUILT_IN_SOUNDS)[number]
@@ -58,6 +70,7 @@ export const BUILT_IN_SOUND_NAMES: Record<BuiltInSound, string> = {
 	'boxing-bell-2': 'Boxing bell, 2 rings',
 	'boxing-bell-3': 'Boxing bell, 3 rings',
 	stamp: 'Stamp',
+	'rising-pip': 'Rising pip',
 	fanfare: 'Fanfare',
 	'ta-da': 'Ta-da',
 	'victory-march': 'Victory march',
@@ -71,6 +84,7 @@ export const BUILT_IN_SOUND_NAMES: Record<BuiltInSound, string> = {
 	'referee-whistle': 'Referee whistle',
 	'submarine-alarm': 'Submarine alarm',
 	'sad-trombone': 'Sad trombone',
+	'double-tick': 'Double tick',
 }
 
 /** An audio file of the vault, offered with the built-in sounds. */
@@ -107,6 +121,8 @@ export const DEFAULT_TYPE_SOUNDS: TypeSounds = {
 	reached: 'chime',
 	over: 'falling-notes',
 	celebration: 'fanfare',
+	'almost-there': 'rising-pip',
+	'limit-near': 'double-tick',
 }
 
 /** The type a goal plays: an "at most" goal only ever goes over. */
@@ -139,15 +155,16 @@ export function readTypeSounds(
 ): TypeSounds {
 	if (typeof saved !== 'object' || saved === null) return DEFAULT_TYPE_SOUNDS
 	const isKnown = knownSound(customSounds)
-	const valid = (value: unknown, type: GoalSoundType) =>
-		isKnown(value) ? value : DEFAULT_TYPE_SOUNDS[type]
+	const valid = (type: GoalSoundType): SoundChoice => {
+		const value: unknown = type in saved ? Reflect.get(saved, type) : null
+		return isKnown(value) ? value : DEFAULT_TYPE_SOUNDS[type]
+	}
 	return {
-		reached: valid('reached' in saved ? saved.reached : null, 'reached'),
-		over: valid('over' in saved ? saved.over : null, 'over'),
-		celebration: valid(
-			'celebration' in saved ? saved.celebration : null,
-			'celebration'
-		),
+		reached: valid('reached'),
+		over: valid('over'),
+		celebration: valid('celebration'),
+		'almost-there': valid('almost-there'),
+		'limit-near': valid('limit-near'),
 	}
 }
 
@@ -171,6 +188,7 @@ const SOUND_GROUPS: {
 			'boxing-bell-2',
 			'boxing-bell-3',
 			'stamp',
+			'rising-pip',
 		],
 	},
 	{
@@ -196,6 +214,7 @@ const SOUND_GROUPS: {
 			'referee-whistle',
 			'submarine-alarm',
 			'sad-trombone',
+			'double-tick',
 		],
 	},
 ]
@@ -204,6 +223,8 @@ const TYPE_GROUPS: Record<GoalSoundType, SoundGroup> = {
 	reached: 'success',
 	over: 'warning',
 	celebration: 'celebration',
+	'almost-there': 'success',
+	'limit-near': 'warning',
 }
 
 export type SoundSection = {

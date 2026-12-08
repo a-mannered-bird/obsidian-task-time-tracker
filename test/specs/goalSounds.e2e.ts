@@ -161,6 +161,8 @@ describe('goal sounds', function () {
 			reached: 'marimba',
 			over: 'falling-notes',
 			celebration: 'fanfare',
+			'almost-there': 'rising-pip',
+			'limit-near': 'double-tick',
 		})
 	})
 
@@ -275,6 +277,8 @@ describe('goal sounds', function () {
 				reached: 'harp',
 				over: 'falling-notes',
 				celebration: 'fanfare',
+				'almost-there': 'rising-pip',
+				'limit-near': 'double-tick',
 			},
 			goalSounds: [],
 		})

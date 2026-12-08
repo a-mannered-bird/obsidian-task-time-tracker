@@ -158,10 +158,17 @@ describe('readGoalSounds', () => {
 
 describe('readTypeSounds', () => {
 	it('keeps the sounds saved and resets unknown or missing ones', () => {
-		expect(readTypeSounds({ reached: 'gong', over: 'kazoo' }, [])).toEqual({
+		expect(
+			readTypeSounds(
+				{ reached: 'gong', over: 'kazoo', 'limit-near': 'coin' },
+				[]
+			)
+		).toEqual({
 			reached: 'gong',
 			over: 'falling-notes',
 			celebration: 'fanfare',
+			'almost-there': 'rising-pip',
+			'limit-near': 'coin',
 		})
 		expect(readTypeSounds(undefined, [])).toEqual(DEFAULT_TYPE_SOUNDS)
 	})
@@ -208,9 +215,8 @@ describe('custom sounds in the choices', () => {
 	it('keeps the custom sounds still listed, and drops the others', () => {
 		const saved = { reached: ding.id, over: 'custom:gone' }
 		expect(readTypeSounds(saved, [ding])).toEqual({
+			...DEFAULT_TYPE_SOUNDS,
 			reached: ding.id,
-			over: 'falling-notes',
-			celebration: 'fanfare',
 		})
 		const goals = [
 			{ key: read, sound: ding.id },

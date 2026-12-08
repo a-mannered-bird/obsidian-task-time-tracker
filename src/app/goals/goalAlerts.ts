@@ -3,9 +3,18 @@ import { isPastDay, isSameDay } from 'core/notes/dailyNotes'
 import { goalAlert } from 'core/goals/allGoals'
 import { isDayOver } from 'core/goals/goalCards'
 import { noteGoalCards } from 'core/goals/goalCrossings'
+import {
+	cardThresholds,
+	runningTaskNames,
+	warningSound,
+} from 'core/goals/goalWarnings'
 import { isRunning } from 'core/model/note'
 import type TaskTimeTracker from 'main'
-import { showCrossingNotices } from './goalNotices'
+import {
+	hideWarningNotices,
+	showCrossingNotices,
+	showWarningNotices,
+} from './goalNotices'
 
 /**
  * Goal sounds and notices, whether or not a daily view is open. Only the
@@ -13,8 +22,17 @@ import { showCrossingNotices } from './goalNotices'
  * for work going on past midnight) and the notes with a running clock are
  * watched: a bulk edit of past notes must not ring for each of them.
  */
-export function registerGoalAlerts(plugin: TaskTimeTracker): void {
-	const { app, celebration, dailyLogs, goalWatch: watch } = plugin
+export function registerGoalAlerts(
+	plugin: TaskTimeTracker,
+	/** Stops these tasks' clocks in the note tracking goes to. */
+	stopTasks: (names: string[]) => Promise<void>
+): void {
+	const { app, celebration, dailyLogs, goalWatch: watch, warningWatch } = plugin
+
+	function forget(path: string) {
+		watch.forget(path)
+		warningWatch.forget(path)
+	}
 
 	function isWatched(log: DailyLog, now: Date): boolean {
 		if (log.tasks.some(isRunning)) return true
@@ -28,20 +46,25 @@ export function registerGoalAlerts(plugin: TaskTimeTracker): void {
 	function check(log: DailyLog, now: Date, before: DailyLog | null = null) {
 		const path = log.file.path
 		if (!isWatched(log, now)) {
-			watch.forget(path)
+			forget(path)
 			return
 		}
 		const cards = noteGoalCards(log, now)
+		const beforeCards = before && noteGoalCards(before, now)
 		const { crossings, released } = watch.observeChange(
 			path,
 			cards,
-			before && noteGoalCards(before, now)
+			beforeCards
+		)
+		const { typeWarnings, typeSounds } = plugin.settings
+		const warnings = warningWatch.observe(path, cards, beforeCards, (card) =>
+			cardThresholds(card, typeWarnings)
 		)
 		const alert = goalAlert(crossings, cards, {
 			dayEnded: log.dayEnd !== null,
 			released: released.length > 0,
 			celebrate: plugin.settings.celebrateAllGoals,
-			sounds: plugin.settings.typeSounds,
+			sounds: typeSounds,
 			goalSounds: plugin.settings.goalSounds,
 		})
 		const day = {
@@ -52,7 +75,23 @@ export function registerGoalAlerts(plugin: TaskTimeTracker): void {
 		}
 		if (alert.celebrates) celebration.celebrate(day)
 		else celebration.follow(day)
-		plugin.sounds.play(alert.sound)
+		// One sound per change: a crossing's wins over a warning's.
+		plugin.sounds.play(
+			alert.sound.length || alert.celebrates
+				? alert.sound
+				: warningSound(warnings, typeSounds)
+		)
+		hideWarningNotices(
+			cards.filter((card) => !card.running).map((card) => card.id)
+		)
+		showWarningNotices(warnings, ({ card }) => {
+			void (async () => {
+				// What runs when the button is clicked, not when the notice showed.
+				const latest = await dailyLogs.loadFile(log.file)
+				const names = latest ? runningTaskNames(card, latest.tasks) : []
+				if (names.length) await stopTasks(names)
+			})()
+		})
 		showCrossingNotices(alert.notices)
 	}
 
@@ -79,7 +118,7 @@ export function registerGoalAlerts(plugin: TaskTimeTracker): void {
 		dailyLogs.onChange((change) => {
 			if (!change) return
 			if (change.log) check(change.log, new Date(), change.previous?.log)
-			else watch.forget(change.path)
+			else forget(change.path)
 		})
 	)
 	plugin.register(plugin.clock.onTick((now) => void tick(now)))

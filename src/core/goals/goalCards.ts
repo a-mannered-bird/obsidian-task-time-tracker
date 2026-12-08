@@ -7,6 +7,7 @@ import type {
 } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import { taskMinutes } from 'core/model/aggregate'
+import { isRunning } from 'core/model/note'
 import { startOfDay } from 'core/notes/dailyNotes'
 import { CHART_COLORS } from 'core/model/chartColors'
 import { formatGoal, targetOnly } from 'core/model/goals'
@@ -53,6 +54,8 @@ export type GoalCard = {
 	 */
 	progress: number
 	state: GoalCardState
+	/** A clock counting toward the goal is running. */
+	running: boolean
 }
 
 export const TIME_GOAL_LABEL = 'time'
@@ -90,6 +93,7 @@ export function goalCards(
 				target,
 				progress: ringProgress(achieved, target, goal.atMost),
 				state: cardState(achieved, target, goal.atMost, dayOver),
+				running: isRunning(task),
 			}
 		})
 	)
@@ -127,6 +131,9 @@ export function tagGoalCards(
 			target: tagGoal.minutes,
 			progress: ringProgress(achieved, tagGoal.minutes, tagGoal.atMost),
 			state: cardState(achieved, tagGoal.minutes, tagGoal.atMost, dayOver),
+			running: tasks.some(
+				(task) => task.tags.includes(tagGoal.tag) && isRunning(task)
+			),
 		}
 	})
 }

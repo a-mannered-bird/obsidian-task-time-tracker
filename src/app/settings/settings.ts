@@ -34,6 +34,11 @@ import {
 	type TypeSounds,
 } from 'core/goals/goalSounds'
 import { pickTypeSound } from 'app/goals/SoundPickerModal'
+import { renderWarningRows } from 'app/goals/warningRows'
+import {
+	DEFAULT_TYPE_WARNINGS,
+	type TypeWarnings,
+} from 'core/goals/goalWarnings'
 import type { GoalKey } from 'core/goals/goalEdits'
 import {
 	DEFAULT_GOAL_GROUPINGS,
@@ -82,6 +87,8 @@ export interface TaskTimeTrackerSettings {
 	typeSounds: TypeSounds
 	/** Goals with a sound of their own, set from their card's menu. */
 	goalSounds: GoalOwnSound[]
+	/** When time goals warn before their limit or target. */
+	typeWarnings: TypeWarnings
 	/** Audio files of the vault added to the sounds offered. */
 	customSounds: CustomSound[]
 	/** From 0 to 1; 1 is the loudness the sounds are made for. */
@@ -124,6 +131,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	playSounds: true,
 	typeSounds: DEFAULT_TYPE_SOUNDS,
 	goalSounds: [],
+	typeWarnings: DEFAULT_TYPE_WARNINGS,
 	customSounds: [],
 	soundVolume: 1,
 	celebrateAllGoals: true,
@@ -211,7 +219,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName('Play sounds')
 			.setDesc(
-				'A sound when a goal is reached, when an "at most" goal goes over its limit, and when all goals are reached. When off, nothing plays and your choices are kept.'
+				'A sound when a goal is reached, when an "at most" goal goes over its limit, when a time goal comes close to either, and when all goals are reached. When off, nothing plays and your choices are kept.'
 			)
 			.addToggle((toggle) =>
 				toggle.setValue(settings.playSounds).onChange(async (value) => {
@@ -221,6 +229,8 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 				})
 			)
 		if (settings.playSounds) this.displaySoundChoices(containerEl)
+
+		this.displayWarningChoices(containerEl)
 
 		new Setting(containerEl)
 			.setName('Celebrate when all goals are reached')
@@ -323,6 +333,36 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 							this.plugin.sounds.listen(sound, { ended: () => {} })
 					})
 			)
+	}
+
+	private displayWarningChoices(containerEl: HTMLElement) {
+		const { settings } = this.plugin
+		const kinds = [
+			{
+				kind: 'atMost',
+				name: 'Warnings before a limit',
+				desc: 'While the clock of an "at most" time goal runs, a notice and the limit near sound this long before it goes over.',
+			},
+			{
+				kind: 'atLeast',
+				name: 'Warnings before a target',
+				desc: 'While the clock of an "at least" time goal runs, a notice and the almost there sound this long before it is reached.',
+			},
+		] as const
+		for (const { kind, name, desc } of kinds) {
+			new Setting(containerEl).setName(name).setDesc(desc)
+			renderWarningRows(containerEl, {
+				thresholds: settings.typeWarnings[kind],
+				cls: 'task-time-tracker-setting-indented',
+				onChange: (thresholds) => {
+					settings.typeWarnings = {
+						...settings.typeWarnings,
+						[kind]: thresholds,
+					}
+					void this.plugin.saveSettings()
+				},
+			})
+		}
 	}
 
 	private typeSoundName(type: GoalSoundType): string {
