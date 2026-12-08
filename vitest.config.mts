@@ -18,7 +18,8 @@ export default defineConfig({
 			include: ['src/core/**/*.ts'],
 			// Type-only modules compile to nothing and would show as 0%.
 			exclude: [...coverageConfigDefaults.exclude, 'src/core/model/types/**'],
-			reporter: ['text', 'html'],
+			// json-summary feeds the README badge (scripts/coverage-badge.mjs).
+			reporter: ['text', 'html', 'json-summary'],
 			// A floor under the current totals, raised by hand as they
 			// grow: autoUpdate would rewrite this file on every better run.
 			thresholds: {

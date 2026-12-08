@@ -95,6 +95,8 @@ export default tseslint.config(
 		'.claude',
 		'node_modules',
 		'dist',
+		// The HTML report of npm run test:coverage.
+		'coverage',
 		'esbuild.config.mjs',
 		'eslint.config.js',
 		'version-bump.mjs',

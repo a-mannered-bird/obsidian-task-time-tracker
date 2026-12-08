@@ -5,6 +5,10 @@ on:
         branches: [main, master]
     pull_request:
 
+# Read only by default: the one job that writes asks for it on its own.
+permissions:
+    contents: read
+
 jobs:
     build:
         runs-on: ubuntu-latest
@@ -27,6 +31,41 @@ jobs:
             # Fails when coverage of src/core drops under the thresholds of
             # vitest.config.mts.
             - run: npm run test:coverage
+            - name: Coverage badge
+              if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+              run: node scripts/coverage-badge.mjs coverage-badge.json
+            - if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+              uses: actions/upload-artifact@v4
+              with:
+                  name: coverage-badge
+                  path: coverage-badge.json
+
+    # The README's coverage badge reads the JSON this job keeps on the
+    # `badges` branch. A job of its own so that the write access it needs
+    # never reaches a step running code from npm packages.
+    coverage-badge:
+        needs: build
+        if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/download-artifact@v4
+              with:
+                  name: coverage-badge
+                  path: ${{ runner.temp }}/badge
+            - name: Publish on the badges branch
+              run: |
+                  # A single commit, replaced each time: the branch holds the badge alone.
+                  git checkout -q --orphan badges
+                  git rm -rq --cached .
+                  cp "$RUNNER_TEMP/badge/coverage-badge.json" coverage.json
+                  git add coverage.json
+                  git -c user.name="github-actions[bot]" \
+                      -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+                      commit -qm "Coverage badge of ${GITHUB_SHA::7}"
+                  git push -qf origin badges
 
     e2e:
         # Not ubuntu-latest: its 26.04 image installs amd64v3 packages, and

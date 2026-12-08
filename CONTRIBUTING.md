@@ -33,7 +33,7 @@ To work in a clone outside the vault instead, set `OBSIDIAN_VAULT` in a `.env` f
 | `npm run docs:screenshots`        | Regenerate the screenshots of the README and the guide from the demo vault (see below). |
 | `npm run docs:links`              | Check every relative link and image of the Markdown docs.                               |
 
-CI runs the build, lint, `lint:deps`, the graph check, the link check, the unit tests and the E2E suite on every push and pull request.
+CI runs the build, lint, `lint:deps`, the graph check, the link check, the unit tests with their coverage thresholds and the E2E suite on every push and pull request. On each push to `master` it also publishes the README's coverage badge to the `badges` branch (`scripts/coverage-badge.mjs`).
 
 ## Tests
 

@@ -1,6 +1,8 @@
 # Task Time Tracker
 
 [![CI](https://github.com/a-mannered-bird/obsidian-task-time-tracker/actions/workflows/lint.yml/badge.svg)](https://github.com/a-mannered-bird/obsidian-task-time-tracker/actions/workflows/lint.yml)
+[![Core coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/a-mannered-bird/obsidian-task-time-tracker/badges/coverage.json)](https://github.com/a-mannered-bird/obsidian-task-time-tracker/actions/workflows/lint.yml)
+[![E2E tested in a real Obsidian](https://img.shields.io/badge/E2E-tested_in_a_real_Obsidian-7c3aed?logo=obsidian&logoColor=white)](test/specs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Time tracking that lives in your notes.** Start a clock on a task, switch when you move on, and see where your day went: a timeline, goals and weekly statistics. You work from a side panel and commands; the plugin keeps the log for you, as plain text in your notes.

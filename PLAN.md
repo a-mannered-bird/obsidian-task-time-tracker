@@ -270,7 +270,8 @@ Decisions: [Documentation](docs/decisions/2026-12-01-documentation.md).
 Left for later sessions:
 
 - [ ] A first release, then simplify the install sections of `README.md` and `docs/guide/README.md` (download the three files, then BRAT, then the community directory). Depends on the release pipeline below.
-- [ ] README badges beyond CI: core coverage (Vitest coverage, Codecov), "E2E tested in a real Obsidian", version and downloads once released.
+- [x] README badges: core coverage (a Shields endpoint badge fed by CI, no Codecov) and "E2E tested in a real Obsidian". Decisions: [Test coverage](docs/decisions/2026-12-08-test-coverage.md).
+- [ ] README badges for the version and downloads, once released.
 - [ ] A hero GIF (start, switch, the timeline), recorded by hand, replacing the static hero screenshot.
 - [ ] GitHub community files: issue templates (bug report with a feature dropdown), a pull request template recalling the documentation rule, `SECURITY.md`.
 - [ ] A docs site (VitePress or MkDocs Material) on GitHub Pages over `docs/`, once the plugin is public.
