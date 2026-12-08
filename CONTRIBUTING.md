@@ -27,7 +27,7 @@ To work in a clone outside the vault instead, set `OBSIDIAN_VAULT` in a `.env` f
 | `npm run lint:deps`               | dependency-cruiser: the folder layers of `src/`, no import cycles.                      |
 | `npm run svelte-check`            | Type-check the Svelte components.                                                       |
 | `npm test` / `npm run test:watch` | Unit tests (Vitest).                                                                    |
-| `npm run test:coverage`           | Unit test coverage of `src/core/` (terminal table, HTML report in `coverage/`).         |
+| `npm run test:coverage`           | Coverage of `src/core/` (HTML in `coverage/`), failing under its thresholds.            |
 | `npm run test:e2e`                | End-to-end tests in a real Obsidian.                                                    |
 | `npm run docs:graph`              | Regenerate the folder graphs of `ARCHITECTURE.md` (CI fails when they are stale).       |
 | `npm run docs:screenshots`        | Regenerate the screenshots of the README and the guide from the demo vault (see below). |

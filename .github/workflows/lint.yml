@@ -24,7 +24,9 @@ jobs:
             - run: npm run lint:deps
             - run: npm run docs:graph -- --check
             - run: npm run docs:links
-            - run: npm test
+            # Fails when coverage of src/core drops under the thresholds of
+            # vitest.config.mts.
+            - run: npm run test:coverage
 
     e2e:
         # Not ubuntu-latest: its 26.04 image installs amd64v3 packages, and
