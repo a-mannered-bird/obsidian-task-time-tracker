@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
 	COALESCE_MS,
 	describeEntry,
+	describeOtherNote,
+	entryPaths,
+	historyTooltip,
 	UndoHistory,
 	type HistoryNotes,
 } from './history'
@@ -142,6 +145,54 @@ describe('UndoHistory', () => {
 		expect(history.nextUndo).toBeNull()
 	})
 
+	it('ignores a second press while the first one still writes', async () => {
+		const notes = memoryNotes({ day: 'a' })
+		const history = new UndoHistory()
+		act(history, notes, 'day', 'a\nb')
+		act(history, notes, 'day', 'a\nb\nc')
+
+		const first = history.undo(notes.notes)
+		expect((await history.undo(notes.notes)).kind).toBe('running')
+		expect((await first).kind).toBe('done')
+		// Only the newest action was undone, and only once.
+		expect(notes.contents.get('day')).toBe('a\nb')
+	})
+
+	it('refuses an entry whose note is edited between the check and the write', async () => {
+		const notes = memoryNotes({ day: 'a' })
+		const history = new UndoHistory()
+		act(history, notes, 'day', 'a\nb')
+		const io = notes.notes.io('day')
+		let reads = 0
+		const racing: HistoryNotes = {
+			io: () =>
+				io && {
+					read: async () => {
+						const content = await io.read()
+						// A sync lands right after the check read the note.
+						if (++reads === 1) notes.contents.set('day', 'a\nB')
+						return content
+					},
+					replace: (expected, next) => io.replace(expected, next),
+				},
+		}
+		expect((await history.undo(racing)).kind).toBe('refused')
+		expect(notes.contents.get('day')).toBe('a\nB')
+	})
+
+	it('tells its listeners when an entry is added or undone, until they leave', async () => {
+		const notes = memoryNotes({ day: 'a' })
+		const history = new UndoHistory()
+		let calls = 0
+		const leave = history.onChange(() => calls++)
+		act(history, notes, 'day', 'a\nb')
+		await history.undo(notes.notes)
+		expect(calls).toBe(2)
+		leave()
+		await history.redo(notes.notes)
+		expect(calls).toBe(2)
+	})
+
 	it('follows a renamed note', async () => {
 		const notes = memoryNotes({ day: 'a' })
 		const history = new UndoHistory()
@@ -218,6 +269,57 @@ describe('describeEntry', () => {
 		}
 		expect(describeEntry(entry)).toBe(
 			`stopped ${noticeTask('Email')} at 10:42, started ${noticeTask('Chores')} at 10:42, start of day set to 07:05`
+		)
+	})
+})
+
+describe('historyTooltip', () => {
+	it('marks the task names of the entry bold', () => {
+		const entry = {
+			message: `⏹️ Stopped ${noticeTask('Email')}.`,
+			key: null,
+			at: 0,
+			patches: [],
+		}
+		expect(historyTooltip('Undo', entry)).toEqual([
+			{ text: 'Undo: ' },
+			{ text: 'stopped ', strong: false },
+			{ text: '"Email"', strong: true },
+		])
+	})
+})
+
+describe('entryPaths', () => {
+	it('lists each note once, in the order the action first wrote it', () => {
+		const edit = new UndoHistory().begin()
+		edit.record('today', 'a', 'a\nb')
+		edit.record('yesterday', 'x', 'x\ny')
+		edit.record('today', 'a\nb', 'a\nb\nc')
+		const entry = {
+			message: '⏹️ Stopped.',
+			key: null,
+			at: 0,
+			patches: edit.patches,
+		}
+		expect(entryPaths(entry)).toEqual(['today', 'yesterday'])
+	})
+})
+
+describe('describeOtherNote', () => {
+	const today = new Date(2026, 7, 16, 13, 0)
+
+	it('names close days by their name and older ones by their date', () => {
+		expect(describeOtherNote(new Date(2026, 7, 16), today)).toBe(
+			"In today's note"
+		)
+		expect(describeOtherNote(new Date(2026, 7, 15), today)).toBe(
+			"In yesterday's note"
+		)
+		expect(describeOtherNote(new Date(2026, 7, 12), today)).toBe(
+			"In Wednesday's note"
+		)
+		expect(describeOtherNote(new Date(2026, 6, 1), today)).toBe(
+			'In the note of July 1, 2026'
 		)
 	})
 })

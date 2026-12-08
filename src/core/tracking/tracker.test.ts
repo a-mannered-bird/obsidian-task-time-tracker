@@ -21,6 +21,7 @@ import {
 	findDuplicateTask,
 	removeTaskLine,
 	rowActions,
+	rowClock,
 	startActions,
 	isLeftRunning,
 	staleStopDefault,
@@ -219,6 +220,19 @@ describe('bar mode', () => {
 		expect(barAction(holdAlt(switching, true, idle), busy)).toBe('switch')
 	})
 
+	it('plans with Plan, keeping the way of starting for after', () => {
+		const planned = pressBarButton(alongside, 'plan', busy)
+		expect(barAction(planned, busy)).toBe('plan')
+		expect(barAction(pressBarButton(planned, 'primary', idle), busy)).toBe(
+			'alongside'
+		)
+	})
+
+	it('starts alongside once Alongside is pressed, ending planning', () => {
+		const pressed = pressBarButton(planning, 'alongside', busy)
+		expect(barAction(pressed, busy)).toBe('alongside')
+	})
+
 	it('ends the swap when a button is pressed', () => {
 		const kept = keepFlip(holdAlt(switching, true, busy))
 		expect(barAction(pressBarButton(kept, 'primary', busy), busy)).toBe(
@@ -397,6 +411,26 @@ describe('rowActions', () => {
 		const planTrip = tasks.find((task) => task.name === 'Plan trip')!
 		expect(rowActions(planTrip, tasks, 'alongside')[0]).toBe('switch-to')
 		expect(rowActions(planTrip, tasks, 'start')[0]).toBe('start-from-last-end')
+	})
+})
+
+describe('rowClock', () => {
+	it('acts on the running clock, even when it is not the last line', () => {
+		const [task] = parseTasks([
+			'- [ ] Chores',
+			'      [clock::2026-11-12T10:42:00]',
+			'      [clock::2026-11-12T08:00:00--2026-11-12T08:30:00]',
+		])
+		expect(rowClock(task!)?.end).toBeNull()
+	})
+
+	it('acts on the last line when nothing runs', () => {
+		const [task] = parseTasks([
+			'- [ ] Chores',
+			'      [clock::2026-11-12T08:00:00--2026-11-12T08:30:00]',
+			'      [clock::2026-11-12T07:00:00--2026-11-12T07:15:00]',
+		])
+		expect(rowClock(task!)?.start).toEqual(new Date(2026, 10, 12, 7, 0))
 	})
 })
 

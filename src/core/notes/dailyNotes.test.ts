@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { App, TFile } from 'obsidian'
 import {
 	addDays,
+	createDailyNote,
 	getAdjacentDailyNoteFile,
 	isPastDay,
 	getDailyNoteDate,
@@ -174,6 +175,22 @@ describe('getAdjacentDailyNoteFile', () => {
 		)
 	})
 
+	it('finds the closest note whatever order the vault lists them in', () => {
+		const shuffled = appStub(null, [
+			'Journal/2026-08-16.md',
+			'Journal/2026-08-10.md',
+			'Journal/2026-08-20.md',
+			'Journal/2026-08-13.md',
+		])
+		expect(
+			getAdjacentDailyNoteFile(shuffled, config, new Date(2026, 7, 14), -1)
+				?.path
+		).toBe('Journal/2026-08-13.md')
+		expect(
+			getAdjacentDailyNoteFile(shuffled, config, new Date(2026, 7, 11), 1)?.path
+		).toBe('Journal/2026-08-13.md')
+	})
+
 	it('returns null at the edges', () => {
 		expect(
 			getAdjacentDailyNoteFile(app, config, new Date(2026, 7, 10), -1)
@@ -214,5 +231,81 @@ describe('isPastDay', () => {
 			'Journal/2026-08-17.md',
 		])
 		expect(isPastDay(app, config, target(16), date)).toBe(false)
+	})
+})
+
+describe('createDailyNote', () => {
+	const now = new Date(2026, 7, 16, 9, 5)
+
+	/** A vault holding `folders` and `notes`; records what gets created. */
+	function creatingApp(folders: string[], notes: Record<string, string>) {
+		const created: { folders: string[]; notes: Record<string, string> } = {
+			folders: [],
+			notes: {},
+		}
+		const app = {
+			vault: {
+				getFolderByPath: (path: string) =>
+					folders.includes(path) ? { path } : null,
+				createFolder: (path: string) => {
+					folders.push(path)
+					created.folders.push(path)
+					return Promise.resolve()
+				},
+				create: (path: string, content: string) => {
+					created.notes[path] = content
+					return Promise.resolve(file(path))
+				},
+				cachedRead: (note: TFile) => Promise.resolve(notes[note.path] ?? ''),
+			},
+			metadataCache: {
+				// Resolves a link the way Obsidian does: the extension is optional.
+				getFirstLinkpathDest: (link: string) => {
+					const path = link.endsWith('.md') ? link : `${link}.md`
+					return path in notes ? file(path) : null
+				},
+			},
+		} as unknown as App
+		return { app, created }
+	}
+
+	it('fills the template, linked without its extension', async () => {
+		const { app, created } = creatingApp(['Journal'], {
+			'Templates/Daily.md': '# {{title}}\nStarted {{time}}',
+		})
+		await createDailyNote(
+			app,
+			{ ...config, template: 'Templates/Daily' },
+			date,
+			now
+		)
+		expect(created.notes).toEqual({
+			'Journal/2026-08-16.md': '# 2026-08-16\nStarted 09:05',
+		})
+	})
+
+	it('creates an empty note when the template note is missing', async () => {
+		const { app, created } = creatingApp(['Journal'], {})
+		await createDailyNote(
+			app,
+			{ ...config, template: 'Templates/Gone' },
+			date,
+			now
+		)
+		expect(created.notes).toEqual({ 'Journal/2026-08-16.md': '' })
+	})
+
+	it('creates only the missing folders above the note', async () => {
+		const { app, created } = creatingApp(['Journal'], {})
+		await createDailyNote(
+			app,
+			{ folder: 'Journal', format: 'YYYY/MM/YYYY-MM-DD', template: '' },
+			date,
+			now
+		)
+		expect(created.folders).toEqual(['Journal/2026', 'Journal/2026/08'])
+		expect(Object.keys(created.notes)).toEqual([
+			'Journal/2026/08/2026-08-16.md',
+		])
 	})
 })

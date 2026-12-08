@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { TaskNote } from 'core/model/note'
 import { taskChoice, type Prompts, type ToggleOptions } from './toggle'
 import type { NoteIo } from 'core/notes/noteRewrite'
-import { applyTrackingSteps, STALE_NOTICE } from './trackingRun'
+import { applyTrackingSteps, BUSY_NOTICE, STALE_NOTICE } from './trackingRun'
 import { plainNoticeText } from 'core/model/noticeText'
 
 const now = new Date(2026, 7, 16, 12, 0, 0)
@@ -241,5 +241,31 @@ describe('applyTrackingSteps', () => {
 		])
 		// One pick, one time prompt: the restart replayed the pick.
 		expect(note.prompted()).toBe(2)
+	})
+
+	it('gives up and writes nothing when the note keeps changing at every write', async () => {
+		const note = fakeNote([
+			'- [ ] Emails',
+			'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
+		])
+		let attempts = 0
+		const syncing: NoteIo = {
+			read: () => note.io.read(),
+			replace: () => {
+				attempts++
+				return Promise.resolve(false)
+			},
+		}
+		await applyTrackingSteps(syncing, [{ taskName: 'Emails' }], {
+			prompts: note.picking('Emails'),
+			now: () => now,
+		})
+		expect(note.lines()).toEqual([
+			'- [ ] Emails',
+			'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
+		])
+		expect(note.notices).toEqual([plainNoticeText(BUSY_NOTICE)])
+		// The first write and three redos.
+		expect(attempts).toBe(4)
 	})
 })
