@@ -424,6 +424,7 @@ System notifications:
 - [x] Clocks spanning midnight / previous-day time travel.
 - [ ] Charts: a donut for tag share, if needed. (Tooltips done: the per-day bars and the table cells, Phases 3 and 12.)
 - [ ] Release pipeline: build `main.js` in CI, GitHub release, community plugin submission.
+- [ ] Dependabot for GitHub Actions: the workflow's actions are pinned to commit hashes (see [Test coverage](docs/decisions/2026-12-08-test-coverage.md)), so updates are manual until Dependabot opens them as pull requests.
 - [ ] ~~Improve the daily view's tag legend (currently a plain list of styled tag names; needs a clearer layout/design).~~ Dropped (2026-11-13): tag mappings no longer style text (bold / italic / underline removed), so there is no legend left.
 - [x] Add a custom color per tag mapping in the settings, used in the legend (and by extension in table rows / charts). Done with the tag goals (2026-11-24), edited from the Tags tab since 2026-11-26.
 - [ ] Redo the daily view's stats tab (removed 2026-11-17), once the `task-stats` block improvements have landed, reusing its components.

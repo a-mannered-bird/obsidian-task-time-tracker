@@ -14,11 +14,14 @@ jobs:
         runs-on: ubuntu-latest
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+              with:
+                  # No git command of this job needs the token.
+                  persist-credentials: false
             # One Node version, the one used locally and by the e2e job: it
             # only runs the build tooling, Obsidian runs the plugin in its own
             # Electron.
-            - uses: actions/setup-node@v4
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
               with:
                   node-version: 22.x
                   cache: "npm"
@@ -35,10 +38,11 @@ jobs:
               if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
               run: node scripts/coverage-badge.mjs coverage-badge.json
             - if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
               with:
                   name: coverage-badge
                   path: coverage-badge.json
+                  retention-days: 1
 
     # The README's coverage badge reads the JSON this job keeps on the
     # `badges` branch. A job of its own so that the write access it needs
@@ -50,8 +54,8 @@ jobs:
         permissions:
             contents: write
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/download-artifact@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
               with:
                   name: coverage-badge
                   path: ${{ runner.temp }}/badge
@@ -75,8 +79,11 @@ jobs:
         runs-on: ubuntu-24.04
 
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+              with:
+                  # No git command of this job needs the token.
+                  persist-credentials: false
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
               with:
                   node-version: 22.x
                   cache: "npm"
@@ -87,7 +94,7 @@ jobs:
             # versions and every job fetched the rest from GitHub releases,
             # failing when they answered 618 (2026-12-01).
             - name: Restore Obsidian downloads
-              uses: actions/cache/restore@v4
+              uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
               with:
                   path: .obsidian-cache
                   key: obsidian-cache-${{ runner.os }}-
@@ -103,7 +110,7 @@ jobs:
             # needrestart hook.
             - name: Restore window manager packages
               id: wm-debs
-              uses: actions/cache/restore@v4
+              uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
               with:
                   path: ~/wm-debs
                   key: wm-debs-ubuntu-24.04-herbstluftwm-xdotool-v1
@@ -121,7 +128,7 @@ jobs:
             # when the job fails: a flaky test would keep the cache empty.
             - name: Save window manager packages
               if: steps.wm-debs.outputs.cache-hit != 'true'
-              uses: actions/cache/save@v4
+              uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
               with:
                   path: ~/wm-debs
                   key: ${{ steps.wm-debs.outputs.cache-primary-key }}
@@ -160,7 +167,7 @@ jobs:
             - name: Save Obsidian downloads
               if: always() && hashFiles('.obsidian-cache/obsidian-installer/**') != '' && hashFiles('.obsidian-cache/electron-chromedriver/**') != ''
               continue-on-error: true
-              uses: actions/cache/save@v4
+              uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
               with:
                   path: .obsidian-cache
                   key: obsidian-cache-${{ runner.os }}-${{ hashFiles('.obsidian-cache/obsidian-installer/**', '.obsidian-cache/obsidian-app/**', '.obsidian-cache/electron-chromedriver/**') }}
