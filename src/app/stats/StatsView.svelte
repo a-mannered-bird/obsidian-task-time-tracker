@@ -153,13 +153,16 @@
 	async function reload() {
 		const run = ++generation
 		const now = new Date()
-		const ruleOf = metricRuleOf(plugin.settings.metricSettings)
+		const goals = {
+			ruleOf: metricRuleOf(plugin.settings.metricSettings),
+			allGoalsLeftOut: plugin.settings.allGoalsLeftOut,
+		}
 		const main = await loadRangeStats(
 			plugin.dailyLogs,
 			options,
 			offset,
 			now,
-			ruleOf
+			goals
 		)
 		if (run !== generation) return
 		loaded = main
@@ -175,7 +178,7 @@
 			options,
 			offset,
 			now,
-			ruleOf
+			goals
 		)
 		if (run !== generation) return
 		comparison = result
@@ -310,18 +313,6 @@
 
 	{#if show('per-day')}
 		<StackedBarChart points={chartPoints} {series} {hatched} />
-		<details>
-			<summary class="muted">Per-day table</summary>
-			<KeyValueTable
-				columns={[{ label: 'Day' }, { label: 'Covered', numeric: true }]}
-				rows={stats.perDay.map((point) => ({
-					cells: [
-						{ text: formatDay(point.date) },
-						{ text: formatHoursMinutes(point.covered) },
-					],
-				}))}
-			/>
-		</details>
 	{/if}
 {/if}
 

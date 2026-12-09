@@ -2,7 +2,11 @@ import type { Goal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import type { DailyLog } from 'core/notes/dailyLogs'
 import { addDays } from 'core/notes/dailyNotes'
-import { allGoalsStatus, countGoals } from 'core/goals/allGoals'
+import {
+	allGoalsStatus,
+	countedInAllGoals,
+	countGoals,
+} from 'core/goals/allGoals'
 import {
 	goalCards,
 	isDayOver,
@@ -82,12 +86,15 @@ function shownCards(
 /**
  * The goals a block shows taken together, as a goal of its own: how many were
  * reached of those set, each day met when all of its were. Null without any.
+ * The goals left out of "All goals reached" (see countedInAllGoals) are left
+ * out here too, so the row's days agree with the Goals tab's streak.
  */
 export function computeAllGoals(
 	logs: DailyLog[],
 	range: { start: Date; end: Date },
 	now: Date,
-	filter: GoalFilter = NO_FILTER
+	filter: GoalFilter = NO_FILTER,
+	leftOut: GoalKey[] = []
 ): GoalStatsRow | null {
 	const byDay = new Map(
 		logs.map((log) => [startOfDay(log.date).valueOf(), log])
@@ -98,7 +105,10 @@ export function computeAllGoals(
 		const log = byDay.get(date.valueOf())
 		if (!log) return { date, status: 'none' as const }
 		const dayOver = isDayOver(log, now)
-		const cards = shownCards(log, now, filter, dayOver)
+		const cards = countedInAllGoals(
+			shownCards(log, now, filter, dayOver),
+			leftOut
+		)
 		const count = countGoals(cards)
 		reached += count.reached
 		total += count.total

@@ -234,6 +234,20 @@ describe('computeAllGoals', () => {
 		])
 	})
 
+	it('leaves out the goals left out of all goals reached', () => {
+		const all = computeAllGoals(days, range, now, undefined, [
+			{ taskName: 'Read', metric: 'pages', unit: '' },
+		])
+		// 3 of 3 on the 15th and the 17th, 2 so far on the 18th.
+		expect(all).toMatchObject({ achieved: 8, target: 9, daysMet: 2 })
+		expect(all?.days.map((day) => day.status)).toEqual([
+			'met',
+			'none',
+			'met',
+			'pending',
+		])
+	})
+
 	it('only judges the goals a filtered block shows, under another name', () => {
 		const all = computeAllGoals(days, range, now, {
 			keepTasks: (tasks) => tasks.filter((task) => task.name === 'Run'),

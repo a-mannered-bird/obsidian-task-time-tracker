@@ -84,6 +84,8 @@ export interface TaskTimeTrackerSettings {
 	streakSkipsMissingDays: GoalKey[]
 	/** Goals whose bar is hidden under their tracker row. */
 	hiddenGoalBars: GoalKey[]
+	/** Goals left out of "All goals reached" (see countedInAllGoals). */
+	allGoalsLeftOut: GoalKey[]
 	/** Goal suggestions dismissed for a day (see pruneDismissals). */
 	dismissedGoalSuggestions: GoalSuggestionDismissal[]
 	/** The master switch of the goal sounds, keeping the choices below. */
@@ -135,6 +137,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	metricSettings: {},
 	streakSkipsMissingDays: [],
 	hiddenGoalBars: [],
+	allGoalsLeftOut: [],
 	doneBadge: 'tick',
 	goalBadges: [],
 	goalGrouping: DEFAULT_GOAL_GROUPINGS,
