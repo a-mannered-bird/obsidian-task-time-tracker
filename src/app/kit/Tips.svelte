@@ -43,19 +43,23 @@
 			onclick={() => carousel.browse(-1)}
 		></button>
 		<div class="window">
-			<strong>Tip</strong>
-			<div class="slides">
-				<!-- Keeps the height of the longest tip as they change. -->
-				<p class="sizer" aria-hidden="true">{longest}</p>
-				{#key carousel.current.id}
-					<p
-						in:fly={{ x: `${carousel.direction * 100}%`, duration }}
-						out:fly={{ x: `${carousel.direction * -100}%`, duration }}
-					>
-						{tipText(carousel.current, device)}
-					</p>
-				{/key}
+			<!-- Keeps the height of the longest tip as they change. -->
+			<div class="slide sizer" aria-hidden="true">
+				<strong>Tip</strong>
+				<p>{longest}</p>
 			</div>
+			<!-- The label slides with its tip: kept still, it would jump once the
+			     tip leaving is gone, as the slide centers on the one left. -->
+			{#key carousel.current.id}
+				<div
+					class="slide"
+					in:fly={{ x: `${carousel.direction * 100}%`, duration }}
+					out:fly={{ x: `${carousel.direction * -100}%`, duration }}
+				>
+					<strong>Tip</strong>
+					<p>{tipText(carousel.current, device)}</p>
+				</div>
+			{/key}
 		</div>
 		<button
 			type="button"
@@ -89,15 +93,16 @@
 		flex: 1;
 		min-width: 0;
 		overflow: hidden;
-	}
-
-	.slides {
 		display: grid;
 	}
 
 	/* One cell: the tip leaving and the one coming in slide side by side. */
-	.slides > p {
+	.slide {
 		grid-area: 1 / 1;
+		align-self: center;
+	}
+
+	.slide > p {
 		margin: 0;
 	}
 

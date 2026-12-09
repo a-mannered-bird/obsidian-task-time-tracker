@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { placedFacets } from 'core/manage/hourglass'
 	import type { TipDevice } from 'core/manage/tips'
-	import { KEEP_OPEN, progressText } from 'core/manage/vaultRun'
+	import { FINISHED, KEEP_OPEN, progressText } from 'core/manage/vaultRun'
 	import Hourglass from './Hourglass.svelte'
 	import type { TipCarousel } from './tipCarousel.svelte'
 	import Tips from './Tips.svelte'
@@ -20,6 +20,10 @@
 		device: TipDevice
 		close: () => void
 	} = $props()
+
+	let closeButton = $state<HTMLButtonElement>()
+	// Enter or Space dismisses the screen once the run is over.
+	$effect(() => closeButton?.focus())
 </script>
 
 {#if run.problem}
@@ -49,8 +53,19 @@
 	>
 		{progressText(run.done, run.total)}
 	</p>
-	<p class="keep-open">⚠️ {KEEP_OPEN}</p>
+	{#if run.finished}
+		<p class="status">✅ {FINISHED}</p>
+	{:else}
+		<p class="status">⚠️ {KEEP_OPEN}</p>
+	{/if}
 	<Tips carousel={tips} {device} />
+	{#if run.finished}
+		<div class="modal-button-container">
+			<button class="mod-cta" bind:this={closeButton} onclick={close}
+				>Close</button
+			>
+		</div>
+	{/if}
 {/if}
 
 <style>
@@ -65,7 +80,7 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.keep-open {
+	.status {
 		margin-top: var(--size-4-1);
 		text-align: center;
 		color: var(--text-muted);

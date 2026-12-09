@@ -8,18 +8,8 @@ import { plural } from './confirmations'
 
 /** A run over before this never shows the screen. */
 export const SHOW_AFTER_MS = 300
-/** Once shown, the screen stays at least this long: no flash. */
-const MIN_SHOWN_MS = 1500
-/** And this long after the last note, for the last facets to land. */
-const LANDING_MS = 600
-
-/**
- * How long the screen still stays once the run is over, given how long ago
- * it showed; null when it never did.
- */
-export function remainingDisplay(shownFor: number | null): number {
-	return shownFor === null ? 0 : Math.max(MIN_SHOWN_MS - shownFor, LANDING_MS)
-}
+/** Once shown, the screen says done this long after the last note: the last facets land first. */
+export const LANDING_MS = 600
 
 /** What the manager's tabs list, as their texts call it. */
 export type ManagedKind = 'task' | 'tag' | 'goal'
@@ -65,6 +55,8 @@ export function unitChangeTitle(metric: string): string {
 
 export const KEEP_OPEN = 'Keep Obsidian open until this finishes.'
 
+export const FINISHED = 'All done. Close this screen when you are ready.'
+
 export function progressText(done: number, total: number): string {
 	return total === 0 ? 'Starting…' : `${done} of ${plural(total, 'note')}`
 }
@@ -72,7 +64,7 @@ export function progressText(done: number, total: number): string {
 /** How the screen ends when it has something to say. */
 export type RunProblem = { message: string; failures: NoteFailure[] }
 
-/** Null when every note went through: the screen then closes by itself. */
+/** Null when every note went through. */
 export function describeFailures(
 	failures: NoteFailure[],
 	done: 'updated' | 'moved'

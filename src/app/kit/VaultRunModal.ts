@@ -5,7 +5,7 @@ import { markTipSeen, orderTips } from 'core/manage/tips'
 import {
 	describeCrash,
 	describeFailures,
-	remainingDisplay,
+	LANDING_MS,
 	SHOW_AFTER_MS,
 	type RunProblem,
 } from 'core/manage/vaultRun'
@@ -21,8 +21,9 @@ type OnProgress = (done: number, total: number) => void
  * settles. The job must hold everything the operation writes, the settings
  * that follow the notes included: it is what Obsidian is asked to wait for
  * when the user quits meanwhile. The views refresh once, as the screen ends,
- * not with each note. Resolves once the screen is gone; notes that
- * failed, or a crash (then thrown again), keep it open until closed.
+ * not with each note. Resolves once the screen is gone: a run too quick to
+ * show it lets go at once; once shown, the screen stays until the user closes
+ * it, so the tips can be read to the end. A crash is then thrown again.
  */
 export async function runBehindScreen<
 	Report extends { failures: NoteFailure[] },
@@ -113,29 +114,29 @@ class VaultRunModal extends Modal {
 	}
 
 	/**
-	 * Resolves once closed: by itself, or by the user after a problem.
-	 * `resumeViews` waits for the last facets, which a refresh would stall.
+	 * Resolves once closed: at once when the screen never showed, by the user
+	 * otherwise. `resumeViews` waits for the last facets, which a refresh
+	 * would stall.
 	 */
 	async end(
 		problem: RunProblem | null,
 		resumeViews: () => void
 	): Promise<void> {
 		window.clearTimeout(this.showTimer)
-		if (!problem) {
-			const shownFor =
-				this.shownAt === null ? null : performance.now() - this.shownAt
-			await new Promise((resolve) =>
-				window.setTimeout(resolve, remainingDisplay(shownFor))
-			)
+		if (!problem && this.shownAt === null) {
 			resumeViews()
 			this.closable = true
 			this.close()
 			return
 		}
+		if (!problem) {
+			await new Promise((resolve) => window.setTimeout(resolve, LANDING_MS))
+		}
 		resumeViews()
 		if (this.shownAt === null) this.show()
 		const closed = new Promise<void>((resolve) => (this.onClosed = resolve))
-		this.run.problem = problem
+		if (problem) this.run.problem = problem
+		else this.run.finished = true
 		this.closable = true
 		this.containerEl.addClass('is-closable')
 		await closed

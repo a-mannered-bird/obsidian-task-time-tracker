@@ -3,6 +3,7 @@ import process from 'node:process'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { TIPS, tipText } from '../../src/core/manage/tips'
+import { FINISHED } from '../../src/core/manage/vaultRun'
 import { noticeWith } from './support/notices'
 import { resetVault } from './support/vault'
 
@@ -72,6 +73,15 @@ async function failWritesOf(path: string) {
 
 async function modalCount(): Promise<number> {
 	return (await browser.$$('.modal-container').getElements()).length
+}
+
+/** The run is over, and the screen waits for the user to close it. */
+async function closeFinished() {
+	const screen = browser.$(SCREEN)
+	await expect(screen).toHaveText(expect.stringContaining(FINISHED))
+	const close = screen.$('button=Close')
+	await expect(close).toBeFocused()
+	await close.click()
 }
 
 async function expectScreenGone() {
@@ -149,6 +159,10 @@ describe('vault-wide run', function () {
 		await releaseNote()
 		await expect(progress).toHaveText('1 of 2 notes')
 		await releaseNote()
+		await expect(progress).toHaveText('2 of 2 notes')
+		// Still there with its tips, until the user is done reading.
+		await expect(screen.$('[aria-label="Tip"]')).toBeDisplayed()
+		await closeFinished()
 		await expect(noticeWith('1 note updated.')).toBeDisplayed()
 		await expectScreenGone()
 		// The other note only held the new name: checked, not rewritten.
@@ -181,6 +195,7 @@ describe('vault-wide run', function () {
 
 		await releaseNote()
 		await releaseNote()
+		await closeFinished()
 		await expectScreenGone()
 		// The next run starts with the first tip never shown.
 		const seen = await browser.executeObsidian(
@@ -217,6 +232,7 @@ describe('vault-wide run', function () {
 		})
 		assert.deepStrictEqual(colors, { 'Deep work': 'var(--color-red)' })
 
+		await closeFinished()
 		await expectScreenGone()
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker

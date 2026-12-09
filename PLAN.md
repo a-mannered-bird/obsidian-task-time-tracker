@@ -297,6 +297,7 @@ Decisions: [The screen of vault-wide runs](docs/decisions/2026-12-03-vault-run-s
 - [x] Guide and screenshot.
 - [x] Tips slide, and are browsed with arrow buttons and keys.
 - [x] Views held back during a run and refreshed once (`viewUpdates` in core, tested); the managers group bursts of changes.
+- [x] Once shown, the screen waits for the user to close it, so the tips can be read; E2E.
 
 ## Phase 25: Tag assignment
 

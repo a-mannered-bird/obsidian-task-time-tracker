@@ -6,10 +6,12 @@ export class VaultRunState {
 	declare done: number
 	declare total: number
 	declare problem: RunProblem | null
+	declare finished: boolean
 
 	constructor() {
 		this.done = $state(0)
 		this.total = $state(0)
 		this.problem = $state(null)
+		this.finished = $state(false)
 	}
 }

@@ -5,24 +5,8 @@ import {
 	describeCrash,
 	describeFailures,
 	progressText,
-	remainingDisplay,
 	retagTitle,
 } from './vaultRun'
-
-describe('remainingDisplay', () => {
-	it('does not hold a run that never showed', () => {
-		expect(remainingDisplay(null)).toBe(0)
-	})
-
-	it('completes the minimum display of a short run', () => {
-		expect(remainingDisplay(100)).toBe(1400)
-	})
-
-	it('leaves a long run the time for its last facets to land', () => {
-		expect(remainingDisplay(1200)).toBe(600)
-		expect(remainingDisplay(60000)).toBe(600)
-	})
-})
 
 describe('titles', () => {
 	it('tells a rename from a merge', () => {
