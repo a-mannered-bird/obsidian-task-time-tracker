@@ -1,4 +1,5 @@
 import type {
+	CheckGoal,
 	Goal,
 	GoalLine,
 	MetricGoal,
@@ -10,7 +11,13 @@ import { taskMinutes } from 'core/model/aggregate'
 import { isRunning } from 'core/model/note'
 import { startOfDay } from 'core/notes/dailyNotes'
 import { CHART_COLORS } from 'core/model/chartColors'
-import { formatGoal, targetOnly } from 'core/model/goals'
+import {
+	answerValue,
+	formatGoal,
+	goalUnit,
+	isLimit,
+	targetOnly,
+} from 'core/model/goals'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import { formatTagGoal, tagCoveredMinutes } from 'core/model/tagGoals'
 import {
@@ -45,8 +52,12 @@ export type GoalCard = {
 	 */
 	tag: string | null
 	goal: Goal
-	/** Minutes for a time goal (from the clocks), else the recorded value. */
+	/**
+	 * Minutes for a time goal (from the clocks), else the recorded value; a
+	 * yes/no goal's answer as 1 or 0.
+	 */
 	achieved: number | null
+	/** A yes/no goal's target as 1 (`yes`) or 0 (`no`, a limit). */
 	target: number | null
 	/**
 	 * How full the ring is, 0 to 1: the share of the target reached, or for
@@ -78,22 +89,36 @@ export function goalCards(
 	dayOver: boolean
 ): GoalCard[] {
 	return tasks.flatMap((task) =>
-		task.goals.map((goal) => {
+		task.goals.map((goal): GoalCard => {
 			const key = goalKey(task.name, goal)
-			const achieved =
-				goal.kind === 'time' ? taskMinutes(task, now) : goal.achieved
-			const target = goal.kind === 'time' ? goal.minutes : goal.target
-			return {
+			const common = {
 				key,
 				id: goalKeyId(key),
 				title: `${task.name} · ${goalLabel(goal)}`,
 				tag: null,
+				running: isRunning(task),
+			}
+			if (goal.kind === 'check') {
+				const state = checkState(goal, dayOver)
+				return {
+					...common,
+					goal,
+					achieved: answerValue(goal.achieved),
+					target: answerValue(goal.target),
+					progress: state === 'open' ? 0 : 1,
+					state,
+				}
+			}
+			const achieved =
+				goal.kind === 'time' ? taskMinutes(task, now) : goal.achieved
+			const target = goal.kind === 'time' ? goal.minutes : goal.target
+			return {
+				...common,
 				goal,
 				achieved,
 				target,
 				progress: ringProgress(achieved, target, goal.atMost),
 				state: cardState(achieved, target, goal.atMost, dayOver),
-				running: isRunning(task),
 			}
 		})
 	)
@@ -138,6 +163,25 @@ export function tagGoalCards(
 	})
 }
 
+/**
+ * A yes/no goal is done on the answer it wants and over on the other one; an
+ * avoidance left unanswered is kept once its day is over.
+ */
+function checkState(goal: CheckGoal, dayOver: boolean): GoalCardState {
+	if (goal.target === null) return 'open'
+	if (goal.achieved === null) return !goal.target && dayOver ? 'done' : 'open'
+	return goal.achieved === goal.target ? 'done' : 'over'
+}
+
+/**
+ * Whether the goal is reached without anyone acting: an "at most" goal, or
+ * an avoidance left unanswered, held until its day ended. Reaching it is no
+ * news, so it plays no sound.
+ */
+export function heldByDayEnd(goal: Goal): boolean {
+	return isLimit(goal) && !(goal.kind === 'check' && goal.achieved !== null)
+}
+
 function ringProgress(
 	achieved: number | null,
 	target: number | null,
@@ -151,6 +195,7 @@ function ringProgress(
 /** What the ring shows, for screen readers. */
 export function describeRing(card: GoalCard): string {
 	const share = Math.round(card.progress * 100)
+	if (card.goal.kind === 'check') return describeAnswer(card)
 	if (card.state === 'over') return 'Over the limit'
 	if (card.goal.atMost) {
 		return card.state === 'done'
@@ -160,6 +205,56 @@ export function describeRing(card: GoalCard): string {
 	return card.state === 'done'
 		? `${share}% of the target, done`
 		: `${share}% of the target`
+}
+
+/**
+ * A yes/no goal's answer as its card words it, from the outcome rather than
+ * the word written: `Done`, `Not done`, `Not yet`; for an avoidance `Kept`,
+ * `Slipped`, `On track`. Without a target, the answer alone.
+ */
+export function describeAnswer(card: Pick<GoalCard, 'goal' | 'state'>): string {
+	const { goal, state } = card
+	if (goal.kind !== 'check') return ''
+	if (goal.target === null) {
+		return goal.achieved === null ? 'Not answered' : goal.achieved ? 'Yes' : 'No'
+	}
+	const labels = answerLabels(goal)
+	if (state === 'done') return labels.met
+	if (state === 'over') return labels.missed
+	return goal.target ? 'Not yet' : 'On track'
+}
+
+/** The words of a yes/no goal's two buttons, by outcome. */
+export type AnswerLabels = { met: string; missed: string }
+
+export function answerLabels(goal: Pick<CheckGoal, 'target'>): AnswerLabels {
+	return goal.target === false
+		? { met: 'Kept', missed: 'Slipped' }
+		: { met: 'Done', missed: 'Not done' }
+}
+
+/**
+ * The answer a yes/no goal gets from a button (`met`: the outcome the goal
+ * wants): its target's answer, or the other one. Clicking the answer already
+ * there clears it. A goal without a target reads met as `yes`.
+ */
+export function answerFor(
+	goal: CheckGoal,
+	met: boolean
+): boolean | null {
+	const wanted = goal.target ?? true
+	const answer = met ? wanted : !wanted
+	return goal.achieved === answer ? null : answer
+}
+
+/**
+ * The name of a yes/no goal as a goal: `stretched`, or `no snacks` for an
+ * avoidance; other goals their label.
+ */
+export function goalTitle(goal: Goal): string {
+	return goal.kind === 'check' && goal.target === false
+		? `no ${goal.metric}`
+		: goalLabel(goal)
 }
 
 function cardState(
@@ -455,15 +550,16 @@ export function restoreDismissals(
  * A goal without a target is asked once, any result recording it. Time
  * goals are left out, their result coming from the clocks.
  */
-export function unmetMetricGoals(task: Task): MetricGoal[] {
+export function unmetMetricGoals(task: Task): (MetricGoal | CheckGoal)[] {
 	return task.goals.filter(
-		(goal): goal is GoalLine & MetricGoal =>
-			goal.kind === 'metric' &&
-			(goal.achieved === null ||
-				(goal.target !== null &&
-					(goal.atMost
-						? goal.achieved > goal.target
-						: goal.achieved < goal.target)))
+		(goal): goal is GoalLine & (MetricGoal | CheckGoal) =>
+			(goal.kind === 'check' && goal.achieved === null) ||
+			(goal.kind === 'metric' &&
+				(goal.achieved === null ||
+					(goal.target !== null &&
+						(goal.atMost
+							? goal.achieved > goal.target
+							: goal.achieved < goal.target))))
 	)
 }
 
@@ -477,12 +573,19 @@ export function newlyTicked(before: Task[], after: Task[]): string[] {
 	]
 }
 
-/** The metric goals of the note still without a result, target or not. */
+/**
+ * The metric and yes/no goals of the note still without a result, target or
+ * not; an avoidance says it counts as kept if left.
+ */
 export function missingResults(tasks: Task[]): string[] {
 	return tasks.flatMap((task) =>
 		task.goals
-			.filter((goal) => goal.kind === 'metric' && goal.achieved === null)
-			.map((goal) => `${task.name} · ${goalLabel(goal)}`)
+			.filter((goal) => goal.kind !== 'time' && goal.achieved === null)
+			.map((goal) =>
+				goal.kind === 'check' && goal.target === false
+					? `${task.name} · ${goalTitle(goal)} (counts as kept if left)`
+					: `${task.name} · ${goalLabel(goal)}`
+			)
 	)
 }
 
@@ -494,7 +597,8 @@ export const MISSING_RESULTS_MESSAGE =
 export function describeSuggestedTarget(goal: Goal): string {
 	if (goal.kind === 'time') return formatTargetField(goal)
 	if (goal.target === null) return 'No target'
-	return `/ ${formatTargetField(goal)} ${goal.unit}`.trim()
+	if (goal.kind === 'check') return goal.target ? 'Do it' : 'Avoid it'
+	return `/ ${formatTargetField(goal)} ${goalUnit(goal)}`.trim()
 }
 
 /** `"Run" · distance /10 km`: a task's goal line in a notice. */

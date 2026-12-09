@@ -1,7 +1,7 @@
-import { formatGoal } from 'core/model/goals'
+import { formatGoal, isLimit } from 'core/model/goals'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import type { TagMapping } from 'core/model/types/tags'
-import type { GoalCard, GoalDayStatus } from './goalCards'
+import { heldByDayEnd, type GoalCard, type GoalDayStatus } from './goalCards'
 import {
 	noticedCrossings,
 	soundedCrossings,
@@ -36,7 +36,7 @@ export function allGoalsState(cards: GoalCard[]): AllGoalsState {
 	const judged = judgedCards(cards)
 	if (judged.length === 0) return 'open'
 	if (judged.every((card) => card.state === 'done')) return 'reached'
-	const targets = judged.filter((card) => !card.goal.atMost)
+	const targets = judged.filter((card) => !heldByDayEnd(card.goal))
 	return targets.length > 0 &&
 		targets.every((card) => card.state === 'done') &&
 		!judged.some((card) => card.state === 'over')
@@ -79,11 +79,14 @@ export function completesAllGoals(
 	released = false
 ): boolean {
 	if (allGoalsState(cards) === 'open') return false
-	const onlyLimits = judgedCards(cards).every((card) => card.goal.atMost)
+	const onlyLimits = judgedCards(cards).every((card) =>
+		heldByDayEnd(card.goal)
+	)
 	if (released) return !onlyLimits || dayEnded
 	return crossings.some(
 		({ card, sound }) =>
-			sound === 'reached' && (onlyLimits ? dayEnded : !card.goal.atMost)
+			sound === 'reached' &&
+			(onlyLimits ? dayEnded : !heldByDayEnd(card.goal))
 	)
 }
 
@@ -144,7 +147,7 @@ export function describeAllGoals(cards: GoalCard[]): AllGoalsText | null {
 			: null
 	const judged = judgedCards(cards)
 	const reached = reachedCards(cards).length
-	if (judged.every((card) => card.goal.atMost)) {
+	if (judged.every((card) => isLimit(card.goal))) {
 		return {
 			title: reached === 1 ? 'Limit held' : `All ${reached} limits held`,
 			hint,

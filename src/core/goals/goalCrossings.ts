@@ -1,9 +1,11 @@
 import type { TagGoal, TimeGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
-import { formatGoal, formatGoalMinutes } from 'core/model/goals'
+import { formatGoal, formatGoalMinutes, isLimit } from 'core/model/goals'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import {
 	goalCards,
+	goalTitle,
+	heldByDayEnd,
 	isDayOver,
 	tagGoalCards,
 	type GoalCard,
@@ -48,7 +50,7 @@ export function cardsReached(before: GoalStates, cards: GoalCard[]): string[] {
 		.filter((card) => {
 			if (card.state !== 'done') return false
 			const was = before.get(card.id)
-			return card.goal.atMost ? was === 'open' : was !== 'done'
+			return isLimit(card.goal) ? was === 'open' : was !== 'done'
 		})
 		.map((card) => card.id)
 }
@@ -102,18 +104,21 @@ function isNoticed({ card, sound, fromCard }: GoalCrossing): boolean {
 	return (
 		!fromCard &&
 		card.goal.kind === 'time' &&
-		(sound === 'over' || !card.goal.atMost)
+		(sound === 'over' || !isLimit(card.goal))
 	)
 }
 
 /**
  * The crossings worth a sound: every goal reached or gone over, even a
- * metric result just typed, as a reward or a warning. Only an "at most"
- * goal ending its day under the limit stays silent.
+ * metric result just typed, as a reward or a warning. Only a limit held by
+ * its day ending stays silent, and a yes/no goal answered "not done", a
+ * choice rather than a slip.
  */
 export function soundedCrossings(crossings: GoalCrossing[]): GoalCrossing[] {
-	return crossings.filter(
-		({ card, sound }) => sound === 'over' || !card.goal.atMost
+	return crossings.filter(({ card, sound }) =>
+		sound === 'over'
+			? !(card.goal.kind === 'check' && card.goal.target === true)
+			: !heldByDayEnd(card.goal)
 	)
 }
 
@@ -131,6 +136,9 @@ export function describeCrossing({ card, sound }: GoalCrossing): string {
 	const owner = card.tag ?? noticeTask(card.key.taskName)
 	if (sound === 'reached')
 		return `${NOTICE_ICON.goal} Goal reached: ${owner} · ${formatGoal(card.goal)}.`
+	if (card.goal.kind === 'check') {
+		return `${NOTICE_ICON.warning} Slipped: ${owner} · ${goalTitle(card.goal)}.`
+	}
 	const goal =
 		card.goal.kind === 'metric'
 			? formatGoal(card.goal)

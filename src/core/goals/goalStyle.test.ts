@@ -262,6 +262,22 @@ describe('tracker bars', () => {
 		])
 	})
 
+	it('describes a yes/no bar by its answer', () => {
+		const cards = goalCards(
+			parseTasks([
+				'- [ ] Evening',
+				'      [goal::snacks yes/no]',
+				'      [goal::stretched /yes]',
+			]),
+			now,
+			false
+		)
+		expect(cards.map((card) => describeGoalBar(card, '•'))).toEqual([
+			'• no snacks · Slipped',
+			'• stretched · Not yet',
+		])
+	})
+
 	it('describes a bar without a target by its result alone', () => {
 		const [card] = goalCards(
 			parseTasks(['- [ ] Run', '      [goal::distance 8 km]']),

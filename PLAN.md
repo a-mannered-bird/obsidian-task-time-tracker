@@ -416,6 +416,19 @@ System notifications:
 - [x] Verify against Electron's documentation: the permission request, and mobile. (2026-12-08: see the decision; granted without a prompt in Obsidian on macOS, hidden on mobile.)
 - [x] A system notification for warnings and crossings while the window has no focus, opening Obsidian on click; "Show system notifications" setting, on by default; guide. (2026-12-08: `app/kit/systemNotice.ts`, called for every kept goal notice; the E2E reset turns it off, the hidden test windows having no focus; a spec checks the notification sent with a stand-in for the API.)
 
+## Phase 32: Yes/no goals
+
+Decisions: [Yes/no goals](docs/decisions/2026-12-09-yes-no-goals.md).
+
+- [ ] Core: the `check` goal kind (parser, formatter, `yes`/`no` reserved as targets), its verdict (pending, met, missed, kept once the day ended), the merge rule (yes if either says yes), carry-over, the card's state and labels, the results asked, the notice text, the mixed-kind warning; unit tests.
+- [ ] Goals tab: the card (ring, check and cross in place of the steppers, the answer as text, clearing by clicking it again), the ⋯ menu (flip, remove target), the celebration and the slip.
+- [ ] Tracker: the bar and its two-choice prompt; the tick, Record goal result… and End day asking for every unanswered yes/no goal.
+- [ ] Add goal and Set goal…: "New yes/no goal…" and the "Do it" / "Avoid it" step.
+- [ ] Stats: "5 of 7 days" rows, "in all", share and trend; unit tests.
+- [ ] Manage goals: no Total shows or Change unit for yes/no metrics, merge refused across kinds, the mixed-kind warning.
+- [ ] E2E: answering on the card and clearing it (exact markdown), the tick prompt, a merge of two yes/no metrics (exact markdown).
+- [ ] Guide (goals, note format, task management, stats) and screenshots.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.

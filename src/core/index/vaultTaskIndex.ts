@@ -64,6 +64,14 @@ export type IndexedNote = {
  * ensureBuilt); source change events keep the entries fresh afterwards, and a
  * bulk invalidation (change without payload) queues a rescan for the next use.
  */
+/** A metric of the vault's goal lines, as its most recent line has it. */
+export type KnownMetric = {
+	metric: string
+	unit: string
+	/** The target of a yes/no goal; null for a number goal. */
+	check: { target: boolean | null } | null
+}
+
 export class VaultTaskIndex {
 	private byPath = new Map<string, NoteEntry>()
 	private building: Promise<void> | null = null
@@ -205,22 +213,30 @@ export class VaultTaskIndex {
 			.map(([tag]) => tag)
 	}
 
-	/** Every metric used in a goal line, with its most recent unit, by name. */
-	metrics(): { metric: string; unit: string }[] {
-		const latest = new Map<string, { unit: string; date: Date }>()
+	/**
+	 * Every metric used in a goal line, by name, as its most recent line
+	 * has it: its unit, or for a yes/no goal its target.
+	 */
+	metrics(): KnownMetric[] {
+		const latest = new Map<string, KnownMetric & { date: Date }>()
 		for (const entry of this.byPath.values()) {
 			for (const task of entry.tasks) {
 				for (const goal of task.goals) {
-					if (goal.kind !== 'metric') continue
+					if (goal.kind === 'time') continue
 					const known = latest.get(goal.metric)
 					if (!known || entry.date > known.date) {
-						latest.set(goal.metric, { unit: goal.unit, date: entry.date })
+						latest.set(goal.metric, {
+							metric: goal.metric,
+							unit: goal.kind === 'metric' ? goal.unit : '',
+							check: goal.kind === 'check' ? { target: goal.target } : null,
+							date: entry.date,
+						})
 					}
 				}
 			}
 		}
-		return [...latest]
-			.map(([metric, { unit }]) => ({ metric, unit }))
+		return [...latest.values()]
+			.map(({ metric, unit, check }) => ({ metric, unit, check }))
 			.sort((a, b) => a.metric.localeCompare(b.metric))
 	}
 

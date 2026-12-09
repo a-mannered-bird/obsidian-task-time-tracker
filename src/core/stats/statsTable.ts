@@ -1,3 +1,4 @@
+import { isLimit } from 'core/model/goals'
 import type { MinutesByKey } from 'core/model/types/tasks'
 import type { TaskOverlap } from './overlap'
 import {
@@ -187,7 +188,7 @@ function timeCell(
 	if (!timeGoal?.target || timeGoal.achieved === null || !share) {
 		return { text }
 	}
-	const limit = timeGoal.goal.atMost ? 'at most ' : ''
+	const limit = isLimit(timeGoal.goal) ? 'at most ' : ''
 	return {
 		text: `${text} · ⏱ ${share}`,
 		tooltip: [

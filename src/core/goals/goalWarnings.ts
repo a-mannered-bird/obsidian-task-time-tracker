@@ -1,4 +1,4 @@
-import { formatGoalMinutes } from 'core/model/goals'
+import { formatGoalMinutes, isLimit } from 'core/model/goals'
 import { isRunning } from 'core/model/note'
 import type { Task } from 'core/model/types/tasks'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
@@ -172,7 +172,7 @@ export function cardThresholds(
 ): WarningThreshold[] {
 	return (
 		ownGoalWarnings(goalWarnings, card.key) ??
-		(card.goal.atMost ? warnings.atMost : warnings.atLeast)
+		(isLimit(card.goal) ? warnings.atMost : warnings.atLeast)
 	)
 }
 
@@ -188,9 +188,10 @@ export function describeThresholds(thresholds: WarningThreshold[]): string {
 
 /** The type a goal's warnings play: one goal only ever plays one. */
 export function warningSoundTypeOf(
-	goal: Pick<GoalCard['goal'], 'atMost'>
+	goal: GoalCard['goal'] | { atMost: boolean }
 ): WarningSound {
-	return goal.atMost ? 'limit-near' : 'almost-there'
+	const limit = 'kind' in goal ? isLimit(goal) : goal.atMost
+	return limit ? 'limit-near' : 'almost-there'
 }
 
 /**
@@ -286,7 +287,7 @@ export function describeWarning({ card, left }: GoalWarning): string {
 	const owner = card.tag ?? noticeTask(card.key.taskName)
 	const done = formatGoalMinutes(Math.floor(card.achieved ?? 0))
 	const target = formatGoalMinutes(card.target ?? 0)
-	return card.goal.atMost
+	return isLimit(card.goal)
 		? `${NOTICE_ICON.timeLeft} ${formatGoalMinutes(left)} left: ${owner} · ${done} of at most ${target}.`
 		: `${NOTICE_ICON.timeLeft} ${formatGoalMinutes(left)} to go: ${owner} · ${done} of ${target}.`
 }

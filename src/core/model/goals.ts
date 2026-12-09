@@ -1,5 +1,6 @@
 import type {
 	AggregationRule,
+	CheckGoal,
 	Goal,
 	MetricGoal,
 	TimeGoal,
@@ -17,6 +18,11 @@ const BARE_NUMBER = new RegExp(String.raw`^<?\s*${NUMBER}$`)
 const VALUES = new RegExp(
 	String.raw`^(${NUMBER})?\s*(?:\/\s*(<)?\s*(${NUMBER})?)?\s*(.*)$`
 )
+
+// `stretched /yes`, `snacks no/no`, `5k run: yes/`; at least one answer.
+const CHECK = /^(.+?)(\s*:\s*|\s+)(yes|no)?\s*\/\s*(yes|no)?\s*$/i
+// `stretched yes`: an answer without a target.
+const CHECK_RESULT = /^(.+?)(\s*:\s*|\s+)(yes|no)\s*$/i
 
 export const BARE_NUMBER_PROBLEM = 'Add h or m, or a metric name'
 
@@ -36,6 +42,8 @@ export function parseGoal(text: string): ParsedGoal {
 	const time = parseGoalDuration(trimmed)
 	if (time) return { goal: { kind: 'time', ...time } }
 	if (BARE_NUMBER.test(trimmed)) return { problem: BARE_NUMBER_PROBLEM }
+	const check = parseCheckGoal(trimmed)
+	if (check) return { goal: check }
 
 	const colon = trimmed.indexOf(':')
 	const valuesAt = colon >= 0 ? colon + 1 : trimmed.search(/[\d/]/)
@@ -73,6 +81,60 @@ export function parseGoal(text: string): ParsedGoal {
 			decimalComma: [achieved, target].some((n) => n?.includes(',')),
 		},
 	}
+}
+
+function parseCheckGoal(text: string): CheckGoal | null {
+	const answer = (word: string | undefined) =>
+		word === undefined ? null : word.toLowerCase() === 'yes'
+	const full = CHECK.exec(text)
+	if (full && (full[3] !== undefined || full[4] !== undefined)) {
+		return checkGoal(full[1]!, full[2]!, answer(full[3]), answer(full[4]))
+	}
+	const result = CHECK_RESULT.exec(text)
+	return result
+		? checkGoal(result[1]!, result[2]!, answer(result[3]), null)
+		: null
+}
+
+function checkGoal(
+	metric: string,
+	separator: string,
+	achieved: boolean | null,
+	target: boolean | null
+): CheckGoal | null {
+	const name = metric.trim()
+	// A name ending in `<` or holding a `/` is a malformed number goal, and
+	// one holding a digit without a colon a number goal whose unit is yes or
+	// no (`distance 8 yes`).
+	if (name === '' || /[</]/.test(name)) return null
+	if (/\d/.test(name) && !separator.includes(':')) return null
+	return { kind: 'check', metric: name, achieved, target }
+}
+
+/**
+ * Whether the goal is a limit: an "at most" target, or a yes/no goal to
+ * avoid (`snacks /no`), met unless it slips.
+ */
+export function isLimit(goal: Goal): boolean {
+	return goal.kind === 'check' ? goal.target === false : goal.atMost
+}
+
+/** The goal's unit; a yes/no goal has none. */
+export function goalUnit(goal: Goal): string {
+	return goal.kind === 'metric' ? goal.unit : ''
+}
+
+/**
+ * A yes/no answer as a number, so it can be judged like a metric: the
+ * positive goal is "at least 1", the avoidance "at most 0".
+ */
+export function answerValue(answer: boolean | null): number | null {
+	return answer === null ? null : Number(answer)
+}
+
+/** `yes` or `no`, as a yes/no goal writes an answer. */
+export function formatAnswer(answer: boolean): string {
+	return answer ? 'yes' : 'no'
 }
 
 /**
@@ -114,6 +176,14 @@ export function formatGoal(goal: Goal): string {
 	}
 	// A metric containing a digit needs the colon to tell it from the values.
 	const name = /\d/.test(goal.metric) ? `${goal.metric}:` : goal.metric
+	if (goal.kind === 'check') {
+		const achieved = goal.achieved === null ? '' : formatAnswer(goal.achieved)
+		const values =
+			goal.target === null
+				? achieved
+				: `${achieved}/${formatAnswer(goal.target)}`
+		return `${name} ${values}`
+	}
 	const number = (value: number) =>
 		goal.decimalComma ? String(value).replace('.', ',') : String(value)
 	const achieved = goal.achieved === null ? '' : number(goal.achieved)
@@ -138,7 +208,7 @@ export function formatGoalMinutes(minutes: number): string {
 
 /** The goal as a new day starts it: targets only, nothing achieved yet. */
 export function targetOnly(goal: Goal): Goal {
-	return goal.kind === 'metric' ? { ...goal, achieved: null } : goal
+	return goal.kind === 'time' ? goal : { ...goal, achieved: null }
 }
 
 /**
@@ -196,6 +266,33 @@ export function aggregate(
 
 function decimalCount(value: number): number {
 	return String(value).split('.')[1]?.length ?? 0
+}
+
+/**
+ * Yes/no goals of one bucket: yes if either says yes (stretched once is
+ * stretched, a snack on either line is a slip); the survivor's target, else
+ * the first one.
+ */
+function combineChecks(
+	goals: Goal[],
+	priority: Goal[],
+	first: CheckGoal
+): CheckGoal {
+	const checks = goals.filter(
+		(goal): goal is CheckGoal => goal.kind === 'check'
+	)
+	const answers = checks.flatMap((goal) =>
+		goal.achieved === null ? [] : [goal.achieved]
+	)
+	const leading = priority.find(
+		(goal): goal is CheckGoal => goal.kind === 'check' && goal.target !== null
+	)
+	return {
+		kind: 'check',
+		metric: first.metric,
+		achieved: answers.length ? answers.some(Boolean) : null,
+		target: leading?.target ?? null,
+	}
 }
 
 /** One goal line of a merge, kept as it is or standing for several combined. */
@@ -266,8 +363,9 @@ export function planGoalMerge<T>(
 }
 
 function bucketKey(goal: Goal): string {
-	return goal.kind === 'time'
-		? 'time'
+	if (goal.kind === 'time') return 'time'
+	return goal.kind === 'check'
+		? JSON.stringify(['check', goal.metric])
 		: JSON.stringify([goal.metric, goal.unit])
 }
 
@@ -288,6 +386,7 @@ function combineGoals(
 				}
 			: first
 	}
+	if (first.kind === 'check') return combineChecks(goals, priority, first)
 	const metrics = goals.filter(
 		(goal): goal is MetricGoal => goal.kind === 'metric'
 	)

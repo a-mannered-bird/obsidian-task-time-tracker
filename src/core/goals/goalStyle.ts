@@ -10,6 +10,8 @@ import { tagColor, type ColorOrigin } from 'core/model/chartColors'
 import { addDays, startOfDay } from 'core/notes/dailyNotes'
 import {
 	defaultMetricColor,
+	describeAnswer,
+	goalTitle,
 	goalCards,
 	goalLabel,
 	METRIC_GOAL_EMOJI,
@@ -378,6 +380,9 @@ export function trackerGoalBars(
 /** A bar's tooltip: `🏃 distance · 8 / 10 km · 80%`, `… · 8 km · no target`. */
 export function describeGoalBar(card: GoalCard, emoji: string): string {
 	const { goal } = card
+	if (goal.kind === 'check') {
+		return `${emoji} ${goalTitle(goal)} · ${describeAnswer(card)}`
+	}
 	const achieved =
 		goal.kind === 'time'
 			? formatGoalMinutes(card.achieved ?? 0)
