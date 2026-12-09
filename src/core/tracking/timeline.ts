@@ -6,7 +6,7 @@ import type {
 	Task,
 } from 'core/model/types/tasks'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
-import { TaskNote } from 'core/model/note'
+import { isRunning, TaskNote } from 'core/model/note'
 import { addDays } from 'core/notes/dailyNotes'
 import { startOfDay } from 'core/stats/ranges'
 import {
@@ -726,8 +726,48 @@ export function removeClock(content: string, key: ClockKey): string | null {
 	return note.toString()
 }
 
+/**
+ * The note with the clock moved to another task (added to the note when
+ * missing), its times kept and placed among the target's clocks in time
+ * order. Null when the clock is no longer there, when the target is its own
+ * task, or when a running clock would make a task already running run twice.
+ */
+export function moveClock(
+	content: string,
+	key: ClockKey,
+	target: ClockTarget
+): string | null {
+	if (target.name === key.taskName) return null
+	const note = new TaskNote(content)
+	const clock = note.findClock(key)
+	if (!clock) return null
+	if (!clock.end && runningNames(note.tasks).has(target.name)) return null
+	note.removeClock(clock)
+	const task =
+		note.findTask(target.name) ??
+		note.insertTask(target.name, target.tags, target.goals)
+	note.insertClock(task, clock.start, clock.end)
+	return note.toString()
+}
+
+/**
+ * The tasks a clock may move to: any other one, but only those not running
+ * for a running clock.
+ */
+export function moveTargets(key: ClockKey, tasks: Task[]): Task[] {
+	const running = runningNames(tasks)
+	return tasks.filter(
+		(task) => task.name !== key.taskName && (key.end || !running.has(task.name))
+	)
+}
+
+// A name may head several lines, and the task runs when any of them does.
+function runningNames(tasks: Task[]): Set<string> {
+	return new Set(tasks.filter(isRunning).map((task) => task.name))
+}
+
 /** What the menu of a block offers for its clock line. */
-export type ClockAction = 'open' | 'reopen' | 'duplicate' | 'delete'
+export type ClockAction = 'open' | 'reopen' | 'duplicate' | 'move' | 'delete'
 
 /**
  * The actions on a block's clock line. Removing the end (the clock runs
@@ -750,8 +790,7 @@ export function clockActions(
 		others.every((other) => !other.running && other.start < block.start)
 	const actions: ClockAction[] = ['open']
 	if (reopenable) actions.push('reopen')
-	actions.push('duplicate')
-	actions.push('delete')
+	actions.push('duplicate', 'move', 'delete')
 	return actions
 }
 
@@ -782,6 +821,11 @@ export function describeClockDuplicated(
 		? noticeTask(target)
 		: `${noticeTask(target)} ${formatRange(times)}`
 	return `${NOTICE_ICON.add} Duplicated ${noticeTask(source.taskName)} ${formatRange(source)} as ${copy}`
+}
+
+/** `⤴️ Moved "Deep work" 09:00–10:30 to "Email"`, shown with the undo button. */
+export function describeClockMoved(source: ClockKey, target: string): string {
+	return `${NOTICE_ICON.move} Moved ${noticeTask(source.taskName)} ${formatRange(source)} to ${noticeTask(target)}`
 }
 
 function formatRange(times: ClockTimes): string {

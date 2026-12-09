@@ -20,6 +20,7 @@
 	import {
 		addClockLine,
 		deleteClockLine,
+		moveClockLine,
 		duplicateClockLine,
 		retimeClockLine,
 	} from './timelineEdits'
@@ -695,6 +696,7 @@
 		open: { title: 'Go to clock line', icon: 'file-text' },
 		reopen: { title: 'Remove end time', icon: 'play' },
 		duplicate: { title: 'Duplicate as…', icon: 'copy' },
+		move: { title: 'Migrate to…', icon: 'move' },
 		delete: { title: 'Delete clock line', icon: 'trash-2' },
 	}
 
@@ -769,6 +771,9 @@
 				break
 			case 'duplicate':
 				void duplicate(block, { start: key.start, end: block.end })
+				break
+			case 'move':
+				void moveClockLine(plugin, log.file, key)
 				break
 			case 'delete':
 				void deleteClockLine(plugin, log.file, key)

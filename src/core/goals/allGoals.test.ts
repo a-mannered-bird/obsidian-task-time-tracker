@@ -4,11 +4,13 @@ import { parseTasks } from 'core/model/parser'
 import { readTagGoals } from 'core/model/tagGoals'
 import {
 	allGoalsState,
+	countedInAllGoals,
 	describeAllGoals,
 	describeCelebration,
 	goalAlert,
 	reachedBadges,
 } from './allGoals'
+import type { GoalKey } from './goalEdits'
 import { goalCrossings, goalStates, noteGoalCards } from './goalCrossings'
 import { DEFAULT_TYPE_SOUNDS, type TypeSounds } from './goalSounds'
 
@@ -39,7 +41,12 @@ function cards(
 function alert(
 	before: ReturnType<typeof cards>,
 	after: ReturnType<typeof cards>,
-	options: { dayEnded?: boolean; celebrate?: boolean; sounds?: TypeSounds } = {}
+	options: {
+		dayEnded?: boolean
+		celebrate?: boolean
+		sounds?: TypeSounds
+		leftOut?: GoalKey[]
+	} = {}
 ) {
 	return goalAlert(goalCrossings(goalStates(before), after), after, {
 		dayEnded: false,
@@ -51,6 +58,41 @@ function alert(
 }
 
 const ended = { dayEnd: at(22), now: at(22) }
+
+describe('countedInAllGoals', () => {
+	it('leaves out the goals left out from their menu, tag goals included', () => {
+		const day = cards(
+			[
+				'- [ ] Run',
+				'      [goal::distance 3/10 km]',
+				'      [goal::1h]',
+				'- [ ] Read',
+				'      [goal::pages 30/30]',
+			],
+			{ tagGoals: ['#work 6h'] }
+		)
+		const counted = countedInAllGoals(day, [
+			{ taskName: 'Run', metric: 'distance', unit: 'km' },
+			{ taskName: '#work', metric: null, unit: '' },
+		])
+		expect(counted.map((card) => card.title)).toEqual([
+			'Run · time',
+			'Read · pages',
+		])
+	})
+
+	it('makes a day whose other goals are reached all reached', () => {
+		const day = cards([
+			'- [ ] Run',
+			'      [goal::distance 3/10 km]',
+			'- [ ] Read',
+			'      [goal::pages 30/30]',
+		])
+		expect(allGoalsState(day)).toBe('open')
+		const leftOut = [{ taskName: 'Run', metric: 'distance', unit: 'km' }]
+		expect(allGoalsState(countedInAllGoals(day, leftOut))).toBe('reached')
+	})
+})
 
 describe('allGoalsState', () => {
 	it('is open without goals, or with only goals without a target', () => {
@@ -204,6 +246,23 @@ describe('goalAlert', () => {
 		).toBe(false)
 	})
 
+	it('celebrates without the goals left out of all goals', () => {
+		const leftOut = [{ taskName: 'Run', metric: 'distance', unit: 'km' }]
+		const before = cards([...run(8), ...write('09:50')])
+		const after = cards([...run(8), ...write('10:00')])
+		expect(alert(before, after, { leftOut }).celebrates).toBe(true)
+	})
+
+	it('keeps the chime and notice of a goal left out of all goals', () => {
+		const leftOut = [{ taskName: 'Write', metric: null, unit: '' }]
+		const before = cards([...run(10), ...write('09:50')])
+		const after = cards([...run(10), ...write('10:00')])
+		const { sound, notices, celebrates } = alert(before, after, { leftOut })
+		expect(sound).toEqual(['chime'])
+		expect(notices).toHaveLength(1)
+		expect(celebrates).toBe(false)
+	})
+
 	it('celebrates limits alone when the day is ended, not when midnight passes', () => {
 		const before = cards(snacks(1))
 		const after = cards(snacks(1), { now: new Date(2026, 7, 17, 0, 1) })
@@ -235,19 +294,25 @@ describe('goalAlert when a target is removed', () => {
 		'- [ ] Read',
 		'      [goal::pages 5]',
 	])
-	const released = (options: { dayEnded?: boolean } = {}) =>
+	const read = after.filter((card) => card.key.taskName === 'Read')
+	const released = (options: { leftOut?: GoalKey[] } = {}) =>
 		goalAlert([], after, {
 			dayEnded: false,
 			celebrate: true,
 			sounds: DEFAULT_TYPE_SOUNDS,
 			goalSounds: [],
-			released: true,
+			released: read,
 			...options,
 		})
 
 	it('celebrates when the last goal not reached loses its target', () => {
 		expect(alert(before, after).celebrates).toBe(false)
 		expect(released().celebrates).toBe(true)
+	})
+
+	it('does not celebrate a goal left out of all goals losing its target', () => {
+		const leftOut = read.map((card) => card.key)
+		expect(released({ leftOut }).celebrates).toBe(false)
 	})
 
 	it('waits for the end of a day left with only limits', () => {
@@ -257,14 +322,16 @@ describe('goalAlert when a target is removed', () => {
 			'- [ ] Read',
 			'      [goal::pages 5]',
 		]
-		const alertOn = (dayEnded: boolean) =>
-			goalAlert([], cards(lines, dayEnded ? ended : {}), {
+		const alertOn = (dayEnded: boolean) => {
+			const now = cards(lines, dayEnded ? ended : {})
+			return goalAlert([], now, {
 				dayEnded,
 				celebrate: true,
 				sounds: DEFAULT_TYPE_SOUNDS,
 				goalSounds: [],
-				released: true,
+				released: now.filter((card) => card.key.taskName === 'Read'),
 			})
+		}
 		expect(alertOn(false).celebrates).toBe(false)
 		expect(alertOn(true).celebrates).toBe(true)
 	})

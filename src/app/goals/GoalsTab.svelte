@@ -19,6 +19,7 @@
 		setGoalTarget,
 		stepGoal,
 		suggestionsOf,
+		toggleAllGoalsLeftOut,
 		toggleGoalBar,
 		toggleStreakSkip,
 	} from './goalActions'
@@ -47,7 +48,11 @@
 		type GoalCard,
 		type GoalSuggestion,
 	} from 'core/goals/goalCards'
-	import { describeAllGoals, reachedBadges } from 'core/goals/allGoals'
+	import {
+		countedInAllGoals,
+		describeAllGoals,
+		reachedBadges,
+	} from 'core/goals/allGoals'
 	import { allGoalsStreak } from 'core/goals/allGoalsStreak'
 	import {
 		cardsReached,
@@ -169,6 +174,7 @@
 	const streakSkips = $derived(
 		plugin.liveSettings.current.streakSkipsMissingDays
 	)
+	const allGoalsLeftOut = $derived(plugin.liveSettings.current.allGoalsLeftOut)
 
 	/** The days in a row the goal was met, for the streak flame. */
 	function streak(card: GoalCard): number {
@@ -245,15 +251,20 @@
 	let bannerPlaying = $state(false)
 	let bannerElement = $state<HTMLElement | null>(null)
 	let bannerHeight = $state(0)
+	/** The cards taking part in "All goals reached". */
+	const countedCards = $derived(
+		countedInAllGoals([...cards, ...tagCards], allGoalsLeftOut)
+	)
 	const banner = $derived(
-		celebrates && !bannerHeld ? describeAllGoals([...cards, ...tagCards]) : null
+		celebrates && !bannerHeld ? describeAllGoals(countedCards) : null
 	)
 	const allStreak = $derived(
 		banner && log && indexReady
 			? allGoalsStreak(
 					plugin.vaultTasks.notes(),
-					{ date: log.date, cards: [...cards, ...tagCards], dayOver },
-					now
+					{ date: log.date, cards: countedCards, dayOver },
+					now,
+					allGoalsLeftOut
 				)
 			: null
 	)
@@ -523,6 +534,13 @@
 				.setChecked(hasGoalKey(streakSkips, card.key))
 				.onClick(() => void toggleStreakSkip(plugin, card.key))
 		)
+		menu.addItem((item) =>
+			item
+				.setTitle('Leave out of all goals reached')
+				.setIcon('medal')
+				.setChecked(hasGoalKey(allGoalsLeftOut, card.key))
+				.onClick(() => void toggleAllGoalsLeftOut(plugin, card.key))
+		)
 		if (tag === null) {
 			menu.addItem((item) =>
 				item
@@ -604,11 +622,7 @@
 			<div bind:offsetHeight={bannerHeight}>
 				<AllGoalsBanner
 					text={banner}
-					badges={reachedBadges(
-						[...cards, ...tagCards],
-						metricSettings,
-						tagMappings
-					)}
+					badges={reachedBadges(countedCards, metricSettings, tagMappings)}
 					streak={allStreak}
 					playing={bannerPlaying}
 				/>

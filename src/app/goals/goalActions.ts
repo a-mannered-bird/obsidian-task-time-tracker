@@ -456,6 +456,16 @@ export async function toggleStreakSkip(
 	await plugin.saveSettings()
 }
 
+/** Switch whether the goal takes part in "All goals reached". */
+export async function toggleAllGoalsLeftOut(
+	plugin: TaskTimeTracker,
+	key: GoalKey
+): Promise<void> {
+	const { settings } = plugin
+	settings.allGoalsLeftOut = toggleGoalKey(settings.allGoalsLeftOut, key)
+	await plugin.saveSettings()
+}
+
 /** Whether the goal's bar is hidden under its tracker row. */
 export function goalBarHidden(plugin: TaskTimeTracker, key: GoalKey): boolean {
 	return hasGoalKey(plugin.settings.hiddenGoalBars, key)

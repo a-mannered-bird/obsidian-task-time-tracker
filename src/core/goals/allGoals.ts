@@ -2,6 +2,7 @@ import { formatGoal, isLimit } from 'core/model/goals'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import type { TagMapping } from 'core/model/types/tags'
 import { heldByDayEnd, type GoalCard, type GoalDayStatus } from './goalCards'
+import { hasGoalKey, type GoalKey } from './goalEdits'
 import {
 	noticedCrossings,
 	soundedCrossings,
@@ -21,6 +22,19 @@ import { cardColor, cardEmoji, type MetricSettings } from './goalStyle'
  * hold for good (`reached`) once the day is over.
  */
 export type AllGoalsState = 'open' | 'limits-open' | 'reached'
+
+/**
+ * The cards taking part in "All goals reached": all but the goals left out
+ * of it from their card's menu. Every function below takes cards already
+ * through it; the goals left out keep their own badge, sound and notice.
+ */
+export function countedInAllGoals(
+	cards: GoalCard[],
+	leftOut: GoalKey[]
+): GoalCard[] {
+	if (leftOut.length === 0) return cards
+	return cards.filter((card) => !hasGoalKey(leftOut, card.key))
+}
 
 /** The goals that can be reached: with a target, each counted once. */
 function judgedCards(cards: GoalCard[]): GoalCard[] {
@@ -104,18 +118,28 @@ export function goalAlert(
 		celebrate,
 		sounds,
 		goalSounds,
-		released = false,
+		released = [],
+		leftOut = [],
 	}: {
 		dayEnded: boolean
 		celebrate: boolean
 		sounds: TypeSounds
 		goalSounds: GoalOwnSound[]
-		/** A goal not reached lost its target in this change. */
-		released?: boolean
+		/** The goals not reached that lost their target in this change. */
+		released?: GoalCard[]
+		/** The goals left out of "All goals reached" (see countedInAllGoals). */
+		leftOut?: GoalKey[]
 	}
 ): GoalAlert {
+	const counted = crossings.filter(({ card }) => !hasGoalKey(leftOut, card.key))
 	const celebrates =
-		celebrate && completesAllGoals(crossings, cards, dayEnded, released)
+		celebrate &&
+		completesAllGoals(
+			counted,
+			countedInAllGoals(cards, leftOut),
+			dayEnded,
+			countedInAllGoals(released, leftOut).length > 0
+		)
 	return {
 		sound: alertSound(
 			soundedCrossings(crossings),

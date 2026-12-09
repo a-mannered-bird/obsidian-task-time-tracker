@@ -1,6 +1,6 @@
 # Yes/no goals
 
-Decided on 2026-12-09. Built in [Phase 32: Yes/no goals](../../PLAN.md#phase-32-yesno-goals).
+Decided on 2026-12-09. Built in [Phase 33: Yes/no goals](../../PLAN.md#phase-33-yesno-goals).
 
 A goal can be a yes/no condition of its task instead of a number: "Run: stretched afterwards", "Evening: no snacks". It is judged apart from the task's checkbox, beside the task's time and metric goals. Builds on [Goals](2026-11-18-goals.md), [Goals without a target](2026-12-07-goals-without-a-target.md) and [All goals reached](2026-12-04-all-goals-reached.md).
 
