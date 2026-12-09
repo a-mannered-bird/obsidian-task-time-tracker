@@ -36,7 +36,7 @@ Each card's ⋯ menu has two parts: what all the goals of the metric share, then
 | **Goal done badge…**                  | This task's distance goal, on every day                       |
 | **Goal sound…**                       | This task's distance goal, on every day                       |
 | **Skip days without goal in streaks** | This task's distance goal, on every day                       |
-| **Leave out of all goals reached**    | This task's distance goal, on every day                       |
+| **Leave out of perfect days**         | This task's distance goal, on every day                       |
 | **Hide goal bar in tracker**          | This task's distance goal, on every day                       |
 | **Remove target**                     | The goal of this note keeps its result, without a target      |
 | **Delete goal (this note only)**      | The goal of this note; other days keep theirs                 |
@@ -104,7 +104,7 @@ A new sound always cuts off the one still playing, so sounds never pile up.
 
 ### All goals reached
 
-Reaching the last goal of the day is celebrated: confetti in your goals' colors, a fanfare, and a notice. The Goals tab scrolls up to a banner with a medal, which stays for as long as it is true. Under the medal are the emojis of the goals you reached, each shown once; hover or tap one for the goals it stands for. Below come your last seven days and your streak, the days in a row with all goals reached:
+Reaching the last goal of the day is celebrated: confetti in your goals' colors, a fanfare, and a notice. The Goals tab scrolls up to a banner with a medal, which stays for as long as it is true. Under the medal are the emojis of the goals you reached, each shown once; hover or tap one for the goals it stands for. Below come your last seven days and your streak of perfect days, the days in a row with all goals reached:
 
 - a day with a goal missed or a limit broken ends the streak; its circle is filled by the share of its goals you reached;
 - days without goals, a plain green circle, are skipped, so a weekend off does not end it;
@@ -117,7 +117,7 @@ Hover or tap a day for its result.
 What to know about the celebration:
 
 - Every goal with a target counts, tag goals included. One goal is enough.
-- A goal you don't want to hold your days back, such as a stretch target, can stay out of it: choose **Leave out of all goals reached** in its card's ⋯ menu. It keeps its ring, badge, sound and own streak, but the celebration, the banner and the streak of all goals no longer wait for it, on every day, past ones included. Choose it again to count it back in.
+- A goal you don't want to hold your days back, such as a stretch target, can stay out of it: choose **Leave out of perfect days** in its card's ⋯ menu. It keeps its ring, badge, sound and own streak, but the celebration, the banner and the streak of perfect days no longer wait for it, on every day, past ones included. Choose it again to count it back in.
 - "At most" goals only have to be under their limit so far; the banner reminds you to stay there. On a day with nothing but limits, the celebration comes when you end the day under them. Otherwise ending the day does not celebrate again.
 - Add a goal afterwards and reach it, and it is celebrated again.
 - With the Goals tab in view, the celebration waits until you stop clicking there, and there is no notice. Anywhere else, the notice's **See it** button opens the banner.
@@ -198,7 +198,7 @@ Days without a target count apart: the result against the target and the share o
 
 A yes/no goal's row counts days: "5 of 7 days" met, with "yes on 9 days in all" when days without a target recorded an answer.
 
-Once the table has two goals or more, its first row, **All goals**, takes them together: how many were reached of those set, and the days all of them were. Goals left out of all goals reached are left out of it too. In a block with a `filter` it is called **All goals shown** and only judges the goals of that block, so its days can differ from the streak of the Goals tab: a day can have all its `#sport` goals reached and still miss another.
+Once the table has two goals or more, its first row, **All goals**, takes them together: how many were reached of those set, and the days all of them were. The next one, **Perfect days**, counts days rather than goals: the days with all of their goals reached out of the days with goals ("4 of 7 days"), leaving out the goals left out of perfect days, as the Goals tab's streak does. In a block with a `filter` the first row is called **All goals shown** and only judges the goals of that block, and there is no Perfect days row: a day can have all its `#sport` goals reached and still miss another.
 
 ## Commands
 

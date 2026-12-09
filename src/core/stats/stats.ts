@@ -18,6 +18,7 @@ import {
 import {
 	computeAllGoals,
 	computeGoalStats,
+	computePerfectDays,
 	type GoalFilter,
 	type GoalStatsRow,
 } from './goalStats'
@@ -39,7 +40,7 @@ export type StatsOptions = {
 	now: Date
 	/** How each metric's goal values add up (see goalStats). */
 	ruleOf?: AggregationRuleOf
-	/** The goals the "All goals" row leaves out (see computeAllGoals). */
+	/** The goals the "Perfect days" row leaves out (see computePerfectDays). */
 	allGoalsLeftOut?: GoalKey[]
 }
 
@@ -87,6 +88,11 @@ export type RangeStats = {
 	goals: GoalStatsRow[]
 	/** Those goals taken together; null without any. */
 	allGoals: GoalStatsRow | null
+	/**
+	 * Every goal but those left out of perfect days; null without any, and
+	 * in a filtered block, as a perfect day is judged on all of its goals.
+	 */
+	perfectDays: GoalStatsRow | null
 }
 
 /**
@@ -158,13 +164,10 @@ export function computeRangeStats(
 			options.ruleOf ?? defaultAggregationRuleOf,
 			goalFilter
 		),
-		allGoals: computeAllGoals(
-			logs,
-			range,
-			now,
-			goalFilter,
-			options.allGoalsLeftOut
-		),
+		allGoals: computeAllGoals(logs, range, now, goalFilter),
+		perfectDays: options.filter?.length
+			? null
+			: computePerfectDays(logs, range, now, options.allGoalsLeftOut ?? []),
 	}
 }
 

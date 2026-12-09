@@ -37,15 +37,28 @@ const ALL_GOALS_HELP: RichLine[] = [
 	[{ text: 'A day is met when all of its goals here were.' }],
 ]
 
+const PERFECT_DAYS_HELP: RichLine[] = [
+	[
+		{
+			text: 'The days with all of their goals reached, out of the days with goals.',
+		},
+	],
+]
+
 /**
  * The Goals table of a `task-stats` block: per goal, achieved and target
  * over the days with a target (combined with the metric's rule), the share
  * reached, the days met, the streak, and a Trend column once compared, in
  * the success color when the goal's direction calls the change good. Above
- * them, all goals together, which would only repeat a single one.
+ * them, all goals together and the perfect days, which would only repeat a
+ * single goal.
  */
 export function buildGoalsTable(
-	{ goals, allGoals }: Pick<RangeStats, 'goals' | 'allGoals'>,
+	{
+		goals,
+		allGoals,
+		perfectDays,
+	}: Pick<RangeStats, 'goals' | 'allGoals' | 'perfectDays'>,
 	comparison: ReadyComparison | null = null
 ): { columns: TableColumn[]; rows: StatsRow[] } {
 	const columns: TableColumn[] = [
@@ -79,14 +92,17 @@ export function buildGoalsTable(
 			],
 		})
 	}
-	const all = goals.length > 1 ? allGoals : null
-	const rows = [...(all ? [all] : []), ...goals].map((row) => {
+	const together = new Map<GoalStatsRow, RichLine[]>()
+	if (goals.length > 1) {
+		if (allGoals) together.set(allGoals, ALL_GOALS_HELP)
+		if (perfectDays) together.set(perfectDays, PERFECT_DAYS_HELP)
+	}
+	const rows = [...together.keys(), ...goals].map((row) => {
 		const share = goalShare(row)
 		const dots = streakDots(row)
+		const help = together.get(row)
 		const cells: TableCell[] = [
-			row === all
-				? { text: row.title, tooltip: ALL_GOALS_HELP }
-				: { text: row.title },
+			help ? { text: row.title, tooltip: help } : { text: row.title },
 			achievedCell(row),
 			{ text: share ?? '–' },
 			{ text: `${row.daysMet} / ${row.daysWithTarget}` },
@@ -96,7 +112,7 @@ export function buildGoalsTable(
 			},
 		]
 		if (comparison) cells.push(goalTrendCell(row, comparison))
-		return { key: row.id, cells, ...(row === all ? { emphasis: true } : {}) }
+		return { key: row.id, cells, ...(help ? { emphasis: true } : {}) }
 	})
 	return { columns, rows }
 }

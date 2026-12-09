@@ -57,9 +57,12 @@ export function periodValues(stats: RangeStats): PeriodValues {
 		byKey: Object.fromEntries(stats.byKey),
 		...stats.timeOfDay,
 		goals: Object.fromEntries(
-			[...stats.goals, ...(stats.allGoals ? [stats.allGoals] : [])].map(
-				(row) => [row.id, { achieved: row.achieved, daysMet: row.daysMet }]
-			)
+			[stats.allGoals, stats.perfectDays, ...stats.goals]
+				.flatMap((row) => (row ? [row] : []))
+				.map((row) => [
+					row.id,
+					{ achieved: row.achieved, daysMet: row.daysMet },
+				])
 		),
 	}
 }

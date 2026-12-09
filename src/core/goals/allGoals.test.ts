@@ -464,7 +464,7 @@ describe('describeCelebration', () => {
 	it('tells the streak from its second day on', () => {
 		const run = cards(['- [ ] Run', '      [goal::distance 10/10 km]'])
 		expect(notice(run, 5)).toBe(
-			'🎉 Goal of the day reached: "Run" · distance 10/10 km. 5 days in a row.'
+			'🎉 Goal of the day reached: "Run" · distance 10/10 km. 5 perfect days in a row.'
 		)
 	})
 

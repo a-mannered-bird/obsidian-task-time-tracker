@@ -198,7 +198,7 @@ describe('task-stats block', function () {
 			main.$('tbody tr:nth-child(1) td:nth-child(4) span')
 		).toHaveElementClass('is-good')
 
-		await expect(goals.$('tbody')).toHaveChildren(3)
+		await expect(goals.$('tbody')).toHaveChildren(4)
 		// Each day reached one of its two goals, so neither is met; the
 		// previous days reached none.
 		await expectRow(goals.$('tbody tr:nth-child(1)'), [
@@ -209,8 +209,17 @@ describe('task-stats block', function () {
 			'',
 			'▲ 2',
 		])
-		// Time: met on the 27th (1h), missed on the 28th (30m).
+		// Perfect days count days, not goals: neither day had all of its.
 		await expectRow(goals.$('tbody tr:nth-child(2)'), [
+			'Perfect days',
+			'0 of 2 days',
+			'0%',
+			'0 / 2',
+			'',
+			'No change',
+		])
+		// Time: met on the 27th (1h), missed on the 28th (30m).
+		await expectRow(goals.$('tbody tr:nth-child(3)'), [
 			'Run · time',
 			'1h 30m / 2h 00m',
 			'75%',
@@ -219,7 +228,7 @@ describe('task-stats block', function () {
 			'▲ 1h 15m · +500%',
 		])
 		// Distance adds up: 8 + 10 of 10 + 10; the previous days held 6.
-		await expectRow(goals.$('tbody tr:nth-child(3)'), [
+		await expectRow(goals.$('tbody tr:nth-child(4)'), [
 			'Run · distance',
 			'18 / 20 km',
 			'90%',
@@ -227,7 +236,7 @@ describe('task-stats block', function () {
 			'',
 			'▲ 12 km · +200%',
 		])
-		await expect(goals.$('tbody tr:nth-child(3) [role="img"]')).toHaveAttribute(
+		await expect(goals.$('tbody tr:nth-child(4) [role="img"]')).toHaveAttribute(
 			'aria-label',
 			'1 of 2 met'
 		)
@@ -253,7 +262,7 @@ describe('task-stats block', function () {
 		await obsidianPage.write(STATS_NOTE, statsNote(options))
 		await obsidianPage.openFile(STATS_NOTE)
 		const table = browser.$('.block-language-task-stats table')
-		await expect(table.$('tbody')).toHaveChildren(4)
+		await expect(table.$('tbody')).toHaveChildren(5)
 		// Read missed its pages: the day is not met.
 		await expectRow(table.$('tbody tr:nth-child(1)'), [
 			'All goals',
@@ -262,12 +271,20 @@ describe('task-stats block', function () {
 			'0 / 1',
 			'',
 		])
+		await expectRow(table.$('tbody tr:nth-child(2)'), [
+			'Perfect days',
+			'0 of 1 day',
+			'0%',
+			'0 / 1',
+			'',
+		])
 
 		await obsidianPage.write(
 			STATS_NOTE,
 			statsNote([...options, 'filter: ["Run"]'])
 		)
-		// Run reached both of its goals, the only ones this block shows.
+		// Run reached both of its goals, the only ones this block shows; a
+		// perfect day is judged on every goal, so that row is gone.
 		await expect(table.$('tbody')).toHaveChildren(3)
 		await expectRow(table.$('tbody tr:nth-child(1)'), [
 			'All goals shown',

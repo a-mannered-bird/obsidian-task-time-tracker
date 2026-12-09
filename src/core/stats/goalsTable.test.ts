@@ -98,7 +98,7 @@ describe('buildGoalsTable', () => {
 			'Days met',
 			'Streak',
 		])
-		expect(table.rows[2]?.cells.map((cell) => cell.text)).toEqual([
+		expect(table.rows[3]?.cells.map((cell) => cell.text)).toEqual([
 			'Run · distance',
 			'17 / 30 km',
 			'57%',
@@ -120,6 +120,34 @@ describe('buildGoalsTable', () => {
 			'▲ 3 · +300%',
 		])
 		expect(table.rows[0]?.emphasis).toBe(true)
+	})
+
+	it('follows all goals with the perfect days, counted in days', () => {
+		const table = buildGoalsTable(stats, comparison)
+		// The 15th and the 17th missed a goal, the 18th is not over.
+		expect(table.rows[1]?.cells.map((cell) => cell.text)).toEqual([
+			'Perfect days',
+			'0 of 3 days',
+			'0%',
+			'0 / 3',
+			'0 of 4 met',
+			'No change',
+		])
+		expect(table.rows[1]?.emphasis).toBe(true)
+	})
+
+	it('has no perfect days in a filtered block', () => {
+		const filtered = computeRangeStats(logs, {
+			range,
+			groupBy: 'task',
+			filter: ['Run'],
+			now,
+		})
+		expect(
+			buildGoalsTable(filtered)
+				.rows.slice(0, 2)
+				.map((row) => row.cells[0]?.text)
+		).toEqual(['All goals shown', 'Run · time'])
 	})
 
 	it('leaves all goals out when there is only one', () => {

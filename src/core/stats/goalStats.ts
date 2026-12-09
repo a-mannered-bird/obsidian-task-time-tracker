@@ -86,16 +86,66 @@ function shownCards(
 /**
  * The goals a block shows taken together, as a goal of its own: how many were
  * reached of those set, each day met when all of its were. Null without any.
- * The goals left out of "All goals reached" (see countedInAllGoals) are left
- * out here too, so the row's days agree with the Goals tab's streak.
+ * Goals left out of perfect days count here: see computePerfectDays.
  */
 export function computeAllGoals(
 	logs: DailyLog[],
 	range: { start: Date; end: Date },
 	now: Date,
-	filter: GoalFilter = NO_FILTER,
-	leftOut: GoalKey[] = []
+	filter: GoalFilter = NO_FILTER
 ): GoalStatsRow | null {
+	const { days, reached, total } = judgeDays(logs, range, now, filter, [])
+	if (total === 0) return null
+	const metric = 'goals'
+	return {
+		...togetherRow(metric, days),
+		title: filter.tags.length ? 'All goals shown' : 'All goals',
+		goal: {
+			kind: 'metric',
+			metric,
+			achieved: reached,
+			target: total,
+			atMost: false,
+			unit: '',
+			decimalComma: false,
+		},
+		achieved: reached,
+		target: total,
+	}
+}
+
+/**
+ * The days with all of their goals reached, but those left out of perfect
+ * days (see countedInAllGoals), as the Goals tab's streak counts them. It
+ * counts days, not goals, like a yes/no goal's row: achieved is the perfect
+ * days, target the days with goals. Null without any.
+ */
+export function computePerfectDays(
+	logs: DailyLog[],
+	range: { start: Date; end: Date },
+	now: Date,
+	leftOut: GoalKey[]
+): GoalStatsRow | null {
+	const { days, total } = judgeDays(logs, range, now, NO_FILTER, leftOut)
+	if (total === 0) return null
+	const metric = 'perfect-days'
+	const row = togetherRow(metric, days)
+	return {
+		...row,
+		title: 'Perfect days',
+		goal: { kind: 'check', metric, achieved: null, target: true },
+		achieved: row.daysMet,
+		target: row.daysWithTarget,
+	}
+}
+
+function judgeDays(
+	logs: DailyLog[],
+	range: { start: Date; end: Date },
+	now: Date,
+	filter: GoalFilter,
+	leftOut: GoalKey[]
+): { days: GoalStatsRow['days']; reached: number; total: number } {
 	const byDay = new Map(
 		logs.map((log) => [startOfDay(log.date).valueOf(), log])
 	)
@@ -114,25 +164,19 @@ export function computeAllGoals(
 		total += count.total
 		return { date, status: allGoalsStatus(cards, dayOver) }
 	})
-	if (total === 0) return null
+	return { days, reached, total }
+}
+
+function togetherRow(
+	metric: string,
+	days: GoalStatsRow['days']
+): Omit<GoalStatsRow, 'title' | 'goal' | 'achieved' | 'target'> {
 	// No task has an empty name: the id is its own.
-	const key: GoalKey = { taskName: '', metric: 'goals', unit: '' }
+	const key: GoalKey = { taskName: '', metric, unit: '' }
 	return {
 		id: goalKeyId(key),
 		key,
 		tag: null,
-		title: filter.tags.length ? 'All goals shown' : 'All goals',
-		goal: {
-			kind: 'metric',
-			metric: 'goals',
-			achieved: reached,
-			target: total,
-			atMost: false,
-			unit: '',
-			decimalComma: false,
-		},
-		achieved: reached,
-		target: total,
 		daysWithTarget: days.filter((day) => day.status !== 'none').length,
 		withoutTarget: null,
 		daysMet: days.filter((day) => day.status === 'met').length,

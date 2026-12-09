@@ -4,6 +4,7 @@ import type { DailyLog } from 'core/notes/dailyLogs'
 import {
 	computeAllGoals,
 	computeGoalStats,
+	computePerfectDays,
 	describeAchieved,
 	describeWithoutTarget,
 	goalShare,
@@ -276,18 +277,26 @@ describe('computeAllGoals', () => {
 		])
 	})
 
-	it('leaves out the goals left out of all goals reached', () => {
-		const all = computeAllGoals(days, range, now, undefined, [
+	it('counts perfect days without the goals left out of them', () => {
+		const all = computeAllGoals(days, range, now)
+		const perfect = computePerfectDays(days, range, now, [
 			{ taskName: 'Read', metric: 'pages', unit: '' },
 		])
-		// 3 of 3 on the 15th and the 17th, 2 so far on the 18th.
-		expect(all).toMatchObject({ achieved: 8, target: 9, daysMet: 2 })
-		expect(all?.days.map((day) => day.status)).toEqual([
+		expect(all).toMatchObject({ achieved: 10, target: 12, daysMet: 1 })
+		// Days, not goals: the 15th and the 17th of the 3 with goals.
+		expect(perfect).toMatchObject({
+			title: 'Perfect days',
+			achieved: 2,
+			target: 3,
+			daysMet: 2,
+		})
+		expect(perfect?.days.map((day) => day.status)).toEqual([
 			'met',
 			'none',
 			'met',
 			'pending',
 		])
+		expect(perfect?.id).not.toBe(all?.id)
 	})
 
 	it('only judges the goals a filtered block shows, under another name', () => {

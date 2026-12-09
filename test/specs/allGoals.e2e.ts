@@ -187,9 +187,7 @@ describe('all goals reached', function () {
 
 		try {
 			await browser.$('button[aria-label="Actions for Read · pages"]').click()
-			const leaveOut = browser.$(
-				'.menu-item-title=Leave out of all goals reached'
-			)
+			const leaveOut = browser.$('.menu-item-title=Leave out of perfect days')
 			await expect(leaveOut).toBeDisplayed()
 			await leaveOut.click()
 			await leaveOut.waitForExist({ reverse: true })
@@ -253,10 +251,12 @@ describe('all goals reached', function () {
 
 		await obsidianPage.write(today.path, run(10) + snacks)
 		const notice = noticeWith('Goal of the day reached')
-		await expect(notice).toHaveText(expect.stringContaining('3 days in a row.'))
+		await expect(notice).toHaveText(
+			expect.stringContaining('3 perfect days in a row.')
+		)
 		await clickNoticeButton(notice, 'See it')
 
-		await expect(banner('3 days in a row')).toBeDisplayed()
+		await expect(banner('3 perfect days in a row')).toBeDisplayed()
 		const week = status().$('[role="list"][aria-label="Last seven days"]')
 		await expect(week).toHaveChildren(7)
 		const verdicts = [

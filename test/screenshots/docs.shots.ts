@@ -158,7 +158,7 @@ describe('Documentation screenshots', () => {
 				.replace('pages 18/30', 'pages 30/30')
 		)
 		const banner = browser.$('[role="tabpanel"] [role="status"]')
-		await expect(banner).toHaveText(/goals reached[^]*days in a row/)
+		await expect(banner).toHaveText(/goals reached[^]*perfect days in a row/)
 		// Drawn frame by frame, unseen by settle().
 		await browser
 			.$(`[data-testid="${TEST_IDS.confetti}"]`)

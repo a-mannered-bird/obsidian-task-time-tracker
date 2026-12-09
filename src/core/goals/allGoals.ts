@@ -217,7 +217,7 @@ export function reachedBadges(
 }
 
 export function describeStreak(count: number): string {
-	return count === 1 ? 'First day of a streak' : `${count} days in a row`
+	return count === 1 ? 'First perfect day' : `${count} perfect days in a row`
 }
 
 /**

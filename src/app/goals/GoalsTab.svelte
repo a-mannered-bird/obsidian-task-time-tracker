@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { Menu, Platform, type TFile } from 'obsidian'
 	import { onMount, tick } from 'svelte'
+	import { cubicOut } from 'svelte/easing'
+	import type { TransitionConfig } from 'svelte/transition'
 	import {
 		addSuggestedGoals,
 		answerCheckGoal,
@@ -269,6 +271,22 @@
 	)
 	/** The note whose banner just went, its space kept until the last click. */
 	let bannerGap = $state<string | null>(null)
+	/** The kept space is closing: the cards below glide up instead of jumping. */
+	let gapClosing = $state(false)
+
+	const GAP_CLOSE_MS = 300
+	function closeGap(node: HTMLElement): TransitionConfig {
+		if (!gapClosing || !tabElement) return { duration: 0 }
+		const height = node.offsetHeight
+		// The tab's row gap goes with it, as the empty banner leaves the grid.
+		const rowGap = parseFloat(getComputedStyle(tabElement).rowGap) || 0
+		return {
+			duration: GAP_CLOSE_MS,
+			easing: cubicOut,
+			css: (t) =>
+				`overflow: hidden; height: ${t * height}px; margin-bottom: ${(t - 1) * rowGap}px`,
+		}
+	}
 
 	const BANNER_PLAY_MS = 3000
 	let bannerTimer: number | undefined
@@ -302,14 +320,20 @@
 	$effect(() => {
 		if (banner) {
 			bannerGap = shownNote
+			gapClosing = false
 			return
 		}
 		if (!tabElement || bannerGap === null) return
 		if (bannerGap !== shownNote) {
+			gapClosing = false
 			bannerGap = null
 			return
 		}
-		return afterLastInput(tabElement, () => (bannerGap = null))
+		return afterLastInput(tabElement, () => {
+			gapClosing = !window.matchMedia('(prefers-reduced-motion: reduce)')
+				.matches
+			bannerGap = null
+		})
 	})
 
 	const tagSuggestions = $derived(suggestions.filter((s) => s.tag !== null))
@@ -535,7 +559,7 @@
 		)
 		menu.addItem((item) =>
 			item
-				.setTitle('Leave out of all goals reached')
+				.setTitle('Leave out of perfect days')
 				.setIcon('medal')
 				.setChecked(hasGoalKey(allGoalsLeftOut, card.key))
 				.onClick(() => void toggleAllGoalsLeftOut(plugin, card.key))
@@ -613,7 +637,7 @@
 	<!-- Always there, for screen readers to be told when the banner comes. -->
 	<div
 		class="all-goals"
-		class:is-empty={!banner && bannerGap === null}
+		class:is-empty={!banner && bannerGap === null && !gapClosing}
 		role="status"
 		bind:this={bannerElement}
 	>
@@ -627,7 +651,11 @@
 				/>
 			</div>
 		{:else if bannerGap !== null}
-			<div style:height="{bannerHeight}px"></div>
+			<div
+				style:height="{bannerHeight}px"
+				out:closeGap
+				onoutroend={() => (gapClosing = false)}
+			></div>
 		{/if}
 	</div>
 	<div class="goals-header">

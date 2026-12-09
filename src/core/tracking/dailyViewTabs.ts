@@ -1,4 +1,4 @@
-export type DailyViewTab = 'tracker' | 'goals' | 'timeline'
+export type DailyViewTab = 'tracker' | 'timeline' | 'goals'
 
 /**
  * The daily view's tabs in the tab bar's order, each with the command that
@@ -19,11 +19,6 @@ export const DAILY_VIEW_TABS: readonly {
 		},
 	},
 	{
-		id: 'goals',
-		label: 'Goals',
-		command: { id: 'open-goals-tab', name: 'Open goals tab', icon: 'target' },
-	},
-	{
 		id: 'timeline',
 		label: 'Timeline',
 		command: {
@@ -31,6 +26,11 @@ export const DAILY_VIEW_TABS: readonly {
 			name: 'Open timeline tab',
 			icon: 'calendar-range',
 		},
+	},
+	{
+		id: 'goals',
+		label: 'Goals',
+		command: { id: 'open-goals-tab', name: 'Open goals tab', icon: 'target' },
 	},
 ]
 

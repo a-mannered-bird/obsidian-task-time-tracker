@@ -68,7 +68,7 @@
 	const taskColors = $derived(plugin.liveSettings.current.taskColors)
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
 	const metricSettings = $derived(plugin.liveSettings.current.metricSettings)
-	/** None for the row of all goals. */
+	/** None for the rows of all goals and perfect days. */
 	function goalSwatch(id: string) {
 		const row = stats?.goals.find((goal) => goal.id === id)
 		return row ? cardColor(row, metricSettings, tagMappings) : undefined
