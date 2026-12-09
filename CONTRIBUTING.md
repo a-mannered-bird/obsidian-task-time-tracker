@@ -28,6 +28,7 @@ To work in a clone outside the vault instead, set `OBSIDIAN_VAULT` in a `.env` f
 | `npm run svelte-check`            | Type-check the Svelte components.                                                       |
 | `npm test` / `npm run test:watch` | Unit tests (Vitest).                                                                    |
 | `npm run test:coverage`           | Coverage of `src/core/` (HTML in `coverage/`), failing under its thresholds.            |
+| `npm run test:mutation`           | Mutation testing of `src/core/` with StrykerJS (see below). Local only, not run in CI.  |
 | `npm run test:e2e`                | End-to-end tests in a real Obsidian.                                                    |
 | `npm run docs:graph`              | Regenerate the folder graphs of `ARCHITECTURE.md` (CI fails when they are stale).       |
 | `npm run docs:screenshots`        | Regenerate the screenshots of the README and the guide from the demo vault (see below). |
@@ -42,6 +43,8 @@ Three layers, each with its own job:
 - **Unit tests** cover `src/core/`, which is pure TypeScript with no Obsidian at runtime. Every decision (sorting, previews, what a button does, the text of a notice) lives there, so it can be tested in milliseconds.
 - **End-to-end tests** (`test/specs/`, WebdriverIO and [`wdio-obsidian-service`](https://github.com/jesse-r-s-hines/wdio-obsidian-service)) launch a real Obsidian on the fixture vault in `test/vaults/daily/`, drive the plugin through its UI and assert the exact Markdown of the notes afterwards.
 - **Trace recordings** replay an E2E run step by step.
+
+Mutation testing checks the unit tests themselves: `npm run test:mutation` makes small changes to `src/core/` one at a time (`>` to `>=`, a condition to `true`) and reports every change no test noticed, in `reports/mutation/mutation.html`. Runs are incremental: only code and tests changed since the last run are tested again. Stryker does not see changes to dependencies, `vitest.config.mts` or `src/test/`; after one, run it in full with `npm run test:mutation -- --force`. A survivor that only changes the wording of a notice gets `// Stryker disable next-line StringLiteral: notice wording`; any other is a missing test. Why and how it is set up: [Mutation testing](docs/decisions/2026-12-09-mutation-testing.md).
 
 Obsidian windows open during an E2E run. On macOS they are hidden as soon as they start; `E2E_FOREGROUND=1 npm run test:e2e` keeps them visible.
 

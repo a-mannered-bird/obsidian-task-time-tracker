@@ -36,3 +36,7 @@ sound-originals
 
 # Vitest coverage report (npm run test:coverage)
 coverage
+
+# Stryker mutation testing (npm run test:mutation): report, incremental results, sandbox
+reports
+.stryker-tmp

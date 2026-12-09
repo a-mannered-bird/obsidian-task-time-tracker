@@ -416,6 +416,17 @@ System notifications:
 - [ ] Verify against Electron's documentation: the permission request, and mobile.
 - [ ] A system notification for warnings and crossings while the window has no focus, opening Obsidian on click; "Show system notifications" setting, on by default; guide.
 
+## Phase 32: Mutation testing
+
+Decisions: [Mutation testing](docs/decisions/2026-12-09-mutation-testing.md).
+
+- [x] StrykerJS on `src/core/`, run locally: `npm run test:mutation` (incremental, type-checked mutants), `stryker.config.json`, the three packages pinned at 9.6.1; CONTRIBUTING.
+- [ ] First full run: score, run time, survivors sorted into notice wording and real gaps.
+- [ ] Notice-wording survivors silenced where they are (`// Stryker disable next-line StringLiteral: notice wording`).
+- [ ] Tests for the real gaps, decisions first.
+- [ ] Decide on a weekly CI job (read only, report as an artifact) and a break threshold under the score reached.
+- [ ] Stryker 10.x once `svelte-preprocess` accepts Babel 8.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
