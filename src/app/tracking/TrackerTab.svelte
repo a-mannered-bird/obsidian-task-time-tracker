@@ -51,6 +51,7 @@
 		rowActions,
 		rowClock,
 		rowStart,
+		lastTaskEnd,
 		startActions,
 		startIcon,
 		trackerLayout,
@@ -130,7 +131,9 @@
 	const duplicate = $derived(findDuplicateTask(tasks))
 	const layout = $derived(trackerLayout(tasks, past, log?.date ?? null))
 	let barMode = $state<BarMode>(INITIAL_BAR_MODE)
-	const rowStarts = $derived(rowStart(barMode, startActions(layout.running)))
+	const rowStarts = $derived(
+		rowStart(barMode, startActions(layout.running, lastTaskEnd(tasks)))
+	)
 	const paused = $derived(pausedByInterruption(tasks))
 	const interruptionActive = $derived(
 		layout.running.some((task) => task.name === INTERRUPTION_TASK)
@@ -225,7 +228,13 @@
 		start: (name) => `Start ${name}`,
 		switch: (name) => `Switch to ${name}`,
 		alongside: (name) => `Start ${name} alongside`,
+		fromLastEnd: (name) => `Start ${name} from last task end`,
 	}
+
+	/** Starting at a typed time leaves the last task end out: the time says when. */
+	const rowStartsAt = $derived(
+		rowStarts === 'fromLastEnd' ? 'start' : rowStarts
+	)
 
 	function stop(names: string[], done: boolean) {
 		void stopTasks(plugin, names, done)
@@ -407,6 +416,12 @@
 			group: 'track',
 			control: 'alongside',
 		},
+		'start-now': {
+			title: 'Start now',
+			icon: startIcon('start'),
+			group: 'track',
+			control: 'start',
+		},
 		'stop-from-last-end': {
 			title: 'Stop from last task end',
 			icon: 'step-forward',
@@ -524,6 +539,8 @@
 				return start(task, 'switch')
 			case 'start-alongside':
 				return start(task, 'alongside')
+			case 'start-now':
+				return start(task, 'start')
 			case 'stop-from-last-end':
 				return void stopFromLastEnd(plugin, name)
 			case 'change-start':
@@ -726,11 +743,14 @@
 			<button
 				class="row-button"
 				use:instantTooltip={() => [
-					controlHint(plugin, rowStarts === 'switch' ? 'switchAt' : 'startAt'),
+					controlHint(
+						plugin,
+						rowStartsAt === 'switch' ? 'switchAt' : 'startAt'
+					),
 				]}
-				aria-label={`${START_LABELS[rowStarts](task.name)} at…`}
+				aria-label={`${START_LABELS[rowStartsAt](task.name)} at…`}
 				use:icon={START_AT_ICON}
-				onclick={() => void startTaskAt(plugin, taskChoice(task), rowStarts)}
+				onclick={() => void startTaskAt(plugin, taskChoice(task), rowStartsAt)}
 			></button>
 			{@render moreButton(task)}
 		{/if}
@@ -822,6 +842,7 @@
 						start: `Add a task to ${otherDay}`,
 						switch: `Add a task to ${otherDay}`,
 						alongside: `Add a task running alongside to ${otherDay}`,
+						fromLastEnd: `Add a task to ${otherDay}`,
 						// A day that is over is not planned: a task added there
 						// comes with its clock.
 						plan: past
@@ -832,6 +853,7 @@
 						start: 'Start a task…',
 						switch: 'Switch to…',
 						alongside: 'Start alongside…',
+						fromLastEnd: 'Start from last task end…',
 						plan: 'Plan a task…',
 					}}
 			noteHeading={noteDayHeading(log?.date ?? now, now)}
@@ -846,8 +868,10 @@
 					use:instantTooltip={interruptionHint}
 					onclick={() => void toggleInterruption(plugin)}
 				>
-					<span use:icon={'pause'}></span>
-					Interruption
+					<span class="button-content">
+						<span class="button-icon" use:icon={'pause'}></span>
+						Interruption
+					</span>
 				</button>
 			{/if}
 			<button
@@ -855,8 +879,10 @@
 				use:instantTooltip={endDayHint}
 				onclick={() => void endDay(plugin, { fromTab: true })}
 			>
-				<span use:icon={'sunset'}></span>
-				End day
+				<span class="button-content">
+					<span class="button-icon" use:icon={'sunset'}></span>
+					End day
+				</span>
 			</button>
 		</div>
 	</div>
@@ -1120,7 +1146,23 @@
 	.buttons button {
 		display: inline-flex;
 		align-items: center;
+	}
+
+	.button-content {
+		display: inline-flex;
+		align-items: baseline;
 		gap: 0.35em;
+	}
+
+	/* Centering the boxes leaves the icon off by a font-dependent amount,
+	   as in the bar's field: the icon's bottom sits on the text baseline,
+	   then moves so the glyph's middle meets the middle of the capitals.
+	   The negative margin keeps it from taking more height than the
+	   capitals, which would push the label down. */
+	.button-icon {
+		display: inline-flex;
+		margin-top: calc(1cap - var(--icon-size));
+		translate: 0 calc(50% - 0.5cap);
 	}
 
 	.doing {

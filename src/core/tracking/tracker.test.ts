@@ -136,8 +136,20 @@ describe('findDuplicateTask', () => {
 })
 
 describe('startActions', () => {
-	it('offers a plain start while nothing runs', () => {
-		expect(startActions([])).toEqual({ primary: 'start', alongside: false })
+	const lastEnd = new Date('2026-11-12T10:00:00')
+
+	it('offers a plain start while nothing ended or runs', () => {
+		expect(startActions([], null)).toEqual({
+			primary: 'start',
+			secondary: null,
+		})
+	})
+
+	it('starts now or from the last task end once a clock ended', () => {
+		expect(startActions([], lastEnd)).toEqual({
+			primary: 'start',
+			secondary: 'fromLastEnd',
+		})
 	})
 
 	it('switches, or starts alongside, while something runs', () => {
@@ -145,18 +157,20 @@ describe('startActions', () => {
 			'- [ ] Chores',
 			'  [clock::2026-11-12T10:42:00]',
 		])
-		expect(startActions(running)).toEqual({
+		expect(startActions(running, lastEnd)).toEqual({
 			primary: 'switch',
-			alongside: true,
+			secondary: 'alongside',
 		})
 	})
 })
 
 describe('bar mode', () => {
-	const idle = startActions([])
+	const idle = startActions([], null)
 	const busy = startActions(
-		parseTasks(['- [ ] Chores', '  [clock::2026-11-12T10:42:00]'])
+		parseTasks(['- [ ] Chores', '  [clock::2026-11-12T10:42:00]']),
+		null
 	)
+	const ended = startActions([], new Date('2026-11-12T10:00:00'))
 	const switching: BarMode = { start: 'primary', planning: false, flip: 'off' }
 	const alongside: BarMode = {
 		start: 'alongside',
@@ -238,6 +252,36 @@ describe('bar mode', () => {
 		expect(barAction(pressBarButton(kept, 'primary', busy), busy)).toBe(
 			'switch'
 		)
+	})
+
+	it('starts from the last task end once chosen, while nothing runs', () => {
+		const fromLastEnd = pressBarButton(switching, 'fromLastEnd', ended)
+		expect(barAction(fromLastEnd, ended)).toBe('fromLastEnd')
+		expect(rowStart(fromLastEnd, ended)).toBe('fromLastEnd')
+		expect(
+			barAction(pressBarButton(fromLastEnd, 'primary', ended), ended)
+		).toBe('start')
+	})
+
+	it('switches while something runs, then starts from the last end again', () => {
+		const fromLastEnd = pressBarButton(switching, 'fromLastEnd', ended)
+		expect(barAction(fromLastEnd, busy)).toBe('switch')
+		const switched = pressBarButton(fromLastEnd, 'primary', busy)
+		expect(barAction(switched, ended)).toBe('fromLastEnd')
+	})
+
+	it('keeps alongside for later when Start is pressed after a clock ended', () => {
+		const started = pressBarButton(alongside, 'primary', ended)
+		expect(barAction(started, ended)).toBe('start')
+		expect(barAction(started, busy)).toBe('alongside')
+	})
+
+	it('swaps starting now and from the last end while Alt is held', () => {
+		const held = holdAlt(switching, true, ended)
+		expect(barAction(held, ended)).toBe('fromLastEnd')
+		const fromLastEnd = pressBarButton(switching, 'fromLastEnd', ended)
+		expect(barAction(holdAlt(fromLastEnd, true, ended), ended)).toBe('start')
+		expect(barAction(holdAlt(held, false, ended), ended)).toBe('start')
 	})
 })
 
@@ -411,6 +455,10 @@ describe('rowActions', () => {
 		const planTrip = tasks.find((task) => task.name === 'Plan trip')!
 		expect(rowActions(planTrip, tasks, 'alongside')[0]).toBe('switch-to')
 		expect(rowActions(planTrip, tasks, 'start')[0]).toBe('start-from-last-end')
+		expect(rowActions(planTrip, tasks, 'fromLastEnd')[0]).toBe('start-now')
+		expect(rowActions(planTrip, tasks, 'fromLastEnd')).not.toContain(
+			'start-from-last-end'
+		)
 	})
 })
 

@@ -19,13 +19,14 @@ When the note has no task yet, a line under the bar explains where to start.
 
 ### Starting, switching, running alongside
 
-Type in the bar, pick a suggestion or keep your own text, and press Enter. Three buttons next to the field choose what Enter does:
+Type in the bar, pick a suggestion or keep your own text, and press Enter. The buttons next to the field choose what Enter does:
 
+- **From last end** (shown while nothing runs, once a clock ended today): the task starts when the last task ended, not now, for when you forgot to start it.
 - **Start**, or **Switch** while something runs: the running tasks stop and the new one starts, at the same second, so no time is lost between them.
 - **Alongside** (＋, shown while something runs): the running tasks keep going and the new one starts too, for background work such as a call while you cook.
 - **Plan**: the task is added to today's plan without starting any clock.
 
-The bar remembers the button you pressed, and the start buttons of the plan and Done rows follow it. Ctrl+Enter (⌘+Enter on macOS) starts alongside once, and holding Alt swaps switching and running alongside while you pick. A new task typed with tags (`Write report #work`) is created with them. Each row also has a second button that starts the task at a time you type.
+The bar remembers the button you pressed, and the start buttons of the plan and Done rows follow it. Ctrl+Enter (⌘+Enter on macOS) starts alongside once (from the last end while nothing runs), and holding Alt swaps the two ways of starting while you pick: switching and running alongside, or starting now and from the last end. A new task typed with tags (`Write report #work`) is created with them. Each row also has a second button that starts the task at a time you type.
 
 ### Running tasks
 
@@ -51,7 +52,7 @@ After a start, a stop or a switch, a notice says what happened (`⏹️ Stopped 
 Every row ends with a ⋯ button for the actions that do not need a button of their own:
 
 - **Running tasks:** stop when the last task ended, change the clock's start time, set its stop time, move the clock to another task (you clocked the wrong one), show the task or clock line in the note, delete the clock, delete the task and all its clocks.
-- **Other tasks:** switch to it or start it alongside, start it from when the last task ended, move its last clock to another task, move it up, down, to the top or the bottom, show it in the note, show it in the task manager, delete its last clock, delete the task.
+- **Other tasks:** switch to it or start it alongside, start it from when the last task ended (or now, while the bar starts from the last end), move its last clock to another task, move it up, down, to the top or the bottom, show it in the note, show it in the task manager, delete its last clock, delete the task.
 
 A warning triangle on a row means something about the task looks wrong, such as a name close to another task's or overlapping clocks. Click it to see the task and the fix in [Task management](task-management.md#warnings).
 

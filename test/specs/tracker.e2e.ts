@@ -395,10 +395,10 @@ describe('tracker tab', function () {
 		await expect(alongside).toHaveAttribute('aria-pressed', 'true')
 		await browser.keys('Escape')
 
-		// Nothing runs: Start is the only way of starting left.
+		// Nothing runs: alongside is not offered, Start is pressed.
 		await button('Stop Chores').click()
 		content = await waitForChange(content)
-		await expect(button('Start')).toHaveAttribute('aria-pressed', 'true')
+		await expect(button('Start mode')).toHaveAttribute('aria-pressed', 'true')
 
 		await button('Start Email').click()
 		content = await waitForChange(content)
@@ -410,6 +410,55 @@ describe('tracker tab', function () {
 		const switchButton = button('Switch mode')
 		await browser.execute((el) => el.click(), await switchButton.getElement())
 		await expect(switchButton).toHaveAttribute('aria-pressed', 'true')
+		await browser.keys('Escape')
+	})
+
+	it('starts from the last task end once its button is pressed', async function () {
+		let content = await writeToday([
+			'- [ ] Chores',
+			`      [clock::${today.date}T00:00:00--${today.date}T00:01:00]`,
+			'- [ ] Email',
+			'- [ ] Run',
+		])
+		await openTracker()
+		const bar = browser.$('input[aria-label="Task to start"]')
+		const startButton = button('Start mode')
+		const fromLastEnd = button('From last end mode')
+		await expect(startButton).toHaveAttribute('aria-pressed', 'true')
+
+		await browser.action('key').down('\uE00A').perform(true)
+		await expect(fromLastEnd).toHaveAttribute('aria-pressed', 'true')
+		await expect(button('Start Run from last task end')).toBeDisplayed()
+		await browser.action('key').up('\uE00A').perform()
+		await expect(startButton).toHaveAttribute('aria-pressed', 'true')
+
+		await browser.execute((el) => el.click(), await fromLastEnd.getElement())
+		await expect(fromLastEnd).toHaveAttribute('aria-pressed', 'true')
+		await expect(bar).toHaveAttribute(
+			'placeholder',
+			'Start from last task end…'
+		)
+		await browser.execute((el) => el.focus(), await bar.getElement())
+		await expect(bar).toBeFocused()
+		await browser.keys([...'Email'])
+		await expect(bar).toHaveValue('Email')
+		await browser.keys('Enter')
+		content = await waitForChange(content)
+		// Chores ended at 00:01: Email starts there, not now.
+		assert.ok(
+			content.includes(`[clock::${today.date}T00:01:00]`),
+			'Email starts when Chores ended'
+		)
+
+		// Something runs now: the button gives way to alongside, until it stops.
+		await expect(button('Toggle mode')).toBeDisplayed()
+		await button('Stop Email').click()
+		content = await waitForChange(content)
+		await expect(fromLastEnd).toHaveAttribute('aria-pressed', 'true')
+
+		// The view outlives the vault reset: leave the bar starting now.
+		await browser.execute((el) => el.click(), await startButton.getElement())
+		await expect(startButton).toHaveAttribute('aria-pressed', 'true')
 		await browser.keys('Escape')
 	})
 

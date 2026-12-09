@@ -20,11 +20,13 @@
 		type TaskSuggestion,
 		type VaultPickerEntries,
 	} from 'core/tracking/taskPicker'
+	import { formatTimeOfDay } from 'core/tracking/timeline'
 	import {
 		barAction,
 		holdAlt,
 		INITIAL_BAR_MODE,
 		keepFlip,
+		lastTaskEnd,
 		pressBarButton,
 		releaseFlip,
 		startActions,
@@ -71,9 +73,12 @@
 	const LISTBOX_ID = 'task-time-tracker-bar-options'
 
 	const SWITCH_MODE = 'Switch mode'
+	const START_MODE = 'Start mode'
 	const TOGGLE_MODE = 'Toggle mode'
+	const LAST_END_MODE = 'From last end mode'
 	const PLAN_MODE = 'Plan mode'
 	const SWITCH_MODE_HINT = 'Start the task you pick and stop the running ones'
+	const START_MODE_HINT = 'Start the task you pick now'
 	const TOGGLE_MODE_HINT =
 		'Start the task you pick alongside the running ones, which keep running'
 	const PLAN_MODE_HINT =
@@ -86,7 +91,8 @@
 	let input = $state<HTMLInputElement | null>(null)
 
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
-	const actions = $derived(startActions(tasks.filter(isRunning)))
+	const lastEnd = $derived(lastTaskEnd(tasks))
+	const actions = $derived(startActions(tasks.filter(isRunning), lastEnd))
 	const action = $derived<BarAction>(
 		planOnly ? 'plan' : barAction(mode, actions)
 	)
@@ -207,7 +213,7 @@
 		} else if (event.key === 'Enter') {
 			event.preventDefault()
 			const modifier = Platform.isMacOS ? event.metaKey : event.ctrlKey
-			if (modifier && actions.alongside) run(current, 'alongside')
+			if (modifier && actions.secondary) run(current, actions.secondary)
 			else run(current, action)
 		} else if (event.key === 'Escape') {
 			if (open) {
@@ -298,24 +304,47 @@
 	</div>
 
 	{#if !planOnly}
+		{#if actions.secondary === 'fromLastEnd' && lastEnd}
+			{@const since = formatTimeOfDay(lastEnd)}
+			<button
+				class="secondary-button"
+				class:mod-cta={action === 'fromLastEnd'}
+				aria-label={LAST_END_MODE}
+				aria-pressed={action === 'fromLastEnd'}
+				use:instantTooltip={() => [
+					[strong(LAST_END_MODE)],
+					`Start the task you pick at ${since}, when the last task ended`,
+					controlHint(plugin, 'fromLastEnd'),
+				]}
+				use:icon={startIcon('fromLastEnd')}
+				onmousedown={keepFocus}
+				onclick={() => press('fromLastEnd')}
+			></button>
+		{/if}
 		<button
 			class="start-button"
 			class:mod-cta={starting}
-			aria-label={actions.primary === 'switch' ? SWITCH_MODE : 'Start'}
+			aria-label={actions.primary === 'switch'
+				? SWITCH_MODE
+				: actions.secondary
+					? START_MODE
+					: 'Start'}
 			aria-pressed={starting}
 			use:instantTooltip={() => [
 				...(actions.primary === 'switch'
 					? [[strong(SWITCH_MODE)], SWITCH_MODE_HINT]
-					: []),
+					: actions.secondary
+						? [[strong(START_MODE)], START_MODE_HINT]
+						: []),
 				controlHint(plugin, actions.primary),
 			]}
 			use:icon={startIcon(actions.primary)}
 			onmousedown={keepFocus}
 			onclick={() => press('primary')}
 		></button>
-		{#if actions.alongside}
+		{#if actions.secondary === 'alongside'}
 			<button
-				class="alongside-button"
+				class="secondary-button"
 				class:mod-cta={action === 'alongside'}
 				aria-label={TOGGLE_MODE}
 				aria-pressed={action === 'alongside'}
@@ -402,7 +431,7 @@
 	/* Auto height lets the bar stretch them to the field's height, which
 	   Obsidian's fixed button height would otherwise override. */
 	.start-button,
-	.alongside-button,
+	.secondary-button,
 	.plan-button {
 		display: inline-flex;
 		align-items: center;

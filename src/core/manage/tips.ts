@@ -45,7 +45,7 @@ export const TIPS: readonly Tip[] = [
 	),
 	{
 		id: 'hold-alt-to-start',
-		text: 'While a task is running, hold Alt in the Tracker tab: Start buttons flip between replacing the running task and running alongside it. Let go, and they flip back.',
+		text: 'Hold Alt in the Tracker tab: Start buttons flip between replacing the running task and running alongside it, or, while nothing runs, between starting now and starting when the last task ended. Let go, and they flip back.',
 		desktopOnly: true,
 	},
 	{

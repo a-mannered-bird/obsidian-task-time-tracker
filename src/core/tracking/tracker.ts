@@ -111,19 +111,30 @@ export function describeTaskPlanned(name: string): string {
 	return `${NOTICE_ICON.add} Planned ${noticeTask(name)}.`
 }
 
+/** The way of starting the bar offers next to Start or Switch. */
+export type SecondaryStart = 'alongside' | 'fromLastEnd'
+
 /**
  * How a task is started from the bar or a row: starting stops what runs, so
- * the button reads Switch then; running alongside is only offered when
- * there is something to be alongside of.
+ * the button reads Switch then. The other way of starting needs something
+ * to lean on: running alongside needs a running task, starting from the
+ * last task end (`lastEnd`) needs a clock that ended and nothing running,
+ * since a running clock has not ended.
  */
 export type StartActions = {
 	primary: 'start' | 'switch'
-	alongside: boolean
+	secondary: SecondaryStart | null
 }
 
-export function startActions(running: Task[]): StartActions {
-	const busy = running.length > 0
-	return { primary: busy ? 'switch' : 'start', alongside: busy }
+export function startActions(
+	running: Task[],
+	lastEnd: Date | null
+): StartActions {
+	if (running.length > 0) return { primary: 'switch', secondary: 'alongside' }
+	return {
+		primary: 'start',
+		secondary: lastEnd === null ? null : 'fromLastEnd',
+	}
 }
 
 /**
@@ -150,17 +161,19 @@ export function dayButtons(
 
 /**
  * What the bar's pressed buttons set: tasks picked from the bar then start
- * with the primary action or alongside, or are only added to the plan.
- * The way of starting outlives planning and the moments nothing runs (the
- * bar then shows Start), so it comes back once something runs again.
+ * with the primary action or the secondary one, or are only added to the
+ * plan. The way of starting outlives planning and the moments it is not
+ * offered (alongside while nothing runs, from the last end while something
+ * does), so it comes back once it is offered again.
  *
- * Holding Alt swaps switching and toggling (`held`); clicking the field
- * meanwhile keeps the swap until the field loses the focus (`kept`).
+ * Holding Alt swaps the primary and the secondary way of starting
+ * (`held`); clicking the field meanwhile keeps the swap until the field
+ * loses the focus (`kept`).
  */
 export type BarFlip = 'off' | 'held' | 'kept'
 
 export type BarMode = {
-	start: 'primary' | 'alongside'
+	start: 'primary' | SecondaryStart
 	planning: boolean
 	flip: BarFlip
 }
@@ -171,12 +184,13 @@ export const INITIAL_BAR_MODE: BarMode = {
 	flip: 'off',
 }
 
-export type BarButton = 'primary' | 'alongside' | 'plan'
+export type BarButton = 'primary' | SecondaryStart | 'plan'
 
 /**
- * The mode after pressing a bar button. Start, pressed while nothing runs,
- * is the only way of starting there: it keeps the one chosen before. A
- * pressed button says the way of starting outright, so it ends any swap.
+ * The mode after pressing a bar button. Start or Switch, pressed while the
+ * way of starting chosen before is not offered, is all there is to choose
+ * from: it keeps that choice for later. A pressed button says the way of
+ * starting outright, so it ends any swap.
  */
 export function pressBarButton(
 	mode: BarMode,
@@ -186,28 +200,32 @@ export function pressBarButton(
 	switch (button) {
 		case 'plan':
 			return { ...mode, planning: true, flip: 'off' }
-		case 'alongside':
-			return { start: 'alongside', planning: false, flip: 'off' }
-		default:
+		case 'primary':
 			return {
-				start: actions.alongside ? 'primary' : mode.start,
+				start: mode.start === actions.secondary ? 'primary' : mode.start,
 				planning: false,
 				flip: 'off',
 			}
+		default:
+			return { start: button, planning: false, flip: 'off' }
 	}
 }
 
 /**
- * The mode once Alt goes down or up. The swap only exists between
- * switching and toggling, so it needs something running and no planning;
- * a kept swap outlives the key.
+ * The mode once Alt goes down or up. The swap needs a secondary way of
+ * starting and no planning; a kept swap outlives the key.
  */
 export function holdAlt(
 	mode: BarMode,
 	down: boolean,
 	actions: StartActions
 ): BarMode {
-	if (down && mode.flip === 'off' && !mode.planning && actions.alongside) {
+	if (
+		down &&
+		mode.flip === 'off' &&
+		!mode.planning &&
+		actions.secondary !== null
+	) {
 		return { ...mode, flip: 'held' }
 	}
 	if (!down && mode.flip === 'held') return { ...mode, flip: 'off' }
@@ -224,13 +242,8 @@ export function releaseFlip(mode: BarMode): BarMode {
 	return mode.flip === 'kept' ? { ...mode, flip: 'off' } : mode
 }
 
-function effectiveStart(mode: BarMode): BarMode['start'] {
-	if (mode.flip === 'off') return mode.start
-	return mode.start === 'alongside' ? 'primary' : 'alongside'
-}
-
 /** What picking a task from the bar does. */
-export type BarAction = 'start' | 'switch' | 'alongside' | 'plan'
+export type BarAction = 'start' | 'switch' | SecondaryStart | 'plan'
 
 /**
  * How a planned or done row's buttons start it: as the bar's way of
@@ -240,12 +253,14 @@ export type BarAction = 'start' | 'switch' | 'alongside' | 'plan'
 export type RowStart = Exclude<BarAction, 'plan'>
 
 export function rowStart(mode: BarMode, actions: StartActions): RowStart {
-	return effectiveStart(mode) === 'alongside' && actions.alongside
-		? 'alongside'
-		: actions.primary
+	const { secondary } = actions
+	if (secondary === null) return actions.primary
+	const chosen = mode.start === secondary
+	const swapped = mode.flip !== 'off'
+	return chosen !== swapped ? secondary : actions.primary
 }
 
-/** The bar's mode in effect: alongside only while something runs. */
+/** The bar's mode in effect: a secondary way of starting only while offered. */
 export function barAction(mode: BarMode, actions: StartActions): BarAction {
 	return mode.planning ? 'plan' : rowStart(mode, actions)
 }
@@ -257,6 +272,8 @@ export function startIcon(start: RowStart): string {
 			return 'fast-forward'
 		case 'alongside':
 			return 'plus'
+		case 'fromLastEnd':
+			return 'step-forward'
 		default:
 			return 'play'
 	}
@@ -278,6 +295,7 @@ export function pausedByInterruption(tasks: Task[]): Task[] {
 export type RowAction =
 	| 'switch-to'
 	| 'start-alongside'
+	| 'start-now'
 	| 'stop-from-last-end'
 	| 'change-start'
 	| 'set-stop'
@@ -299,8 +317,8 @@ export type RowAction =
 /**
  * The menu of a row of the note's `tasks`, whose buttons start it with
  * `start`, or null on a past day, where clocks are only set afterwards:
- * nothing starts, stops or migrates there. The menu offers the other way
- * of starting while something runs. Stopping at the last task end is
+ * nothing starts, stops or migrates there. The menu offers the ways of
+ * starting the row buttons do not. Stopping at the last task end is
  * offered only when that end is after the running clock started; moves
  * only within the row's section (plan or Done), where they can be seen.
  */
@@ -336,7 +354,11 @@ export function rowActions(
 	return [
 		...when(start === 'alongside', 'switch-to'),
 		...when(start === 'switch', 'start-alongside'),
-		...when(live && lastEnd !== null, 'start-from-last-end'),
+		...when(start === 'fromLastEnd', 'start-now'),
+		...when(
+			live && start !== 'fromLastEnd' && lastEnd !== null,
+			'start-from-last-end'
+		),
 		...when(live && clocked, 'migrate-last-clock'),
 		...when(notFirst, 'move-up'),
 		...when(notLast, 'move-down'),
