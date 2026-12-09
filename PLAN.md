@@ -421,9 +421,13 @@ System notifications:
 Decisions: [Mutation testing](docs/decisions/2026-12-09-mutation-testing.md).
 
 - [x] StrykerJS on `src/core/`, run locally: `npm run test:mutation` (incremental, type-checked mutants), `stryker.config.json`, the three packages pinned at 9.6.1; CONTRIBUTING.
-- [ ] First full run: score, run time, survivors sorted into notice wording and real gaps.
-- [ ] Notice-wording survivors silenced where they are (`// Stryker disable next-line StringLiteral: notice wording`).
-- [ ] Tests for the real gaps, decisions first.
+- [x] First full run: score, run time, survivors sorted into notice wording and real gaps. (2026-12-09: 78.6% of 11,077 mutants killed, 82.0% of those covered, in 9 minutes on 6 workers; 4,326 refused by the type checker. Of 1,443 survivors (281 without coverage), 402 changed a string, about half of them wording; the rest are logic: 397 conditions, 207 comparisons, 105 array or string methods, 82 arithmetic, 55 regexes. Weakest: `history/patch.ts` at 49%, `trackingRun.ts` 55%, `goalsTable.ts` 58%.)
+- [ ] ~~UI-wording survivors silenced where they are (`// Stryker disable next-line StringLiteral: UI wording`).~~ Dropped (2026-12-09): done on 257 lines (78.6% to 81.8%), then removed. i18n will take the wording out of core instead (see Later), so wording survivors stay in the report until then.
+- [ ] Meanwhile: run it on single modules that are settled and costly to get wrong, and test their gaps: `history/patch.ts` (undo and redo, 49%) first, then the parser and the clock union. Not to raise the score.
+
+After the product settles, and after i18n:
+
+- [ ] A full pass: tests for the real gaps, decisions first.
 - [ ] Decide on a weekly CI job (read only, report as an artifact) and a break threshold under the score reached.
 - [ ] Stryker 10.x once `svelte-preprocess` accepts Babel 8.
 
@@ -436,6 +440,7 @@ Decisions: [Mutation testing](docs/decisions/2026-12-09-mutation-testing.md).
 - [ ] Charts: a donut for tag share, if needed. (Tooltips done: the per-day bars and the table cells, Phases 3 and 12.)
 - [ ] Release pipeline: build `main.js` in CI, GitHub release, community plugin submission.
 - [ ] Dependabot for GitHub Actions: the workflow's actions are pinned to commit hashes (see [Test coverage](docs/decisions/2026-12-08-test-coverage.md)), so updates are manual until Dependabot opens them as pull requests.
+- [ ] i18n, once the UI wording settles: the plugin's text in locale files, the language from `getLanguage()` (Obsidian 1.8.7 and later), English as the fallback, typed keys. Before the full Stryker pass of Phase 32: with the wording out of `src/core/` and its keys typed, wording mutants disappear. To check first: whether the `obsidianmd` sentence-case lint can still check text kept in locale files.
 - [ ] ~~Improve the daily view's tag legend (currently a plain list of styled tag names; needs a clearer layout/design).~~ Dropped (2026-11-13): tag mappings no longer style text (bold / italic / underline removed), so there is no legend left.
 - [x] Add a custom color per tag mapping in the settings, used in the legend (and by extension in table rows / charts). Done with the tag goals (2026-11-24), edited from the Tags tab since 2026-11-26.
 - [ ] Redo the daily view's stats tab (removed 2026-11-17), once the `task-stats` block improvements have landed, reusing its components.
