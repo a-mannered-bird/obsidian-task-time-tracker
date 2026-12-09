@@ -1,6 +1,12 @@
 import { addDays, startOfDay } from 'core/notes/dailyNotes'
-import { allGoalsStatus, countGoals, type AllGoalsCount } from './allGoals'
+import {
+	allGoalsStatus,
+	countedInAllGoals,
+	countGoals,
+	type AllGoalsCount,
+} from './allGoals'
 import type { GoalCard, GoalDayStatus } from './goalCards'
+import type { GoalKey } from './goalEdits'
 import { noteGoalCards } from './goalCrossings'
 import type { DatedNote } from './goalStyle'
 
@@ -28,21 +34,29 @@ function judgeDay(cards: GoalCard[], dayOver: boolean): DayVerdict {
 /**
  * The streak as of a day whose goals are all reached, if only with limits
  * still to hold. Days without goals are skipped: they have nothing to judge.
- * The notes before that day are judged as over.
+ * The notes before that day are judged as over. The goals left out of "All
+ * goals reached" (see countedInAllGoals) are left out of every day.
  */
 export function allGoalsStreak(
 	notes: DatedNote[],
 	day: { date: Date; cards: GoalCard[]; dayOver: boolean },
-	now: Date
+	now: Date,
+	leftOut: GoalKey[] = []
 ): AllGoalsStreak {
 	const today = startOfDay(day.date)
 	const verdicts = new Map([
-		[today.valueOf(), judgeDay(day.cards, day.dayOver)],
+		[
+			today.valueOf(),
+			judgeDay(countedInAllGoals(day.cards, leftOut), day.dayOver),
+		],
 	])
 	for (const note of notes) {
 		const date = startOfDay(note.date)
 		if (date >= today) continue
-		const cards = noteGoalCards({ ...note, dayEnd: date }, now)
+		const cards = countedInAllGoals(
+			noteGoalCards({ ...note, dayEnd: date }, now),
+			leftOut
+		)
 		verdicts.set(date.valueOf(), judgeDay(cards, true))
 	}
 	const before = [...verdicts]

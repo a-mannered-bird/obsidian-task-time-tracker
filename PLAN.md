@@ -416,6 +416,14 @@ System notifications:
 - [x] Verify against Electron's documentation: the permission request, and mobile. (2026-12-08: see the decision; granted without a prompt in Obsidian on macOS, hidden on mobile.)
 - [x] A system notification for warnings and crossings while the window has no focus, opening Obsidian on click; "Show system notifications" setting, on by default; guide. (2026-12-08: `app/kit/systemNotice.ts`, called for every kept goal notice; the E2E reset turns it off, the hidden test windows having no focus; a spec checks the notification sent with a stand-in for the API.)
 
+## Phase 32: Goals left out of all goals reached
+
+Decisions: [All goals reached](docs/decisions/2026-12-04-all-goals-reached.md) (changed 2026-12-09).
+
+- [x] Core: the cards taking part in all goals reached (`countedInAllGoals`), used by the celebration (a goal left out crossing or losing its target never completes the day), the banner, the streak of every day and the stats' "All goals" row; the setting migrated on rename and merge like the other goal-keyed ones; unit tests.
+- [x] "Leave out of all goals reached" in the card's ⋯ menu, a check mark while on (`allGoalsLeftOut` in the plugin data).
+- [x] E2E: the day celebrated without the goal left out, which counts no further once reached; guide (goals).
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.

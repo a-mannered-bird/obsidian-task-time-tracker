@@ -173,6 +173,50 @@ describe('all goals reached', function () {
 		await expect(confetti()).toBeDisplayed()
 	})
 
+	it('leaves a goal out of all goals reached from its menu', async function () {
+		await writeToday([
+			'- [ ] Run',
+			'      [goal::distance 9/10 km]',
+			'- [ ] Read',
+			'      [goal::pages 29/30]',
+		])
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Goals')
+		await expect(result('Read · pages')).toHaveValue('29')
+		await expect(status()).toHaveText('')
+
+		try {
+			await browser.$('button[aria-label="Actions for Read · pages"]').click()
+			const leaveOut = browser.$(
+				'.menu-item-title=Leave out of all goals reached'
+			)
+			await expect(leaveOut).toBeDisplayed()
+			await leaveOut.click()
+			await leaveOut.waitForExist({ reverse: true })
+			await expect(status()).toHaveText('')
+
+			// Run alone makes the day: Read is not waited for.
+			await increase('Run · distance').click()
+			await expect(result('Run · distance')).toHaveValue('10')
+			await expect(banner('Goal of the day reached')).toBeDisplayed()
+			await returnToWindow()
+			await expect(confetti()).toBeDisplayed()
+			await confetti().waitForExist({ reverse: true })
+
+			// Reaching Read counts no further: still one goal, no confetti.
+			await increase('Read · pages').click()
+			await expect(result('Read · pages')).toHaveValue('30')
+			await expect(banner('Goal of the day reached')).toBeDisplayed()
+			assert.strictEqual(await confetti().isExisting(), false)
+		} finally {
+			await browser.executeObsidian(async ({ plugins }) => {
+				const plugin = plugins.obsidianTaskTimeTracker
+				plugin.settings.allGoalsLeftOut = []
+				await plugin.saveSettings()
+			})
+		}
+	})
+
 	it('tells it in a notice when the Goals tab is not shown', async function () {
 		await writeToday(['- [ ] Run', '      [goal::distance 9/10 km]'])
 		await obsidianPage.openFile(today.path)

@@ -30,6 +30,8 @@ type GoalKeyedSettings = {
 	streakSkipsMissingDays: GoalKey[]
 	/** Goals whose tracker bar is hidden; they follow their task. */
 	hiddenGoalBars: GoalKey[]
+	/** Goals left out of "All goals reached"; they follow their task. */
+	allGoalsLeftOut: GoalKey[]
 	/** Goals with a badge of their own; they follow their task. */
 	goalBadges: GoalBadge[]
 	/** Goals with a sound of their own; they follow their task. */
@@ -227,6 +229,13 @@ function remapGoalKeys(
 		),
 		hiddenGoalBars: remapEntries(
 			settings.hiddenGoalBars,
+			(key) => key,
+			byKey,
+			goalKeyId,
+			remap
+		),
+		allGoalsLeftOut: remapEntries(
+			settings.allGoalsLeftOut,
 			(key) => key,
 			byKey,
 			goalKeyId,

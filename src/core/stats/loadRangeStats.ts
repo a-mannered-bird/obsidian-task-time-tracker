@@ -1,6 +1,5 @@
 import { addDays } from 'core/notes/dailyNotes'
 import type { DailyLog, DailyLogSource } from 'core/notes/dailyLogs'
-import type { AggregationRuleOf } from 'core/model/goals'
 import {
 	buildComparison,
 	describePeriods,
@@ -12,7 +11,11 @@ import {
 	type EarlierPeriod,
 } from './progression'
 import { countDays, earlierRange, shiftRange } from './ranges'
-import { computeRangeStats, type RangeStats } from './stats'
+import {
+	computeRangeStats,
+	type RangeStats,
+	type StatsGoalSettings,
+} from './stats'
 import type { StatsBlockOptions } from './statsOptions'
 
 export type LoadedRangeStats = {
@@ -34,7 +37,7 @@ export async function loadRangeStats(
 	options: StatsBlockOptions,
 	offset = 0,
 	now = new Date(),
-	ruleOf?: AggregationRuleOf
+	goals: StatsGoalSettings = {}
 ): Promise<LoadedRangeStats | null> {
 	const resolved = shiftRange(options.range, offset, now)
 	if (!resolved) return null
@@ -49,7 +52,7 @@ export async function loadRangeStats(
 		groupBy: options.groupBy,
 		filter: options.filter,
 		now,
-		ruleOf,
+		...goals,
 	})
 	return { range, stats, taskTags: latestTaskTags(logs) }
 }
@@ -78,7 +81,7 @@ export async function loadComparison(
 	options: StatsBlockOptions,
 	offset = 0,
 	now = new Date(),
-	ruleOf?: AggregationRuleOf
+	goals: StatsGoalSettings = {}
 ): Promise<Comparison | null> {
 	const { compare } = options
 	if (compare === 'none') return null
@@ -99,7 +102,7 @@ export async function loadComparison(
 			groupBy: options.groupBy,
 			filter: options.filter,
 			now,
-			ruleOf,
+			...goals,
 		})
 		const hasData = hasLoggedTime(logs, range)
 		if (hasData) logged++
