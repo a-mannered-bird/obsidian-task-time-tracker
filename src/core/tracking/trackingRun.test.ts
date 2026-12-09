@@ -202,6 +202,30 @@ describe('applyTrackingSteps', () => {
 		expect(note.lines()).toEqual(['- [ ] Emails'])
 	})
 
+	it.each([
+		['task picker', 'No such task', []],
+		['time prompt', 'Call', []],
+	])(
+		'runs no later step when the %s of an earlier one is dismissed',
+		async (_prompt, pick, times) => {
+			const lines = [
+				'- [ ] Emails',
+				'      [clock::2026-08-16T08:00:00--2026-08-16T09:00:00]',
+				'- [ ] Walk the dog',
+				'      [clock::2026-08-16T09:00:00]',
+				'- [ ] Call',
+			]
+			const note = fakeNote(lines)
+			// Log interruption: switch to the interruption at a past time, then
+			// back to what ran before it.
+			await note.run(note.picking(pick, undefined, { times }), [
+				{ switch: true, timeTravel: true },
+				{ switch: true, previous: true },
+			])
+			expect(note.lines()).toEqual(lines)
+		}
+	)
+
 	it('acts on the state the picker showed when the note changed while it was open', async () => {
 		const note = fakeNote(['- [ ] Emails', '- [ ] Walk the dog'])
 		const startedElsewhere = () =>

@@ -62,10 +62,12 @@ export async function applyTrackingSteps(
 		)
 		let changed: boolean
 		try {
-			changed = await runSteps(note, steps, {
-				...context,
-				prompts: pass.prompts,
-			})
+			changed = await runSteps(
+				note,
+				steps,
+				{ ...context, prompts: pass.prompts },
+				pass.dismissed
+			)
 		} catch (error) {
 			if (error instanceof NoteChangedError) continue
 			if (!(error instanceof StaleAnswersError)) throw error
@@ -127,11 +129,15 @@ export function firstDayStartRequest(firstClock: Date, day: Date): TimeRequest {
 async function runSteps(
 	note: TaskNote,
 	steps: ToggleOptions[],
-	context: ToggleContext
+	context: ToggleContext,
+	dismissed: () => boolean
 ): Promise<boolean> {
 	let changed = false
 	for (const options of steps) {
 		changed = (await toggleTasks(note, options, context)) || changed
+		// The later steps build on this one (Log interruption switches back
+		// from the interruption it asked for), so they must not run alone.
+		if (dismissed()) break
 	}
 	return changed
 }
@@ -140,7 +146,7 @@ async function runSteps(
  * Prompts for one pass over the note: answers from the recording first, in
  * order, then the user's (recorded in turn). After each answer of the user,
  * `noteChanged` tells whether the pass must start over. Notices are
- * collected instead of shown.
+ * collected instead of shown; `dismissed` tells whether a prompt was.
  */
 function passPrompts(
 	live: Prompts,
@@ -148,9 +154,14 @@ function passPrompts(
 	noteChanged: () => Promise<boolean>
 ) {
 	let cursor = 0
+	let dismissals = 0
 	const notices: string[] = []
 	const replayed = (): Answer | undefined =>
 		cursor < recorded.length ? recorded[cursor++] : undefined
+	const counted = <T>(value: T | null): T | null => {
+		if (value === null) dismissals++
+		return value
+	}
 	const record = async (answer: Answer, dismissed: boolean) => {
 		recorded.push(answer)
 		cursor++
@@ -167,35 +178,40 @@ function passPrompts(
 				if (picked && isRunningIn(note, picked.name) !== picked.running) {
 					throw new StaleAnswersError()
 				}
-				return picked
+				return counted(picked)
 			}
 			const picked = await live.pickTask(note, request)
 			await record({ kind: 'task', picked }, picked === null)
-			return picked
+			return counted(picked)
 		},
 		promptMinutes: async (options) => {
 			const answer = replayed()
 			if (answer) {
 				if (answer.kind !== 'minutes') throw new StaleAnswersError()
-				return answer.minutes
+				return counted(answer.minutes)
 			}
 			const minutes = await live.promptMinutes(options)
 			await record({ kind: 'minutes', minutes }, minutes === null)
-			return minutes
+			return counted(minutes)
 		},
 		promptTime: async (request) => {
 			const answer = replayed()
 			if (answer) {
 				if (answer.kind !== 'time') throw new StaleAnswersError()
-				return answer.at
+				return counted(answer.at)
 			}
 			const at = await live.promptTime(request)
 			await record({ kind: 'time', at }, at === null)
-			return at
+			return counted(at)
 		},
 		notify: (message) => notices.push(message),
 	}
-	return { prompts, notices, unusedAnswers: () => recorded.length - cursor }
+	return {
+		prompts,
+		notices,
+		dismissed: () => dismissals > 0,
+		unusedAnswers: () => recorded.length - cursor,
+	}
 }
 
 function isRunningIn(note: TaskNote, name: string): boolean {
