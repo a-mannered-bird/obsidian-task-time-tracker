@@ -97,6 +97,9 @@ export default tseslint.config(
 		'dist',
 		// The HTML report of npm run test:coverage.
 		'coverage',
+		// npm run test:mutation: its report, and its sandbox, a copy of the repository.
+		'reports',
+		'.stryker-tmp',
 		'esbuild.config.mjs',
 		'eslint.config.js',
 		'version-bump.mjs',
