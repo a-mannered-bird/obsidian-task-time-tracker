@@ -3,11 +3,13 @@
 	import { onMount, tick } from 'svelte'
 	import {
 		addSuggestedGoals,
+		answerCheckGoal,
 		chooseGoalBadge,
 		chooseGoalSound,
 		chooseGoalEmoji,
 		deleteGoal,
 		dismissGoalSuggestions,
+		flipCheckGoal,
 		removeGoalTarget,
 		goalBarHidden,
 		rejectGoalSuggestions,
@@ -30,6 +32,8 @@
 	import type { DailyLog } from 'core/notes/dailyLogs'
 	import { isSameDay } from 'core/notes/dailyNotes'
 	import {
+		answerLabels,
+		describeAnswer,
 		describeRing,
 		describeSuggestedTarget,
 		goalLabel,
@@ -66,7 +70,7 @@
 		typedFieldValue,
 		type GoalField,
 	} from 'core/goals/goalEdits'
-	import { formatGoalMinutes } from 'core/model/goals'
+	import { formatGoalMinutes, isLimit } from 'core/model/goals'
 	import {
 		cardColor,
 		cardEmoji,
@@ -545,6 +549,17 @@
 					.onClick(() => void toggleGoalBar(plugin, card.key))
 			)
 		}
+		if (card.goal.kind === 'check') {
+			const avoid = card.goal.target === true
+			menu.addItem((item) =>
+				item
+					.setTitle(
+						avoid ? `Change to avoid ${metric}` : `Change to do ${metric}`
+					)
+					.setIcon(avoid ? 'ban' : 'check')
+					.onClick(() => void flipCheckGoal(plugin, file, card.key))
+			)
+		}
 		if (card.goal.kind === 'metric' && card.target !== null) {
 			menu.addItem((item) =>
 				item
@@ -740,14 +755,19 @@
 	{@const achieved =
 		card.goal.kind === 'metric' ? achievedField(card.goal) : null}
 	{@const target = targetField(card.goal)}
-	{@const untargeted = card.goal.kind === 'metric' && card.target === null}
+	{@const untargeted = card.goal.kind !== 'time' && card.target === null}
+	{@const check = card.goal.kind === 'check' ? card.goal : null}
+	{@const labels =
+		check && check.target !== null
+			? answerLabels(check)
+			: { met: 'Yes', missed: 'No' }}
 	{@const adding = untargeted && addingTarget === card.id}
 	{@const found = issues.get(goalLabel(card.goal)) ?? []}
 	<div
 		class="goal-card"
 		class:is-done={card.state === 'done'}
 		class:is-over={card.state === 'over'}
-		class:is-at-most={card.goal.atMost}
+		class:is-at-most={isLimit(card.goal)}
 		class:is-highlighted={highlighted === card.id}
 		class:has-issues={found.length > 0}
 		class:is-returned={returned.has(card.id)}
@@ -777,7 +797,9 @@
 			/>
 		</span>
 		<div class="ring-row">
-			{#if card.goal.kind === 'metric'}
+			{#if check}
+				{@render answerButton(card, false, labels.missed)}
+			{:else if card.goal.kind === 'metric'}
 				<button
 					class="step"
 					aria-label="Decrease {card.title}"
@@ -802,7 +824,9 @@
 					>{emoji(card)}</button
 				>
 			</div>
-			{#if card.goal.kind === 'metric'}
+			{#if check}
+				{@render answerButton(card, true, labels.met)}
+			{:else if card.goal.kind === 'metric'}
 				<button
 					class="step"
 					aria-label="Increase {card.title}"
@@ -813,7 +837,11 @@
 			{/if}
 		</div>
 		<div class="values">
-			{#if achieved}
+			{#if check}
+				<span class="answer" aria-label="Answer of {card.title}"
+					>{describeAnswer(card)}</span
+				>
+			{:else if achieved}
 				<input
 					class="field"
 					aria-label="Result of {card.title}"
@@ -885,7 +913,7 @@
 								: typed
 						)}
 				/>
-			{:else if !untargeted}
+			{:else if !untargeted && !check}
 				<span aria-hidden="true">/</span>
 				<input
 					class="field"
@@ -908,7 +936,7 @@
 			{#if card.goal.kind === 'metric' && card.goal.unit}
 				<span class="unit">{card.goal.unit}</span>
 			{/if}
-			{#if untargeted && !adding}
+			{#if untargeted && !adding && !check}
 				<button
 					class="add-target"
 					aria-label="Add a target to {card.title}"
@@ -941,6 +969,26 @@
 			{/if}
 		{/if}
 	</div>
+{/snippet}
+
+<!-- A yes/no goal's answer: `met` the outcome it wants. Pressed while it is
+     the answer written; clicking it again clears it. -->
+{#snippet answerButton(card: GoalCard, met: boolean, label: string)}
+	{@const pressed =
+		card.goal.kind === 'check' &&
+		card.goal.achieved !== null &&
+		card.goal.achieved ===
+			(met ? (card.goal.target ?? true) : !(card.goal.target ?? true))}
+	<button
+		class="step answer-button"
+		class:is-met={met}
+		aria-label="{label}: {card.title}"
+		aria-pressed={pressed}
+		disabled={!log}
+		use:icon={met ? 'check' : 'x'}
+		use:instantTooltip={() => [pressed ? `${label} (click to clear)` : label]}
+		onclick={() => log && void answerCheckGoal(plugin, log.file, card.key, met)}
+	></button>
 {/snippet}
 
 {#snippet suggestionCard(suggestion: GoalSuggestion)}
@@ -1031,11 +1079,17 @@
 		font-weight: var(--font-semibold);
 	}
 
+	/*
+	 * Title, ring and values: three rows shared with the cards beside it, so
+	 * a title wrapping on more lines leaves every ring of the row in line.
+	 */
 	.goal-card {
 		position: relative;
+		grid-row: span 3;
 		display: grid;
+		grid-template-rows: subgrid;
 		justify-items: center;
-		align-content: start;
+		align-items: start;
 		gap: 8px;
 		min-width: 0;
 		padding: 10px 10px 12px;
@@ -1295,6 +1349,7 @@
 	}
 
 	.ring-row {
+		align-self: center;
 		display: flex;
 		align-items: center;
 		gap: 10px;
@@ -1456,6 +1511,23 @@
 		color: var(--text-normal);
 	}
 
+	/* The answer written: green for the outcome wanted, red for the other. */
+	.goal-card .ring-row button.answer-button[aria-pressed='true'] {
+		border-color: var(--color-red);
+		background: var(--color-red);
+		color: var(--text-on-accent);
+	}
+
+	.goal-card .ring-row button.answer-button.is-met[aria-pressed='true'] {
+		border-color: var(--color-green);
+		background: var(--color-green);
+	}
+
+	.values .answer {
+		padding: 2px 0;
+		color: var(--text-muted);
+	}
+
 	.values {
 		display: flex;
 		flex-wrap: wrap;
@@ -1541,6 +1613,7 @@
 	.add-suggestion {
 		all: unset;
 		box-sizing: border-box;
+		align-self: center;
 		display: grid;
 		place-items: center;
 		width: 54px;
@@ -1581,6 +1654,7 @@
 	}
 
 	.new-slot {
+		grid-row: span 3;
 		display: grid;
 	}
 

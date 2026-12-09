@@ -8,6 +8,7 @@ import {
 } from 'core/model/goals'
 import type { AggregationRule } from 'core/model/types/goals'
 import type { IndexedNote } from 'core/index/vaultTaskIndex'
+import { NOTICE_ICON } from 'core/model/noticeText'
 
 type MetricCounts = {
 	/** Task names with a goal of the metric on at least one line. */
@@ -43,6 +44,12 @@ export type NamedMetricInfo = MetricCounts & {
 	total: number | null
 	/** Recorded results left out of the total for being in another unit. */
 	leftOut: number
+	/**
+	 * Yes/no goal lines and their `yes` answers; with no number line the
+	 * metric is a yes/no one, its total the count of `yes`.
+	 */
+	checkLines: number
+	yesCount: number
 }
 
 /** Aggregate of one metric over every daily note, for the Metrics tab. */
@@ -59,6 +66,8 @@ type Accumulator = Omit<MetricCounts, 'tags'> & {
 	units: Map<string, number>
 	latestUnit: { unit: string; date: Date } | null
 	results: Result[]
+	checkLines: number
+	yesCount: number
 }
 
 /**
@@ -84,6 +93,8 @@ export function metricInfos(
 				units: new Map(),
 				latestUnit: null,
 				results: [],
+				checkLines: 0,
+				yesCount: 0,
 			}
 			byMetric.set(metric, acc)
 		}
@@ -102,6 +113,11 @@ export function metricInfos(
 				acc.tasks.add(task.name)
 				inNote.add(metric)
 				if (goal.kind === 'time') continue
+				if (goal.kind === 'check') {
+					acc.checkLines++
+					if (goal.achieved) acc.yesCount++
+					continue
+				}
 				acc.units.set(goal.unit, (acc.units.get(goal.unit) ?? 0) + 1)
 				// Strictly newer: within a note, the first line's unit stands.
 				if (!acc.latestUnit || note.date > acc.latestUnit.date) {
@@ -156,9 +172,27 @@ function metricInfo(
 			.map(([unit, count]) => ({ unit, count }))
 			.sort((a, b) => b.count - a.count || a.unit.localeCompare(b.unit)),
 		results,
-		total: aggregate(ruleOf(metric, unit), results),
+		total:
+			acc.checkLines > 0 && acc.units.size === 0
+				? acc.yesCount
+				: aggregate(ruleOf(metric, unit), results),
 		leftOut: acc.results.length - results.length,
+		checkLines: acc.checkLines,
+		yesCount: acc.yesCount,
 	}
+}
+
+/**
+ * A metric whose goal lines are all yes/no: no unit to change, no rule to
+ * choose (two answers combine as yes if either says yes).
+ */
+export function isCheckMetric(info: NamedMetricInfo): boolean {
+	return info.checkLines > 0 && info.units.length === 0
+}
+
+/** The notice of a unit change asked for a yes/no metric. */
+export function describeNoUnit(metric: string): string {
+	return `${NOTICE_ICON.info} "${metric}" is a yes/no goal: it has no unit.`
 }
 
 /** Metrics containing the query, case folded. */
@@ -207,14 +241,18 @@ function compare(a: MetricInfo, b: MetricInfo, key: MetricSortKey): number {
 }
 
 /**
- * The Total cell: a metric's total with its unit; `title` says which
- * results were left out for their unit.
+ * The Total cell: a metric's total with its unit, or a yes/no metric's yes
+ * out of its goal lines; `title` says which results were left out for their
+ * unit.
  */
 export function describeMetricTotal(info: MetricInfo): {
 	text: string
 	title: string | null
 } {
 	if (info.total === null) return { text: '—', title: null }
+	if (info.kind === 'metric' && isCheckMetric(info)) {
+		return { text: `${info.yesCount} of ${info.checkLines} yes`, title: null }
+	}
 	const text = formatTotal(info.total, info.unit)
 	if (info.leftOut === 0) return { text, title: null }
 	const others = info.units

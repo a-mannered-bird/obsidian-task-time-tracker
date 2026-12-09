@@ -337,6 +337,50 @@ describe('goalAlert when a target is removed', () => {
 	})
 })
 
+describe('goalAlert on yes/no goals', () => {
+	const evening = (stretched: string, snacks: string) => [
+		'- [ ] Evening',
+		`      [goal::stretched ${stretched}/yes]`,
+		`      [goal::snacks ${snacks}/no]`,
+	]
+
+	it('celebrates the last goal to do once done, an avoidance on track', () => {
+		const before = cards(evening('', ''))
+		const after = cards(evening('yes', ''))
+		expect(allGoalsState(after)).toBe('limits-open')
+		expect(alert(before, after).celebrates).toBe(true)
+	})
+
+	it('chimes when an avoidance is answered kept', () => {
+		const before = cards(evening('', ''))
+		const after = cards(evening('', 'no'))
+		expect(alert(before, after)).toEqual({
+			sound: ['chime'],
+			notices: [],
+			celebrates: false,
+		})
+	})
+
+	it('plays the slip as going over a limit', () => {
+		const before = cards(evening('', ''))
+		const after = cards(evening('', 'yes'))
+		expect(alert(before, after).sound).toEqual(['falling-notes'])
+	})
+
+	it('stays quiet on a goal to do answered not done', () => {
+		const before = cards(evening('', ''))
+		const after = cards(evening('no', ''))
+		expect(alert(before, after).sound).toEqual([])
+	})
+
+	it('holds an avoidance left unanswered silently at the end of the day', () => {
+		const before = cards(evening('yes', ''))
+		const after = cards(evening('yes', ''), ended)
+		expect(allGoalsState(after)).toBe('reached')
+		expect(alert(before, after, { dayEnded: true }).sound).toEqual([])
+	})
+})
+
 describe('describeAllGoals', () => {
 	it('says nothing while a goal is open', () => {
 		expect(

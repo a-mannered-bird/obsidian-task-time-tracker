@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
+	answerFor,
+	answerLabels,
+	describeAnswer,
 	describeRing,
 	describeSuggestedTarget,
 	daySuggestions,
 	dismissedOn,
 	goalCards,
 	goalSuggestions,
+	goalLabel,
 	groupGoalCards,
 	missingResults,
 	newlyTicked,
@@ -80,6 +84,84 @@ describe('goalCards', () => {
 		expect(ended.find((c) => c.title === 'Social media · time')?.state).toBe(
 			'done'
 		)
+	})
+})
+
+describe('yes/no goal cards', () => {
+	const checks = parseTasks([
+		'- [ ] Run',
+		'      [goal::stretched /yes]',
+		'      [goal::warmed up yes/yes]',
+		'      [goal::iced no/yes]',
+		'- [ ] Evening',
+		'      [goal::snacks /no]',
+		'      [goal::wine no/no]',
+		'      [goal::screens yes/no]',
+		'      [goal::journal yes]',
+	])
+	const state = (dayOver: boolean) =>
+		goalCards(checks, now, dayOver).map((card) => [
+			goalLabel(card.goal),
+			card.state,
+			describeAnswer(card),
+		])
+
+	it('judges each answer by its target while the day is open', () => {
+		expect(state(false)).toEqual([
+			['stretched', 'open', 'Not yet'],
+			['warmed up', 'done', 'Done'],
+			['iced', 'over', 'Not done'],
+			['snacks', 'open', 'On track'],
+			['wine', 'done', 'Kept'],
+			['screens', 'over', 'Slipped'],
+			['journal', 'open', 'Yes'],
+		])
+	})
+
+	it('keeps an avoidance left unanswered once the day is over, never a goal to do', () => {
+		expect(state(true)).toEqual([
+			['stretched', 'open', 'Not yet'],
+			['warmed up', 'done', 'Done'],
+			['iced', 'over', 'Not done'],
+			['snacks', 'done', 'Kept'],
+			['wine', 'done', 'Kept'],
+			['screens', 'over', 'Slipped'],
+			['journal', 'open', 'Yes'],
+		])
+	})
+
+	it('fills the ring once judged, empty while open', () => {
+		expect(goalCards(checks, now, false).map((card) => card.progress)).toEqual([
+			0, 1, 1, 0, 1, 1, 0,
+		])
+	})
+
+	it('says the answer for screen readers', () => {
+		const [stretched] = goalCards(checks, now, false)
+		expect(describeRing(stretched!)).toBe('Not yet')
+	})
+
+	it('words the buttons by outcome', () => {
+		expect(answerLabels({ target: true })).toEqual({
+			met: 'Done',
+			missed: 'Not done',
+		})
+		expect(answerLabels({ target: false })).toEqual({
+			met: 'Kept',
+			missed: 'Slipped',
+		})
+	})
+
+	it('writes the answer an outcome stands for, clearing the one already there', () => {
+		const goal = (achieved: boolean | null, target: boolean | null) =>
+			({ kind: 'check', metric: 'snacks', achieved, target }) as const
+		// Kept on "snacks" writes no; Slipped writes yes.
+		expect(answerFor(goal(null, false), true)).toBe(false)
+		expect(answerFor(goal(null, false), false)).toBe(true)
+		expect(answerFor(goal(null, true), true)).toBe(true)
+		expect(answerFor(goal(true, true), true)).toBeNull()
+		expect(answerFor(goal(true, false), false)).toBeNull()
+		expect(answerFor(goal(null, null), true)).toBe(true)
 	})
 })
 
@@ -337,6 +419,21 @@ describe('unmetMetricGoals', () => {
 		])
 	})
 
+	it('asks every yes/no goal not answered yet, avoidances included', () => {
+		const [task] = parseTasks([
+			'- [ ] Evening',
+			'      [goal::stretched /yes]',
+			'      [goal::snacks /no]',
+			'      [goal::wine yes/no]',
+			'      [goal::journal]',
+		])
+		expect(unmetMetricGoals(task!).map((goal) => goal.metric)).toEqual([
+			'stretched',
+			'snacks',
+			'journal',
+		])
+	})
+
 	it('asks a goal without a target once, until any result is recorded', () => {
 		const [task] = parseTasks([
 			'- [ ] Run',
@@ -365,6 +462,21 @@ describe('missingResults', () => {
 			...parseTasks(['- [ ] Read', '      [goal::pages]']),
 		])
 		expect(missing).toEqual(['Run · speed', 'Read · pages'])
+	})
+
+	it('says an avoidance left unanswered counts as kept', () => {
+		const missing = missingResults(
+			parseTasks([
+				'- [ ] Evening',
+				'      [goal::stretched /yes]',
+				'      [goal::snacks /no]',
+				'      [goal::wine no/no]',
+			])
+		)
+		expect(missing).toEqual([
+			'Evening · stretched',
+			'Evening · snacks (counts as kept if left)',
+		])
 	})
 })
 

@@ -35,6 +35,7 @@ One row per goal metric (`distance`, `pages`…), plus a row for all time goals:
 
 - **Rename** a metric in every goal line, or **Merge** several into one (goals that meet on a task [combine](goals.md#how-results-combine) as the surviving metric's **Total shows** says).
 - **Change unit…** rewrites the unit of its goal lines. Values are never converted.
+- A **yes/no goal** shows `yes/no` as its unit and its yes answers out of its goal lines as its total (`3 of 5 yes`); it has no unit to change and no **Total shows**. Two yes/no goals merge, an answer of yes on either line winning; a yes/no goal and a number goal cannot be merged.
 - **Delete** removes every goal line of the metric from every note.
 
 ## Colors
@@ -77,6 +78,7 @@ The Issues column flags what looks wrong, and **Issues only** keeps the rows tha
 | Tag close to another tag               | Probably a typo of another tag: merge them.                                                                                 |
 | Goal close to another goal             | Probably a typo of another metric: merge them.                                                                              |
 | Goal with several units                | A metric written in several units, so its total only counts the latest: use one unit.                                       |
+| Goal both yes/no and number            | Some lines of the metric are yes/no goals and others numbers: fix the lines of one kind in their notes, or rename them.     |
 
 **Show it**: picking such a warning from its menu opens the [Timeline tab](timeline.md) on that day, scrolled and zoomed to the clock, which stays outlined until you next press on the timeline. Fix it there by dragging its edges or from its menu. The day's note is opened too, with the clock's line highlighted. Opening a note from a warning also closes Settings, if you came from there. A clock dated too far from its note to fit on the timeline opens at its line in the note instead.
 

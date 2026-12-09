@@ -6,7 +6,9 @@ import type {
 } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import {
+	formatAnswer,
 	formatGoalMinutes,
+	goalUnit,
 	metricTarget,
 	parseGoalDuration,
 } from 'core/model/goals'
@@ -35,7 +37,7 @@ export function isGoalKey(value: unknown): value is GoalKey {
 export function goalKey(taskName: string, goal: Goal): GoalKey {
 	return goal.kind === 'time'
 		? { taskName, metric: null, unit: '' }
-		: { taskName, metric: goal.metric, unit: goal.unit }
+		: { taskName, metric: goal.metric, unit: goalUnit(goal) }
 }
 
 /** A stable string for a key, e.g. for keyed lists and dismissals. */
@@ -59,7 +61,7 @@ export function toggleGoalKey(keys: GoalKey[], key: GoalKey): GoalKey[] {
 function sameGoal(goal: Goal, key: Omit<GoalKey, 'taskName'>): boolean {
 	return goal.kind === 'time'
 		? key.metric === null
-		: goal.metric === key.metric && goal.unit === key.unit
+		: goal.metric === key.metric && goalUnit(goal) === key.unit
 }
 
 /** The goal line of the task with this key, if any. */
@@ -120,6 +122,9 @@ export function setGoals(
 
 function withTargetOf(existing: Goal, goal: Goal): Goal {
 	if (existing.kind === 'metric' && goal.kind === 'metric') {
+		return { ...goal, achieved: existing.achieved }
+	}
+	if (existing.kind === 'check' && goal.kind === 'check') {
 		return { ...goal, achieved: existing.achieved }
 	}
 	return goal
@@ -334,7 +339,17 @@ export function metricNameProblem(name: string): string | null {
 	const trimmed = name.trim()
 	if (trimmed === '') return 'Type a name, like distance'
 	if (/[:[\]/<]/.test(trimmed)) return 'A name cannot hold :, /, < or brackets'
+	// A yes/no goal's answer would be read from the name: `say no /yes`.
+	if (/(^|\s)(yes|no)$/i.test(trimmed)) {
+		return 'A name cannot end with yes or no'
+	}
 	return null
+}
+
+/** `yes` or `no` typed as a target or an answer; null for anything else. */
+export function parseTypedAnswer(text: string): boolean | null {
+	const word = text.trim().toLowerCase()
+	return word === 'yes' ? true : word === 'no' ? false : null
 }
 
 /** The step of the − / + buttons: 1, or the finest decimal the goal shows. */
@@ -419,7 +434,7 @@ export function achievedField(goal: MetricGoal): GoalField {
 }
 
 export function targetField(goal: Goal): GoalField {
-	if (goal.kind === 'time') {
+	if (goal.kind === 'time' || goal.kind === 'check') {
 		return { type: 'text', value: formatTargetField(goal) }
 	}
 	return {
@@ -454,5 +469,6 @@ export function formatTargetField(goal: Goal): string {
 		return `${goal.atMost ? '<' : ''}${formatGoalMinutes(goal.minutes)}`
 	}
 	if (goal.target === null) return ''
+	if (goal.kind === 'check') return formatAnswer(goal.target)
 	return `${goal.atMost ? '<' : ''}${formatGoalNumber(goal.target, goal.decimalComma)}`
 }

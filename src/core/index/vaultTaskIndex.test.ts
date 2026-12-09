@@ -210,7 +210,19 @@ describe('VaultTaskIndex goals', () => {
 
 	it('lists the metrics with their latest unit', async () => {
 		const { index } = await makeBuiltIndex(notes)
-		expect(index.metrics()).toEqual([{ metric: 'distance', unit: 'mi' }])
+		expect(index.metrics()).toEqual([
+			{ metric: 'distance', unit: 'mi', check: null },
+		])
+	})
+
+	it('lists a yes/no metric with the target of its latest line', async () => {
+		const { index } = await makeBuiltIndex({
+			'Journal/2026-08-01.md': '- [ ] Evening\n      [goal::snacks /yes]',
+			'Journal/2026-08-02.md': '- [ ] Evening\n      [goal::snacks yes/no]',
+		})
+		expect(index.metrics()).toEqual([
+			{ metric: 'snacks', unit: '', check: { target: false } },
+		])
 	})
 })
 

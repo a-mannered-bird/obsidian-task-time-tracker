@@ -182,7 +182,12 @@ function goalDelta(
 	const rounded = Number(change.toFixed(Math.min(decimals, 2)))
 	if (rounded === 0) return { text: 'No change', change: 0 }
 	const amount = formatGoalValue(goal, Math.abs(rounded))
-	const unit = goal.unit ? ` ${goal.unit}` : ''
+	const unit =
+		goal.kind === 'check'
+			? ` ${Math.abs(rounded) === 1 ? 'day' : 'days'} met`
+			: goal.unit
+				? ` ${goal.unit}`
+				: ''
 	const share =
 		percent === null ? '' : ` · ${rounded > 0 ? '+' : '−'}${Math.abs(percent)}%`
 	return {

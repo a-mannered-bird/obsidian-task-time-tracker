@@ -15,7 +15,7 @@ import {
 	parseStampTexts,
 	stampText,
 	tagGoalStreak,
-	trackerGoalBars,
+	trackerGoals,
 	withMetricSetting,
 	withTagStyle,
 } from './goalStyle'
@@ -246,11 +246,37 @@ describe('tracker bars', () => {
 			// Another unit is another goal: the distance bar stays.
 			{ taskName: 'Run', metric: 'distance', unit: 'mi' },
 		]
-		expect(trackerGoalBars(cards, hidden).map((card) => card.title)).toEqual([
+		expect(trackerGoals(cards, hidden).bars.map((card) => card.title)).toEqual([
 			'Run · time',
 			'Run · distance',
 			'Run · weight',
 		])
+	})
+
+	it('shows yes/no goals as badges rather than bars', () => {
+		const cards = goalCards(
+			parseTasks([
+				'- [ ] Evening',
+				'      [goal::pages 10/30]',
+				'      [goal::snacks /no]',
+				'      [goal::stretched /yes]',
+			]),
+			now,
+			false
+		)
+		const hidden = [{ taskName: 'Evening', metric: 'stretched', unit: '' }]
+		const { bars, badges } = trackerGoals(cards, hidden)
+		expect(bars.map((card) => card.title)).toEqual(['Evening · pages'])
+		expect(badges.map((card) => card.title)).toEqual(['Evening · snacks'])
+	})
+
+	it('shows no badge on a row without a bar', () => {
+		const cards = goalCards(
+			parseTasks(['- [ ] Evening', '      [goal::snacks /no]']),
+			now,
+			false
+		)
+		expect(trackerGoals(cards, [])).toEqual({ bars: [], badges: [] })
 	})
 
 	it('describes each bar with its numbers', () => {
@@ -259,6 +285,22 @@ describe('tracker bars', () => {
 			'• distance · 8 / 10 km · 80%',
 			'• speed · 0 / 12 km/h · 0%',
 			'• weight · 81,4 / <80 kg · over the limit',
+		])
+	})
+
+	it('describes a yes/no bar by its answer', () => {
+		const cards = goalCards(
+			parseTasks([
+				'- [ ] Evening',
+				'      [goal::snacks yes/no]',
+				'      [goal::stretched /yes]',
+			]),
+			now,
+			false
+		)
+		expect(cards.map((card) => describeGoalBar(card, '•'))).toEqual([
+			'• snacks · Slipped',
+			'• stretched · Not yet',
 		])
 	})
 

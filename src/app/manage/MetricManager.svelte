@@ -26,6 +26,7 @@
 	import {
 		describeMetricTags,
 		describeMetricTotal,
+		isCheckMetric,
 		filterMetricInfos,
 		metricInfos,
 		sortMetricInfos,
@@ -104,6 +105,8 @@
 		'How several results become one number: in the Total column, in statistics and when goals merge.',
 		'By default, units with a "/" (like min/km) are averaged and others are summed.',
 	]
+	const YES_NO_TOTAL_HELP =
+		'A yes/no goal counts its yes answers out of its goal lines. Two answers on one day combine as yes if either says yes.'
 	const NAME_HEADER: Header = { key: 'metric', label: 'Goal' }
 	const COUNT_HEADERS: Header[] = [
 		{ key: 'tasks', label: 'Tasks', numeric: true },
@@ -113,6 +116,7 @@
 	const ISSUE_ICON: Partial<Record<IssueKind, IconName>> = {
 		'similar-metric': 'spell-check',
 		'metric-units': 'ruler',
+		'metric-kinds': 'circle-check',
 	}
 
 	const rows = $derived.by(() => {
@@ -217,6 +221,13 @@
 						.setTitle(`Show ${issue.other}`)
 						.setIcon('search')
 						.onClick(() => (query = issue.other))
+				)
+			} else if (issue.kind === 'metric-kinds') {
+				menu.addItem((item) =>
+					item
+						.setTitle(`Show the tasks with a "${metric}" goal`)
+						.setIcon('search')
+						.onClick(() => showTasks(metricQuery(metric)))
 				)
 			} else if (issue.kind === 'metric-units') {
 				menu.addItem((item) =>
@@ -472,6 +483,8 @@
 						<td class="nowrap">
 							{#if info.kind === 'time'}
 								<span class="muted">h, m</span>
+							{:else if isCheckMetric(info)}
+								<span class="muted">yes/no</span>
 							{:else if info.noteCount > 0}
 								<button
 									class="name"
@@ -490,6 +503,11 @@
 						<td>
 							{#if info.kind === 'time'}
 								<span class="muted">—</span>
+							{:else if isCheckMetric(info)}
+								<span
+									class="muted task-time-tracker-has-tooltip"
+									use:instantTooltip={() => [YES_NO_TOTAL_HELP]}>Yes count</span
+								>
 							{:else}
 								{@const shown = shownOption(info)}
 								<button

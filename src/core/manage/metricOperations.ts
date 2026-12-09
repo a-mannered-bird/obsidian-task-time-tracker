@@ -1,4 +1,4 @@
-import type { Goal, GoalLine, MetricGoal } from 'core/model/types/goals'
+import type { Goal, GoalLine, NamedGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import {
 	runBulkEdit,
@@ -15,6 +15,7 @@ import {
 	type AggregationRuleOf,
 } from 'core/model/goals'
 import { getIndent, parseTasks } from 'core/model/parser'
+import { NOTICE_ICON } from 'core/model/noticeText'
 import type { VaultTaskIndex } from 'core/index/vaultTaskIndex'
 
 /** A vault-wide edit of the metric goal lines, as the Metrics tab runs it. */
@@ -37,7 +38,8 @@ export type MetricOperation =
 			ruleOf: AggregationRuleOf
 	  }
 
-type MetricGoalLine = Extract<GoalLine, { kind: 'metric' }>
+/** A goal line with a metric: a number or a yes/no goal. */
+type NamedGoalLine = Exclude<GoalLine, { kind: 'time' }>
 
 /** One goal line rewritten, or removed (`goal` null). */
 type GoalLineEdit = { lineIndex: number; goal: Goal | null }
@@ -69,6 +71,9 @@ export function metricNameProblem(name: string): string | null {
 	const problem = 'A goal name cannot contain a colon, a slash or brackets'
 	// Brackets would end the `[goal::…]` field early; the parser never sees them.
 	if (/[[\]]/.test(trimmed)) return problem
+	// A yes/no goal's answer would be read from the name: `say no /yes`.
+	if (/(^|\s)(yes|no)$/i.test(trimmed))
+		return 'A goal name cannot end with yes or no'
 	const sample: Goal = {
 		kind: 'metric',
 		metric: trimmed,
@@ -170,7 +175,7 @@ function planTask(task: Task, operation: MetricOperation): TaskPlan {
 			const metrics = new Set(operation.metrics)
 			return {
 				edits: task.goals
-					.filter((goal) => goal.kind === 'metric' && metrics.has(goal.metric))
+					.filter((goal) => goal.kind !== 'time' && metrics.has(goal.metric))
 					.map((goal) => ({ lineIndex: goal.lineIndex, goal: null })),
 				combinedGoalLines: 0,
 			}
@@ -180,12 +185,13 @@ function planTask(task: Task, operation: MetricOperation): TaskPlan {
 			return planFold(
 				task.goals,
 				(goal) =>
+					goal.kind === 'metric' &&
 					goal.metric === metric &&
 					(goal.unit === toUnit || fromUnits.includes(goal.unit))
 						? goal.unit
 						: null,
 				toUnit,
-				(goal) => ({ ...goal, unit: toUnit }),
+				(goal) => (goal.kind === 'metric' ? { ...goal, unit: toUnit } : goal),
 				ruleOf
 			)
 		}
@@ -202,14 +208,14 @@ function planTask(task: Task, operation: MetricOperation): TaskPlan {
  */
 function planFold(
 	goals: GoalLine[],
-	groupOf: (goal: MetricGoal) => string | null,
+	groupOf: (goal: NamedGoalLine) => string | null,
 	survivor: string,
-	transform: (goal: MetricGoalLine) => MetricGoal,
+	transform: (goal: NamedGoalLine) => NamedGoal,
 	ruleOf: AggregationRuleOf
 ): TaskPlan {
-	const byGroup = new Map<string, MetricGoalLine[]>()
+	const byGroup = new Map<string, NamedGoalLine[]>()
 	for (const goal of goals) {
-		if (goal.kind !== 'metric') continue
+		if (goal.kind === 'time') continue
 		const group = groupOf(goal)
 		if (group === null) continue
 		byGroup.set(group, [...(byGroup.get(group) ?? []), goal])
@@ -223,7 +229,7 @@ function planFold(
 			.filter(([group]) => group !== survivor)
 			.map(([, lines]) => lines),
 	]
-	const plan = planGoalMerge<MetricGoalLine>(groups, 0, transform, ruleOf)
+	const plan = planGoalMerge<NamedGoalLine>(groups, 0, transform, ruleOf)
 	const edits = plan.flatMap((output): GoalLineEdit[] => {
 		if (output.kind === 'keep') {
 			const { item } = output
@@ -238,6 +244,35 @@ function planFold(
 		]
 	})
 	return { edits, combinedGoalLines: countCombinedGoalLines(plan) }
+}
+
+/**
+ * Why the metrics cannot be merged into `target`, as a notice: one has
+ * yes/no goal lines and another number lines, which never combine. Null
+ * when they can; a rename of a metric already holding both changes nothing
+ * to it.
+ */
+export function mergeKindsProblem(
+	index: VaultTaskIndex,
+	sources: string[],
+	target: string
+): string | null {
+	const names = new Set([...sources, target])
+	const yesNo = new Set<string>()
+	const numbers = new Set<string>()
+	for (const note of index.notes()) {
+		for (const task of note.tasks) {
+			for (const goal of task.goals) {
+				if (goal.kind === 'time' || !names.has(goal.metric)) continue
+				;(goal.kind === 'check' ? yesNo : numbers).add(goal.metric)
+			}
+		}
+	}
+	const clash = [...yesNo].some((a) => [...numbers].some((b) => a !== b))
+	if (!clash) return null
+	const quote = (set: Set<string>) =>
+		[...set].map((metric) => `"${metric}"`).join(', ')
+	return `${NOTICE_ICON.warning} ${quote(yesNo)} ${yesNo.size === 1 ? 'is a yes/no goal' : 'are yes/no goals'} and ${quote(numbers)} ${numbers.size === 1 ? 'a number goal' : 'number goals'}: they cannot be merged.`
 }
 
 /** What an operation touches, from the index alone. */

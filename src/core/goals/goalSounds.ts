@@ -1,4 +1,5 @@
 import type { Goal } from 'core/model/types/goals'
+import { isLimit } from 'core/model/goals'
 import {
 	crossingSound,
 	type GoalCrossing,
@@ -126,8 +127,8 @@ export const DEFAULT_TYPE_SOUNDS: TypeSounds = {
 }
 
 /** The type a goal plays: an "at most" goal only ever goes over. */
-export function goalSoundType(goal: Pick<Goal, 'atMost'>): GoalSound {
-	return goal.atMost ? 'over' : 'reached'
+export function goalSoundType(goal: Goal): GoalSound {
+	return isLimit(goal) ? 'over' : 'reached'
 }
 
 export function isBuiltInSound(value: unknown): value is BuiltInSound {

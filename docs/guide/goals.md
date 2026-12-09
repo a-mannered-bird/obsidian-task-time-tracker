@@ -1,6 +1,6 @@
 # Goals
 
-A goal is a target for a task or a tag on a given day: "at least 3h of deep work", "at most 30 minutes of social media", "run 10 km". Goals live in the note, as lines under their task, so each day has its own and the history stays readable.
+A goal is a target for a task or a tag on a given day: "at least 3h of deep work", "at most 30 minutes of social media", "run 10 km", "stretch after the run", "no snacks". Goals live in the note, as lines under their task, so each day has its own and the history stays readable.
 
 ![The Goals tab with rings for time and distance goals, one of them done](../assets/goals-tab.png)
 
@@ -8,6 +8,7 @@ A goal is a target for a task or a tag on a given day: "at least 3h of deep work
 
 - **Time goals** measure the time tracked on the task that day: `3h` (at least) or `<30m` (at most). Their progress comes from the clocks; there is nothing to fill in.
 - **Goals of your own** (a metric) measure anything with a number and a unit: `distance 10 km`, `pages 30`, `5k pace <5 min/km`. You record the result yourself.
+- **Yes/no goals** are something to do or to avoid alongside the task: "stretched" after a run, "no snacks" in the evening. You answer them; there is no number.
 - **Tag goals** are time goals over every task carrying a tag: `#work 6h`, `#leisure <2h`.
 
 A target starting with `<` is a maximum; anything else is a minimum. An "at least" goal is done once reached; an "at most" goal turns red as soon as it is over its limit, and counts as met when the day ends under it.
@@ -44,13 +45,26 @@ On a time or tag goal, **Goal warnings…** follows **Goal sound…**: [its own 
 
 The emoji inside the ring is a button that changes the emoji of every goal of that metric. A warning triangle means the metric has several units or a name close to another's; click it to see it in [Manage goals](task-management.md#warnings).
 
+### Yes/no goals
+
+A yes/no goal's card keeps the ring, but its − and + buttons become a cross and a check. They answer by outcome, so the check always means the goal is met:
+
+| Goal                          | ✓        | ✕            | Not answered yet                                 |
+| ----------------------------- | -------- | ------------ | ------------------------------------------------ |
+| Something to do: stretched    | **Done** | **Not done** | **Not yet**: missed once the day is over         |
+| Something to avoid: no snacks | **Kept** | **Slipped**  | **On track**: kept once the day is over, quietly |
+
+The answer shows under the ring, and its button stays highlighted; click it again to clear the answer. **Done** and **Kept** stamp the badge and play the chime at once. **Slipped** turns the card red and plays the "over the limit" sound, like a limit going over. Since a goal to avoid counts as kept when the day ends without an answer, you only need to record the slip, and it never holds back **All goals reached** unless it slipped.
+
+To add one, type its name in **Add goal** or **Set goal…** and pick **New yes/no goal "…"**, then **Do it** or **Avoid it**. Picking a yes/no goal you already have skips straight to that choice, with its last direction selected. **Change to avoid …** or **Change to do …** in the card's ⋯ menu turns it into its opposite, its answer cleared. A yes/no goal has no unit, and its ⋯ menu has no **Remove target**.
+
 ### In the tracker
 
-Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its emoji to open the card on the Goals tab. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one. A goal without a target that day shows as a dotted line, which records a result all the same.
+Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its emoji to open the card on the Goals tab. A yes/no goal shows as its emoji beside the bars, faded until answered, in full color once done, struck through in red when missed; click it to answer. A task with only yes/no goals has no badge in the tracker. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one. A goal without a target that day shows as a dotted line, which records a result all the same.
 
 ### Results asked when you tick
 
-When you tick a task from the plugin (its checkbox, Done, a "tick" command, End day), the plugin asks for the result of each of its goals not reached yet, one after another. Dismiss a prompt to skip that goal. End day lists the goals still without a result in its confirmation.
+When you tick a task from the plugin (its checkbox, Done, a "tick" command, End day), the plugin asks for the result of each of its goals not reached yet, one after another. Dismiss a prompt to skip that goal. Every yes/no goal not answered yet is asked too, goals to avoid included, in case you forgot a slip: its prompt has the same two buttons as the card. End day lists the goals still without a result in its confirmation; a goal to avoid is marked "counts as kept if left".
 
 ### Done badges and sounds
 
@@ -128,9 +142,11 @@ The Goals tab, the tracker bars and the commands write goals for you. In the not
 The format is `[goal::<metric> <result>/<target> <unit>]`:
 
 - the **metric** is the text before the first number; when its name contains a digit, end it with a colon: `[goal::5k pace: 5.2/<5 min/km]`;
-- the **result** and the **target** are optional numbers, with `.` or `,` as decimal separator;
+- the **result** and the **target** are optional numbers, with `.` or `,` as decimal separator; for a **yes/no goal**, they are `yes` or `no`, without a unit: `[goal::stretched yes/yes]` is done, `[goal::snacks /no]` is "no snacks", not answered yet, and `[goal::snacks yes/no]` slipped;
 - the **unit** is free text, kept as written and never converted;
 - a **time goal** has no metric and a duration with `h` or `m`: `[goal::1h30m]`. Its result comes from the clocks and is never written.
+
+A metric name cannot end with the word `yes` or `no`, which would read as an answer.
 
 Tag goals go in the note's frontmatter:
 
@@ -172,7 +188,7 @@ The choice applies to:
 
 You can change it at any time: totals and statistics follow, and your notes stay as they are. Only merges and unit changes write the combined result into your notes, so check the setting before you run one.
 
-Time goals have no such setting: statistics add up their time.
+Time goals have no such setting: statistics add up their time. Neither have yes/no goals: two answers of one goal on the same day combine as yes if either says yes, so stretching once is enough, and a snack on either line is a slip.
 
 ## Goals in statistics
 
@@ -180,15 +196,17 @@ The `goals` metric of a [`task-stats` block](stats.md) adds a Goals table: each 
 
 Days without a target count apart: the result against the target and the share only take the days that had one, and a day without one shows as "no goal" in the streak. When those days recorded results, the row adds the total of every day: "19 / 18 km · 27 km in all". Hover it for the part from days without a target.
 
+A yes/no goal's row counts days: "5 of 7 days" met, with "yes on 9 days in all" when days without a target recorded an answer.
+
 Once the table has two goals or more, its first row, **All goals**, takes them together: how many were reached of those set, and the days all of them were. Goals left out of all goals reached are left out of it too. In a block with a `filter` it is called **All goals shown** and only judges the goals of that block, so its days can differ from the streak of the Goals tab: a day can have all its `#sport` goals reached and still miss another.
 
 ## Commands
 
-| Command                         | What it does                                           |
-| ------------------------------- | ------------------------------------------------------ |
-| Set goal…                       | Pick a task, a metric (or a new one) and a target.     |
-| Record goal result…             | Pick a task and one of its goals, and type the result. |
-| Set tag goal…                   | Pick a tag and type its time target.                   |
-| Accept all goal suggestions     | Add every suggested goal of the day.                   |
-| Reject all goal suggestions     | Dismiss every suggested goal of the day.               |
-| Reset rejected goal suggestions | Bring back the suggestions rejected for the day.       |
+| Command                         | What it does                                                        |
+| ------------------------------- | ------------------------------------------------------------------- |
+| Set goal…                       | Pick a task, a metric (or a new one) and a target.                  |
+| Record goal result…             | Pick a task and one of its goals, and type the result or answer it. |
+| Set tag goal…                   | Pick a tag and type its time target.                                |
+| Accept all goal suggestions     | Add every suggested goal of the day.                                |
+| Reject all goal suggestions     | Dismiss every suggested goal of the day.                            |
+| Reset rejected goal suggestions | Bring back the suggestions rejected for the day.                    |

@@ -4,6 +4,7 @@ import { metricRuleOf } from 'core/goals/goalStyle'
 import {
 	describeMetricTags,
 	describeMetricTotal,
+	isCheckMetric,
 	filterMetricInfos,
 	metricInfos,
 	sortMetricInfos,
@@ -78,6 +79,8 @@ describe('metricInfos', () => {
 				results: [5, 8],
 				total: 5 + 8,
 				leftOut: 1,
+				checkLines: 0,
+				yesCount: 0,
 			},
 			{
 				kind: 'metric',
@@ -92,6 +95,8 @@ describe('metricInfos', () => {
 				// A rate averages by default: (5.5 + 5.2) / 2.
 				total: 5.35,
 				leftOut: 0,
+				checkLines: 0,
+				yesCount: 0,
 			},
 			{
 				kind: 'time',
@@ -115,6 +120,8 @@ describe('metricInfos', () => {
 				results: [],
 				total: null,
 				leftOut: 0,
+				checkLines: 0,
+				yesCount: 0,
 			},
 		])
 	})
@@ -188,6 +195,41 @@ describe('describeMetricTotal', () => {
 			title: 'Leaves out 1 value in mi',
 		})
 		expect(total('steps')).toEqual({ text: '—', title: null })
+	})
+})
+
+describe('yes/no metrics', () => {
+	const checkNotes = async (lines: Record<string, string>) => {
+		const index = new VaultTaskIndex(fakeVault(lines).source)
+		await index.ensureBuilt()
+		return metricInfos(index.notes(), [], metricRuleOf({}))
+	}
+
+	it('counts the yes answers out of the goal lines, without units', async () => {
+		const [snacks] = (
+			await checkNotes({
+				'2026-08-01.md': '- [ ] Evening\n      [goal::snacks yes/no]',
+				'2026-08-02.md': '- [ ] Evening\n      [goal::snacks no/no]',
+				'2026-08-03.md': '- [ ] Evening\n      [goal::snacks yes/no]',
+			})
+		).filter((info) => info.kind === 'metric')
+		expect(snacks).toMatchObject({ checkLines: 3, yesCount: 2, units: [] })
+		expect(isCheckMetric(snacks!)).toBe(true)
+		expect(describeMetricTotal(snacks!)).toEqual({
+			text: '2 of 3 yes',
+			title: null,
+		})
+	})
+
+	it('is no yes/no metric once a number line uses its name', async () => {
+		const [snacks] = (
+			await checkNotes({
+				'2026-08-01.md': '- [ ] Evening\n      [goal::snacks yes/no]',
+				'2026-08-02.md': '- [ ] Evening\n      [goal::snacks 2/<0]',
+			})
+		).filter((info) => info.kind === 'metric')
+		expect(isCheckMetric(snacks!)).toBe(false)
+		expect(snacks).toMatchObject({ checkLines: 1, total: 2 })
 	})
 })
 

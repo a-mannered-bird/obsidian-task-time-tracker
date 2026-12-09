@@ -199,6 +199,48 @@ describe('days without a target', () => {
 	})
 })
 
+describe('yes/no goals', () => {
+	const evenings = [
+		log(15, ['- [ ] Evening', '      [goal::snacks /no]']),
+		log(16, ['- [ ] Evening', '      [goal::snacks yes/no]']),
+		log(17, ['- [ ] Evening', '      [goal::snacks no/no]']),
+		log(18, ['- [ ] Evening', '      [goal::snacks /no]']),
+	]
+	const [snacks] = computeGoalStats(evenings, range, now, metricRuleOf({}))
+
+	it('counts the days met of the days with a target', () => {
+		// The 15th, ended unanswered, counts as kept; the 16th slipped; the
+		// 18th is still open.
+		expect(snacks!.days.map((day) => day.status)).toEqual([
+			'met',
+			'missed',
+			'met',
+			'pending',
+		])
+		expect(describeAchieved(snacks!)).toBe('2 of 4 days')
+		expect(goalShare(snacks!)).toBe('50%')
+	})
+
+	it('counts the yes of days without a target apart', () => {
+		const [stretched] = computeGoalStats(
+			[
+				log(15, ['- [ ] Run', '      [goal::stretched yes/yes]']),
+				log(16, ['- [ ] Run', '      [goal::stretched yes]']),
+				log(17, ['- [ ] Run', '      [goal::stretched no/yes]']),
+			],
+			range,
+			now,
+			metricRuleOf({})
+		)
+		expect(describeAchieved(stretched!)).toBe(
+			'1 of 2 days · yes on 2 days in all'
+		)
+		expect(describeWithoutTarget(stretched!)).toBe(
+			'Yes on 1 day without a target'
+		)
+	})
+})
+
 describe('computeAllGoals', () => {
 	const reached = (pages: number) => [
 		'- [ ] Run #sport',

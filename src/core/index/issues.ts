@@ -33,6 +33,17 @@ export type TaskIssue =
 			/** Goal lines per unit, the most used first. */
 			units: { unit: string; count: number }[]
 	  }
+	/**
+	 * A metric with both yes/no and number goal lines, `name` being the
+	 * metric (Metrics tab only).
+	 */
+	| {
+			kind: 'metric-kinds'
+			name: string
+			/** Goal lines of each kind. */
+			checkLines: number
+			numberLines: number
+	  }
 	/** A closed session far longer than the task's usual ones, or ≥ 16 h. */
 	| ({ kind: 'long-session'; name: string; minutes: number } & ClockRef)
 	/** The task's lines do not all carry the same tags. */
@@ -88,6 +99,7 @@ export const ISSUE_KINDS: IssueKind[] = [
 	'similar-tag',
 	'similar-metric',
 	'metric-units',
+	'metric-kinds',
 ]
 
 export const ISSUE_TITLES: Record<IssueKind, string> = {
@@ -103,6 +115,7 @@ export const ISSUE_TITLES: Record<IssueKind, string> = {
 	'similar-tag': 'Tag close to another tag',
 	'similar-metric': 'Goal close to another goal',
 	'metric-units': 'Goal with several units',
+	'metric-kinds': 'Goal both yes/no and number',
 }
 
 /** What a kind of warning is raised on, hence the manager tab listing it. */
@@ -112,6 +125,7 @@ function issueSubjects(kind: IssueKind): 'tasks' | 'tags' | 'goals' {
 			return 'tags'
 		case 'similar-metric':
 		case 'metric-units':
+		case 'metric-kinds':
 			return 'goals'
 		default:
 			return 'tasks'
@@ -151,6 +165,8 @@ export function issueKey(issue: TaskIssue): string {
 					.sort()
 					.join('|'),
 			])
+		case 'metric-kinds':
+			return JSON.stringify([issue.kind, issue.name])
 		case 'tag-drift':
 			return JSON.stringify([
 				issue.kind,
@@ -215,7 +231,11 @@ function formatTime(date: Date): string {
 	return formatLocalDateTime(date).slice(11, 16)
 }
 
-const METRIC_ISSUE_KINDS: string[] = ['similar-metric', 'metric-units']
+const METRIC_ISSUE_KINDS: string[] = [
+	'similar-metric',
+	'metric-units',
+	'metric-kinds',
+]
 
 /**
  * Task names or tags a dismissal key refers to (one, or both of a similar
@@ -388,6 +408,8 @@ export function describeIssue(issue: TaskIssue): string {
 						`${unitName(unit)} (${count} goal ${count === 1 ? 'line' : 'lines'})`
 				)
 				.join(', ')}. Its total only counts the latest one.`
+		case 'metric-kinds':
+			return `"${issue.name}" has yes/no goals (${lineCount(issue.checkLines)}) and number goals (${lineCount(issue.numberLines)}). Fix the lines of one kind in their notes, or rename them.`
 		case 'long-session':
 			return `${formatHoursMinutes(issue.minutes)} session in ${noteName(issue.path)}`
 		case 'tag-drift':
@@ -407,6 +429,10 @@ export function describeIssue(issue: TaskIssue): string {
 		case 'unit-drift':
 			return `"${issue.metric}" is written in different units: ${issue.units.map(unitName).join(', ')}`
 	}
+}
+
+function lineCount(count: number): string {
+	return `${count} goal ${count === 1 ? 'line' : 'lines'}`
 }
 
 function unitName(unit: string): string {
@@ -457,11 +483,16 @@ export function detectTagIssues(tags: string[]): TaskIssue[] {
 }
 
 /**
- * Metrics a typo or a case apart, as names are, and metrics written with
- * several units; the time goals have neither, so they are left out.
+ * Metrics a typo or a case apart, as names are, metrics written with
+ * several units, and metrics with both yes/no and number lines; the time
+ * goals have none of these, so they are left out.
  */
 export function detectMetricIssues(
-	metrics: { metric: string; units: { unit: string; count: number }[] }[]
+	metrics: {
+		metric: string
+		units: { unit: string; count: number }[]
+		checkLines?: number
+	}[]
 ): TaskIssue[] {
 	const similar = similarPairs(
 		metrics.map(({ metric }) => metric),
@@ -477,7 +508,20 @@ export function detectMetricIssues(
 			name: metric,
 			units,
 		}))
-	return [...similar, ...drifting]
+	const mixed = metrics.flatMap(({ metric, units, checkLines = 0 }) => {
+		const numberLines = units.reduce((sum, { count }) => sum + count, 0)
+		return checkLines > 0 && numberLines > 0
+			? [
+					{
+						kind: 'metric-kinds' as const,
+						name: metric,
+						checkLines,
+						numberLines,
+					},
+				]
+			: []
+	})
+	return [...similar, ...drifting, ...mixed]
 }
 
 function similarPairs(

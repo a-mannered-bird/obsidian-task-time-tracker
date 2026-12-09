@@ -12,9 +12,15 @@ import {
 	withMetricSetting,
 	type MetricSetting,
 } from 'core/goals/goalStyle'
-import { metricInfos, type NamedMetricInfo } from 'core/manage/metricManager'
+import {
+	describeNoUnit,
+	isCheckMetric,
+	metricInfos,
+	type NamedMetricInfo,
+} from 'core/manage/metricManager'
 import {
 	editMetricsInVault,
+	mergeKindsProblem,
 	metricNameProblem,
 	previewMetricEdit,
 	unitProblem,
@@ -36,6 +42,7 @@ import { pickOption } from 'app/kit/OptionSuggestModal'
 import { runBehindScreen } from 'app/kit/VaultRunModal'
 import { deviceEmojiHint } from 'app/kit/emojiHint'
 import { promptText } from 'app/kit/TextPromptModal'
+import { showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
 import { reportOutcome } from './taskActions'
 
@@ -74,6 +81,11 @@ export async function renameMetric(
 	const target = typed.trim()
 
 	const merging = namedMetrics(plugin).some((info) => info.metric === target)
+	const kinds = mergeKindsProblem(plugin.vaultTasks, [metric], target)
+	if (kinds) {
+		showNotice(kinds)
+		return false
+	}
 	const operation = consolidation(plugin, [metric], target)
 	const confirmed = await confirmAction(plugin.app, {
 		title: `Rename ${metric}`,
@@ -111,6 +123,11 @@ export async function mergeMetrics(
 	metrics: string[]
 ): Promise<boolean> {
 	if (metrics.length < 2) return false
+	const kinds = mergeKindsProblem(plugin.vaultTasks, metrics, metrics[0]!)
+	if (kinds) {
+		showNotice(kinds)
+		return false
+	}
 	const survivorDefault =
 		namedMetrics(plugin).find((info) => metrics.includes(info.metric))
 			?.metric ?? metrics[0]!
@@ -221,6 +238,10 @@ export async function changeMetricUnit(
 	await plugin.vaultTasks.ensureBuilt()
 	const info = namedMetrics(plugin).find((entry) => entry.metric === metric)
 	if (!info) return false
+	if (isCheckMetric(info)) {
+		showNotice(describeNoUnit(metric))
+		return false
+	}
 	const typed = await promptText(plugin.app, {
 		title: `Change unit of ${metric}`,
 		description: `Written now: ${info.units.map(({ unit, count }) => `${unit || 'no unit'} (${count})`).join(', ')}. The values stay as written: nothing is converted.`,

@@ -17,7 +17,21 @@ export type MetricGoal = {
 	decimalComma: boolean
 }
 
-export type Goal = TimeGoal | MetricGoal
+/**
+ * A yes/no condition of the task (`stretched yes/yes`, `snacks /no`): the
+ * target says which answer meets it, `no` for an avoidance; both optional.
+ */
+export type CheckGoal = {
+	kind: 'check'
+	metric: string
+	achieved: boolean | null
+	target: boolean | null
+}
+
+/** A goal with a metric name: a number or a yes/no answer. */
+export type NamedGoal = MetricGoal | CheckGoal
+
+export type Goal = TimeGoal | NamedGoal
 
 /** A goal read from a `[goal::…]` line under a task. */
 export type GoalLine = Goal & { lineIndex: number }

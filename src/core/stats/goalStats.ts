@@ -190,6 +190,7 @@ function goalRow(
 	ruleOf: AggregationRuleOf
 ): GoalStatsRow {
 	const latest = list[list.length - 1]!.card
+	if (latest.goal.kind === 'check') return checkRow(list, days)
 	const rule =
 		latest.goal.kind === 'metric'
 			? ruleOf(latest.goal.metric, latest.goal.unit)
@@ -229,6 +230,47 @@ function goalRow(
 				? null
 				: { achieved: untargeted, inAll },
 		daysMet: [...statusOn.values()].filter((status) => status === 'met').length,
+		days: days.map((date) => ({
+			date,
+			status: statusOn.get(date.valueOf()) ?? 'none',
+		})),
+	}
+}
+
+/**
+ * A yes/no goal's row: achieved is the days met, target the days it had a
+ * target, so the share is the days met's. Days without a target count their
+ * `yes` answers.
+ */
+function checkRow(
+	list: { date: Date; card: GoalCard; dayOver: boolean }[],
+	days: Date[]
+): GoalStatsRow {
+	const latest = list[list.length - 1]!.card
+	const statusOn = new Map(
+		list.map(({ date, card, dayOver }) => [
+			date.valueOf(),
+			dayStatus(card, dayOver),
+		])
+	)
+	const daysMet = [...statusOn.values()].filter((s) => s === 'met').length
+	const targeted = list.filter(({ card }) => card.target !== null).length
+	const yesWithout = list.filter(
+		({ card }) => card.target === null && card.achieved === 1
+	).length
+	const yesInAll = list.filter(({ card }) => card.achieved === 1).length
+	return {
+		id: latest.id,
+		key: latest.key,
+		tag: latest.tag,
+		title: latest.title,
+		goal: latest.goal,
+		achieved: targeted ? daysMet : null,
+		target: targeted || null,
+		daysWithTarget: targeted,
+		withoutTarget:
+			yesWithout > 0 ? { achieved: yesWithout, inAll: yesInAll } : null,
+		daysMet,
 		days: days.map((date) => ({
 			date,
 			status: statusOn.get(date.valueOf()) ?? 'none',
@@ -280,13 +322,15 @@ export function streakDots(row: GoalStatsRow): StreakDot[] {
 
 /** The direction the goal of its latest day declares better. */
 export function goalDirection(goal: Goal): GoalDirection {
-	return goal.atMost ? 'at-most' : 'at-least'
+	// A yes/no goal's row counts the days met: more is better either way.
+	return goal.kind !== 'check' && goal.atMost ? 'at-most' : 'at-least'
 }
 
 /** A goal value as its row shows it: a duration, or a number with its unit. */
 export function formatGoalValue(goal: Goal, value: number | null): string {
 	if (value === null) return '–'
 	if (goal.kind === 'time') return formatHoursMinutes(value)
+	if (goal.kind === 'check') return String(value)
 	return formatGoalNumber(value, goal.decimalComma)
 }
 
@@ -299,6 +343,7 @@ export function formatGoalValue(goal: Goal, value: number | null): string {
  */
 export function describeAchieved(row: GoalStatsRow): string {
 	const { goal, withoutTarget } = row
+	if (goal.kind === 'check') return describeCheckAchieved(row)
 	const unit = goal.kind === 'metric' && goal.unit ? ` ${goal.unit}` : ''
 	const inAll =
 		withoutTarget &&
@@ -308,8 +353,22 @@ export function describeAchieved(row: GoalStatsRow): string {
 	return inAll ? `${judged} · ${inAll}` : judged
 }
 
+/** `5 of 7 days`, `· yes on 9 days in all` when days without a target add. */
+function describeCheckAchieved(row: GoalStatsRow): string {
+	const inAll =
+		row.withoutTarget && `yes on ${days(row.withoutTarget.inAll)} in all`
+	if (inAll && row.daysWithTarget === 0) return inAll
+	const judged = `${row.achieved ?? 0} of ${days(row.daysWithTarget)}`
+	return inAll ? `${judged} · ${inAll}` : judged
+}
+
+function days(count: number): string {
+	return `${count} ${count === 1 ? 'day' : 'days'}`
+}
+
 function describeJudged(row: GoalStatsRow, unit: string): string {
 	const { goal } = row
+	if (goal.kind === 'check') return describeCheckAchieved(row)
 	const target = `${goal.atMost ? '<' : ''}${formatGoalValue(goal, row.target)}`
 	if (!goal.atMost || row.target === null || row.achieved === null) {
 		return `${formatGoalValue(goal, row.achieved)} / ${target}${unit}`
@@ -322,6 +381,9 @@ function describeJudged(row: GoalStatsRow, unit: string): string {
 /** The achieved cell's tooltip, when days without a target add to it. */
 export function describeWithoutTarget(row: GoalStatsRow): string | null {
 	if (!row.withoutTarget) return null
+	if (row.goal.kind === 'check') {
+		return `Yes on ${days(row.withoutTarget.achieved)} without a target`
+	}
 	const unit =
 		row.goal.kind === 'metric' && row.goal.unit ? ` ${row.goal.unit}` : ''
 	return `${formatGoalValue(row.goal, row.withoutTarget.achieved)}${unit} on days without a target`
@@ -345,7 +407,7 @@ function roundLike(value: number, row: GoalStatsRow): number {
 export function goalShare(row: GoalStatsRow): string | null {
 	if (!row.target || row.achieved === null) return null
 	const used = Math.round((row.achieved / row.target) * 100)
-	if (!row.goal.atMost) return `${used}%`
+	if (row.goal.kind === 'check' || !row.goal.atMost) return `${used}%`
 	return used > 100 ? `${used - 100}% over` : `${100 - used}% left`
 }
 

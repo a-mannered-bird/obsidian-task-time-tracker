@@ -59,7 +59,7 @@ Each metric can be picked in `metrics`:
 - **`average`**: the average per day, or per logged day with `skipEmptyDays`.
 - **`per-day`**: a stacked bar per calendar day, colored by task or tag, with the shared part of each segment hatched and a tick marking the covered time. Hover a bar for its breakdown. A plain table of the same numbers sits underneath, collapsed.
 - **`time-of-day`**: your average start and end of day, off time (outside the day) and unlogged time (inside it with no clock running). Unlogged time always counts every task, even with a `filter`.
-- **`goals`**: one row per goal over the range: achieved against target, days met, and a streak with one dot per day. A first row takes all goals together, or with a `filter` only the goals shown. Results and targets are summed, averaged… as each goal's **Total shows** setting says ([How results combine](goals.md#how-results-combine)). See [Goals](goals.md#goals-in-statistics).
+- **`goals`**: one row per goal over the range: achieved against target (days met for a yes/no goal), days met, and a streak with one dot per day. A first row takes all goals together, or with a `filter` only the goals shown. Results and targets are summed, averaged… as each goal's **Total shows** setting says ([How results combine](goals.md#how-results-combine)). See [Goals](goals.md#goals-in-statistics).
 
 Colors come from the task's color, then its first tag's, then the theme's palette.
 

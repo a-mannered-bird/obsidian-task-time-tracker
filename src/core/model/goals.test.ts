@@ -86,6 +86,40 @@ describe('parseGoal', () => {
 	})
 
 	it.each([
+		['stretched /yes', { metric: 'stretched', achieved: null, target: true }],
+		[
+			'stretched yes/yes',
+			{ metric: 'stretched', achieved: true, target: true },
+		],
+		[
+			'stretched no/yes',
+			{ metric: 'stretched', achieved: false, target: true },
+		],
+		['snacks /no', { metric: 'snacks', achieved: null, target: false }],
+		['snacks yes/no', { metric: 'snacks', achieved: true, target: false }],
+		['stretched yes', { metric: 'stretched', achieved: true, target: null }],
+		[
+			'Stretched YES/Yes',
+			{ metric: 'Stretched', achieved: true, target: true },
+		],
+		['5k run: no/yes', { metric: '5k run', achieved: false, target: true }],
+	])('reads the yes/no goal %s', (text, expected) => {
+		expect(parseGoal(text)).toEqual({ goal: { kind: 'check', ...expected } })
+	})
+
+	it('reads a number goal whose unit is yes, its name holding a digit', () => {
+		expect(parseGoal('distance 8 yes')).toMatchObject({
+			goal: { kind: 'metric', metric: 'distance', achieved: 8, unit: 'yes' },
+		})
+	})
+
+	it('no longer reads yes or no after the slash as a unit', () => {
+		expect(parseGoal('distance /yes')).toMatchObject({
+			goal: { kind: 'check', metric: 'distance', target: true },
+		})
+	})
+
+	it.each([
 		['90', BARE_NUMBER_PROBLEM],
 		['<90', BARE_NUMBER_PROBLEM],
 		['1h30', BARE_NUMBER_PROBLEM],
@@ -109,6 +143,11 @@ describe('formatGoal', () => {
 		'calories 650 kcal',
 		'weight 81.4/<80 kg',
 		'5k pace: 5,2/5 min/km',
+		'stretched /yes',
+		'stretched no/yes',
+		'snacks yes/no',
+		'stretched yes',
+		'5k run: /no',
 	])('writes %s back as read', (text) => {
 		const parsed = parseGoal(text)
 		expect('goal' in parsed && formatGoal(parsed.goal)).toBe(text)
@@ -117,6 +156,13 @@ describe('formatGoal', () => {
 	it('writes durations in hours and minutes', () => {
 		const parsed = parseGoal('1.5h')
 		expect('goal' in parsed && formatGoal(parsed.goal)).toBe('1h30m')
+	})
+
+	it("drops a yes/no goal's answer for a new day, keeping its target", () => {
+		const parsed = parseGoal('snacks yes/no')
+		expect('goal' in parsed && formatGoal(targetOnly(parsed.goal))).toBe(
+			'snacks /no'
+		)
 	})
 
 	it('keeps the slash when nothing is achieved nor targeted', () => {
@@ -230,6 +276,28 @@ describe('planGoalMerge', () => {
 				1
 			)
 		).toEqual(['1h', 'pages 3/10', '!90'])
+	})
+
+	it('combines yes/no goals as yes if either says yes', () => {
+		// Stretched on one line is stretched; a snack on either is a slip.
+		expect(plan([['stretched no/yes'], ['stretched yes/yes']])).toEqual([
+			'stretched yes/yes',
+		])
+		expect(plan([['snacks no/no'], ['snacks yes/no']])).toEqual([
+			'snacks yes/no',
+		])
+		expect(plan([['snacks /no'], ['snacks no']])).toEqual(['snacks no/no'])
+	})
+
+	it("keeps the survivor's target on yes/no goals of both directions", () => {
+		expect(plan([['snacks /no'], ['snacks /yes']], 1)).toEqual(['snacks /yes'])
+	})
+
+	it('keeps a yes/no goal apart from a number goal of the same name', () => {
+		expect(plan([['snacks /no'], ['snacks 2/<0']])).toEqual([
+			'snacks /no',
+			'snacks 2/<0',
+		])
 	})
 
 	it('leaves duplicates within one line alone', () => {

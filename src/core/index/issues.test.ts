@@ -84,6 +84,19 @@ describe('detectMetricIssues', () => {
 		)
 	})
 
+	it('flags a metric with both yes/no and number lines', () => {
+		const issues = detectMetricIssues([
+			{ metric: 'snacks', units: [{ unit: '', count: 2 }], checkLines: 5 },
+			{ metric: 'stretched', units: [], checkLines: 4 },
+		])
+		expect(issues).toEqual([
+			{ kind: 'metric-kinds', name: 'snacks', checkLines: 5, numberLines: 2 },
+		])
+		expect(describeIssue(issues[0]!)).toBe(
+			'"snacks" has yes/no goals (5 goal lines) and number goals (2 goal lines). Fix the lines of one kind in their notes, or rename them.'
+		)
+	})
+
 	it('keys the units warning by its units, not their counts', () => {
 		const units = (count: number): TaskIssue => ({
 			kind: 'metric-units',

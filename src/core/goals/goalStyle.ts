@@ -10,6 +10,7 @@ import { tagColor, type ColorOrigin } from 'core/model/chartColors'
 import { addDays, startOfDay } from 'core/notes/dailyNotes'
 import {
 	defaultMetricColor,
+	describeAnswer,
 	goalCards,
 	goalLabel,
 	METRIC_GOAL_EMOJI,
@@ -367,17 +368,31 @@ function countStreak(
 	}
 }
 
-/** The bars under a tracker row: every goal but those hidden from it. */
-export function trackerGoalBars(
+/**
+ * What a tracker row shows of its goals, but those hidden from it: a bar per
+ * goal with an amount, a badge per yes/no goal, which has no progress to
+ * fill a bar with. Badges only ride along bars: on their own they would
+ * cost the row a line for little, ticking the task asks them anyway.
+ */
+export function trackerGoals(
 	cards: GoalCard[],
 	hidden: GoalKey[]
-): GoalCard[] {
-	return cards.filter((card) => !hasGoalKey(hidden, card.key))
+): { bars: GoalCard[]; badges: GoalCard[] } {
+	const shown = cards.filter((card) => !hasGoalKey(hidden, card.key))
+	const bars = shown.filter((card) => card.goal.kind !== 'check')
+	return {
+		bars,
+		badges:
+			bars.length > 0 ? shown.filter((card) => card.goal.kind === 'check') : [],
+	}
 }
 
 /** A bar's tooltip: `🏃 distance · 8 / 10 km · 80%`, `… · 8 km · no target`. */
 export function describeGoalBar(card: GoalCard, emoji: string): string {
 	const { goal } = card
+	if (goal.kind === 'check') {
+		return `${emoji} ${goalLabel(goal)} · ${describeAnswer(card)}`
+	}
 	const achieved =
 		goal.kind === 'time'
 			? formatGoalMinutes(card.achieved ?? 0)

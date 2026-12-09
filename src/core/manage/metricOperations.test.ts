@@ -5,12 +5,14 @@ import { metricRuleOf } from 'core/goals/goalStyle'
 import {
 	editMetricsInNote,
 	editMetricsInVault,
+	mergeKindsProblem,
 	metricNameProblem,
 	previewMetricEdit,
 	unitProblem,
 	type MetricOperation,
 } from './metricOperations'
 import { VaultTaskIndex } from 'core/index/vaultTaskIndex'
+import { plainNoticeText } from 'core/model/noticeText'
 
 const NOTE = [
 	'- [ ] Run',
@@ -151,6 +153,62 @@ describe('metric operations across the vault', () => {
 	})
 })
 
+describe('yes/no metrics', () => {
+	const notes = {
+		'2026-08-01.md': [
+			'- [ ] Evening',
+			'      [goal::snacks yes/no]',
+			'      [goal::sweets no/no]',
+			'      [goal::cookies 2/<0]',
+		].join('\n'),
+		'2026-08-02.md': [
+			'- [ ] Evening',
+			'      [goal::sweets /no]',
+			'- [ ] Late',
+			'      [goal::snacks /no]',
+		].join('\n'),
+	}
+
+	it('merges yes/no goals as yes if either says yes', () => {
+		const merge: MetricOperation = {
+			kind: 'consolidate',
+			sources: ['sweets'],
+			target: 'snacks',
+			ruleOf: defaultAggregationRuleOf,
+		}
+		expect(editMetricsInNote(notes['2026-08-01.md'], merge).content).toBe(
+			[
+				'- [ ] Evening',
+				// A slip on either line is a slip.
+				'      [goal::snacks yes/no]',
+				'      [goal::cookies 2/<0]',
+			].join('\n')
+		)
+	})
+
+	it('deletes yes/no goal lines', () => {
+		expect(
+			editMetricsInNote(notes['2026-08-02.md'], {
+				kind: 'delete',
+				metrics: ['sweets'],
+			}).content
+		).toBe(
+			['- [ ] Evening', '- [ ] Late', '      [goal::snacks /no]'].join('\n')
+		)
+	})
+
+	it('refuses to merge a yes/no metric with a number metric', async () => {
+		const index = new VaultTaskIndex(fakeVault(notes).source)
+		await index.ensureBuilt()
+		expect(mergeKindsProblem(index, ['sweets'], 'snacks')).toBeNull()
+		expect(
+			plainNoticeText(mergeKindsProblem(index, ['cookies'], 'snacks')!)
+		).toBe(
+			'⚠️ "snacks" is a yes/no goal and "cookies" a number goal: they cannot be merged.'
+		)
+	})
+})
+
 describe('metricNameProblem', () => {
 	it('accepts the names a goal line reads back, digits included', () => {
 		expect(metricNameProblem('distance')).toBeNull()
@@ -158,7 +216,7 @@ describe('metricNameProblem', () => {
 	})
 
 	it('refuses an empty name, the time goals’ name and what a line cannot hold', () => {
-		for (const name of [' ', 'time', 'a:b', 'km/h', 'a]', 'b<']) {
+		for (const name of [' ', 'time', 'a:b', 'km/h', 'a]', 'b<', 'say no']) {
 			expect(metricNameProblem(name)).not.toBeNull()
 		}
 	})

@@ -1,4 +1,5 @@
 import type { Notice } from 'obsidian'
+import { isLimit } from 'core/model/goals'
 import { describeCrossing, type GoalCrossing } from 'core/goals/goalCrossings'
 import { describeWarning, type GoalWarning } from 'core/goals/goalWarnings'
 import { showSystemNotice } from 'app/kit/systemNotice'
@@ -56,7 +57,7 @@ export function showWarningNotices(
 		showKept(
 			card.id,
 			describeWarning(warning),
-			card.goal.atMost
+			isLimit(card.goal)
 				? { label: 'Stop clock', run: () => stop(warning) }
 				: undefined
 		)
