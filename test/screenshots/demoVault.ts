@@ -142,6 +142,7 @@ function todayNote(now: Date): string {
 		'',
 		'- [x] Run #sport',
 		'      [goal::distance 10/10 km]',
+		'      [goal::cooled down yes/yes]',
 		clock(365, 300),
 		'- [ ] Deep work #work',
 		'      [goal::3h]',
@@ -159,6 +160,7 @@ function todayNote(now: Date): string {
 		'- [ ] Reading #leisure',
 		'      [goal::pages 18/30]',
 		'- [ ] Cooking #home',
+		'      [goal::takeaway /no]',
 		'',
 	].join('\n')
 }

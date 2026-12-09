@@ -420,14 +420,14 @@ System notifications:
 
 Decisions: [Yes/no goals](docs/decisions/2026-12-09-yes-no-goals.md).
 
-- [ ] Core: the `check` goal kind (parser, formatter, `yes`/`no` reserved as targets), its verdict (pending, met, missed, kept once the day ended), the merge rule (yes if either says yes), carry-over, the card's state and labels, the results asked, the notice text, the mixed-kind warning; unit tests.
-- [ ] Goals tab: the card (ring, check and cross in place of the steppers, the answer as text, clearing by clicking it again), the ⋯ menu (flip, remove target), the celebration and the slip.
-- [ ] Tracker: the bar and its two-choice prompt; the tick, Record goal result… and End day asking for every unanswered yes/no goal.
-- [ ] Add goal and Set goal…: "New yes/no goal…" and the "Do it" / "Avoid it" step.
-- [ ] Stats: "5 of 7 days" rows, "in all", share and trend; unit tests.
-- [ ] Manage goals: no Total shows or Change unit for yes/no metrics, merge refused across kinds, the mixed-kind warning.
-- [ ] E2E: answering on the card and clearing it (exact markdown), the tick prompt, a merge of two yes/no metrics (exact markdown).
-- [ ] Guide (goals, note format, task management, stats) and screenshots.
+- [x] Core: the `check` goal kind (parser, formatter, `yes`/`no` reserved as targets), its verdict (pending, met, missed, kept once the day ended), the merge rule (yes if either says yes), carry-over, the card's state and labels, the results asked, the notice text, the mixed-kind warning; unit tests. (2026-12-09: `CheckGoal` in `core/model/types/goals.ts`; `isLimit` and `goalUnit` in `core/model/goals.ts` let the avoidance follow the "at most" paths; `heldByDayEnd` in `goalCards.ts` tells a limit held by the day's end, silent, from a Kept answered, which chimes. The card title reads "Evening · no snacks" (`goalTitle`). A goal to do answered "Not done" turns red without a sound. The mixed-kind warning is a new issue kind, `metric-kinds`.)
+- [x] Goals tab: the card (ring, check and cross in place of the steppers, the answer as text, clearing by clicking it again), the ⋯ menu (flip), the celebration and the slip. (2026-12-09: no Remove target, see the decision.)
+- [x] Tracker: the bar and its two-choice prompt; the tick, Record goal result… and End day asking for every unanswered yes/no goal. (2026-12-09: `promptChoice`, `app/kit/ChoiceModal.ts`, its buttons worded by outcome, the met one focused.)
+- [x] Add goal and Set goal…: "New yes/no goal…" and the "Do it" / "Avoid it" step. (2026-12-09: the picker's `create` gives several rows; `yes` or `no` typed as a new metric's target makes a yes/no goal too.)
+- [x] Stats: "5 of 7 days" rows, "in all", share and trend; unit tests.
+- [x] Manage goals: no Total shows or Change unit for yes/no metrics, merge refused across kinds, the mixed-kind warning.
+- [x] E2E: answering on the card and clearing it (exact markdown), the tick prompt, a merge of two yes/no metrics (exact markdown). (2026-12-09: `test/specs/yesNoGoals.e2e.ts`, with adding a goal to avoid from the Add goal card.)
+- [ ] Guide (goals, note format, task management, stats) and screenshots. (2026-12-09: the guide pages are written; the demo's Run has `cooled down yes/yes` and Cooking `takeaway /no`, but the screenshots wait for a run on macOS: a Linux run renders them at 1× with other fonts.)
 
 ## Later
 

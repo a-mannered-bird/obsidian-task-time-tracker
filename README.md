@@ -41,9 +41,9 @@ The Timeline tab draws each work session as a block. Drag it to move it, pull it
 
 ### Set goals
 
-"At least 3 hours of deep work", "at most 30 minutes of email", "run 10 km": goals per task or per tag, with rings filling up as the day goes, streaks, badges and a chime when you reach them.
+"At least 3 hours of deep work", "at most 30 minutes of email", "run 10 km", "no snacks": goals per task or per tag, with rings filling up as the day goes, streaks, badges and a chime when you reach them.
 
-<img src="docs/assets/goals-tab.png" alt="The Goals tab: a reached distance goal with its streak badge, and a time goal in progress" width="320">
+<img src="docs/assets/goals-tab.png" alt="The Goals tab: a reached distance goal and a yes/no goal done, with their streak badges, and a time goal in progress" width="320">
 
 [Goals guide →](docs/guide/goals.md)
 
