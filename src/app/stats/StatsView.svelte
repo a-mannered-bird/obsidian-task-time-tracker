@@ -313,18 +313,6 @@
 
 	{#if show('per-day')}
 		<StackedBarChart points={chartPoints} {series} {hatched} />
-		<details>
-			<summary class="muted">Per-day table</summary>
-			<KeyValueTable
-				columns={[{ label: 'Day' }, { label: 'Covered', numeric: true }]}
-				rows={stats.perDay.map((point) => ({
-					cells: [
-						{ text: formatDay(point.date) },
-						{ text: formatHoursMinutes(point.covered) },
-					],
-				}))}
-			/>
-		</details>
 	{/if}
 {/if}
 
