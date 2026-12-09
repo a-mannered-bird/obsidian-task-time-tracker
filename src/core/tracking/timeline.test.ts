@@ -8,6 +8,7 @@ import {
 	describeClockAdded,
 	describeClockDuplicated,
 	describeClockEdit,
+	describeClockMoved,
 	dragCopyTimes,
 	dragDayMark,
 	dragTimes,
@@ -17,6 +18,8 @@ import {
 	layoutBlocks,
 	locateClock,
 	magnetsFor,
+	moveClock,
+	moveTargets,
 	nudgeTimes,
 	readNoteViews,
 	rememberView,
@@ -730,6 +733,116 @@ describe('removeClock', () => {
 	})
 })
 
+describe('moveClock', () => {
+	it('moves the clock among the target clocks in time order, keeping its times', () => {
+		expect(
+			moveClock(
+				note,
+				{ taskName: 'Deep work', start: at(10, 15), end: at(11) },
+				{ name: 'Email', tags: [] }
+			)?.split('\n')
+		).toEqual([
+			'- [ ] Deep work #project',
+			'      [goal::4h]',
+			'      [clock::2026-08-03T09:00:00--2026-08-03T10:30:00]',
+			'- [ ] Email',
+			'      [goal::<30m]',
+			'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
+			'      [clock::2026-08-03T10:15:00--2026-08-03T11:00:00]',
+			'      [clock::2026-08-03T13:00:00]',
+			'- [ ] Deep work #focus',
+		])
+	})
+
+	it('moves a running clock and adds a missing target with its tags', () => {
+		expect(
+			moveClock(
+				note,
+				{ taskName: 'Email', start: at(13), end: null },
+				{ name: 'Review', tags: ['#team'] }
+			)?.split('\n')
+		).toEqual([
+			'- [ ] Deep work #project',
+			'      [goal::4h]',
+			'      [clock::2026-08-03T09:00:00--2026-08-03T10:30:00]',
+			'- [ ] Email',
+			'      [goal::<30m]',
+			'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
+			'- [ ] Deep work #focus',
+			'      [clock::2026-08-03T10:15:00--2026-08-03T11:00:00]',
+			'- [ ] Review #team',
+			'      [clock::2026-08-03T13:00:00]',
+		])
+	})
+
+	it('refuses to make a running task run a second clock', () => {
+		const running = `${note}\n      [clock::2026-08-03T14:00:00]`
+		expect(
+			moveClock(
+				running,
+				{ taskName: 'Email', start: at(13), end: null },
+				{ name: 'Deep work', tags: [] }
+			)
+		).toBeNull()
+	})
+
+	it('finds nothing when the clock changed elsewhere, or the target is its own task', () => {
+		expect(
+			moveClock(
+				note,
+				{ taskName: 'Email', start: at(10), end: at(10, 25) },
+				{ name: 'Deep work', tags: [] }
+			)
+		).toBeNull()
+		expect(
+			moveClock(
+				note,
+				{ taskName: 'Email', start: at(10), end: at(10, 20) },
+				{ name: 'Email', tags: [] }
+			)
+		).toBeNull()
+	})
+})
+
+describe('moveTargets', () => {
+	const tasks = parseTasks(note.split('\n'))
+	const names = (key: Parameters<typeof moveTargets>[0]) =>
+		moveTargets(key, tasks).map((task) => task.name)
+
+	it('offers every other task for a finished clock', () => {
+		expect(
+			names({ taskName: 'Deep work', start: at(9), end: at(10, 30) })
+		).toEqual(['Email'])
+	})
+
+	it('leaves out running tasks for a running clock', () => {
+		const withRunning = parseTasks(
+			`${note}\n- [ ] Call\n      [clock::2026-08-03T13:30:00]\n- [ ] Review`.split(
+				'\n'
+			)
+		)
+		expect(
+			moveTargets(
+				{ taskName: 'Email', start: at(13), end: null },
+				withRunning
+			).map((task) => task.name)
+		).toEqual(['Deep work', 'Deep work', 'Review'])
+	})
+})
+
+describe('describeClockMoved', () => {
+	it('names the moved clock, then its new task', () => {
+		expect(
+			plainNoticeText(
+				describeClockMoved(
+					{ taskName: 'Deep work', start: at(9), end: at(10, 30) },
+					'Email'
+				)
+			)
+		).toBe('⤴️ Moved "Deep work" 09:00–10:30 to "Email"')
+	})
+})
+
 describe('describeClockAdded', () => {
 	it('names the task and the times', () => {
 		expect(
@@ -755,6 +868,7 @@ describe('clockActions', () => {
 			'open',
 			'reopen',
 			'duplicate',
+			'move',
 			'delete',
 		])
 	})
@@ -764,14 +878,25 @@ describe('clockActions', () => {
 		expect(actionsAt('Deep work', at(9))).toEqual([
 			'open',
 			'duplicate',
+			'move',
 			'delete',
 		])
 		// Email runs since 13:00.
-		expect(actionsAt('Email', at(10))).toEqual(['open', 'duplicate', 'delete'])
+		expect(actionsAt('Email', at(10))).toEqual([
+			'open',
+			'duplicate',
+			'move',
+			'delete',
+		])
 	})
 
 	it('duplicates a running clock too, but never reopens it', () => {
-		expect(actionsAt('Email', at(13))).toEqual(['open', 'duplicate', 'delete'])
+		expect(actionsAt('Email', at(13))).toEqual([
+			'open',
+			'duplicate',
+			'move',
+			'delete',
+		])
 	})
 })
 

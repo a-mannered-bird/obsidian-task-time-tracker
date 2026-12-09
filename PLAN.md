@@ -121,6 +121,7 @@ Decisions: [Timeline tab](docs/decisions/2026-11-11-timeline-tab.md), [Timeline 
 - [x] Alt-drag a block to duplicate it where it is dropped (`dragCopyTimes` in core, tested); E2E to another task with Undo, and to the same task.
 - [x] Try pinch zoom and the ⋯ button on a real touch device (E2E runs desktop Chromium with synthetic touch input).
 - [x] Draw a block on empty space, pick its task, insert the clock in time order (new task line when needed), Undo; unit-tested in core, E2E for an existing and a new task.
+- [x] Migrate to… in the block menu: move a clock, running or not, to another task with its times, Undo (`moveClock` / `moveTargets` in core, tested); E2E to a note task with Undo.
 
 ## Phase 11: Tracker tab redesign
 

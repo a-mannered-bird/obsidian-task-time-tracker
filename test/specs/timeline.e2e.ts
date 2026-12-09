@@ -755,6 +755,7 @@ describe('timeline tab', function () {
 			'Go to clock line',
 			'Remove end time',
 			'Duplicate as…',
+			'Migrate to…',
 			'Delete clock line',
 		],
 		[
@@ -905,6 +906,36 @@ describe('timeline tab', function () {
 		)
 		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
 		assert.strictEqual(await waitForChange(duplicated), before)
+	})
+
+	it('migrates a clock to another task from the block menu, then undoes it', async function () {
+		await openTimeline()
+		const before = await obsidianPage.read(NOTE)
+
+		await chooseFromMenu(
+			'Task A, 09:00 to 09:30',
+			finishedLatestClockMenu('Task A'),
+			'Migrate to…'
+		)
+		await pickTask('Migrate 09:00–09:30 to…', 'Email', 'Email')
+
+		await expect(block('Email, 09:00 to 09:30')).toBeDisplayed()
+		const clock = '      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]'
+		const migrated = await waitForChange(before)
+		// Task A keeps its line, without its only clock.
+		assert.strictEqual(
+			migrated,
+			before
+				.replace(`${clock}\n`, '')
+				.replace('- [ ] Email', `- [ ] Email\n${clock}`)
+		)
+
+		await clickNoticeButton(
+			noticeWith('Moved "Task A" 09:00–09:30 to "Email"'),
+			'Undo'
+		)
+		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
+		assert.strictEqual(await waitForChange(migrated), before)
 	})
 
 	it('duplicates a clock as its own task, then resizes the copy', async function () {

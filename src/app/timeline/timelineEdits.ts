@@ -6,8 +6,11 @@ import {
 	describeClockAdded,
 	describeClockDeleted,
 	describeClockDuplicated,
+	describeClockMoved,
 	finishClock,
 	formatTimeOfDay,
+	moveClock,
+	moveTargets,
 	removeClock,
 	retimeClock,
 	type ClockTarget,
@@ -170,5 +173,30 @@ export async function deleteClockLine(
 	)
 	if (!wrote(outcome)) return false
 	showUndoNotice(plugin, edit, describeClockDeleted(key.taskName, key))
+	return true
+}
+
+/**
+ * Ask for another task, then move the clock `key` to it with its times
+ * (adding the task to the note when it is new). True when it moved.
+ */
+export async function moveClockLine(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	key: ClockKey
+): Promise<boolean> {
+	const note = await readTaskNote(plugin, file)
+	const picked = await pickNoteTask(plugin, file.path, note, {
+		choices: (version) => moveTargets(key, version.tasks),
+		placeholder: `Migrate ${formatTimeOfDay(key.start)}–${key.end ? formatTimeOfDay(key.end) : 'now'} to…`,
+		includeVault: true,
+	})
+	if (!picked) return false
+	const edit = plugin.history.begin()
+	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
+		moveClock(content, key, picked)
+	)
+	if (!wrote(outcome)) return false
+	showUndoNotice(plugin, edit, describeClockMoved(key, picked.name))
 	return true
 }
