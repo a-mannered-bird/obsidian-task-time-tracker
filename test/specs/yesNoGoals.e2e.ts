@@ -1,0 +1,274 @@
+import assert from 'node:assert'
+import { browser, expect } from '@wdio/globals'
+import { obsidianPage } from 'wdio-obsidian-service'
+import { openDailyView } from './support/dailyView'
+import { dayNote } from './support/days'
+import { resetVault } from './support/vault'
+
+/**
+ * Yes/no goals: answered on their card, by the prompt of a ticked task,
+ * added from the Add goal card, and merged in Manage goals. Each test
+ * asserts the exact goal lines written.
+ */
+
+const today = dayNote(0)
+
+async function writeNote(path: string, lines: string[]): Promise<string> {
+	const content = `${lines.join('\n')}\n`
+	await obsidianPage.write(path, content)
+	return content
+}
+
+async function waitForChange(path: string, before: string): Promise<string> {
+	await browser.waitUntil(
+		async () => (await obsidianPage.read(path)) !== before,
+		{ timeoutMsg: `${path} was not rewritten` }
+	)
+	return obsidianPage.read(path)
+}
+
+const card = (title: string) =>
+	browser.$(`[role="listitem"][aria-label="${title}"]`)
+
+const answerButton = (label: string, title: string) =>
+	card(title).$(`button[aria-label="${label}: ${title}"]`)
+
+/** The modal on top of the stack, once it holds a picker or prompt. */
+async function topModal() {
+	await browser.waitUntil(
+		async () => (await browser.$$('.modal-container').getElements()).length > 0
+	)
+	const containers = await browser.$$('.modal-container').getElements()
+	return containers[containers.length - 1]!.$('.modal')
+}
+
+describe('yes/no goals', function () {
+	beforeEach(async function () {
+		await resetVault()
+	})
+
+	it('answers a goal and an avoidance on their cards, and clears an answer', async function () {
+		let content = await writeNote(today.path, [
+			'- [ ] Evening',
+			'      [goal::stretched /yes]',
+			'      [goal::snacks /no]',
+		])
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Goals')
+
+		await expect(
+			browser.$('[role="list"][aria-label="Evening"]')
+		).toHaveChildren(2)
+		// The avoidance reads as the goal it is, and is on track until it slips.
+		await expect(
+			card('Evening · stretched').$(
+				'[aria-label="Answer of Evening · stretched"]'
+			)
+		).toHaveText('Not yet')
+		await expect(
+			card('Evening · no snacks').$(
+				'[aria-label="Answer of Evening · no snacks"]'
+			)
+		).toHaveText('On track')
+
+		await answerButton('Done', 'Evening · stretched').click()
+		content = await waitForChange(today.path, content)
+		assert.deepStrictEqual(content.split('\n'), [
+			'- [ ] Evening',
+			'      [goal::stretched yes/yes]',
+			'      [goal::snacks /no]',
+			'',
+		])
+		await expect(answerButton('Done', 'Evening · stretched')).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		)
+		await expect(
+			card('Evening · stretched').$(
+				'[aria-label="Answer of Evening · stretched"]'
+			)
+		).toHaveText('Done')
+
+		// Slipped writes yes: the snack happened.
+		await answerButton('Slipped', 'Evening · no snacks').click()
+		content = await waitForChange(today.path, content)
+		assert.deepStrictEqual(content.split('\n'), [
+			'- [ ] Evening',
+			'      [goal::stretched yes/yes]',
+			'      [goal::snacks yes/no]',
+			'',
+		])
+		await expect(
+			card('Evening · no snacks').$(
+				'[aria-label="Answer of Evening · no snacks"]'
+			)
+		).toHaveText('Slipped')
+		await expect(card('Evening · no snacks')).toHaveElementClass('is-over')
+
+		// Clicking the answer again clears it.
+		await answerButton('Slipped', 'Evening · no snacks').click()
+		content = await waitForChange(today.path, content)
+		assert.deepStrictEqual(content.split('\n'), [
+			'- [ ] Evening',
+			'      [goal::stretched yes/yes]',
+			'      [goal::snacks /no]',
+			'',
+		])
+		await expect(
+			card('Evening · no snacks').$(
+				'[aria-label="Answer of Evening · no snacks"]'
+			)
+		).toHaveText('On track')
+	})
+
+	it('asks every unanswered yes/no goal when its task is ticked, avoidances included', async function () {
+		await writeNote(today.path, [
+			'- [ ] Evening',
+			'      [goal::stretched /yes]',
+			'      [goal::snacks /no]',
+		])
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Tracker')
+		const bars = browser.$('ul[aria-label="Goals"]')
+		await expect(bars).toHaveChildren(2)
+		await expect(
+			bars.$('button[aria-label="🎯 no snacks · On track"]')
+		).toBeDisplayed()
+		await browser.$('input[aria-label="Mark Evening done"]').click()
+
+		const first = await topModal()
+		await expect(first.$('.modal-title')).toHaveText('Evening · stretched')
+		await expect(first.$('button.mod-cta')).toHaveText('Done')
+		await first.$('button=Not done').click()
+
+		const second = await topModal()
+		await expect(second.$('.modal-title')).toHaveText('Evening · no snacks')
+		await expect(second.$('button.mod-cta')).toHaveText('Kept')
+		await second.$('button=Kept').click()
+
+		await browser.waitUntil(
+			async () =>
+				(await obsidianPage.read(today.path)).includes('snacks no/no'),
+			{ timeoutMsg: 'the answers were not written' }
+		)
+		assert.deepStrictEqual((await obsidianPage.read(today.path)).split('\n'), [
+			'- [x] Evening',
+			'      [goal::stretched no/yes]',
+			'      [goal::snacks no/no]',
+			'',
+		])
+		await expect(
+			bars.$('button[aria-label="🎯 no snacks · Kept"]')
+		).toBeDisplayed()
+	})
+
+	it('adds a goal to avoid from the Add goal card', async function () {
+		const content = await writeNote(today.path, ['- [ ] Evening'])
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Goals')
+		await browser.$('button=Add goal').click()
+
+		const taskPicker = browser.$('.prompt')
+		await expect(taskPicker.$('input')).toHaveAttribute(
+			'placeholder',
+			'Set a goal for which task?'
+		)
+		await browser.keys([...'Evening'])
+		await expect(
+			taskPicker.$('.suggestion-item:nth-child(1 of .suggestion-item)')
+		).toHaveText(expect.stringContaining('Evening'))
+		await browser.keys('Enter')
+
+		const metricInput = browser.$(
+			'.prompt input[placeholder^="Which goal for Evening?"]'
+		)
+		await expect(metricInput).toBeDisplayed()
+		await browser.keys([...'snacks'])
+		await expect(browser.$('.prompt .suggestion-item.is-selected')).toHaveText(
+			'➕ New metric "snacks"'
+		)
+		await browser.keys('ArrowDown')
+		await expect(browser.$('.prompt .suggestion-item.is-selected')).toHaveText(
+			'➕ New yes/no goal "snacks"…'
+		)
+		await browser.keys('Enter')
+
+		const step = await topModal()
+		await expect(step.$('.modal-title')).toHaveText('snacks for Evening')
+		await expect(step.$('button.mod-cta')).toHaveText('Do it')
+		await step.$('button=Avoid it').click()
+
+		const written = await waitForChange(today.path, content)
+		assert.deepStrictEqual(written.split('\n'), [
+			'- [ ] Evening',
+			'      [goal::snacks /no]',
+			'',
+		])
+		await expect(card('Evening · no snacks')).toBeDisplayed()
+	})
+
+	it('merges two yes/no goals in Manage goals, a slip on either line kept', async function () {
+		const path = '2026-08-02.md'
+		const before = await writeNote(path, [
+			'- [ ] Evening',
+			'      [goal::snacks no/no]',
+			'      [goal::sweets yes/no]',
+		])
+		await browser.waitUntil(
+			() =>
+				browser.executeObsidian(
+					({ plugins }, path) =>
+						plugins.obsidianTaskTimeTracker.vaultTasks
+							.notes()
+							.some(
+								(note) =>
+									note.path === path &&
+									note.tasks.some((task) => task.goals.length === 2)
+							),
+					path
+				),
+			{ timeoutMsg: 'the index did not pick the goals up' }
+		)
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:manage-metrics'
+		)
+		const panel = browser.$(
+			'.task-time-tracker-manager-modal [aria-labelledby="task-time-tracker-manager-tab-metrics"]'
+		)
+		await expect(panel.$('table')).toBeDisplayed()
+		// A yes/no goal has no unit and counts its yes.
+		// Rows: snacks, sweets (one task each, by name), then the time goals.
+		// Cells: select, swatch, emoji, goal, unit, total shows, tasks, total.
+		await expect(panel.$('tbody')).toHaveChildren(3)
+		await expect(panel.$('tbody tr:nth-child(2) td:nth-of-type(4)')).toHaveText(
+			'sweets'
+		)
+		await expect(panel.$('tbody tr:nth-child(2) td:nth-of-type(5)')).toHaveText(
+			'yes/no'
+		)
+		await expect(panel.$('tbody tr:nth-child(2) td:nth-of-type(8)')).toHaveText(
+			'1 yes'
+		)
+
+		await panel.$('input[aria-label="Select snacks"]').click()
+		await panel.$('input[aria-label="Select sweets"]').click()
+		await expect(panel).toHaveText(expect.stringContaining('2 selected'))
+		await panel.$('button=Merge…').click()
+
+		const confirm = await topModal()
+		await expect(confirm.$('.modal-title')).toHaveText('Merge 2 goals')
+		const mergeButton = confirm.$('button=Merge')
+		await expect(mergeButton).toBeDisabled()
+		await confirm.$('select').selectByVisibleText('snacks')
+		await confirm.$('input[type="text"]').setValue('snacks')
+		await expect(mergeButton).toBeEnabled()
+		await mergeButton.click()
+		await waitForChange(path, before)
+
+		// Kept on one line, slipped on the other: a slip.
+		assert.strictEqual(
+			await obsidianPage.read(path),
+			['- [ ] Evening', '      [goal::snacks yes/no]', ''].join('\n')
+		)
+	})
+})

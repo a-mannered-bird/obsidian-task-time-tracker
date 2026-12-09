@@ -511,7 +511,14 @@ export function detectMetricIssues(
 	const mixed = metrics.flatMap(({ metric, units, checkLines = 0 }) => {
 		const numberLines = units.reduce((sum, { count }) => sum + count, 0)
 		return checkLines > 0 && numberLines > 0
-			? [{ kind: 'metric-kinds' as const, name: metric, checkLines, numberLines }]
+			? [
+					{
+						kind: 'metric-kinds' as const,
+						name: metric,
+						checkLines,
+						numberLines,
+					},
+				]
 			: []
 	})
 	return [...similar, ...drifting, ...mixed]

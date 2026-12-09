@@ -94,7 +94,7 @@ export function goalCards(
 			const common = {
 				key,
 				id: goalKeyId(key),
-				title: `${task.name} · ${goalLabel(goal)}`,
+				title: `${task.name} · ${goalTitle(goal)}`,
 				tag: null,
 				running: isRunning(task),
 			}
@@ -216,7 +216,11 @@ export function describeAnswer(card: Pick<GoalCard, 'goal' | 'state'>): string {
 	const { goal, state } = card
 	if (goal.kind !== 'check') return ''
 	if (goal.target === null) {
-		return goal.achieved === null ? 'Not answered' : goal.achieved ? 'Yes' : 'No'
+		return goal.achieved === null
+			? 'Not answered'
+			: goal.achieved
+				? 'Yes'
+				: 'No'
 	}
 	const labels = answerLabels(goal)
 	if (state === 'done') return labels.met
@@ -238,10 +242,7 @@ export function answerLabels(goal: Pick<CheckGoal, 'target'>): AnswerLabels {
  * wants): its target's answer, or the other one. Clicking the answer already
  * there clears it. A goal without a target reads met as `yes`.
  */
-export function answerFor(
-	goal: CheckGoal,
-	met: boolean
-): boolean | null {
+export function answerFor(goal: CheckGoal, met: boolean): boolean | null {
 	const wanted = goal.target ?? true
 	const answer = met ? wanted : !wanted
 	return goal.achieved === answer ? null : answer
@@ -455,7 +456,7 @@ export function goalSuggestions(
 				{
 					id: goalKeyId(key),
 					key,
-					title: `${name} · ${goalLabel(goal)}`,
+					title: `${name} · ${goalTitle(goal)}`,
 					tag: null,
 					goal: targetOnly(goal),
 				},

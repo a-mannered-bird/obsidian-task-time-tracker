@@ -99,8 +99,8 @@ export async function setTagGoalFlow(plugin: TaskTimeTracker): Promise<void> {
 		create: (query) => {
 			const typed = typedTag(query)
 			return typed && !taken.has(typed)
-				? { label: `➕ New tag "${typed}"`, value: typed }
-				: null
+				? [{ label: `➕ New tag "${typed}"`, value: typed }]
+				: []
 		},
 	})
 	if (tag) await promptTagGoal(plugin, tag)

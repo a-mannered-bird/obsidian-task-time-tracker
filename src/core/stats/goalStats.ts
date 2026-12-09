@@ -345,7 +345,8 @@ export function describeAchieved(row: GoalStatsRow): string {
 
 /** `5 of 7 days`, `· yes on 9 days in all` when days without a target add. */
 function describeCheckAchieved(row: GoalStatsRow): string {
-	const inAll = row.withoutTarget && `yes on ${days(row.withoutTarget.inAll)} in all`
+	const inAll =
+		row.withoutTarget && `yes on ${days(row.withoutTarget.inAll)} in all`
 	if (inAll && row.daysWithTarget === 0) return inAll
 	const judged = `${row.achieved ?? 0} of ${days(row.daysWithTarget)}`
 	return inAll ? `${judged} · ${inAll}` : judged

@@ -79,14 +79,11 @@ export function completesAllGoals(
 	released = false
 ): boolean {
 	if (allGoalsState(cards) === 'open') return false
-	const onlyLimits = judgedCards(cards).every((card) =>
-		heldByDayEnd(card.goal)
-	)
+	const onlyLimits = judgedCards(cards).every((card) => heldByDayEnd(card.goal))
 	if (released) return !onlyLimits || dayEnded
 	return crossings.some(
 		({ card, sound }) =>
-			sound === 'reached' &&
-			(onlyLimits ? dayEnded : !heldByDayEnd(card.goal))
+			sound === 'reached' && (onlyLimits ? dayEnded : !heldByDayEnd(card.goal))
 	)
 }
 

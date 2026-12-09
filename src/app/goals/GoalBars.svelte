@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { GoalCard } from 'core/goals/goalCards'
 	import type { GoalKey } from 'core/goals/goalEdits'
-	import type { MetricGoal } from 'core/model/types/goals'
+	import { isLimit } from 'core/model/goals'
+	import type { CheckGoal, MetricGoal } from 'core/model/types/goals'
 	import {
 		describeGoalBar,
 		goalColor,
@@ -17,8 +18,8 @@
 		metricSettings: MetricSettings
 		/** Goals whose bar the user hid from the tracker. */
 		hidden: GoalKey[]
-		/** A metric goal's bar records its result. */
-		onrecord: (taskName: string, goal: MetricGoal) => void
+		/** A metric or yes/no goal's bar records its result. */
+		onrecord: (taskName: string, goal: MetricGoal | CheckGoal) => void
 		/** A bar's emoji, and a time goal's bar, open the Goals tab. */
 		onedit: (goalId: string) => void
 	}
@@ -41,19 +42,21 @@
 					class="goal-bar"
 					class:is-done={card.state === 'done'}
 					class:is-over={card.state === 'over'}
-					class:is-at-most={card.goal.atMost}
+					class:is-at-most={isLimit(card.goal)}
 					class:is-untargeted={card.target === null}
 					aria-label={description}
 					use:instantTooltip={() => [
 						description,
-						card.goal.kind === 'metric'
-							? 'Click to record the result'
-							: 'Click to open it in the Goals tab',
+						card.goal.kind === 'time'
+							? 'Click to open it in the Goals tab'
+							: card.goal.kind === 'check'
+								? 'Click to answer'
+								: 'Click to record the result',
 					]}
 					onclick={() =>
-						card.goal.kind === 'metric'
-							? onrecord(card.key.taskName, card.goal)
-							: onedit(card.id)}
+						card.goal.kind === 'time'
+							? onedit(card.id)
+							: onrecord(card.key.taskName, card.goal)}
 				>
 					<span class="track"><span class="fill"></span></span>
 				</button>

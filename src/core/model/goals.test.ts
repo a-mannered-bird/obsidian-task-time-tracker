@@ -87,12 +87,21 @@ describe('parseGoal', () => {
 
 	it.each([
 		['stretched /yes', { metric: 'stretched', achieved: null, target: true }],
-		['stretched yes/yes', { metric: 'stretched', achieved: true, target: true }],
-		['stretched no/yes', { metric: 'stretched', achieved: false, target: true }],
+		[
+			'stretched yes/yes',
+			{ metric: 'stretched', achieved: true, target: true },
+		],
+		[
+			'stretched no/yes',
+			{ metric: 'stretched', achieved: false, target: true },
+		],
 		['snacks /no', { metric: 'snacks', achieved: null, target: false }],
 		['snacks yes/no', { metric: 'snacks', achieved: true, target: false }],
 		['stretched yes', { metric: 'stretched', achieved: true, target: null }],
-		['Stretched YES/Yes', { metric: 'Stretched', achieved: true, target: true }],
+		[
+			'Stretched YES/Yes',
+			{ metric: 'Stretched', achieved: true, target: true },
+		],
 		['5k run: no/yes', { metric: '5k run', achieved: false, target: true }],
 	])('reads the yes/no goal %s', (text, expected) => {
 		expect(parseGoal(text)).toEqual({ goal: { kind: 'check', ...expected } })

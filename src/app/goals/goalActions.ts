@@ -1,5 +1,10 @@
 import type { TFile } from 'obsidian'
-import type { Goal, MetricGoal, TagGoal } from 'core/model/types/goals'
+import type {
+	CheckGoal,
+	Goal,
+	MetricGoal,
+	TagGoal,
+} from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import {
 	describeGoalDeleted,
@@ -10,7 +15,10 @@ import {
 	describeSuggestionsRejected,
 	describeSuggestionsReset,
 	daySuggestions,
+	answerFor,
+	answerLabels,
 	goalLabel,
+	goalTitle,
 	unmetMetricGoals,
 	NO_SUGGESTION_TO_ACCEPT,
 	NO_SUGGESTION_TO_REJECT,
@@ -30,6 +38,7 @@ import {
 	hasGoalKey,
 	metricNameProblem,
 	applyChange,
+	parseTypedAnswer,
 	parseTypedChange,
 	parseTypedTarget,
 	parseTypedTargetEdit,
@@ -64,6 +73,7 @@ import type { SoundChoice } from 'core/goals/goalSounds'
 import type { WarningThreshold } from 'core/goals/goalWarnings'
 import type { TaskChoice } from 'core/tracking/toggle'
 import { pickOption, type PickerOption } from 'app/kit/OptionSuggestModal'
+import { promptChoice } from 'app/kit/ChoiceModal'
 import {
 	promptFields,
 	promptText,
@@ -105,6 +115,49 @@ export async function setGoalAchieved(
 				? { ...goal, achieved: applyChange(goal.achieved, change) }
 				: goal,
 		describeGoalRecorded
+	)
+}
+
+/**
+ * Answer a yes/no goal from its card: `met` for the outcome it wants (Done,
+ * Kept), else the other one; clicking the answer already there clears it.
+ */
+export async function answerCheckGoal(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	key: GoalKey,
+	met: boolean
+): Promise<void> {
+	await editGoal(
+		plugin,
+		file,
+		key,
+		(goal) =>
+			goal.kind === 'check'
+				? { ...goal, achieved: answerFor(goal, met) }
+				: goal,
+		describeGoalRecorded
+	)
+}
+
+/**
+ * Turn a yes/no goal into its opposite: a goal to do into one to avoid, and
+ * back. Its answer is dropped, meaning the opposite now.
+ */
+export async function flipCheckGoal(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	key: GoalKey
+): Promise<void> {
+	await editGoal(
+		plugin,
+		file,
+		key,
+		(goal) =>
+			goal.kind === 'check'
+				? { ...goal, achieved: null, target: goal.target === false }
+				: goal,
+		describeGoalSet
 	)
 }
 
@@ -526,10 +579,14 @@ export async function chooseGoalSound(
 	return true
 }
 
-/** What the metric picker returns: the time goal, a known metric or a new one. */
+/**
+ * What the metric picker returns: the time goal, a known metric or a new
+ * one, a yes/no goal with the target of its latest line (null: new).
+ */
 type MetricChoice =
 	| { kind: 'time' }
 	| { kind: 'metric'; metric: string; unit: string | null }
+	| { kind: 'check'; metric: string; target: boolean | null }
 
 /**
  * Set goal…: pick a task (of the note, another note's, or a new one), a
@@ -579,22 +636,37 @@ async function pickMetric(
 			note: 'from the clocks',
 			value: { kind: 'time' },
 		},
-		...plugin.vaultTasks.metrics().map(({ metric, unit }) => ({
-			label: metric,
-			note: unit,
-			value: { kind: 'metric' as const, metric, unit },
-		})),
+		...plugin.vaultTasks.metrics().map(
+			({ metric, unit, check }): PickerOption<MetricChoice> =>
+				check
+					? {
+							label: metric,
+							note: 'yes/no',
+							value: { kind: 'check', metric, target: check.target },
+						}
+					: {
+							label: metric,
+							note: unit,
+							value: { kind: 'metric', metric, unit },
+						}
+		),
 	]
 	return pickOption(plugin.app, {
-		placeholder: `Which goal for ${taskName}? Type a name for a new metric`,
+		placeholder: `Which goal for ${taskName}? Type a name for a new one`,
 		options,
-		create: (query) =>
+		create: (query): PickerOption<MetricChoice>[] =>
 			metricNameProblem(query)
-				? null
-				: {
-						label: `➕ New metric "${query}"`,
-						value: { kind: 'metric', metric: query, unit: null },
-					},
+				? []
+				: [
+						{
+							label: `➕ New metric "${query}"`,
+							value: { kind: 'metric', metric: query, unit: null },
+						},
+						{
+							label: `➕ New yes/no goal "${query}"…`,
+							value: { kind: 'check', metric: query, target: null },
+						},
+					],
 	})
 }
 
@@ -604,6 +676,20 @@ async function promptGoal(
 	metric: MetricChoice
 ): Promise<Goal | null> {
 	const { app } = plugin
+	if (metric.kind === 'check') {
+		const target = await promptChoice(app, {
+			title: `${metric.metric} for ${taskName}`,
+			description: `Is "${metric.metric}" something to do, or to avoid?`,
+			choices: [
+				{ label: 'Do it', icon: 'check', value: true },
+				{ label: 'Avoid it', icon: 'ban', value: false },
+			],
+			preselected: metric.target === false ? 1 : 0,
+		})
+		return target === null
+			? null
+			: { kind: 'check', metric: metric.metric, achieved: null, target }
+	}
 	if (metric.kind === 'time') {
 		const typed = await promptText(app, {
 			title: `Time goal for ${taskName}`,
@@ -622,9 +708,22 @@ async function promptGoal(
 				'Type the target and its unit, or only the unit for no target. Put < in front for at most, like <3 cups.',
 			label: 'Target and unit',
 			placeholder: '10 km',
-			validate: (text) => errorOf(parseTypedTargetUnit(text)),
+			validate: (text) =>
+				parseTypedAnswer(text) === null
+					? errorOf(parseTypedTargetUnit(text))
+					: null,
 		})
 		if (typed === null) return null
+		// Not advertised: yes or no makes it a yes/no goal.
+		const answer = parseTypedAnswer(typed)
+		if (answer !== null) {
+			return {
+				kind: 'check',
+				metric: metric.metric,
+				achieved: null,
+				target: answer,
+			}
+		}
 		const parsed = parseTypedTargetUnit(typed)
 		return 'error' in parsed
 			? null
@@ -682,7 +781,7 @@ export async function recordGoalResultFlow(
 	const { file } = target
 	const note = file ? await readTaskNote(plugin, file) : null
 	const withMetrics = (note?.tasks ?? []).filter((task) =>
-		task.goals.some((goal) => goal.kind === 'metric')
+		task.goals.some((goal) => goal.kind !== 'time')
 	)
 	if (!file || withMetrics.length === 0) {
 		showNotice(
@@ -700,7 +799,8 @@ export async function recordGoalResultFlow(
 	const task = withMetrics.find((t) => t.name === taskName)
 	if (!task) return
 	const metrics = task.goals.filter(
-		(goal): goal is MetricGoal & { lineIndex: number } => goal.kind === 'metric'
+		(goal): goal is (MetricGoal | CheckGoal) & { lineIndex: number } =>
+			goal.kind !== 'time'
 	)
 	const goal =
 		metrics.length === 1
@@ -708,8 +808,8 @@ export async function recordGoalResultFlow(
 			: await pickOption(plugin.app, {
 					placeholder: `Which goal of ${task.name}?`,
 					options: metrics.map((m) => ({
-						label: goalLabel(m),
-						note: m.unit,
+						label: goalTitle(m),
+						note: m.kind === 'metric' ? m.unit : 'yes/no',
 						value: m,
 					})),
 				})
@@ -769,9 +869,13 @@ export async function recordGoalResult(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	taskName: string,
-	goal: MetricGoal,
+	goal: MetricGoal | CheckGoal,
 	{ notice, checkbox }: { notice: boolean; checkbox?: PromptCheckbox }
 ): Promise<void> {
+	if (goal.kind === 'check') {
+		await recordAnswer(plugin, file, taskName, goal, { notice, checkbox })
+		return
+	}
 	const shownTarget = formatTargetField(goal)
 	const typed = await promptFields(plugin.app, {
 		checkbox,
@@ -816,6 +920,47 @@ export async function recordGoalResult(
 					atMost: target.atMost,
 				}),
 			}
+			return recorded
+		})
+	)
+	const write = recorder.written()
+	if (!wrote(outcome) || !write || !recorded) return
+	const message = describeGoalRecorded(taskName, recorded)
+	if (notice) showUndoNotice(plugin, edit, message)
+	else commitSilently(plugin, edit, message)
+}
+
+/**
+ * Ask a yes/no goal's answer with two buttons worded by outcome (Done / Not
+ * done, Kept / Slipped), and write it. Without a target, Yes / No.
+ */
+async function recordAnswer(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	taskName: string,
+	goal: CheckGoal,
+	{ notice, checkbox }: { notice: boolean; checkbox?: PromptCheckbox }
+): Promise<void> {
+	const labels =
+		goal.target === null ? { met: 'Yes', missed: 'No' } : answerLabels(goal)
+	const wanted = goal.target ?? true
+	const answer = await promptChoice(plugin.app, {
+		title: `${taskName} · ${goalTitle(goal)}`,
+		checkbox,
+		choices: [
+			{ label: labels.met, icon: 'check', value: wanted },
+			{ label: labels.missed, icon: 'x', value: !wanted },
+		],
+	})
+	if (answer === null) return
+	const key = { taskName, metric: goal.metric, unit: '' }
+	let recorded: CheckGoal | null = null
+	const edit = plugin.history.begin()
+	const recorder = recordWrites(noteIo(plugin, file, edit))
+	const outcome = await rewriteNote(recorder.io, (content) =>
+		updateGoal(content, key, (current) => {
+			if (current.kind !== 'check') return current
+			recorded = { ...current, achieved: answer }
 			return recorded
 		})
 	)

@@ -8,6 +8,7 @@ import {
 } from 'core/model/goals'
 import type { AggregationRule } from 'core/model/types/goals'
 import type { IndexedNote } from 'core/index/vaultTaskIndex'
+import { NOTICE_ICON } from 'core/model/noticeText'
 
 type MetricCounts = {
 	/** Task names with a goal of the metric on at least one line. */
@@ -187,6 +188,11 @@ function metricInfo(
  */
 export function isCheckMetric(info: NamedMetricInfo): boolean {
 	return info.checkLines > 0 && info.units.length === 0
+}
+
+/** The notice of a unit change asked for a yes/no metric. */
+export function describeNoUnit(metric: string): string {
+	return `${NOTICE_ICON.info} "${metric}" is a yes/no goal: it has no unit.`
 }
 
 /** Metrics containing the query, case folded. */

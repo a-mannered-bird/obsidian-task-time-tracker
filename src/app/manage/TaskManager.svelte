@@ -174,6 +174,7 @@
 		'similar-tag': 'spell-check',
 		'similar-metric': 'spell-check',
 		'metric-units': 'ruler',
+		'metric-kinds': 'circle-check',
 	}
 
 	async function dismiss(keys: string[], kind?: IssueKind) {
@@ -254,6 +255,7 @@
 					case 'similar-tag':
 					case 'similar-metric':
 					case 'metric-units':
+					case 'metric-kinds':
 						// Raised on the Tags and Metrics tabs only.
 						break
 					default:

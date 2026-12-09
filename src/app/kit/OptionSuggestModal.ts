@@ -10,8 +10,11 @@ export type PickerOption<T> = {
 type Options<T> = {
 	placeholder: string
 	options: PickerOption<T>[]
-	/** An extra row built from the typed text (e.g. a new metric); null for none. */
-	create?: (query: string) => PickerOption<T> | null
+	/**
+	 * Extra rows built from the typed text (e.g. a new metric), when it names
+	 * no option exactly; empty for none.
+	 */
+	create?: (query: string) => PickerOption<T>[]
 }
 
 /**
@@ -48,8 +51,8 @@ class OptionSuggestModal<T> extends SuggestModal<PickerOption<T>> {
 			(option) => option.label.toLowerCase() === needle
 		)
 		const created =
-			needle && !exact ? this.options.create?.(query.trim()) : null
-		return created ? [...matching, created] : matching
+			needle && !exact ? (this.options.create?.(query.trim()) ?? []) : []
+		return [...matching, ...created]
 	}
 
 	renderSuggestion(option: PickerOption<T>, el: HTMLElement): void {

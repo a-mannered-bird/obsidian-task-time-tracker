@@ -15,6 +15,7 @@ import {
 	type AggregationRuleOf,
 } from 'core/model/goals'
 import { getIndent, parseTasks } from 'core/model/parser'
+import { NOTICE_ICON } from 'core/model/noticeText'
 import type { VaultTaskIndex } from 'core/index/vaultTaskIndex'
 
 /** A vault-wide edit of the metric goal lines, as the Metrics tab runs it. */
@@ -71,7 +72,8 @@ export function metricNameProblem(name: string): string | null {
 	// Brackets would end the `[goal::…]` field early; the parser never sees them.
 	if (/[[\]]/.test(trimmed)) return problem
 	// A yes/no goal's answer would be read from the name: `say no /yes`.
-	if (/(^|\s)(yes|no)$/i.test(trimmed)) return 'A goal name cannot end with yes or no'
+	if (/(^|\s)(yes|no)$/i.test(trimmed))
+		return 'A goal name cannot end with yes or no'
 	const sample: Goal = {
 		kind: 'metric',
 		metric: trimmed,
@@ -245,9 +247,10 @@ function planFold(
 }
 
 /**
- * Why the metrics cannot be merged into `target`: one has yes/no goal lines
- * and another number lines, which never combine. Null when they can; a
- * rename of a metric already holding both changes nothing to it.
+ * Why the metrics cannot be merged into `target`, as a notice: one has
+ * yes/no goal lines and another number lines, which never combine. Null
+ * when they can; a rename of a metric already holding both changes nothing
+ * to it.
  */
 export function mergeKindsProblem(
 	index: VaultTaskIndex,
@@ -269,7 +272,7 @@ export function mergeKindsProblem(
 	if (!clash) return null
 	const quote = (set: Set<string>) =>
 		[...set].map((metric) => `"${metric}"`).join(', ')
-	return `${quote(yesNo)} ${yesNo.size === 1 ? 'is a yes/no goal' : 'are yes/no goals'} and ${quote(numbers)} ${numbers.size === 1 ? 'a number goal' : 'number goals'}: they cannot be merged.`
+	return `${NOTICE_ICON.warning} ${quote(yesNo)} ${yesNo.size === 1 ? 'is a yes/no goal' : 'are yes/no goals'} and ${quote(numbers)} ${numbers.size === 1 ? 'a number goal' : 'number goals'}: they cannot be merged.`
 }
 
 /** What an operation touches, from the index alone. */

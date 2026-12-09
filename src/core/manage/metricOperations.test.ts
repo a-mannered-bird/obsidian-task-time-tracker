@@ -12,6 +12,7 @@ import {
 	type MetricOperation,
 } from './metricOperations'
 import { VaultTaskIndex } from 'core/index/vaultTaskIndex'
+import { plainNoticeText } from 'core/model/noticeText'
 
 const NOTE = [
 	'- [ ] Run',
@@ -191,15 +192,19 @@ describe('yes/no metrics', () => {
 				kind: 'delete',
 				metrics: ['sweets'],
 			}).content
-		).toBe(['- [ ] Evening', '- [ ] Late', '      [goal::snacks /no]'].join('\n'))
+		).toBe(
+			['- [ ] Evening', '- [ ] Late', '      [goal::snacks /no]'].join('\n')
+		)
 	})
 
 	it('refuses to merge a yes/no metric with a number metric', async () => {
 		const index = new VaultTaskIndex(fakeVault(notes).source)
 		await index.ensureBuilt()
 		expect(mergeKindsProblem(index, ['sweets'], 'snacks')).toBeNull()
-		expect(mergeKindsProblem(index, ['cookies'], 'snacks')).toBe(
-			'"snacks" is a yes/no goal and "cookies" a number goal: they cannot be merged.'
+		expect(
+			plainNoticeText(mergeKindsProblem(index, ['cookies'], 'snacks')!)
+		).toBe(
+			'⚠️ "snacks" is a yes/no goal and "cookies" a number goal: they cannot be merged.'
 		)
 	})
 })
