@@ -2,6 +2,7 @@ import type { TagGoal, TimeGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import { formatGoal, formatGoalMinutes, isLimit } from 'core/model/goals'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
+import { formatClockMinutes } from 'core/model/time'
 import {
 	goalCards,
 	goalLabel,
@@ -131,19 +132,28 @@ export function crossingSound(crossings: GoalCrossing[]): GoalSound | null {
 	return crossings.length ? 'reached' : null
 }
 
-/** The notice naming the goal behind a sound. */
-export function describeCrossing({ card, sound }: GoalCrossing): string {
+/**
+ * The notice naming the goal behind a sound; `at`, for a crossing told
+ * later, says when it happened.
+ */
+export function describeCrossing(
+	{ card, sound }: GoalCrossing,
+	at: Date | null = null
+): string {
 	const owner = card.tag ?? noticeTask(card.key.taskName)
+	const when = at
+		? ` at ${formatClockMinutes(at.getHours() * 60 + at.getMinutes())}`
+		: ''
 	if (sound === 'reached')
-		return `${NOTICE_ICON.goal} Goal reached: ${owner} · ${formatGoal(card.goal)}.`
+		return `${NOTICE_ICON.goal} Goal reached${when}: ${owner} · ${formatGoal(card.goal)}.`
 	if (card.goal.kind === 'check') {
-		return `${NOTICE_ICON.warning} Slipped: ${owner} · ${goalLabel(card.goal)}.`
+		return `${NOTICE_ICON.warning} Slipped${when}: ${owner} · ${goalLabel(card.goal)}.`
 	}
 	const goal =
 		card.goal.kind === 'metric'
 			? formatGoal(card.goal)
 			: `${formatGoalMinutes(Math.floor(card.achieved ?? 0))} for at most ${formatGoalMinutes(card.target ?? 0)}`
-	return `${NOTICE_ICON.warning} Over the limit: ${owner} · ${goal}.`
+	return `${NOTICE_ICON.warning} Over the limit${when}: ${owner} · ${goal}.`
 }
 
 /** Every goal card of a note: its tasks' goals, then its tag goals. */

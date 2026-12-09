@@ -184,6 +184,7 @@ function untrackedIo(plugin: TaskTimeTracker, file: TFile): NoteIo {
 			let replaced = false
 			await plugin.app.vault.process(file, (current) => {
 				replaced = current === expected
+				if (replaced) plugin.dailyLogs.expectWrite(file.path, next)
 				return replaced ? next : current
 			})
 			return replaced

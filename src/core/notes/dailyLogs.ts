@@ -30,6 +30,11 @@ export type DailyLogChange = {
 	 * then; null when it was not cached.
 	 */
 	previous: { log: DailyLog; mtime: number } | null
+	/**
+	 * Made on this device, by the plugin or the user typing in an editor;
+	 * false for a write from outside (a sync, another app).
+	 */
+	local: boolean
 }
 
 /** Where the stats read the daily logs from (the vault's DailyLogStore). */

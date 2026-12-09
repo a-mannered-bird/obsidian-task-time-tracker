@@ -33,5 +33,6 @@ Why the plugin is the way it is: one file per decision, named after the day it w
 - 2026-12-07: [Goals without a target](2026-12-07-goals-without-a-target.md)
 - 2026-12-08: [Test coverage](2026-12-08-test-coverage.md)
 - 2026-12-08: [Goal warnings](2026-12-08-goal-warnings.md)
+- 2026-12-09: [Goal alerts and sync](2026-12-09-goal-alerts-and-sync.md)
 - 2026-12-09: [Mutation testing](2026-12-09-mutation-testing.md)
 - 2026-12-09: [Yes/no goals](2026-12-09-yes-no-goals.md)

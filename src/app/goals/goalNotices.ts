@@ -2,6 +2,7 @@ import type { Notice } from 'obsidian'
 import { isLimit } from 'core/model/goals'
 import { describeCrossing, type GoalCrossing } from 'core/goals/goalCrossings'
 import { describeWarning, type GoalWarning } from 'core/goals/goalWarnings'
+import type { MissedCrossing } from 'core/goals/missedCrossings'
 import { showSystemNotice } from 'app/kit/systemNotice'
 import { showActionNotice, type NoticeAction } from 'app/kit/undoNotice'
 
@@ -42,6 +43,12 @@ function showKept(id: string, message: string, action?: NoticeAction): void {
 export function showCrossingNotices(crossings: GoalCrossing[]): void {
 	for (const crossing of crossings)
 		showKept(crossing.card.id, describeCrossing(crossing))
+}
+
+/** One notice per goal that crossed while no alert could tell it. */
+export function showMissedNotices(missed: MissedCrossing[]): void {
+	for (const crossing of missed)
+		showKept(crossing.card.id, describeCrossing(crossing, crossing.at))
 }
 
 /**

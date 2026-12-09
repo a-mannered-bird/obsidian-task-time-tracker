@@ -1,8 +1,11 @@
-import type { DailyLog } from 'core/notes/dailyLogs'
+import type { App } from 'obsidian'
+import type { DailyLog, DailyLogChange } from 'core/notes/dailyLogs'
 import { isPastDay, isSameDay } from 'core/notes/dailyNotes'
 import { countedInAllGoals, goalAlert } from 'core/goals/allGoals'
 import { isDayOver } from 'core/goals/goalCards'
 import { noteGoalCards } from 'core/goals/goalCrossings'
+import { missedCrossings } from 'core/goals/missedCrossings'
+import { SyncWait } from 'core/goals/syncWait'
 import {
 	cardThresholds,
 	runningTaskNames,
@@ -13,14 +16,32 @@ import type TaskTimeTracker from 'main'
 import {
 	hideWarningNotices,
 	showCrossingNotices,
+	showMissedNotices,
 	showWarningNotices,
 } from './goalNotices'
+
+/** When the goal alerts last ran on this device (local storage, not synced). */
+const LAST_AWAKE_KEY = 'task-time-tracker-last-awake'
+
+function readLastAwake(app: App): number | null {
+	const saved: unknown = app.loadLocalStorage(LAST_AWAKE_KEY)
+	return typeof saved === 'number' && Number.isFinite(saved) ? saved : null
+}
+
+type CheckOptions = {
+	/** A change from outside: the alerts' baseline moves, nothing alerts. */
+	quiet?: boolean
+	/** Tell the time goals crossed since then. */
+	missedSince?: Date | null
+}
 
 /**
  * Goal sounds and notices, whether or not a daily view is open. Only the
  * notes not past yet (today's, and yesterday's until a later note exists,
  * for work going on past midnight) and the notes with a running clock are
  * watched: a bulk edit of past notes must not ring for each of them.
+ * Only the time passing and changes made on this device alert, after a
+ * wait for sync once Obsidian starts or the device wakes (`SyncWait`).
  */
 export function registerGoalAlerts(
 	plugin: TaskTimeTracker,
@@ -28,6 +49,11 @@ export function registerGoalAlerts(
 	stopTasks: (names: string[]) => Promise<void>
 ): void {
 	const { app, celebration, dailyLogs, goalWatch: watch, warningWatch } = plugin
+	const wait = new SyncWait(Date.now(), readLastAwake(app))
+	let timer: number | null = null
+	plugin.register(() => {
+		if (timer !== null) window.clearTimeout(timer)
+	})
 
 	function forget(path: string) {
 		watch.forget(path)
@@ -43,7 +69,12 @@ export function registerGoalAlerts(
 		return !isPastDay(app, config, target, now)
 	}
 
-	function check(log: DailyLog, now: Date, before: DailyLog | null = null) {
+	function check(
+		log: DailyLog,
+		now: Date,
+		before: DailyLog | null = null,
+		{ quiet = false, missedSince = null }: CheckOptions = {}
+	) {
 		const path = log.file.path
 		if (!isWatched(log, now)) {
 			forget(path)
@@ -66,6 +97,21 @@ export function registerGoalAlerts(
 		const warnings = warningWatch.observe(path, cards, beforeCards, (card) =>
 			cardThresholds(card, typeWarnings, goalWarnings)
 		)
+		const day = {
+			path,
+			date: log.date,
+			cards: countedInAllGoals(cards, allGoalsLeftOut),
+			dayOver: isDayOver(log, now),
+		}
+		hideWarningNotices(
+			cards.filter((card) => !card.running).map((card) => card.id)
+		)
+		if (quiet) {
+			celebration.follow(day)
+			return
+		}
+		if (missedSince)
+			showMissedNotices(missedCrossings(cards, log.tasks, missedSince, now))
 		const alert = goalAlert(crossings, cards, {
 			dayEnded: log.dayEnd !== null,
 			released,
@@ -74,12 +120,6 @@ export function registerGoalAlerts(
 			sounds: typeSounds,
 			goalSounds: plugin.settings.goalSounds,
 		})
-		const day = {
-			path,
-			date: log.date,
-			cards: countedInAllGoals(cards, allGoalsLeftOut),
-			dayOver: isDayOver(log, now),
-		}
 		if (alert.celebrates) celebration.celebrate(day)
 		else celebration.follow(day)
 		// One sound per change: a crossing's wins over a warning's.
@@ -87,9 +127,6 @@ export function registerGoalAlerts(
 			alert.sound.length || alert.celebrates
 				? alert.sound
 				: warningSound(warnings, typeSounds, goalWarningSounds)
-		)
-		hideWarningNotices(
-			cards.filter((card) => !card.running).map((card) => card.id)
 		)
 		showWarningNotices(warnings, ({ card }) => {
 			void (async () => {
@@ -102,32 +139,105 @@ export function registerGoalAlerts(
 		showCrossingNotices(alert.notices)
 	}
 
-	// Time goals of running clocks cross with time alone, without a change.
-	async function tick(now: Date) {
+	/** Today's note and the notes at these paths, each once. */
+	async function notesToWatch(now: Date, paths: string[]): Promise<DailyLog[]> {
 		const logs = [
 			await dailyLogs.loadByDate(now),
 			...(await Promise.all(
-				watch.paths.map((path) => {
+				paths.map((path) => {
 					const file = app.vault.getFileByPath(path)
 					return file ? dailyLogs.loadFile(file) : null
 				})
 			)),
 		]
 		const seen = new Set<string>()
-		for (const log of logs) {
-			if (!log || seen.has(log.file.path)) continue
+		return logs.filter((log): log is DailyLog => {
+			if (!log || seen.has(log.file.path)) return false
 			seen.add(log.file.path)
-			check(log, now)
+			return true
+		})
+	}
+
+	function keepAwake() {
+		app.saveLocalStorage(LAST_AWAKE_KEY, Date.now())
+	}
+
+	// Time goals of running clocks cross with time alone, without a change.
+	async function tick(now: Date) {
+		if (wait.tick(now.valueOf())) schedule()
+		if (wait.isWaiting) return
+		keepAwake()
+		for (const log of await notesToWatch(now, watch.paths)) check(log, now)
+	}
+
+	/**
+	 * The first look once the wait is over: what the alerts saw before it is
+	 * forgotten, so goals already crossed are no news, apart from the time
+	 * goals crossed since the device was last awake. `change`, made on this
+	 * device, ended the wait: it alerts as any change would.
+	 */
+	async function firstLook(change?: DailyLogChange) {
+		const now = new Date()
+		const since = wait.missedSince
+		const missedSince = since === null ? null : new Date(since)
+		const paths = watch.paths
+		for (const path of paths) forget(path)
+		keepAwake()
+		for (const log of await notesToWatch(now, paths)) {
+			if (log.file.path !== change?.path) check(log, now, null, { missedSince })
 		}
+		if (change?.log)
+			check(change.log, now, change.previous?.log, { missedSince })
+	}
+
+	function schedule() {
+		if (timer !== null) window.clearTimeout(timer)
+		timer = null
+		const endsAt = wait.endsAt()
+		if (endsAt === null) return
+		timer = window.setTimeout(
+			() => {
+				timer = null
+				if (wait.settle(Date.now())) void firstLook()
+				else schedule()
+			},
+			Math.max(0, endsAt - Date.now())
+		)
+	}
+
+	function onVaultActivity() {
+		if (!wait.isWaiting) return
+		wait.activity(Date.now())
+		schedule()
 	}
 
 	plugin.register(
 		dailyLogs.onChange((change) => {
 			if (!change) return
-			if (change.log) check(change.log, new Date(), change.previous?.log)
-			else forget(change.path)
+			if (!change.log) {
+				forget(change.path)
+				return
+			}
+			if (wait.isWaiting) {
+				if (change.local && wait.end()) {
+					schedule()
+					void firstLook(change)
+				}
+				return
+			}
+			check(change.log, new Date(), change.previous?.log, {
+				quiet: !change.local,
+			})
 		})
 	)
 	plugin.register(plugin.clock.onTick((now) => void tick(now)))
-	app.workspace.onLayoutReady(() => void tick(new Date()))
+	// Registered once the vault is loaded, which creates every file first.
+	app.workspace.onLayoutReady(() => {
+		const { vault } = app
+		plugin.registerEvent(vault.on('modify', onVaultActivity))
+		plugin.registerEvent(vault.on('create', onVaultActivity))
+		plugin.registerEvent(vault.on('delete', onVaultActivity))
+		plugin.registerEvent(vault.on('rename', onVaultActivity))
+		onVaultActivity()
+	})
 }

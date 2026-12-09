@@ -7,7 +7,7 @@ import { dayNote } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
 import { typeTime } from './support/timePrompt'
 import { hoverForTooltip } from './support/tooltip'
-import { resetVault } from './support/vault'
+import { resetVault, writeOnDevice } from './support/vault'
 
 /**
  * Reaching the last goal of the day: a banner in the Goals tab after the last
@@ -27,6 +27,11 @@ const result = (title: string) =>
 
 async function writeToday(lines: string[]) {
 	await obsidianPage.write(today.path, `${lines.join('\n')}\n`)
+}
+
+/** The change that crosses: made on this device, as a sync would not alert. */
+async function changeToday(lines: string[]) {
+	await writeOnDevice(today.path, `${lines.join('\n')}\n`)
 }
 
 async function setCelebrating(on: boolean) {
@@ -220,7 +225,7 @@ describe('all goals reached', function () {
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Tracker')
 
-		await writeToday(['- [ ] Run', '      [goal::distance 10/10 km]'])
+		await changeToday(['- [ ] Run', '      [goal::distance 10/10 km]'])
 		const notice = noticeWith('Goal of the day reached')
 		await expect(notice).toHaveText(
 			expect.stringContaining(
@@ -249,7 +254,7 @@ describe('all goals reached', function () {
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Tracker')
 
-		await obsidianPage.write(today.path, run(10) + snacks)
+		await writeOnDevice(today.path, run(10) + snacks)
 		const notice = noticeWith('Goal of the day reached')
 		await expect(notice).toHaveText(
 			expect.stringContaining('3 perfect days in a row.')
@@ -335,7 +340,7 @@ describe('all goals reached', function () {
 		await openDailyView('Goals')
 		await setCelebrating(false)
 
-		await writeToday(clock('01:00'))
+		await changeToday(clock('01:00'))
 		await expect(noticeWith('Goal reached:')).toBeDisplayed()
 		await expect(status()).toHaveText('')
 		await returnToWindow()

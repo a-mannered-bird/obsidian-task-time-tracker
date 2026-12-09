@@ -102,6 +102,14 @@ A new sound always cuts off the one still playing, so sounds never pile up.
 
 **Volume** sets the loudness of every sound, and plays the goal reached sound when you change it. Turning **Play sounds** off silences everything and keeps your choices.
 
+#### On several devices
+
+If you sync your vault, each device only tells you what happens on it: a goal its own clock reaches, a result you type there. A note arriving from another device updates the goals without a sound or a notice, since that device already told you, and a warning closes when its clock was stopped elsewhere.
+
+When Obsidian starts, or your device wakes up, the sounds and notices wait until your vault stops changing for a few seconds, so they don't come from notes not synced yet, such as a clock still running here that you stopped on your computer. Anything you do in the meantime ends the wait.
+
+Then a notice tells you about each time goal that crossed while the device was off or asleep, with the time it happened: "⚠️ Over the limit at 14:20: **Social media** · 45m for at most 30m." These notices make no sound. A device that was off can tell you about a goal another device already announced.
+
 ### All goals reached
 
 Reaching the last goal of the day is celebrated: confetti in your goals' colors, a fanfare, and a notice. The Goals tab scrolls up to a banner with a medal, which stays for as long as it is true. Under the medal are the emojis of the goals you reached, each shown once; hover or tap one for the goals it stands for. Below come your last seven days and your streak of perfect days, the days in a row with all goals reached:

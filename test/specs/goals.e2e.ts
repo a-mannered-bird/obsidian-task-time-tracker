@@ -8,7 +8,7 @@ import { dayNote } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
 import { typeTime } from './support/timePrompt'
 import { tap, waitForNoTooltip } from './support/tooltip'
-import { resetVault } from './support/vault'
+import { resetVault, writeOnDevice } from './support/vault'
 
 /**
  * The Goals tab: cards with rings over today's note, edited through their
@@ -103,14 +103,41 @@ describe('goals tab', function () {
 			)
 		)
 		// The clock now ends at 08:00: 1h, the goal is reached.
+		await writeOnDevice(
+			today.path,
+			`${[
+				'- [ ] Run',
+				'      [goal::1h]',
+				`      [clock::${today.date}T07:00:00--${today.date}T08:00:00]`,
+			].join('\n')}\n`
+		)
+		await expect(noticeWith('Goal reached:')).toBeDisplayed()
+		await expect(noticeWith('Goal reached:')).toHaveText(
+			expect.stringContaining('Goal reached: "Run" · 1h.')
+		)
+	})
+
+	it('tells nothing of a goal reached in a note written from outside', async function () {
+		await writeNote(today.path, [
+			'- [ ] Run',
+			'      [goal::1h]',
+			`      [clock::${today.date}T07:00:00--${today.date}T07:50:00]`,
+		])
+		await openGoals()
+		const ring = card('Run · time').$('[role="img"]')
+		await expect(ring).toHaveAttribute('aria-label', '83% of the target')
+
+		// A sync bringing the clock to 08:00: reached on another device.
 		await writeNote(today.path, [
 			'- [ ] Run',
 			'      [goal::1h]',
 			`      [clock::${today.date}T07:00:00--${today.date}T08:00:00]`,
 		])
-		await expect(noticeWith('Goal reached:')).toBeDisplayed()
-		await expect(noticeWith('Goal reached:')).toHaveText(
-			expect.stringContaining('Goal reached: "Run" · 1h.')
+		await expect(ring).toHaveAttribute('aria-label', '100% of the target, done')
+		const texts = await noticeTexts()
+		assert.deepStrictEqual(
+			texts.filter((text) => text.includes('Goal reached')),
+			[]
 		)
 	})
 

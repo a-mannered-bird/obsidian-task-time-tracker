@@ -91,8 +91,10 @@ type TagReplacementListener = (replacement: TagReplacement) => void
 
 export default class TaskTimeTracker extends Plugin {
 	settings: TaskTimeTrackerSettings = DEFAULT_SETTINGS
-	dailyLogs: DailyLogStore = new DailyLogStore(this.app, () =>
-		this.getDailyNotesConfig()
+	dailyLogs: DailyLogStore = new DailyLogStore(
+		this.app,
+		() => this.getDailyNotesConfig(),
+		(path) => this.userEdits.get(path)
 	)
 	// Field order matters: the index subscribes to dailyLogs on construction.
 	vaultTasks: VaultTaskIndex = new VaultTaskIndex({

@@ -19,6 +19,7 @@ import {
 } from 'core/notes/dailyNotes'
 
 import { ViewUpdates } from 'core/notes/viewUpdates'
+import type { UserEdit } from './userEdits'
 
 type CacheEntry = { mtime: number; log: DailyLog }
 
@@ -34,11 +35,30 @@ export class DailyLogStore implements DailyLogSource {
 	/** For views showing many notes: held back during vault-wide runs. */
 	readonly viewUpdates = new ViewUpdates()
 
+	/** The content each note was last written with by the plugin. */
+	private written = new Map<string, string>()
+
 	constructor(
 		private app: App,
 		/** Null while there are no notes to read (see NoteSource). */
-		private getConfig: () => DailyNotesConfig | null
+		private getConfig: () => DailyNotesConfig | null,
+		/** The user's last change of a note in an editor. */
+		private userEdit: (path: string) => UserEdit | undefined
 	) {}
+
+	/** The plugin is about to write `content` to the note. */
+	expectWrite(path: string, content: string): void {
+		this.written.set(path, content)
+	}
+
+	/** The note holds what this device last wrote to it, plugin or user. */
+	private isLocal(path: string, content: string): boolean {
+		if (this.written.get(path) === content) {
+			this.written.delete(path)
+			return true
+		}
+		return this.userEdit(path)?.content() === content
+	}
 
 	private dateOf(path: string): Date | null {
 		const config = this.getConfig()
@@ -53,7 +73,8 @@ export class DailyLogStore implements DailyLogSource {
 				const previous = this.cache.get(file.path) ?? null
 				const log = this.buildDailyLog(file, data, cache)
 				this.cache.set(file.path, { mtime: file.stat.mtime, log })
-				this.notifyListeners({ path: file.path, log, previous })
+				const local = this.isLocal(file.path, data)
+				this.notifyListeners({ path: file.path, log, previous, local })
 			})
 		)
 		plugin.registerEvent(
@@ -68,7 +89,12 @@ export class DailyLogStore implements DailyLogSource {
 				if (file instanceof TFile && this.dateOf(file.path)) {
 					void this.loadFile(file).then((log) => {
 						if (log) {
-							this.notifyListeners({ path: file.path, log, previous: null })
+							this.notifyListeners({
+								path: file.path,
+								log,
+								previous: null,
+								local: false,
+							})
 						}
 					})
 				}
@@ -158,7 +184,8 @@ export class DailyLogStore implements DailyLogSource {
 		const previous = this.cache.get(path)
 		if (!previous) return
 		this.cache.delete(path)
-		this.notifyListeners({ path, log: null, previous })
+		this.written.delete(path)
+		this.notifyListeners({ path, log: null, previous, local: false })
 	}
 
 	private notifyListeners(change?: DailyLogChange) {

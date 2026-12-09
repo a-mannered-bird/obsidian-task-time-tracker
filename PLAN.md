@@ -454,6 +454,16 @@ After the product settles, and after i18n:
 - [ ] Decide on a weekly CI job (read only, report as an artifact) and a break threshold under the score reached.
 - [ ] Stryker 10.x once `svelte-preprocess` accepts Babel 8.
 
+## Phase 34: Goal alerts and sync
+
+Decisions: [Goal alerts and sync](docs/decisions/2026-12-09-goal-alerts-and-sync.md).
+
+- [x] Core: the wait for sync (start, wake after a gap in the ticks, 5 s of quiet, 60 s at most, ended by a local change), the moment a time goal crossed from its clocks, the missed crossings since a moment and their notice text; a note change saying whether it was made on this device; unit tests. (2026-12-09: `core/goals/syncWait.ts` and `core/goals/missedCrossings.ts`; `describeCrossing` takes the time of a crossing told later; `DailyLogChange.local`.)
+- [x] Local changes: the plugin's writes recorded by content, matched with the editor log; vault-wide runs left outside. (2026-12-09: `DailyLogStore.expectWrite`, called by the one write of `app/vault/target.ts`; the editor log is the `userEdits` already kept for `saveOpenEditors`.)
+- [x] Goal alerts: outside changes move the baseline silently (warnings still close), the wait after a start or a wake, the first look, the missed notices; "last awake" in the vault's local storage. (2026-12-09: the wait starts at load and counts the vault's events from layout ready; `app.loadLocalStorage` needs Obsidian 1.8.7, the `minAppVersion` already.)
+- [x] E2E: specs that crossed goals by writing the note from outside now do it on the device; a note written from outside crossing nothing. (2026-12-09: `writeOnDevice` in `test/specs/support/vault.ts` writes as the plugin does; four specs of `goals` and `allGoals` use it for their crossing change.)
+- [x] Guide (goals). (2026-12-09: "On several devices" under Done badges and sounds.)
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
