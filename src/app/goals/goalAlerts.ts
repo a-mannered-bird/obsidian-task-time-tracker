@@ -1,6 +1,6 @@
 import type { DailyLog } from 'core/notes/dailyLogs'
 import { isPastDay, isSameDay } from 'core/notes/dailyNotes'
-import { goalAlert } from 'core/goals/allGoals'
+import { countedInAllGoals, goalAlert } from 'core/goals/allGoals'
 import { isDayOver } from 'core/goals/goalCards'
 import { noteGoalCards } from 'core/goals/goalCrossings'
 import {
@@ -56,14 +56,20 @@ export function registerGoalAlerts(
 			cards,
 			beforeCards
 		)
-		const { typeWarnings, goalWarnings, typeSounds, goalWarningSounds } =
-			plugin.settings
+		const {
+			typeWarnings,
+			goalWarnings,
+			typeSounds,
+			goalWarningSounds,
+			allGoalsLeftOut,
+		} = plugin.settings
 		const warnings = warningWatch.observe(path, cards, beforeCards, (card) =>
 			cardThresholds(card, typeWarnings, goalWarnings)
 		)
 		const alert = goalAlert(crossings, cards, {
 			dayEnded: log.dayEnd !== null,
-			released: released.length > 0,
+			released,
+			leftOut: allGoalsLeftOut,
 			celebrate: plugin.settings.celebrateAllGoals,
 			sounds: typeSounds,
 			goalSounds: plugin.settings.goalSounds,
@@ -71,7 +77,7 @@ export function registerGoalAlerts(
 		const day = {
 			path,
 			date: log.date,
-			cards,
+			cards: countedInAllGoals(cards, allGoalsLeftOut),
 			dayOver: isDayOver(log, now),
 		}
 		if (alert.celebrates) celebration.celebrate(day)

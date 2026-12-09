@@ -2,6 +2,7 @@ import type { MinutesByKey, Task } from 'core/model/types/tasks'
 import { sortByMinutes } from 'core/model/aggregate'
 import { addDays } from 'core/notes/dailyNotes'
 import type { DailyLog } from 'core/notes/dailyLogs'
+import type { GoalKey } from 'core/goals/goalEdits'
 import {
 	clockToInterval,
 	tasksToIntervals,
@@ -38,7 +39,12 @@ export type StatsOptions = {
 	now: Date
 	/** How each metric's goal values add up (see goalStats). */
 	ruleOf?: AggregationRuleOf
+	/** The goals the "All goals" row leaves out (see computeAllGoals). */
+	allGoalsLeftOut?: GoalKey[]
 }
+
+/** What the goal settings change in the stats. */
+export type StatsGoalSettings = Pick<StatsOptions, 'ruleOf' | 'allGoalsLeftOut'>
 
 export type DayPoint = {
 	date: Date
@@ -152,7 +158,13 @@ export function computeRangeStats(
 			options.ruleOf ?? defaultAggregationRuleOf,
 			goalFilter
 		),
-		allGoals: computeAllGoals(logs, range, now, goalFilter),
+		allGoals: computeAllGoals(
+			logs,
+			range,
+			now,
+			goalFilter,
+			options.allGoalsLeftOut
+		),
 	}
 }
 

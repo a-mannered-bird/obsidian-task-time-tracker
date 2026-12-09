@@ -8,7 +8,7 @@ import type TaskTimeTracker from 'main'
 import { throwConfetti } from './confetti'
 import { showCelebrationNotice } from './goalNotices'
 
-/** The goals of a note, as they stand. */
+/** The goals of a note taking part in "All goals reached", as they stand. */
 type GoalDay = {
 	path: string
 	date: Date
@@ -113,7 +113,8 @@ export class GoalCelebration {
 		const { count } = allGoalsStreak(
 			vaultTasks.notes(),
 			{ date, cards, dayOver },
-			new Date()
+			new Date(),
+			this.plugin.settings.allGoalsLeftOut
 		)
 		const message = describeCelebration(cards, count)
 		if (message)

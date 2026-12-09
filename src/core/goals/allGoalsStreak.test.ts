@@ -64,6 +64,40 @@ describe('allGoalsStreak', () => {
 		expect(allGoalsStreak(notes, today, now).count).toBe(2)
 	})
 
+	it('leaves out the goals left out of all goals, on every day', () => {
+		const day = (date: number, distance: number) =>
+			note(date, [
+				'- [ ] Run',
+				`      [goal::distance ${distance}/10 km]`,
+				'- [ ] Read',
+				'      [goal::pages 30/30]',
+			])
+		const notes = [day(13, 10), day(14, 3), day(15, 10)]
+		const leftOut = [{ taskName: 'Run', metric: 'distance', unit: 'km' }]
+		const { count, week } = allGoalsStreak(
+			notes,
+			asOf(day(16, 3)),
+			now,
+			leftOut
+		)
+		expect(count).toBe(4)
+		expect(week.slice(-4).map(({ status, total }) => [status, total])).toEqual([
+			['met', 1],
+			['met', 1],
+			['met', 1],
+			['met', 1],
+		])
+	})
+
+	it('skips a day whose goals are all left out', () => {
+		const notes = [run(14, 10), run(15, 3)]
+		const leftOut = [{ taskName: 'Run', metric: 'distance', unit: 'km' }]
+		const read = note(16, ['- [ ] Read', '      [goal::pages 30/30]'])
+		expect(
+			allGoalsStreak(notes, asOf(read), now, leftOut).week[5]
+		).toMatchObject({ status: 'none' })
+	})
+
 	it('shows the streak as it was on a past day', () => {
 		const notes = [run(13, 10), run(14, 10), run(15, 8), run(16, 10)]
 		expect(allGoalsStreak(notes, asOf(run(14, 10), true), now).count).toBe(2)

@@ -31,6 +31,7 @@ const settings: NameKeyedSettings = {
 		{ taskName: 'Deep wok', metric: null, unit: '' },
 		{ taskName: 'Task A', metric: null, unit: '' },
 	],
+	allGoalsLeftOut: [{ taskName: 'Deep wok', metric: 'pages', unit: '' }],
 	goalBadges: [
 		{ key: { taskName: 'Deep wok', metric: null, unit: '' }, badge: 'star' },
 		{
@@ -96,6 +97,9 @@ describe('migrateTaskNames', () => {
 		expect(migrated.hiddenGoalBars).toEqual([
 			{ taskName: 'Deep work', metric: null, unit: '' },
 			{ taskName: 'Task A', metric: null, unit: '' },
+		])
+		expect(migrated.allGoalsLeftOut).toEqual([
+			{ taskName: 'Deep work', metric: 'pages', unit: '' },
 		])
 		// A suggestion dismissed for the old name stays dismissed.
 		expect(migrated.dismissedGoalSuggestions).toEqual([
@@ -231,6 +235,7 @@ const tagSettings: TagKeyedSettings = {
 	dismissedGoalSuggestions: [],
 	streakSkipsMissingDays: [{ taskName: '#job', metric: null, unit: '' }],
 	hiddenGoalBars: [],
+	allGoalsLeftOut: [{ taskName: '#job', metric: null, unit: '' }],
 	goalBadges: [
 		{ key: { taskName: '#job', metric: null, unit: '' }, badge: 'star' },
 		{ key: { taskName: '#work', metric: null, unit: '' }, badge: 'flame' },
@@ -253,6 +258,7 @@ describe('migrateTags', () => {
 			dismissedGoalSuggestions: [],
 			streakSkipsMissingDays: [{ taskName: '#work', metric: null, unit: '' }],
 			hiddenGoalBars: [],
+			allGoalsLeftOut: [{ taskName: '#work', metric: null, unit: '' }],
 			goalBadges: [
 				{ key: { taskName: '#work', metric: null, unit: '' }, badge: 'flame' },
 			],
@@ -303,6 +309,7 @@ describe('forgetTag', () => {
 			dismissedGoalSuggestions: [],
 			streakSkipsMissingDays: [],
 			hiddenGoalBars: [],
+			allGoalsLeftOut: [],
 			goalBadges: [
 				{ key: { taskName: '#work', metric: null, unit: '' }, badge: 'flame' },
 			],
@@ -329,6 +336,7 @@ const metricSettings: MetricKeyedSettings = {
 		{ day: '2026-08-03', taskName: 'Run', metric: 'km', unit: 'km' },
 	],
 	streakSkipsMissingDays: [{ taskName: 'Run', metric: 'km', unit: 'mi' }],
+	allGoalsLeftOut: [{ taskName: 'Run', metric: 'km', unit: 'km' }],
 	hiddenGoalBars: [
 		{ taskName: 'Run', metric: 'km', unit: 'km' },
 		{ taskName: 'Run', metric: 'distance', unit: 'km' },
@@ -366,6 +374,9 @@ describe('migrateMetrics', () => {
 		])
 		expect(migrated.streakSkipsMissingDays).toEqual([
 			{ taskName: 'Run', metric: 'distance', unit: 'mi' },
+		])
+		expect(migrated.allGoalsLeftOut).toEqual([
+			{ taskName: 'Run', metric: 'distance', unit: 'km' },
 		])
 		expect(migrated.dismissedGoalSuggestions).toEqual([
 			{ day: '2026-08-03', taskName: 'Run', metric: 'distance', unit: 'km' },
