@@ -18,6 +18,7 @@ const shot = (name: string) => path.join(ASSETS, `${name}.png`)
 
 const RIGHT_SIDEBAR = '.workspace-split.mod-right-split'
 const STATS_BLOCK = '.block-language-task-stats'
+const SIDEBAR_WIDTH = 400
 
 async function clearNotices() {
 	await browser.execute(() => {
@@ -85,6 +86,8 @@ describe('Documentation screenshots', () => {
 					distance: { emoji: '🏃', color: 'var(--color-green)' },
 					pages: { emoji: '📖', color: 'var(--color-purple)' },
 					words: { emoji: '🗣️', color: 'var(--color-orange)' },
+					stretching: { emoji: '🤸', color: 'var(--color-green)' },
+					takeaway: { emoji: '🥡', color: 'var(--color-yellow)' },
 					time: { emoji: '⏱️', color: 'var(--color-blue)' },
 				},
 			})
@@ -94,6 +97,19 @@ describe('Documentation screenshots', () => {
 		})
 		await obsidianPage.openFile(demoTodayNote())
 		await openDailyView('Tracker')
+		// Wide enough for the Goals tab to set its cards two by two. The
+		// sidebar's width has no public API: `setSize` is Obsidian's own.
+		await browser.executeObsidian(({ app }, width) => {
+			const resizable = (
+				split: object
+			): split is { setSize(width: number): void } =>
+				'setSize' in split && typeof split.setSize === 'function'
+			const split = app.workspace.rightSplit
+			if (!resizable(split)) {
+				throw new Error('The right sidebar has no setSize any more')
+			}
+			split.setSize(width)
+		}, SIDEBAR_WIDTH)
 		// The demo's "Emial": its dot and warning come once the notes settled.
 		await expect(
 			browser.$('[aria-label="Settings and managers"]')
@@ -138,7 +154,6 @@ describe('Documentation screenshots', () => {
 			path,
 			note
 				.replace('#work 6h', '#work 3h')
-				.replace('[goal::3h]', '[goal::2h]')
 				.replace('words 12/20', 'words 20/20')
 				.replace('pages 18/30', 'pages 30/30')
 		)

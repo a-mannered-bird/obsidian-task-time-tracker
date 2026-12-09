@@ -35,7 +35,7 @@ One row per goal metric (`distance`, `pages`…), plus a row for all time goals:
 
 - **Rename** a metric in every goal line, or **Merge** several into one (goals that meet on a task [combine](goals.md#how-results-combine) as the surviving metric's **Total shows** says).
 - **Change unit…** rewrites the unit of its goal lines. Values are never converted.
-- A **yes/no goal** shows `yes/no` as its unit and the count of its yes answers as its total; it has no unit to change and no **Total shows**. Two yes/no goals merge, an answer of yes on either line winning; a yes/no goal and a number goal cannot be merged.
+- A **yes/no goal** shows `yes/no` as its unit and its yes answers out of its goal lines as its total (`3 of 5 yes`); it has no unit to change and no **Total shows**. Two yes/no goals merge, an answer of yes on either line winning; a yes/no goal and a number goal cannot be merged.
 - **Delete** removes every goal line of the metric from every note.
 
 ## Colors

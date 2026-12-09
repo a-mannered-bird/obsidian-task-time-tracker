@@ -38,6 +38,7 @@ const PAST_DAYS: { start: string; end: string; lines: string[] }[] = [
 		lines: [
 			'- [x] Run #sport',
 			'      [goal::distance 8/10 km]',
+			'      [goal::stretching yes/yes]',
 			'{c 07:20 08:10}',
 			'- [x] Deep work #work',
 			'      [goal::3h]',
@@ -77,6 +78,7 @@ const PAST_DAYS: { start: string; end: string; lines: string[] }[] = [
 		lines: [
 			'- [x] Run #sport',
 			'      [goal::distance 10/10 km]',
+			'      [goal::stretching yes/yes]',
 			'{c 07:00 08:05}',
 			'- [x] Deep work #work',
 			'      [goal::3h]',
@@ -142,10 +144,10 @@ function todayNote(now: Date): string {
 		'',
 		'- [x] Run #sport',
 		'      [goal::distance 10/10 km]',
-		'      [goal::cooled down yes/yes]',
+		'      [goal::stretching yes/yes]',
 		clock(365, 300),
+		// No goal today: the one of its past days shows as a suggestion.
 		'- [ ] Deep work #work',
-		'      [goal::3h]',
 		clock(285, 180),
 		`      [clock::${ago(40)}]`,
 		'- [x] Email #work #admin',

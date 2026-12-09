@@ -66,9 +66,7 @@ describe('yes/no goals', function () {
 			)
 		).toHaveText('Not yet')
 		await expect(
-			card('Evening · no snacks').$(
-				'[aria-label="Answer of Evening · no snacks"]'
-			)
+			card('Evening · snacks').$('[aria-label="Answer of Evening · snacks"]')
 		).toHaveText('On track')
 
 		await answerButton('Done', 'Evening · stretched').click()
@@ -90,7 +88,7 @@ describe('yes/no goals', function () {
 		).toHaveText('Done')
 
 		// Slipped writes yes: the snack happened.
-		await answerButton('Slipped', 'Evening · no snacks').click()
+		await answerButton('Slipped', 'Evening · snacks').click()
 		content = await waitForChange(today.path, content)
 		assert.deepStrictEqual(content.split('\n'), [
 			'- [ ] Evening',
@@ -99,14 +97,12 @@ describe('yes/no goals', function () {
 			'',
 		])
 		await expect(
-			card('Evening · no snacks').$(
-				'[aria-label="Answer of Evening · no snacks"]'
-			)
+			card('Evening · snacks').$('[aria-label="Answer of Evening · snacks"]')
 		).toHaveText('Slipped')
-		await expect(card('Evening · no snacks')).toHaveElementClass('is-over')
+		await expect(card('Evening · snacks')).toHaveElementClass('is-over')
 
 		// Clicking the answer again clears it.
-		await answerButton('Slipped', 'Evening · no snacks').click()
+		await answerButton('Slipped', 'Evening · snacks').click()
 		content = await waitForChange(today.path, content)
 		assert.deepStrictEqual(content.split('\n'), [
 			'- [ ] Evening',
@@ -115,24 +111,26 @@ describe('yes/no goals', function () {
 			'',
 		])
 		await expect(
-			card('Evening · no snacks').$(
-				'[aria-label="Answer of Evening · no snacks"]'
-			)
+			card('Evening · snacks').$('[aria-label="Answer of Evening · snacks"]')
 		).toHaveText('On track')
 	})
 
 	it('asks every unanswered yes/no goal when its task is ticked, avoidances included', async function () {
+		// A goal with a result, already recorded so the tick asks nothing of
+		// it: yes/no badges only show next to a bar.
 		await writeNote(today.path, [
 			'- [ ] Evening',
+			'      [goal::pages 30/30]',
 			'      [goal::stretched /yes]',
 			'      [goal::snacks /no]',
 		])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Tracker')
-		const bars = browser.$('ul[aria-label="Goals"]')
-		await expect(bars).toHaveChildren(2)
+		// Badges, not bars: a yes/no goal has nothing to fill.
+		const badges = browser.$('ul[aria-label="Yes/no goals"]')
+		await expect(badges).toHaveChildren(2)
 		await expect(
-			bars.$('button[aria-label="🎯 no snacks · On track"]')
+			badges.$('button[aria-label="🎯 snacks · On track"]')
 		).toBeDisplayed()
 		await browser.$('input[aria-label="Mark Evening done"]').click()
 
@@ -142,7 +140,7 @@ describe('yes/no goals', function () {
 		await first.$('button=Not done').click()
 
 		const second = await topModal()
-		await expect(second.$('.modal-title')).toHaveText('Evening · no snacks')
+		await expect(second.$('.modal-title')).toHaveText('Evening · snacks')
 		await expect(second.$('button.mod-cta')).toHaveText('Kept')
 		await second.$('button=Kept').click()
 
@@ -153,12 +151,13 @@ describe('yes/no goals', function () {
 		)
 		assert.deepStrictEqual((await obsidianPage.read(today.path)).split('\n'), [
 			'- [x] Evening',
+			'      [goal::pages 30/30]',
 			'      [goal::stretched no/yes]',
 			'      [goal::snacks no/no]',
 			'',
 		])
 		await expect(
-			bars.$('button[aria-label="🎯 no snacks · Kept"]')
+			badges.$('button[aria-label="🎯 snacks · Kept"]')
 		).toBeDisplayed()
 	})
 
@@ -204,7 +203,7 @@ describe('yes/no goals', function () {
 			'      [goal::snacks /no]',
 			'',
 		])
-		await expect(card('Evening · no snacks')).toBeDisplayed()
+		await expect(card('Evening · snacks')).toBeDisplayed()
 	})
 
 	it('merges two yes/no goals in Manage goals, a slip on either line kept', async function () {
@@ -236,7 +235,7 @@ describe('yes/no goals', function () {
 			'.task-time-tracker-manager-modal [aria-labelledby="task-time-tracker-manager-tab-metrics"]'
 		)
 		await expect(panel.$('table')).toBeDisplayed()
-		// A yes/no goal has no unit and counts its yes.
+		// A yes/no goal has no unit and counts its yes out of its lines.
 		// Rows: snacks, sweets (one task each, by name), then the time goals.
 		// Cells: select, swatch, emoji, goal, unit, total shows, tasks, total.
 		await expect(panel.$('tbody')).toHaveChildren(3)
@@ -247,7 +246,7 @@ describe('yes/no goals', function () {
 			'yes/no'
 		)
 		await expect(panel.$('tbody tr:nth-child(2) td:nth-of-type(8)')).toHaveText(
-			'1 yes'
+			'1 of 1 yes'
 		)
 
 		await panel.$('input[aria-label="Select snacks"]').click()

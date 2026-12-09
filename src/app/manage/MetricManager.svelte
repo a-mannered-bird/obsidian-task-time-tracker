@@ -106,7 +106,7 @@
 		'By default, units with a "/" (like min/km) are averaged and others are summed.',
 	]
 	const YES_NO_TOTAL_HELP =
-		'A yes/no goal counts its yes answers. Two answers on one day combine as yes if either says yes.'
+		'A yes/no goal counts its yes answers out of its goal lines. Two answers on one day combine as yes if either says yes.'
 	const NAME_HEADER: Header = { key: 'metric', label: 'Goal' }
 	const COUNT_HEADERS: Header[] = [
 		{ key: 'tasks', label: 'Tasks', numeric: true },

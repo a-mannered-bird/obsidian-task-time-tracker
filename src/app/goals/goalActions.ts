@@ -18,7 +18,6 @@ import {
 	answerFor,
 	answerLabels,
 	goalLabel,
-	goalTitle,
 	unmetMetricGoals,
 	NO_SUGGESTION_TO_ACCEPT,
 	NO_SUGGESTION_TO_REJECT,
@@ -818,7 +817,7 @@ export async function recordGoalResultFlow(
 			: await pickOption(plugin.app, {
 					placeholder: `Which goal of ${task.name}?`,
 					options: metrics.map((m) => ({
-						label: goalTitle(m),
+						label: goalLabel(m),
 						note: m.kind === 'metric' ? m.unit : 'yes/no',
 						value: m,
 					})),
@@ -955,7 +954,7 @@ async function recordAnswer(
 		goal.target === null ? { met: 'Yes', missed: 'No' } : answerLabels(goal)
 	const wanted = goal.target ?? true
 	const answer = await promptChoice(plugin.app, {
-		title: `${taskName} · ${goalTitle(goal)}`,
+		title: `${taskName} · ${goalLabel(goal)}`,
 		checkbox,
 		choices: [
 			{ label: labels.met, icon: 'check', value: wanted },

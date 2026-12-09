@@ -37,7 +37,6 @@
 		describeRing,
 		describeSuggestedTarget,
 		goalLabel,
-		goalTitle,
 		goalCards,
 		GOAL_GROUPING_NAMES,
 		groupGoalCards,
@@ -331,7 +330,7 @@
 
 	/** The metric alone under its task's heading, else with the task. */
 	function cardLabel(item: { title: string; goal: GoalCard['goal'] }) {
-		return grouping === 'task' ? goalTitle(item.goal) : item.title
+		return grouping === 'task' ? goalLabel(item.goal) : item.title
 	}
 
 	function setGrouping(event: Event & { currentTarget: HTMLSelectElement }) {
@@ -1080,11 +1079,17 @@
 		font-weight: var(--font-semibold);
 	}
 
+	/*
+	 * Title, ring and values: three rows shared with the cards beside it, so
+	 * a title wrapping on more lines leaves every ring of the row in line.
+	 */
 	.goal-card {
 		position: relative;
+		grid-row: span 3;
 		display: grid;
+		grid-template-rows: subgrid;
 		justify-items: center;
-		align-content: start;
+		align-items: start;
 		gap: 8px;
 		min-width: 0;
 		padding: 10px 10px 12px;
@@ -1344,6 +1349,7 @@
 	}
 
 	.ring-row {
+		align-self: center;
 		display: flex;
 		align-items: center;
 		gap: 10px;
@@ -1607,6 +1613,7 @@
 	.add-suggestion {
 		all: unset;
 		box-sizing: border-box;
+		align-self: center;
 		display: grid;
 		place-items: center;
 		width: 54px;
@@ -1647,6 +1654,7 @@
 	}
 
 	.new-slot {
+		grid-row: span 3;
 		display: grid;
 	}
 

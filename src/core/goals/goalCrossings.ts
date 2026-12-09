@@ -4,7 +4,7 @@ import { formatGoal, formatGoalMinutes, isLimit } from 'core/model/goals'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import {
 	goalCards,
-	goalTitle,
+	goalLabel,
 	heldByDayEnd,
 	isDayOver,
 	tagGoalCards,
@@ -137,7 +137,7 @@ export function describeCrossing({ card, sound }: GoalCrossing): string {
 	if (sound === 'reached')
 		return `${NOTICE_ICON.goal} Goal reached: ${owner} · ${formatGoal(card.goal)}.`
 	if (card.goal.kind === 'check') {
-		return `${NOTICE_ICON.warning} Slipped: ${owner} · ${goalTitle(card.goal)}.`
+		return `${NOTICE_ICON.warning} Slipped: ${owner} · ${goalLabel(card.goal)}.`
 	}
 	const goal =
 		card.goal.kind === 'metric'

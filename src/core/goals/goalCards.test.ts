@@ -9,7 +9,7 @@ import {
 	dismissedOn,
 	goalCards,
 	goalSuggestions,
-	goalTitle,
+	goalLabel,
 	groupGoalCards,
 	missingResults,
 	newlyTicked,
@@ -101,7 +101,7 @@ describe('yes/no goal cards', () => {
 	])
 	const state = (dayOver: boolean) =>
 		goalCards(checks, now, dayOver).map((card) => [
-			goalTitle(card.goal),
+			goalLabel(card.goal),
 			card.state,
 			describeAnswer(card),
 		])
@@ -111,9 +111,9 @@ describe('yes/no goal cards', () => {
 			['stretched', 'open', 'Not yet'],
 			['warmed up', 'done', 'Done'],
 			['iced', 'over', 'Not done'],
-			['no snacks', 'open', 'On track'],
-			['no wine', 'done', 'Kept'],
-			['no screens', 'over', 'Slipped'],
+			['snacks', 'open', 'On track'],
+			['wine', 'done', 'Kept'],
+			['screens', 'over', 'Slipped'],
 			['journal', 'open', 'Yes'],
 		])
 	})
@@ -123,9 +123,9 @@ describe('yes/no goal cards', () => {
 			['stretched', 'open', 'Not yet'],
 			['warmed up', 'done', 'Done'],
 			['iced', 'over', 'Not done'],
-			['no snacks', 'done', 'Kept'],
-			['no wine', 'done', 'Kept'],
-			['no screens', 'over', 'Slipped'],
+			['snacks', 'done', 'Kept'],
+			['wine', 'done', 'Kept'],
+			['screens', 'over', 'Slipped'],
 			['journal', 'open', 'Yes'],
 		])
 	})
@@ -155,7 +155,7 @@ describe('yes/no goal cards', () => {
 	it('writes the answer an outcome stands for, clearing the one already there', () => {
 		const goal = (achieved: boolean | null, target: boolean | null) =>
 			({ kind: 'check', metric: 'snacks', achieved, target }) as const
-		// Kept on "no snacks" writes no; Slipped writes yes.
+		// Kept on "snacks" writes no; Slipped writes yes.
 		expect(answerFor(goal(null, false), true)).toBe(false)
 		expect(answerFor(goal(null, false), false)).toBe(true)
 		expect(answerFor(goal(null, true), true)).toBe(true)
@@ -475,7 +475,7 @@ describe('missingResults', () => {
 		)
 		expect(missing).toEqual([
 			'Evening · stretched',
-			'Evening · no snacks (counts as kept if left)',
+			'Evening · snacks (counts as kept if left)',
 		])
 	})
 })

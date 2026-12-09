@@ -241,8 +241,9 @@ function compare(a: MetricInfo, b: MetricInfo, key: MetricSortKey): number {
 }
 
 /**
- * The Total cell: a metric's total with its unit; `title` says which
- * results were left out for their unit.
+ * The Total cell: a metric's total with its unit, or a yes/no metric's yes
+ * out of its goal lines; `title` says which results were left out for their
+ * unit.
  */
 export function describeMetricTotal(info: MetricInfo): {
 	text: string
@@ -250,7 +251,7 @@ export function describeMetricTotal(info: MetricInfo): {
 } {
 	if (info.total === null) return { text: '—', title: null }
 	if (info.kind === 'metric' && isCheckMetric(info)) {
-		return { text: `${info.total} yes`, title: null }
+		return { text: `${info.yesCount} of ${info.checkLines} yes`, title: null }
 	}
 	const text = formatTotal(info.total, info.unit)
 	if (info.leftOut === 0) return { text, title: null }

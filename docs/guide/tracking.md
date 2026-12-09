@@ -70,7 +70,7 @@ When other notes hold the task with other tags, saving asks where the change goe
 
 ### Goals in the tracker
 
-A task with [goals](goals.md) shows one thin bar per goal under its row, filling up as you go. Hover it for the numbers; click it to record a result. A goal without a target that day shows as a dotted line instead.
+A task with [goals](goals.md) shows one thin bar per goal under its row, side by side (they wrap to a second line when the sidebar is narrow), filling up as you go. Hover it for the numbers; click it to record a result. A goal without a target that day shows as a dotted line instead. A yes/no goal shows as its emoji at the end of the bars' line: faded until you answer, in full color once done, struck through in red when missed. Click it to answer. A task with only yes/no goals shows no badge; ticking it asks for the answers.
 
 ## The day
 

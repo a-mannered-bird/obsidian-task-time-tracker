@@ -7,7 +7,7 @@
 		describeGoalBar,
 		goalColor,
 		goalEmoji,
-		trackerGoalBars,
+		trackerGoals,
 		type MetricSettings,
 	} from 'core/goals/goalStyle'
 	import { instantTooltip } from 'app/kit/tooltip'
@@ -18,7 +18,7 @@
 		metricSettings: MetricSettings
 		/** Goals whose bar the user hid from the tracker. */
 		hidden: GoalKey[]
-		/** A metric or yes/no goal's bar records its result. */
+		/** A metric bar or a yes/no badge records its result. */
 		onrecord: (taskName: string, goal: MetricGoal | CheckGoal) => void
 		/** A bar's emoji, and a time goal's bar, open the Goals tab. */
 		onedit: (goalId: string) => void
@@ -26,66 +26,107 @@
 
 	const { cards, metricSettings, hidden, onrecord, onedit }: Props = $props()
 
-	const bars = $derived(trackerGoalBars(cards, hidden))
+	const shown = $derived(trackerGoals(cards, hidden))
+	const bars = $derived(shown.bars)
+	const badges = $derived(shown.badges)
 </script>
 
 {#if bars.length > 0}
-	<ul class="goal-bars" aria-label="Goals">
-		{#each bars as card (card.id)}
-			{@const emoji = goalEmoji(card.goal, metricSettings)}
-			{@const description = describeGoalBar(card, emoji)}
-			<li
-				style:--goal-color={goalColor(card.goal, metricSettings)}
-				style:--progress={card.progress}
-			>
-				<button
-					class="goal-bar"
-					class:is-done={card.state === 'done'}
-					class:is-over={card.state === 'over'}
-					class:is-at-most={isLimit(card.goal)}
-					class:is-untargeted={card.target === null}
-					aria-label={description}
-					use:instantTooltip={() => [
-						description,
-						card.goal.kind === 'time'
-							? 'Click to open it in the Goals tab'
-							: card.goal.kind === 'check'
-								? 'Click to answer'
+	<div class="goal-row">
+		<ul class="goal-bars" aria-label="Goals">
+			{#each bars as card (card.id)}
+				{@const emoji = goalEmoji(card.goal, metricSettings)}
+				{@const description = describeGoalBar(card, emoji)}
+				<li
+					style:--goal-color={goalColor(card.goal, metricSettings)}
+					style:--progress={card.progress}
+				>
+					<button
+						class="goal-bar"
+						class:is-done={card.state === 'done'}
+						class:is-over={card.state === 'over'}
+						class:is-at-most={isLimit(card.goal)}
+						class:is-untargeted={card.target === null}
+						aria-label={description}
+						use:instantTooltip={() => [
+							description,
+							card.goal.kind === 'time'
+								? 'Click to open it in the Goals tab'
 								: 'Click to record the result',
-					]}
-					onclick={() =>
-						card.goal.kind === 'time'
-							? onedit(card.id)
-							: onrecord(card.key.taskName, card.goal)}
-				>
-					<span class="track"><span class="fill"></span></span>
-				</button>
-				<button
-					class="emoji"
-					aria-label="Open {card.title} in the Goals tab"
-					use:instantTooltip={() => [
-						card.title,
-						'Click to open it in the Goals tab',
-					]}
-					onclick={() => onedit(card.id)}>{emoji}</button
-				>
-			</li>
-		{/each}
-	</ul>
+						]}
+						onclick={() =>
+							card.goal.kind === 'time'
+								? onedit(card.id)
+								: onrecord(card.key.taskName, card.goal)}
+					>
+						<span class="track"><span class="fill"></span></span>
+					</button>
+					<button
+						class="emoji"
+						aria-label="Open {card.title} in the Goals tab"
+						use:instantTooltip={() => [
+							card.title,
+							'Click to open it in the Goals tab',
+						]}
+						onclick={() => onedit(card.id)}>{emoji}</button
+					>
+				</li>
+			{/each}
+		</ul>
+		{#if badges.length > 0}
+			<ul class="goal-badges" aria-label="Yes/no goals">
+				{#each badges as card (card.id)}
+					{@const emoji = goalEmoji(card.goal, metricSettings)}
+					{@const description = describeGoalBar(card, emoji)}
+					<li style:--goal-color={goalColor(card.goal, metricSettings)}>
+						<button
+							class="goal-badge"
+							class:is-done={card.state === 'done'}
+							class:is-over={card.state === 'over'}
+							aria-label={description}
+							use:instantTooltip={() => [description, 'Click to answer']}
+							onclick={() => {
+								if (card.goal.kind === 'check') {
+									onrecord(card.key.taskName, card.goal)
+								}
+							}}
+						>
+							{emoji}
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</div>
 {/if}
 
 <style>
-	/* Under the whole row, the checkbox included. */
-	.goal-bars {
+	/*
+	 * Under the whole row, the checkbox included. Bars and badges share a
+	 * line: bars take the space left, down to a minimum width before they
+	 * wrap; badges keep together, at the end.
+	 */
+	.goal-row {
 		flex-basis: 100%;
-		display: grid;
-		gap: 3px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 3px 12px;
 		margin: -4px 0 6px;
+	}
+
+	.goal-bars {
+		flex: 1 1 7em;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 3px 12px;
+		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	.goal-bars > li {
+		flex: 1 1 7em;
 		display: grid;
 		grid-template-columns: 1fr 1.4em;
 		align-items: center;
@@ -179,5 +220,67 @@
 
 	.emoji:hover {
 		transform: scale(1.25);
+	}
+
+	.goal-badges {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin: 0 0 0 auto;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* Centered like the bars' emojis, rather than on an inline text line. */
+	.goal-badges > li {
+		display: grid;
+		align-items: center;
+	}
+
+	/*
+	 * Faded while unanswered, in full color once done. An emoji cannot turn
+	 * red, so a missed goal is struck through instead.
+	 */
+	.goal-badge {
+		all: unset;
+		box-sizing: border-box;
+		position: relative;
+		display: block;
+		font-size: 0.8em;
+		line-height: 1;
+		cursor: pointer;
+		filter: grayscale(1);
+		opacity: 0.45;
+		transition:
+			filter 700ms,
+			opacity 700ms,
+			transform 150ms;
+	}
+
+	.goal-badge:hover {
+		transform: scale(1.25);
+	}
+
+	.goal-badge:focus-visible {
+		outline: 2px solid var(--interactive-accent);
+		outline-offset: 2px;
+		border-radius: var(--radius-s);
+	}
+
+	.goal-badge.is-done,
+	.goal-badge.is-over {
+		filter: none;
+		opacity: 1;
+	}
+
+	.goal-badge.is-over::after {
+		content: '';
+		position: absolute;
+		inset: 50% -0.15em auto;
+		height: 2px;
+		border-radius: 1px;
+		background: var(--color-red);
+		transform: rotate(-35deg);
 	}
 </style>

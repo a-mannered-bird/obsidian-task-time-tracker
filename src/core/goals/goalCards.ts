@@ -94,7 +94,7 @@ export function goalCards(
 			const common = {
 				key,
 				id: goalKeyId(key),
-				title: `${task.name} · ${goalTitle(goal)}`,
+				title: `${task.name} · ${goalLabel(goal)}`,
 				tag: null,
 				running: isRunning(task),
 			}
@@ -246,16 +246,6 @@ export function answerFor(goal: CheckGoal, met: boolean): boolean | null {
 	const wanted = goal.target ?? true
 	const answer = met ? wanted : !wanted
 	return goal.achieved === answer ? null : answer
-}
-
-/**
- * The name of a yes/no goal as a goal: `stretched`, or `no snacks` for an
- * avoidance; other goals their label.
- */
-export function goalTitle(goal: Goal): string {
-	return goal.kind === 'check' && goal.target === false
-		? `no ${goal.metric}`
-		: goalLabel(goal)
 }
 
 function cardState(
@@ -456,7 +446,7 @@ export function goalSuggestions(
 				{
 					id: goalKeyId(key),
 					key,
-					title: `${name} · ${goalTitle(goal)}`,
+					title: `${name} · ${goalLabel(goal)}`,
 					tag: null,
 					goal: targetOnly(goal),
 				},
@@ -584,7 +574,7 @@ export function missingResults(tasks: Task[]): string[] {
 			.filter((goal) => goal.kind !== 'time' && goal.achieved === null)
 			.map((goal) =>
 				goal.kind === 'check' && goal.target === false
-					? `${task.name} · ${goalTitle(goal)} (counts as kept if left)`
+					? `${task.name} · ${goalLabel(goal)} (counts as kept if left)`
 					: `${task.name} · ${goalLabel(goal)}`
 			)
 	)

@@ -60,7 +60,7 @@ To add one, type its name in **Add goal** or **Set goal…** and pick **New yes/
 
 ### In the tracker
 
-Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result (for a yes/no goal, to answer it), or click its emoji to open the card on the Goals tab. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one. A goal without a target that day shows as a dotted line, which records a result all the same.
+Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its emoji to open the card on the Goals tab. A yes/no goal shows as its emoji beside the bars, faded until answered, in full color once done, struck through in red when missed; click it to answer. A task with only yes/no goals has no badge in the tracker. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one. A goal without a target that day shows as a dotted line, which records a result all the same.
 
 ### Results asked when you tick
 

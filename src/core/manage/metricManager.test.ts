@@ -205,7 +205,7 @@ describe('yes/no metrics', () => {
 		return metricInfos(index.notes(), [], metricRuleOf({}))
 	}
 
-	it('counts the yes answers as total, without units', async () => {
+	it('counts the yes answers out of the goal lines, without units', async () => {
 		const [snacks] = (
 			await checkNotes({
 				'2026-08-01.md': '- [ ] Evening\n      [goal::snacks yes/no]',
@@ -215,7 +215,10 @@ describe('yes/no metrics', () => {
 		).filter((info) => info.kind === 'metric')
 		expect(snacks).toMatchObject({ checkLines: 3, yesCount: 2, units: [] })
 		expect(isCheckMetric(snacks!)).toBe(true)
-		expect(describeMetricTotal(snacks!)).toEqual({ text: '2 yes', title: null })
+		expect(describeMetricTotal(snacks!)).toEqual({
+			text: '2 of 3 yes',
+			title: null,
+		})
 	})
 
 	it('is no yes/no metric once a number line uses its name', async () => {
