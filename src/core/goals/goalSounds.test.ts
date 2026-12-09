@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseTasks } from 'core/model/parser'
 import { goalCrossings, goalStates, noteGoalCards } from './goalCrossings'
 import {
+	isKnownSound,
 	alertSound,
 	customSoundName,
 	DEFAULT_TYPE_SOUNDS,
@@ -237,5 +238,15 @@ describe('custom sounds in the choices', () => {
 	it('names a custom sound after its file', () => {
 		expect(soundChoiceName(ding.id, [ding])).toBe('Ding')
 		expect(customSoundName({ path: 'a.b/Tada.final.wav' })).toBe('Tada.final')
+	})
+})
+
+describe('isKnownSound', () => {
+	it('knows the built-in sounds and the custom ones still listed', () => {
+		const ding = { id: 'custom:ding' as const, path: 'Ding.mp3' }
+		expect(isKnownSound('gong', [])).toBe(true)
+		expect(isKnownSound('none', [])).toBe(true)
+		expect(isKnownSound(ding.id, [ding])).toBe(true)
+		expect(isKnownSound(ding.id, [])).toBe(false)
 	})
 })

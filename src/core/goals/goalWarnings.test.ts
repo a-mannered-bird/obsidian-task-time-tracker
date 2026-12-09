@@ -147,7 +147,7 @@ describe('readTypeWarnings', () => {
 		expect(readTypeWarnings(undefined)).toEqual(DEFAULT_TYPE_WARNINGS)
 	})
 
-	it('keeps an emptied list, drops invalid thresholds and caps at three', () => {
+	it('keeps an emptied list and drops invalid thresholds', () => {
 		expect(
 			readTypeWarnings({
 				atMost: [],
@@ -165,6 +165,7 @@ describe('readTypeWarnings', () => {
 				{ unit: 'minutes', value: 4 },
 				{ unit: 'minutes', value: 3 },
 				{ unit: 'minutes', value: 2 },
+				{ unit: 'minutes', value: 1 },
 			],
 		})
 	})

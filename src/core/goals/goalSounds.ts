@@ -137,6 +137,19 @@ export function isBuiltInSound(value: unknown): value is BuiltInSound {
 /** A sound known now: a custom one must still be in the list. */
 type KnownSound = (value: unknown) => value is SoundChoice
 
+/** Whether a choice can still be made: a custom sound may have been removed since. */
+export function isKnownSound(
+	choice: SoundChoice,
+	customSounds: CustomSound[]
+): boolean {
+	return knownSound(customSounds)(choice)
+}
+
+/** Whether the type is a warning's rather than a crossing's. */
+export function isWarningSound(type: GoalSoundType): type is WarningSound {
+	return type === 'limit-near' || type === 'almost-there'
+}
+
 function knownSound(customSounds: CustomSound[]): KnownSound {
 	return (value): value is SoundChoice =>
 		value === 'none' ||

@@ -57,7 +57,7 @@ A goal reaching its target stamps a badge on its card (a tick, a gold star, a ro
 
 #### Warnings before the limit
 
-While the clock of a time goal runs, the goal can warn you before it crosses: a notice such as "⏳ 5m left: **Social media** · 25m of at most 30m." and a sound of its own, **Limit near** (a soft double tick) or **Almost there** (a short rising pip). By default, every "at most" goal warns 5 minutes before its limit and "at least" goals don't warn; tag goals warn like the others. You set the warnings in [Settings](settings.md#goals), under **Warnings before a limit** and **Warnings before a target**: up to three each, in minutes before, or as a share of the goal (at 80% of it, say).
+While the clock of a time goal runs, the goal can warn you before it crosses: a notice such as "⏳ 5m left: **Social media** · 25m of at most 30m." and a sound of its own, **Limit near** (a soft double tick) or **Almost there** (a short rising pip). By default, every "at most" goal warns 5 minutes before its limit and "at least" goals don't warn; tag goals warn like the others. You set the warnings in [Settings](settings.md#goals): the buttons of **Warnings before a limit** and **Warnings before a target** name the warnings of each and open them, as many as you like, in minutes before, or as a share of the goal (at 80% of it, say), with their sound under **Sound**. Nothing changes until you click **Save**.
 
 A goal starting its clock with less time left than a warning tells you at once. When several warnings are passed together (Obsidian was closed, or your computer asleep), you get the nearest one only. A change you make yourself, such as lowering a limit, doesn't warn, as you see the numbers; the next warning still comes as the clock runs. Each warning is given once a day, and again if the time left goes back above it.
 
@@ -69,7 +69,7 @@ While Obsidian is in the background, warnings, goals reached and goals over thei
 
 #### Choosing the sounds
 
-Under **Play sounds** in [Settings](settings.md#goals), each kind of sound has its own button: **Goal reached**, **Over the limit**, **All goals reached** (shown while the celebration is on), **Almost there** and **Limit near**. The button opens the list of sounds, grouped into success, celebration and warning sounds, with the group made for that kind first; you can still pick any of them. Click a sound to select it and hear it, or its play button to only listen. **No sound** mutes that kind alone. Nothing changes until you click **Save**.
+Under **Play sounds** in [Settings](settings.md#goals), each kind of sound has its own button: **Goal reached**, **Over the limit**, and **All goals reached** (shown while the celebration is on). The warnings' sounds are set with the warnings. The button opens the list of sounds, grouped into success, celebration and warning sounds, with the group made for that kind first; you can still pick any of them. Click a sound to select it and hear it, or its play button to only listen. **No sound** mutes that kind alone. Nothing changes until you click **Save**.
 
 A goal can have a sound of its own: **Goal sound…** in its card's ⋯ menu opens the same list, with **Default (…)** first, naming the sound its kind has now; the goal keeps following that kind until you pick something else. A goal with its own sound plays it even when its kind is set to **No sound**, and **No sound** in its menu mutes that goal alone.
 

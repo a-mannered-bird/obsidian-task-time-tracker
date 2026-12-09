@@ -1,6 +1,7 @@
 import { Modal, Setting } from 'obsidian'
 import type { GoalCard } from 'core/goals/goalCards'
 import {
+	isKnownSound,
 	ownGoalSound,
 	soundChoiceName,
 	type SoundChoice,
@@ -129,7 +130,11 @@ class GoalWarningsModal extends Modal {
 							this.plugin,
 							this.card.key,
 							this.ownThresholds(),
-							this.sound
+							// A custom sound removed in the picker: back to its type's.
+							this.sound !== null &&
+								isKnownSound(this.sound, this.plugin.settings.customSounds)
+								? this.sound
+								: null
 						)
 						this.saved = true
 						this.close()

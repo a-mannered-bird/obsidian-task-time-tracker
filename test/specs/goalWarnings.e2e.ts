@@ -5,6 +5,11 @@ import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
+import {
+	openSettings,
+	resetPluginSettings,
+	settingItem,
+} from './support/settings'
 import { resetVault } from './support/vault'
 
 /**
@@ -149,6 +154,25 @@ describe('goal warnings', function () {
 		await second.doubleClick()
 		await browser.keys([...'80', 'Tab'])
 		await expect(second).toHaveValue('80')
+		// The rows sit among the modal's settings, not in a box of their own
+		// whose first and last child Obsidian would strip of their padding.
+		const padding = await browser.execute(() => {
+			const row = (label: string) =>
+				document
+					.querySelector(`input[aria-label="${label}"]`)
+					?.closest('.setting-item')
+			const first = row('Warning 1')
+			const last = row('Warning 2')
+			return {
+				top: first ? getComputedStyle(first).paddingTop : '',
+				bottom: last ? getComputedStyle(last).paddingBottom : '',
+			}
+		})
+		assert.ok(parseFloat(padding.top) > 0, `top padding ${padding.top}`)
+		assert.ok(
+			parseFloat(padding.bottom) > 0,
+			`bottom padding ${padding.bottom}`
+		)
 		await modal.$('button=Save').click()
 		// Saved sorted: the share leaves more time than 5 minutes here.
 		assert.deepStrictEqual(await savedGoalWarnings(), [
@@ -247,5 +271,80 @@ describe('goal warnings', function () {
 			plugin.settings.systemNotifications = false
 			await plugin.saveSettings()
 		})
+	})
+
+	it('edits the warnings of every limit and their sound in a modal, as many as wanted', async function () {
+		// Picking a sound plays it: silent for whoever runs the specs.
+		await browser.executeObsidian(async ({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.soundVolume = 0
+			await plugin.saveSettings()
+		})
+		const mainWindow = await browser.getWindowHandle()
+		try {
+			await openSettings()
+			const button = settingItem('Warnings before a limit').$('button')
+			await expect(button).toHaveText('5m before')
+			await button.click()
+			const modal = await topModal()
+			await expect(modal.$('.modal-title')).toHaveText(
+				'Warnings before a limit'
+			)
+			await expect(modal.$('input[aria-label="Warning 1"]')).toHaveValue('5')
+
+			// No cap: a fourth warning is added like the others.
+			for (const [index, minutes] of [
+				[2, '10'],
+				[3, '15'],
+				[4, '20'],
+			] as const) {
+				await modal.$('button=Add warning').click()
+				const input = modal.$(`input[aria-label="Warning ${index}"]`)
+				await expect(input).toHaveValue('5')
+				await input.doubleClick()
+				await browser.keys([...minutes, 'Tab'])
+				await expect(input).toHaveValue(minutes)
+			}
+
+			const sound = modal.$('button=Double tick')
+			await expect(sound).toBeEnabled()
+			await sound.click()
+			const picker = await topModal()
+			await expect(picker.$('.modal-title')).toHaveText('Limit near sound')
+			await picker.$('label=Gong').click()
+			await expect(picker.$('label=Gong').$('input')).toBeChecked()
+			await picker.$('button=Save').click()
+			await expect(modal.$('button=Gong')).toBeDisplayed()
+			await modal.$('button=Save').click()
+			await expect(button).toHaveText(
+				'20m before, 15m before, 10m before, 5m before'
+			)
+		} finally {
+			await browser.switchToWindow(mainWindow)
+			await browser.executeObsidian(({ app }) => {
+				const setting = Reflect.get(app, 'setting') as { close(): void }
+				setting.close()
+			})
+			await browser.waitUntil(
+				async () => (await browser.getWindowHandles()).length === 1
+			)
+		}
+		const saved = await browser.executeObsidian(
+			({ plugins }) => plugins.obsidianTaskTimeTracker.settings.typeWarnings
+		)
+		assert.deepStrictEqual(saved, {
+			atMost: [
+				{ unit: 'minutes', value: 20 },
+				{ unit: 'minutes', value: 15 },
+				{ unit: 'minutes', value: 10 },
+				{ unit: 'minutes', value: 5 },
+			],
+			atLeast: [],
+		})
+		const sounds = await browser.executeObsidian(
+			({ plugins }) => plugins.obsidianTaskTimeTracker.settings.typeSounds
+		)
+		assert.strictEqual(sounds['limit-near'], 'gong')
+		await resetPluginSettings()
 	})
 })

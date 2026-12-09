@@ -2,7 +2,6 @@ import { Setting } from 'obsidian'
 import {
 	isValidThreshold,
 	isWarningUnit,
-	MAX_WARNINGS,
 	NEW_WARNING,
 	sortThresholds,
 	stepThreshold,
@@ -22,21 +21,33 @@ type WarningRowsOptions = {
 
 /**
  * One row per threshold (a stepper, its unit, a remove button) and "Add
- * warning" below while there is room. Redraws itself on add and remove.
+ * warning" below. Redraws itself on add and remove.
+ *
+ * The rows go straight into `container`, before a comment marking their
+ * place: in a wrapper of their own, the first and last would lose their
+ * padding to Obsidian's rules for the first and last setting of a modal.
  */
 export function renderWarningRows(
 	container: HTMLElement,
 	options: WarningRowsOptions
 ): void {
-	const list = container.createDiv()
+	const anchor = container.appendChild(document.createComment('warnings'))
+	let drawn: HTMLElement[] = []
 	let thresholds = [...options.thresholds]
 
 	const changed = () => options.onChange(sortThresholds(thresholds))
 
+	const place = (setting: Setting) => {
+		container.insertBefore(setting.settingEl, anchor)
+		drawn.push(setting.settingEl)
+		return setting
+	}
+
 	const draw = () => {
-		list.empty()
+		for (const element of drawn) element.remove()
+		drawn = []
 		thresholds.forEach((threshold, index) => {
-			const row = new Setting(list).setName(`Warning ${index + 1}`)
+			const row = place(new Setting(container)).setName(`Warning ${index + 1}`)
 			if (options.cls) row.setClass(options.cls)
 			const set = (next: WarningThreshold) => {
 				thresholds = thresholds.map((old, at) => (at === index ? next : old))
@@ -76,8 +87,7 @@ export function renderWarningRows(
 					})
 			)
 		})
-		if (thresholds.length >= MAX_WARNINGS) return
-		const add = new Setting(list)
+		const add = place(new Setting(container))
 		if (options.cls) add.setClass(options.cls)
 		add.addButton((button) =>
 			button.setButtonText('Add warning').onClick(() => {

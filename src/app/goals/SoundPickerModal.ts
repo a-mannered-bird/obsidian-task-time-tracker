@@ -33,12 +33,13 @@ import SoundPicker from './SoundPicker.svelte'
  */
 export async function pickTypeSound(
 	plugin: TaskTimeTracker,
-	type: GoalSoundType
+	type: GoalSoundType,
+	initial: SoundChoice = plugin.settings.typeSounds[type]
 ): Promise<SoundChoice | null> {
 	const picked = await pickSound(plugin, {
 		title: `${GOAL_SOUND_TYPE_NAMES[type]} sound`,
 		sections: soundSections(type),
-		initial: plugin.settings.typeSounds[type],
+		initial,
 		afterRemoval: DEFAULT_TYPE_SOUNDS[type],
 	})
 	return picked?.sound ?? null

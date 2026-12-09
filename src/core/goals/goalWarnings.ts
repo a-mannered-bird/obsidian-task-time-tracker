@@ -24,13 +24,18 @@ export type TypeWarnings = {
 	atLeast: WarningThreshold[]
 }
 
+/** The goals following one list of warnings: limits, or targets. */
+export type WarningKind = keyof TypeWarnings
+
+export const WARNING_KIND_NAMES: Record<WarningKind, string> = {
+	atMost: 'Warnings before a limit',
+	atLeast: 'Warnings before a target',
+}
+
 export const DEFAULT_TYPE_WARNINGS: TypeWarnings = {
 	atMost: [{ unit: 'minutes', value: 5 }],
 	atLeast: [],
 }
-
-/** Past three, warnings on one goal turn into noise. */
-export const MAX_WARNINGS = 3
 
 /** The threshold a new row starts with. */
 export const NEW_WARNING: WarningThreshold = { unit: 'minutes', value: 5 }
@@ -115,7 +120,7 @@ export function sortThresholds(
 
 function readThresholds(saved: unknown): WarningThreshold[] | null {
 	if (!Array.isArray(saved)) return null
-	return sortThresholds(saved.filter(isThreshold)).slice(0, MAX_WARNINGS)
+	return sortThresholds(saved.filter(isThreshold))
 }
 
 /** The saved warnings, each kind at its default when missing or unreadable. */

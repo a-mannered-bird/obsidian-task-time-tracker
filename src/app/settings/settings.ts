@@ -27,6 +27,7 @@ import {
 	DEFAULT_TYPE_SOUNDS,
 	GOAL_SOUND_TYPE_NAMES,
 	GOAL_SOUND_TYPES,
+	isWarningSound,
 	soundChoiceName,
 	type CustomSound,
 	type GoalOwnSound,
@@ -34,10 +35,12 @@ import {
 	type TypeSounds,
 } from 'core/goals/goalSounds'
 import { pickTypeSound } from 'app/goals/SoundPickerModal'
-import { renderWarningRows } from 'app/goals/warningRows'
+import { editTypeWarnings } from 'app/goals/TypeWarningsModal'
 import { supportsSystemNotices } from 'app/kit/systemNotice'
 import {
 	DEFAULT_TYPE_WARNINGS,
+	describeThresholds,
+	WARNING_KIND_NAMES,
 	type GoalOwnWarnings,
 	type TypeWarnings,
 } from 'core/goals/goalWarnings'
@@ -322,8 +325,11 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 
 	private displaySoundChoices(containerEl: HTMLElement) {
 		const { settings } = this.plugin
+		// The warnings' sounds are set with the warnings.
 		const types = GOAL_SOUND_TYPES.filter(
-			(type) => type !== 'celebration' || settings.celebrateAllGoals
+			(type) =>
+				!isWarningSound(type) &&
+				(type !== 'celebration' || settings.celebrateAllGoals)
 		)
 		for (const type of types) {
 			new Setting(containerEl)
@@ -367,28 +373,27 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 		const kinds = [
 			{
 				kind: 'atMost',
-				name: 'Warnings before a limit',
-				desc: 'While the clock of an "at most" time goal runs, a notice and the limit near sound this long before it goes over.',
+				desc: `While the clock of an "at most" time goal runs, a notice and the limit near sound before it goes over. A goal can have its own in its card's menu.`,
 			},
 			{
 				kind: 'atLeast',
-				name: 'Warnings before a target',
-				desc: 'While the clock of an "at least" time goal runs, a notice and the almost there sound this long before it is reached.',
+				desc: `While the clock of an "at least" time goal runs, a notice and the almost there sound before it is reached. A goal can have its own in its card's menu.`,
 			},
 		] as const
-		for (const { kind, name, desc } of kinds) {
-			new Setting(containerEl).setName(name).setDesc(desc)
-			renderWarningRows(containerEl, {
-				thresholds: settings.typeWarnings[kind],
-				cls: 'task-time-tracker-setting-indented',
-				onChange: (thresholds) => {
-					settings.typeWarnings = {
-						...settings.typeWarnings,
-						[kind]: thresholds,
-					}
-					void this.plugin.saveSettings()
-				},
-			})
+		for (const { kind, desc } of kinds) {
+			new Setting(containerEl)
+				.setName(WARNING_KIND_NAMES[kind])
+				.setDesc(desc)
+				.addButton((button) =>
+					button
+						.setButtonText(describeThresholds(settings.typeWarnings[kind]))
+						.onClick(async () => {
+							if (await editTypeWarnings(this.plugin, kind))
+								button.setButtonText(
+									describeThresholds(settings.typeWarnings[kind])
+								)
+						})
+				)
 		}
 	}
 
