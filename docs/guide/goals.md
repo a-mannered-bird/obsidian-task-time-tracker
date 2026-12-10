@@ -77,7 +77,7 @@ A **yes/no goal** can count days instead: after **Do it** or **Avoid it**, **How
 
 ### In the tracker
 
-Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its emoji to open the card on the Goals tab. A yes/no goal shows as its emoji beside the bars, faded until answered, in full color once done, struck through in red when missed; click it to answer. A task with only yes/no goals has no badge in the tracker. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one. A goal without a target that day shows as a dotted line, which records a result all the same.
+Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its emoji to open the card on the Goals tab. A yes/no goal shows as its emoji beside the bars, faded until answered, in full color once done, struck through in red when missed; click it to answer. A task with only yes/no goals has no badge in the tracker. A metric with goals for several periods shows one bar, the shortest period's, whose tooltip adds the others: `distance · 10 / 5 km · 100% · this week 22 / 30 km`; a period's bar has the pace mark of its card. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one. A goal without a target that day shows as a dotted line, which records a result all the same.
 
 ### Results asked when you tick
 

@@ -73,6 +73,8 @@ When other notes hold the task with other tags, saving asks where the change goe
 
 A task with [goals](goals.md) shows one thin bar per goal under its row, side by side (they wrap to a second line when the sidebar is narrow), filling up as you go. Hover it for the numbers; click it to record a result. A goal without a target that day shows as a dotted line instead. A yes/no goal shows as its emoji at the end of the bars' line: faded until you answer, in full color once done, struck through in red when missed. Click it to answer. A task with only yes/no goals shows no badge; ticking it asks for the answers.
 
+A metric with a goal for the day and one for the week shows a single bar, the day's; hover it for the week too. A weekly, monthly or yearly goal's bar fills with the period so far, and a thin mark shows where an even pace would be by that day. Hiding the day's bar shows the week's instead.
+
 ## The day
 
 ### Start and end of day

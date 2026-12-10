@@ -15,6 +15,7 @@ import {
 	goalCards,
 	goalLabel,
 	METRIC_GOAL_EMOJI,
+	periodPhrase,
 	tagGoalCards,
 	tagTimeGoal,
 	TIME_GOAL_EMOJI,
@@ -44,8 +45,11 @@ import {
 import {
 	defaultAggregation,
 	formatGoalMinutes,
+	GOAL_PERIODS,
+	goalUnit,
 	type AggregationRuleOf,
 } from 'core/model/goals'
+import { describeDayAnswer } from './periodCards'
 
 /** What the user set for one metric; unset fields keep their default. */
 export type MetricSetting = {
@@ -527,46 +531,113 @@ function countStreak(
 	}
 }
 
+/** A goal shown in the tracker, with the longer periods of its metric. */
+export type TrackerGoal = { card: GoalCard; longer: GoalCard[] }
+
 /**
  * What a tracker row shows of its goals, but those hidden from it: a bar per
- * goal with an amount, a badge per yes/no goal, which has no progress to
- * fill a bar with. Badges only ride along bars: on their own they would
- * cost the row a line for little, ticking the task asks them anyway.
+ * metric with an amount (time included), a badge per yes/no metric, which
+ * has no progress to fill a bar with, each for its shortest period shown,
+ * the longer ones told in its tooltip. Badges only ride along bars: on
+ * their own they would cost the row a line for little, ticking the task
+ * asks them anyway.
  */
 export function trackerGoals(
 	cards: GoalCard[],
 	hidden: GoalKey[]
-): { bars: GoalCard[]; badges: GoalCard[] } {
-	const shown = cards.filter((card) => !hasGoalKey(hidden, card.key))
-	const bars = shown.filter((card) => card.goal.kind !== 'check')
+): { bars: TrackerGoal[]; badges: TrackerGoal[] } {
+	const byMetric = new Map<string, GoalCard[]>()
+	for (const card of cards) {
+		if (hasGoalKey(hidden, card.key)) continue
+		const { goal } = card
+		const id =
+			goal.kind === 'time'
+				? 'time'
+				: JSON.stringify([goal.kind, goal.metric, goalUnit(goal)])
+		byMetric.set(id, [...(byMetric.get(id) ?? []), card])
+	}
+	const shown = [...byMetric.values()].map((same): TrackerGoal => {
+		const [card, ...longer] = [...same].sort(
+			(a, b) =>
+				GOAL_PERIODS.indexOf(a.goal.period) -
+				GOAL_PERIODS.indexOf(b.goal.period)
+		)
+		return { card: card!, longer }
+	})
+	const bars = shown.filter(({ card }) => card.goal.kind !== 'check')
 	return {
 		bars,
 		badges:
-			bars.length > 0 ? shown.filter((card) => card.goal.kind === 'check') : [],
+			bars.length > 0
+				? shown.filter(({ card }) => card.goal.kind === 'check')
+				: [],
 	}
 }
 
-/** A bar's tooltip: `🏃 distance · 8 / 10 km · 80%`, `… · 8 km · no target`. */
-export function describeGoalBar(card: GoalCard, emoji: string): string {
+/**
+ * A bar's tooltip: `🏃 distance · 8 / 10 km · 80%`, `… · 8 km · no target`;
+ * a period's bar starts with the day, `… · today 8 km · this week 22 / 30 km
+ * · 73%`; the metric's longer periods follow, `· this month 80 / 120 km`.
+ */
+export function describeGoalBar(
+	card: GoalCard,
+	emoji: string,
+	longer: GoalCard[]
+): string {
+	return [
+		`${emoji} ${goalLabel(card.goal)}`,
+		...describeOwnPeriod(card),
+		...longer.map(describeLongerPeriod),
+	].join(' · ')
+}
+
+function describeOwnPeriod(card: GoalCard): string[] {
 	const { goal } = card
+	const period = periodPhrase(goal.period)
 	if (goal.kind === 'check') {
-		return `${emoji} ${goalLabel(goal)} · ${describeAnswer(card)}`
+		if (goal.period === 'day') return [describeAnswer(card)]
+		return [`today ${describeDayAnswer(card)}`, describeLongerPeriod(card)]
 	}
-	const achieved =
-		goal.kind === 'time'
-			? formatGoalMinutes(card.achieved ?? 0)
-			: formatGoalNumber(card.achieved ?? 0, goal.decimalComma)
 	const unit = goal.kind === 'metric' && goal.unit ? ` ${goal.unit}` : ''
-	if (card.target === null) {
-		return `${emoji} ${goalLabel(goal)} · ${achieved}${unit} · no target`
-	}
-	const limit = formatTargetField(goal)
-	const share = Math.round(card.progress * 100)
+	const amount = (value: number | null) => barAmount(card, value ?? 0)
 	const status =
 		card.state === 'over'
 			? 'over the limit'
 			: goal.atMost
-				? `${share}% left`
-				: `${share}%`
-	return `${emoji} ${goalLabel(goal)} · ${achieved} / ${limit}${unit} · ${status}`
+				? `${Math.round(card.progress * 100)}% left`
+				: `${Math.round(card.progress * 100)}%`
+	if (goal.period === 'day') {
+		if (card.target === null)
+			return [`${amount(card.achieved)}${unit}`, 'no target']
+		return [
+			`${amount(card.achieved)} / ${formatTargetField(goal)}${unit}`,
+			status,
+		]
+	}
+	const today =
+		card.dayValue === null ? [] : [`today ${amount(card.dayValue)}${unit}`]
+	if (card.target === null) {
+		return [...today, `${period} ${amount(card.achieved)}${unit}`, 'no target']
+	}
+	return [...today, describeLongerPeriod(card), status]
+}
+
+/** A period's standing in a tooltip: `this week 22 / 30 km`, `this week 2 of 3 days`. */
+function describeLongerPeriod(card: GoalCard): string {
+	const { goal } = card
+	const period = periodPhrase(goal.period)
+	if (goal.kind === 'check') {
+		return `${period} ${card.achieved ?? 0} of ${card.target ?? 0} days`
+	}
+	const unit = goal.kind === 'metric' && goal.unit ? ` ${goal.unit}` : ''
+	const done = barAmount(card, card.achieved ?? 0)
+	return card.target === null
+		? `${period} ${done}${unit}`
+		: `${period} ${done} / ${formatTargetField(goal)}${unit}`
+}
+
+function barAmount(card: GoalCard, value: number): string {
+	return card.goal.kind === 'metric'
+		? formatGoalNumber(value, card.goal.decimalComma)
+		: formatGoalMinutes(Math.round(value))
 }

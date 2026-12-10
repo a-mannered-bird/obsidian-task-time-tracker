@@ -34,9 +34,9 @@
 {#if bars.length > 0}
 	<div class="goal-row">
 		<ul class="goal-bars" aria-label="Goals">
-			{#each bars as card (card.id)}
+			{#each bars as { card, longer } (card.id)}
 				{@const emoji = goalEmoji(card.goal, metricSettings)}
-				{@const description = describeGoalBar(card, emoji)}
+				{@const description = describeGoalBar(card, emoji, longer)}
 				<li
 					style:--goal-color={goalColor(card.goal, metricSettings)}
 					style:--progress={card.progress}
@@ -59,7 +59,12 @@
 								? onedit(card.id)
 								: onrecord(card.key.taskName, card.goal)}
 					>
-						<span class="track"><span class="fill"></span></span>
+						<span class="track"
+							><span class="fill"></span>{#if card.pace !== null}<span
+									class="pace"
+									style:--pace={card.pace}
+								></span>{/if}</span
+						>
 					</button>
 					<button
 						class="emoji"
@@ -75,9 +80,9 @@
 		</ul>
 		{#if badges.length > 0}
 			<ul class="goal-badges" aria-label="Yes/no goals">
-				{#each badges as card (card.id)}
+				{#each badges as { card, longer } (card.id)}
 					{@const emoji = goalEmoji(card.goal, metricSettings)}
-					{@const description = describeGoalBar(card, emoji)}
+					{@const description = describeGoalBar(card, emoji, longer)}
 					<li style:--goal-color={goalColor(card.goal, metricSettings)}>
 						<button
 							class="goal-badge"
@@ -155,6 +160,7 @@
 	}
 
 	.track {
+		position: relative;
 		height: 5px;
 		overflow: hidden;
 		border-radius: 3px;
@@ -183,6 +189,16 @@
 
 	.goal-bar.is-untargeted .fill {
 		display: none;
+	}
+
+	/* Where an even pace would be by the note's day, as on the ring. */
+	.pace {
+		position: absolute;
+		top: 0;
+		left: calc(var(--pace) * 100% - 1px);
+		width: 2px;
+		height: 100%;
+		background: var(--text-normal);
 	}
 
 	/* Fills or empties itself on a change, like the goal rings. */

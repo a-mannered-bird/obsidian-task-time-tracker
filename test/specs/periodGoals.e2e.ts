@@ -154,6 +154,28 @@ describe('period goals', function () {
 		await expect(card(`Run · time (${week})`)).toBeDisplayed()
 	})
 
+	it("shows one tracker bar per metric, the day's, telling the week in its tooltip", async function () {
+		await writeNote(monday, [
+			'- [x] Run',
+			'      [goal::distance 12/30 km @week]',
+		])
+		await writeNote(wednesday, [
+			'- [x] Run',
+			'      [goal::distance 10/5 km]',
+			'      [goal::distance /30 km @week]',
+		])
+		await obsidianPage.openFile(wednesday)
+		await openDailyView('Tracker')
+		const bars = browser.$('ul[aria-label="Goals"]')
+		await expect(bars).toHaveChildren(1)
+		// 12 on Monday and 10 on Wednesday make the week's 22.
+		await expect(
+			bars.$(
+				'button[aria-label="🎯 distance · 10 / 5 km · 100% · this week 22 / 30 km"]'
+			)
+		).toBeDisplayed()
+	})
+
 	it('groups the goals by period, each heading counting those reached', async function () {
 		await openWednesday([
 			'- [x] Run',

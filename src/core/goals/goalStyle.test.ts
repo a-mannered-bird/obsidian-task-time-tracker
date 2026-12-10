@@ -260,11 +260,9 @@ describe('tracker bars', () => {
 			// Another unit is another goal: the distance bar stays.
 			{ taskName: 'Run', metric: 'distance', unit: 'mi' },
 		]
-		expect(trackerGoals(cards, hidden).bars.map((card) => card.title)).toEqual([
-			'Run · time',
-			'Run · distance',
-			'Run · weight',
-		])
+		expect(
+			trackerGoals(cards, hidden).bars.map(({ card }) => card.title)
+		).toEqual(['Run · time', 'Run · distance', 'Run · weight'])
 	})
 
 	it('shows yes/no goals as badges rather than bars', () => {
@@ -281,8 +279,8 @@ describe('tracker bars', () => {
 		)
 		const hidden = [{ taskName: 'Evening', metric: 'stretched', unit: '' }]
 		const { bars, badges } = trackerGoals(cards, hidden)
-		expect(bars.map((card) => card.title)).toEqual(['Evening · pages'])
-		expect(badges.map((card) => card.title)).toEqual(['Evening · snacks'])
+		expect(bars.map(({ card }) => card.title)).toEqual(['Evening · pages'])
+		expect(badges.map(({ card }) => card.title)).toEqual(['Evening · snacks'])
 	})
 
 	it('shows no badge on a row without a bar', () => {
@@ -296,7 +294,7 @@ describe('tracker bars', () => {
 	})
 
 	it('describes each bar with its numbers', () => {
-		expect(cards.map((card) => describeGoalBar(card, '•'))).toEqual([
+		expect(cards.map((card) => describeGoalBar(card, '•', []))).toEqual([
 			'• time · 50m / 1h · 83%',
 			'• distance · 8 / 10 km · 80%',
 			'• speed · 0 / 12 km/h · 0%',
@@ -315,7 +313,7 @@ describe('tracker bars', () => {
 			false,
 			{ ...NO_OTHER_NOTES, date: now }
 		)
-		expect(cards.map((card) => describeGoalBar(card, '•'))).toEqual([
+		expect(cards.map((card) => describeGoalBar(card, '•', []))).toEqual([
 			'• snacks · Slipped',
 			'• stretched · Not yet',
 		])
@@ -328,7 +326,72 @@ describe('tracker bars', () => {
 			false,
 			{ ...NO_OTHER_NOTES, date: now }
 		)
-		expect(describeGoalBar(card!, '•')).toBe('• distance · 8 km · no target')
+		expect(describeGoalBar(card!, '•', [])).toBe(
+			'• distance · 8 km · no target'
+		)
+	})
+	describe('of period goals', () => {
+		// Wednesday 19 August; Monday's run of 12 km is in the week.
+		const wednesday = new Date(2026, 7, 19, 12)
+		const monday = {
+			date: new Date(2026, 7, 17),
+			tasks: parseTasks(['- [x] Run', '  [goal::distance 12/30 km @week]']),
+			tagGoals: [],
+		}
+		const runCards = (lines: string[]) =>
+			goalCards(parseTasks(['- [x] Run', ...lines]), wednesday, false, {
+				...NO_OTHER_NOTES,
+				notes: [monday],
+				date: wednesday,
+			})
+
+		it("shows one bar per metric, the shortest period's, the next one when it is hidden", () => {
+			const cards = runCards([
+				'  [goal::distance 10/5 km]',
+				'  [goal::distance /30 km @week]',
+				'  [goal::distance /100 km @month]',
+				'  [goal::30m]',
+				'  [goal::5h @week]',
+			])
+			const shown = (hidden: GoalKey[]) =>
+				trackerGoals(cards, hidden).bars.map(({ card, longer }) => [
+					card.title,
+					card.goal.period,
+					longer.map((other) => other.goal.period),
+				])
+			expect(shown([])).toEqual([
+				['Run · distance', 'day', ['week', 'month']],
+				['Run · time', 'day', ['week']],
+			])
+			expect(
+				shown([{ taskName: 'Run', metric: 'distance', unit: 'km' }])
+			).toEqual([
+				['Run · distance', 'week', ['month']],
+				['Run · time', 'day', ['week']],
+			])
+		})
+
+		it('tells the longer periods in the tooltip', () => {
+			const cards = runCards([
+				'  [goal::distance 10/5 km]',
+				'  [goal::distance /30 km @week]',
+			])
+			const { card, longer } = trackerGoals(cards, []).bars[0]!
+			expect(describeGoalBar(card, '•', longer)).toBe(
+				'• distance · 10 / 5 km · 100% · this week 22 / 30 km'
+			)
+		})
+
+		it("starts a period's bar with the day", () => {
+			const [week] = runCards(['  [goal::distance 10/30 km @week]'])
+			expect(describeGoalBar(week!, '•', [])).toBe(
+				'• distance · today 10 km · this week 22 / 30 km · 73%'
+			)
+			const [stretched] = runCards(['  [goal::stretched yes/yes 3x @week]'])
+			expect(describeGoalBar(stretched!, '•', [])).toBe(
+				'• stretched · today Done · this week 1 of 3 days'
+			)
+		})
 	})
 })
 
