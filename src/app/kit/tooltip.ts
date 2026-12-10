@@ -29,7 +29,8 @@ export type TooltipHint = () => (TooltipLine | null)[]
  * A button showing text shows the hint alone, its text already saying what
  * it is; an icon-only button shows its aria-label above the hint, being
  * otherwise unnamed on screen, unless the hint starts with that label
- * itself (plain, or rich to show it bold). The lines are read when the pointer enters, so
+ * itself (plain, or rich to show it bold) or lists its comma-separated
+ * parts, one per line. The lines are read when the pointer enters, so
  * they are current.
  *
  * On a touch screen a tap shows it, unless the tap acts on a control; a
@@ -67,7 +68,12 @@ export function instantTooltip(el: HTMLElement, hint?: TooltipHint) {
 					? plainLine(first)
 					: null
 		const startsWithLabel = firstText === label
-		return showsText || !label || startsWithLabel ? extra : [label, ...extra]
+		// A badge standing for several goals is labelled by their list, which
+		// its hint shows one per line.
+		const listsLabel = extra.filter(isText).join(', ') === label
+		return showsText || !label || startsWithLabel || listsLabel
+			? extra
+			: [label, ...extra]
 	}
 	const show = () => {
 		const shown = lines()
@@ -166,4 +172,8 @@ function appendRichLine(parent: HTMLElement, line: RichLine) {
 		if (run.strong) parent.createEl('strong', { text: run.text })
 		else parent.appendText(run.text)
 	}
+}
+
+function isText(line: TooltipLine): line is string {
+	return typeof line === 'string'
 }

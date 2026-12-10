@@ -4,7 +4,7 @@
 	import { dismissIssues } from './issueActions'
 	import {
 		changeMetricUnit,
-		chooseMetricEmoji,
+		chooseMetricIcon,
 		deleteMetrics,
 		mergeMetrics,
 		renameMetric,
@@ -13,7 +13,8 @@
 	import { TIME_GOAL_LABEL } from 'core/goals/goalCards'
 	import {
 		metricColorOrigin,
-		metricEmoji,
+		metricColor,
+		metricIcon,
 		metricRuleOf,
 		type MetricSettings,
 	} from 'core/goals/goalStyle'
@@ -42,7 +43,7 @@
 	import ColorSwatch from './ColorSwatch.svelte'
 	import EmptyTable from './EmptyTable.svelte'
 	import { openColorMenu } from 'app/kit/colorMenu'
-	import { icon } from 'app/kit/icon'
+	import { icon, iconAvailable } from 'app/kit/icon'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import type { IconName } from 'obsidian'
 	import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
@@ -99,7 +100,7 @@
 	type Header = { key: MetricSortKey; label: string; numeric?: boolean }
 	const TIME_GOALS_HELP = [
 		'All the goals on time spent, like 2h of reading or less than 1h of email, whatever the task.',
-		'They are built in: you can change their color and emoji, but not rename, merge or delete them.',
+		'They are built in: you can change their color and icon, but not rename, merge or delete them.',
 	]
 	const TOTAL_SHOWS_HELP = [
 		'How several results become one number: in the Total column, in statistics and when goals merge.',
@@ -407,7 +408,7 @@
 						/>
 					</th>
 					<th class="swatch-cell"></th>
-					<th class="emoji-cell"></th>
+					<th class="icon-cell"></th>
 					{@render sortHeader(NAME_HEADER)}
 					<th>Unit</th>
 					<th>
@@ -447,17 +448,20 @@
 								onpick={(color) => setColor([info.metric], color)}
 							/>
 						</td>
-						<td class="emoji-cell">
+						<td class="icon-cell">
 							<button
-								class="emoji"
-								class:unset={!own?.emoji}
-								aria-label="Emoji of {label}"
-								use:instantTooltip={() => [`Emoji of ${label}`]}
+								class="item-icon"
+								style:--icon-color={metricColor(info.metric, settings)}
+								aria-label="Icon of {label}"
+								use:instantTooltip={() => [`Icon of ${label}`]}
 								disabled={busy}
 								onclick={() =>
-									void runAction(() => chooseMetricEmoji(plugin, info.metric))}
+									void runAction(() => chooseMetricIcon(plugin, info.metric))}
 							>
-								{metricEmoji(info.metric, settings)}
+								<span
+									class="item-icon-glyph"
+									use:icon={metricIcon(info.metric, settings, iconAvailable)}
+								></span>
 							</button>
 						</td>
 						<td class="nowrap">

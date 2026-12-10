@@ -3,33 +3,43 @@ import { parseTasks } from 'core/model/parser'
 import { setNoteTaskTags, tagSlot, tagSuggestions } from './rowTags'
 
 const mappings = [
-	{ tag: '#project', emoji: '⭐️' },
-	{ tag: '#health', emoji: '🏃' },
-	{ tag: '#sport', emoji: '🏃' },
-	{ tag: '#later', emoji: '' },
+	{ tag: '#project', icon: 'lucide-star' },
+	{ tag: '#health', icon: 'lucide-footprints', color: 'var(--color-green)' },
+	{ tag: '#sport', icon: 'lucide-footprints' },
+	{ tag: '#later', color: 'var(--color-red)' },
 ]
+const available = () => true
 
 describe('tagSlot', () => {
-	it("shows one emoji, the first tag's having one, badged with the other tags", () => {
-		expect(tagSlot(['#admin', '#health', '#project'], mappings)).toEqual({
-			emoji: '🏃',
+	it("shows one icon, the first tag's having one, badged with the other tags", () => {
+		expect(
+			tagSlot(['#admin', '#health', '#project'], mappings, available)
+		).toEqual({
+			icon: { id: 'lucide-footprints', color: 'var(--color-green)' },
 			badge: 2,
 			tagged: true,
 			label: '#admin #health #project',
 		})
 	})
 
-	it('has no badge when no tag has an emoji: the hash icon stands for them', () => {
-		expect(tagSlot(['#later', '#admin'], mappings)).toMatchObject({
-			emoji: null,
+	it('has no badge when no tag has an icon: the hash icon stands for them', () => {
+		expect(tagSlot(['#later', '#admin'], mappings, available)).toMatchObject({
+			icon: null,
 			badge: 0,
 			tagged: true,
 		})
 	})
 
+	it('treats an icon this device lacks as none', () => {
+		expect(tagSlot(['#project'], mappings, () => false)).toMatchObject({
+			icon: null,
+			badge: 0,
+		})
+	})
+
 	it('offers to add tags when the task has none', () => {
-		expect(tagSlot([], mappings)).toEqual({
-			emoji: null,
+		expect(tagSlot([], mappings, available)).toEqual({
+			icon: null,
 			badge: 0,
 			tagged: false,
 			label: 'Add tags',

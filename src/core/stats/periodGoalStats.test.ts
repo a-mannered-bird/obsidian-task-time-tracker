@@ -212,7 +212,7 @@ describe('period goals in the main table and the trend', () => {
 			{ weekStart: 'monday', range, groupBy: 'task', now: after }
 		)
 		const cell = buildStatsTable(stats, 'task', null).rows[0]?.cells[1]
-		expect(cell?.text).toBe('3h 00m · ⏱ 60%')
+		expect(cell).toMatchObject({ text: '3h 00m', after: { text: '60%' } })
 		expect(cell?.tooltip?.map(plainLine)).toEqual([
 			'Write · time',
 			'3h 00m of 5h 00m over 1 whole week with a time goal',

@@ -8,6 +8,7 @@ import { dayNote } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
 import { typeTime } from './support/timePrompt'
 import { tap, waitForNoTooltip } from './support/tooltip'
+import { expectIcon, pickIconBySearch } from './support/icons'
 import { resetVault, writeOnDevice } from './support/vault'
 
 /**
@@ -623,7 +624,7 @@ describe('goals tab', function () {
 		await expect(metricInput).toBeDisplayed()
 		await browser.keys([...'pages'])
 		await expect(browser.$('.prompt .suggestion-item.is-selected')).toHaveText(
-			'➕ New metric "pages"'
+			'New metric "pages"'
 		)
 		await browser.keys('Enter')
 
@@ -850,7 +851,7 @@ describe('goals tab', function () {
 		const bars = browser.$('ul[aria-label="Goals"]')
 		await expect(bars).toHaveChildren(2)
 		await expect(
-			bars.$('button[aria-label="🎯 pages · 0 pages · no target"]')
+			bars.$('button[aria-label="pages · 0 pages · no target"]')
 		).toBeDisplayed()
 		await browser.$('input[aria-label="Mark Read done"]').click()
 
@@ -870,7 +871,7 @@ describe('goals tab', function () {
 			'',
 		])
 		await expect(
-			bars.$('button[aria-label="🎯 pages · 25 pages · no target"]')
+			bars.$('button[aria-label="pages · 25 pages · no target"]')
 		).toBeDisplayed()
 		const modals = await browser.$$('.modal-container').getElements()
 		assert.strictEqual(modals.length, 0)
@@ -893,14 +894,14 @@ describe('goals tab', function () {
 		const bars = browser.$('ul[aria-label="Goals"]')
 		await expect(bars).toHaveChildren(4)
 		await expect(
-			bars.$('button[aria-label="🎯 distance · 8 / 10 km · 80%"]')
+			bars.$('button[aria-label="distance · 8 / 10 km · 80%"]')
 		).toBeDisplayed()
 		await expect(
-			bars.$('button[aria-label="🎯 cadence · 0 / 170 spm · 0%"]')
+			bars.$('button[aria-label="cadence · 0 / 170 spm · 0%"]')
 		).toBeDisplayed()
 
 		// A metric bar opens the result prompt; the result is written.
-		await bars.$('button[aria-label="🎯 distance · 8 / 10 km · 80%"]').click()
+		await bars.$('button[aria-label="distance · 8 / 10 km · 80%"]').click()
 		const prompt = await topModal()
 		await expect(prompt.$('.modal-title')).toHaveText('Run · distance')
 		await expect(prompt.$('input')).toHaveValue('8')
@@ -914,7 +915,7 @@ describe('goals tab', function () {
 		])
 		// The bar tells it, without a notice; the history has it all the same.
 		await expect(
-			bars.$('button[aria-label="🎯 distance · 9 / 10 km · 90%"]')
+			bars.$('button[aria-label="distance · 9 / 10 km · 90%"]')
 		).toBeDisplayed()
 		await expect(
 			browser.$('button[aria-label^="Undo: recorded"]')
@@ -926,7 +927,7 @@ describe('goals tab', function () {
 		)
 
 		// A time goal has no result to type: its bar opens the Goals tab.
-		await bars.$('button[aria-label^="⏱"]').click()
+		await bars.$('button[aria-label^="time ·"]').click()
 		await expect(browser.$('button[role="tab"]=Goals')).toHaveAttribute(
 			'aria-selected',
 			'true'
@@ -934,7 +935,7 @@ describe('goals tab', function () {
 		// Its card is marked, the eye having no result field to land on.
 		await expect(card('Run · time')).toHaveAttribute('aria-current', 'true')
 
-		// A metric bar's emoji opens its goal too, its result focused.
+		// A metric bar's icon opens its goal too, its result focused.
 		await openDailyView('Tracker')
 		await bars
 			.$('button[aria-label="Open Run · distance in the Goals tab"]')
@@ -968,7 +969,7 @@ describe('goals tab', function () {
 			const bars = browser.$('ul[aria-label="Goals"]')
 			await expect(bars).toHaveChildren(1)
 			await expect(
-				bars.$('button[aria-label="🎯 distance · 8 / 10 km · 80%"]')
+				bars.$('button[aria-label="distance · 8 / 10 km · 80%"]')
 			).toBeDisplayed()
 		} finally {
 			await browser.executeObsidian(async ({ plugins }, hidden) => {
@@ -992,7 +993,7 @@ describe('goals tab', function () {
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker
 			plugin.settings.doneBadge = 'flame'
-			plugin.settings.metricSettings = { cards: { emoji: '🃏' } }
+			plugin.settings.metricSettings = { cards: { icon: 'lucide-layers' } }
 			await plugin.refreshViews()
 		})
 		try {
@@ -1008,7 +1009,10 @@ describe('goals tab', function () {
 			await openGoals()
 
 			const cards = card('Anki · cards')
-			await expect(cards.$('button[aria-label^="Emoji of"]')).toHaveText('🃏')
+			await expectIcon(
+				cards.$('button[aria-label^="Icon of"]'),
+				'lucide-layers'
+			)
 			// Met today, yesterday and the day before.
 			await expect(
 				cards.$('[role="img"][aria-label="Met 3 days in a row"]')
@@ -1074,7 +1078,7 @@ describe('goals tab', function () {
 		}
 	})
 
-	it("replaces a goal's emoji from its card", async function () {
+	it("replaces a goal's icon from its card", async function () {
 		const saved = await browser.executeObsidian(
 			({ plugins }) => plugins.obsidianTaskTimeTracker.settings.metricSettings
 		)
@@ -1091,29 +1095,32 @@ describe('goals tab', function () {
 				'      [goal::pages 1/2]',
 			])
 			await openGoals()
-			const readEmoji = card('Read · pages').$(
-				'button[aria-label="Emoji of Read · pages"]'
+			const readIcon = card('Read · pages').$(
+				'button[aria-label="Icon of Read · pages"]'
 			)
-			await expect(readEmoji).toHaveText('🎯')
-			await readEmoji.click()
+			await expectIcon(readIcon, 'lucide-target')
+			await readIcon.click()
 
-			const prompt = await topModal()
-			await expect(prompt.$('.modal-title')).toHaveText('Emoji of pages')
-			// ChromeDriver only types characters of the BMP, as ✍ is.
-			await browser.keys(['✍'])
-			await expect(prompt.$('input')).toHaveValue('✍')
-			await browser.keys(['Enter'])
+			const picker = await topModal()
+			await expect(picker.$('.modal-title')).toHaveText('Icon of pages')
+			// None brings the default back, so it shows the default.
+			await expectIcon(
+				picker.$('button[aria-label="Default"]'),
+				'lucide-target'
+			)
+			await pickIconBySearch(picker, 'pencil', 'pencil')
 
-			// The emoji is the metric's: every pages goal shows it.
-			await expect(readEmoji).toHaveText('✍')
-			await expect(
-				card('Write · pages').$('button[aria-label="Emoji of Write · pages"]')
-			).toHaveText('✍')
-			const emoji = await browser.executeObsidian(
+			// The icon is the metric's: every pages goal shows it.
+			await expectIcon(readIcon, 'lucide-pencil')
+			await expectIcon(
+				card('Write · pages').$('button[aria-label="Icon of Write · pages"]'),
+				'lucide-pencil'
+			)
+			const icon = await browser.executeObsidian(
 				({ plugins }) =>
-					plugins.obsidianTaskTimeTracker.settings.metricSettings.pages?.emoji
+					plugins.obsidianTaskTimeTracker.settings.metricSettings.pages?.icon
 			)
-			assert.strictEqual(emoji, '✍')
+			assert.strictEqual(icon, 'lucide-pencil')
 		} finally {
 			await browser.executeObsidian(async ({ plugins }, metricSettings) => {
 				const plugin = plugins.obsidianTaskTimeTracker
@@ -1262,7 +1269,7 @@ describe('goals tab', function () {
 			const readBadge = card('Read · pages').$(
 				'[role="img"][aria-label="Done"]'
 			)
-			await expect(ankiBadge).toHaveText('✓')
+			await expectIcon(ankiBadge, 'lucide-check')
 
 			await card('Anki · cards')
 				.$('button[aria-label="Actions for Anki · cards"]')
@@ -1281,8 +1288,8 @@ describe('goals tab', function () {
 			await browser.keys(['Enter'])
 
 			// Only that goal changes; the other one keeps the setting's badge.
-			await expect(ankiBadge).toHaveText('🏆')
-			await expect(readBadge).toHaveText('✓')
+			await expectIcon(ankiBadge, 'lucide-trophy')
+			await expectIcon(readBadge, 'lucide-check')
 		} finally {
 			await browser.executeObsidian(async ({ plugins }, values) => {
 				const plugin = plugins.obsidianTaskTimeTracker
@@ -1385,7 +1392,7 @@ describe('goals tab', function () {
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker
 			plugin.settings.tagMappings = [
-				{ tag: '#work', emoji: '💼', color: 'rgb(18, 52, 86)' },
+				{ tag: '#work', icon: 'lucide-briefcase', color: 'rgb(18, 52, 86)' },
 			]
 			await plugin.refreshViews()
 		})
@@ -1404,7 +1411,10 @@ describe('goals tab', function () {
 				'style',
 				expect.stringContaining('--goal-color: rgb(18, 52, 86)')
 			)
-			await expect(work.$('button[aria-label^="Emoji of"]')).toHaveText('💼')
+			await expectIcon(
+				work.$('button[aria-label^="Icon of"]'),
+				'lucide-briefcase'
+			)
 
 			await openDailyView('Timeline')
 			await expect(

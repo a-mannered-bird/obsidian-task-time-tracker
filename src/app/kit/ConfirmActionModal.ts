@@ -1,4 +1,10 @@
-import { Modal, Setting, type App, type ButtonComponent } from 'obsidian'
+import {
+	Modal,
+	Setting,
+	setIcon,
+	type App,
+	type ButtonComponent,
+} from 'obsidian'
 import { confirmationMatches } from 'core/manage/confirmations'
 import { diffLines } from 'core/model/lineDiff'
 import { focusInput } from './focusInput'
@@ -66,10 +72,12 @@ class ConfirmActionModal extends Modal {
 			contentEl.createEl('p', { text: paragraph })
 		}
 		for (const warning of options.warnings ?? []) {
-			contentEl.createEl('p', {
-				text: `⚠️ ${warning}`,
-				cls: 'task-time-tracker-warning',
-			})
+			const line = contentEl.createEl('p', { cls: 'task-time-tracker-warning' })
+			setIcon(
+				line.createSpan({ cls: 'task-time-tracker-inline-icon' }),
+				'lucide-triangle-alert'
+			)
+			line.appendText(warning)
 		}
 		if (options.diff) {
 			const pre = contentEl.createEl('pre', { cls: 'task-time-tracker-diff' })

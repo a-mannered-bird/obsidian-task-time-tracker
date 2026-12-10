@@ -435,11 +435,11 @@ describe('describeAllGoals', () => {
 
 describe('reachedBadges', () => {
 	const settings = {
-		pages: { emoji: '📖', color: 'red' },
-		chapters: { emoji: '📖', color: 'blue' },
-		cookies: { emoji: '🍪', color: 'brown' },
+		pages: { icon: 'lucide-book-open', color: 'red' },
+		chapters: { icon: 'lucide-book-open', color: 'blue' },
+		cookies: { icon: 'lucide-cookie', color: 'brown' },
 	}
-	const work = [{ tag: '#work', emoji: '💼', color: 'green' }]
+	const work = [{ tag: '#work', icon: 'lucide-briefcase', color: 'green' }]
 	const lines = [
 		...mixed,
 		'- [ ] Write #work',
@@ -447,14 +447,16 @@ describe('reachedBadges', () => {
 	]
 	const tagGoals = ['#work 1h']
 
-	it('gathers the goals sharing an emoji, in the first color, tag goals last', () => {
-		expect(reachedBadges(cards(lines, { tagGoals }), settings, work)).toEqual([
+	it('gathers the goals sharing an icon, in the first color, tag goals last', () => {
+		expect(
+			reachedBadges(cards(lines, { tagGoals }), settings, work, () => true)
+		).toEqual([
 			{
-				emoji: '📖',
+				icon: 'lucide-book-open',
 				color: 'red',
 				goals: ['Read · pages 30/30', 'Read · chapters 2/2'],
 			},
-			{ emoji: '💼', color: 'green', goals: ['#work · 1h'] },
+			{ icon: 'lucide-briefcase', color: 'green', goals: ['#work · 1h'] },
 		])
 	})
 
@@ -462,9 +464,10 @@ describe('reachedBadges', () => {
 		const badges = reachedBadges(
 			cards(lines, { tagGoals, ...ended }),
 			settings,
-			work
+			work,
+			() => true
 		)
-		expect(badges.find(({ emoji }) => emoji === '🍪')?.goals).toEqual([
+		expect(badges.find(({ icon }) => icon === 'lucide-cookie')?.goals).toEqual([
 			'Snacks · cookies 1/<2',
 		])
 	})

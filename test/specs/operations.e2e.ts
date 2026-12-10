@@ -398,7 +398,7 @@ describe('bulk operations', function () {
 			}, values)
 		await setColors({
 			taskColors: {},
-			tagMappings: [{ tag: '#project', emoji: '', color: 'var(--color-blue)' }],
+			tagMappings: [{ tag: '#project', color: 'var(--color-blue)' }],
 		})
 		try {
 			const manager = await openManager()

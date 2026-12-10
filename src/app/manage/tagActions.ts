@@ -4,8 +4,8 @@ import {
 	IRREVERSIBLE_NOTE,
 	plural,
 } from 'core/manage/confirmations'
-import { emojiProblem } from 'core/model/emoji'
-import { withTagStyle } from 'core/goals/goalStyle'
+import { usedIcons, withTagStyle } from 'core/goals/goalStyle'
+import { tagColor } from 'core/model/chartColors'
 import { forgetTag, migrateTags } from 'core/manage/settingsMigration'
 import { tagInfos } from 'core/manage/tagManager'
 import {
@@ -18,7 +18,7 @@ import { consolidationTitle, deletionTitle } from 'core/manage/vaultRun'
 import { TAG_FORMAT_HELP, typedTag } from 'core/manage/taskEdits'
 import { confirmAction } from 'app/kit/ConfirmActionModal'
 import { runBehindScreen } from 'app/kit/VaultRunModal'
-import { deviceEmojiHint } from 'app/kit/emojiHint'
+import { pickIcon } from 'app/kit/IconPickerModal'
 import { promptText } from 'app/kit/TextPromptModal'
 import type TaskTimeTracker from 'main'
 import { reportOutcome } from './taskActions'
@@ -147,7 +147,7 @@ async function consolidate(
 
 /**
  * Remove tags from every task line and delete their tag goals, after the
- * ritual: type the tag for one, the count for several. Their emoji, color
+ * ritual: type the tag for one, the count for several. Their icon, color
  * and goal settings go with them.
  */
 export async function deleteTags(
@@ -191,24 +191,24 @@ export async function deleteTags(
 	return true
 }
 
-/** Ask for the tag's emoji; empty removes it. Resolves true when it changed. */
-export async function chooseTagEmoji(
+/** Ask for the tag's icon; None removes it. Resolves true when it changed. */
+export async function chooseTagIcon(
 	plugin: TaskTimeTracker,
 	tag: string
 ): Promise<boolean> {
 	const { settings } = plugin
-	const typed = await promptText(plugin.app, {
-		title: `Emoji of ${tag}`,
-		description: `Shown for ${tag} in the task pickers, on the tracker and on its tag goals. Empty for none.`,
-		label: 'Emoji',
-		hint: deviceEmojiHint(),
-		validate: emojiProblem,
-		initialValue:
-			settings.tagMappings.find((mapping) => mapping.tag === tag)?.emoji ?? '',
+	const choice = await pickIcon(plugin.app, {
+		title: `Icon of ${tag}`,
+		description: `Shown for ${tag} in the task pickers, on the tracker and on its tag goals.`,
+		current:
+			settings.tagMappings.find((mapping) => mapping.tag === tag)?.icon ?? null,
+		used: usedIcons(settings.tagMappings, settings.metricSettings),
+		color: tagColor(tag, settings.tagMappings),
+		none: { label: 'No icon' },
 	})
-	if (typed === null) return false
+	if (!choice) return false
 	settings.tagMappings = withTagStyle(settings.tagMappings, tag, {
-		emoji: typed.trim(),
+		icon: choice.icon,
 	})
 	await plugin.saveSettings()
 	return true

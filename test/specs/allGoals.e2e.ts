@@ -7,6 +7,7 @@ import { dayNote } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
 import { typeTime } from './support/timePrompt'
 import { hoverForTooltip } from './support/tooltip'
+import { expectIcon } from './support/icons'
 import { resetVault, writeOnDevice } from './support/vault'
 
 /**
@@ -126,16 +127,16 @@ describe('all goals reached', function () {
 		await expect(
 			banner('Just stay under your limit goals for the rest of the day')
 		).toBeDisplayed()
-		// Run and Read have the default emoji: one badge for the two, whose
+		// Run and Read have the default icon: one badge for the two, whose
 		// tooltip leaves out the tag goal of the other.
 		const shared = status().$('[role="img"][aria-label^="Run"]')
-		await expect(shared).toHaveText('🎯')
+		await expectIcon(shared, 'lucide-target')
 		await hoverForTooltip(shared)
 		await expect(browser.$('.tooltip')).toHaveText(
 			/^Run · distance 10\/10 km\s+Read · pages 30\/30$/
 		)
 		const tag = status().$('[role="img"][aria-label^="#project"]')
-		await expect(tag).toHaveText('⭐️')
+		await expectIcon(tag, 'lucide-star')
 		await tag.moveTo()
 		await expect(browser.$('.tooltip')).toHaveText('#project · 30m')
 		// The banner says it already.
@@ -229,9 +230,10 @@ describe('all goals reached', function () {
 		const notice = noticeWith('Goal of the day reached')
 		await expect(notice).toHaveText(
 			expect.stringContaining(
-				'🎉 Goal of the day reached: "Run" · distance 10/10 km.'
+				'Goal of the day reached: "Run" · distance 10/10 km.'
 			)
 		)
+		await expectIcon(notice, 'lucide-party-popper')
 		await clickNoticeButton(notice, 'See it')
 		await notice.waitForExist({ reverse: true })
 		await expect(browser.$('button[role="tab"]=Goals')).toHaveAttribute(

@@ -8,7 +8,7 @@ import {
 	UndoHistory,
 	type HistoryNotes,
 } from './history'
-import { noticeTask } from 'core/model/noticeText'
+import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import type { NoteIo } from 'core/notes/noteRewrite'
 
 /** Notes in memory, by path; `busy` makes every write of a path fail. */
@@ -262,7 +262,7 @@ describe('UndoHistory', () => {
 describe('describeEntry', () => {
 	it('names the action by its notice lines, task names kept', () => {
 		const entry = {
-			message: `⏹️ Stopped ${noticeTask('Email')} at 10:42\n▶️ Started ${noticeTask('Chores')} at 10:42\n🌅 Start of day set to 07:05.`,
+			message: `${NOTICE_ICON.stop} Stopped ${noticeTask('Email')} at 10:42\n${NOTICE_ICON.start} Started ${noticeTask('Chores')} at 10:42\n${NOTICE_ICON.dayStart} Start of day set to 07:05.`,
 			key: null,
 			at: 0,
 			patches: [],
@@ -276,7 +276,7 @@ describe('describeEntry', () => {
 describe('historyTooltip', () => {
 	it('marks the task names of the entry bold', () => {
 		const entry = {
-			message: `⏹️ Stopped ${noticeTask('Email')}.`,
+			message: `${NOTICE_ICON.stop} Stopped ${noticeTask('Email')}.`,
 			key: null,
 			at: 0,
 			patches: [],

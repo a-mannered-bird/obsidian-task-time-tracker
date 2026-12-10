@@ -8,7 +8,7 @@ import {
 	toggleTasks,
 	type Prompts,
 } from './toggle'
-import { plainNoticeText } from 'core/model/noticeText'
+import { NOTICE_ICON, noticeTask, plainNoticeText } from 'core/model/noticeText'
 
 const now = new Date(2026, 7, 16, 12, 0, 0)
 const at = (h: number, m = 0) =>
@@ -546,9 +546,21 @@ describe('vault-wide picking', () => {
 
 describe('isToggleNotice', () => {
 	it('tells the notices of started and stopped clocks from the others', async () => {
-		const { notices } = await run({ taskName: 'Emails' })
+		const notices: string[] = []
+		await toggleTasks(
+			new TaskNote(content),
+			{ taskName: 'Emails' },
+			{
+				prompts: { ...scripted().prompts, notify: (n) => notices.push(n) },
+				now: () => now,
+			}
+		)
 		expect(notices.map(isToggleNotice)).toEqual([true])
-		expect(isToggleNotice('ℹ️ "Emails" is already running.')).toBe(false)
+		expect(
+			isToggleNotice(
+				`${NOTICE_ICON.info} ${noticeTask('Emails')} is already running.`
+			)
+		).toBe(false)
 	})
 })
 

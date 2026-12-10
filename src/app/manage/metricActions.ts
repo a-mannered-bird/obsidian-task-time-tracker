@@ -5,10 +5,12 @@ import {
 	IRREVERSIBLE_NOTE,
 	plural,
 } from 'core/manage/confirmations'
-import { emojiProblem } from 'core/model/emoji'
 import { TIME_GOAL_LABEL } from 'core/goals/goalCards'
 import {
+	defaultMetricIcon,
+	metricColor,
 	metricRuleOf,
+	usedIcons,
 	withMetricSetting,
 	type MetricSetting,
 } from 'core/goals/goalStyle'
@@ -40,7 +42,7 @@ import {
 import { confirmAction } from 'app/kit/ConfirmActionModal'
 import { pickOption } from 'app/kit/OptionSuggestModal'
 import { runBehindScreen } from 'app/kit/VaultRunModal'
-import { deviceEmojiHint } from 'app/kit/emojiHint'
+import { pickIcon } from 'app/kit/IconPickerModal'
 import { promptText } from 'app/kit/TextPromptModal'
 import { showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
@@ -326,33 +328,34 @@ async function run(
 }
 
 /**
- * Ask for the emoji of every goal of the metric (`time` for time goals) on
- * the goal cards and tracker bars; empty goes back to the default.
+ * Ask for the icon of every goal of the metric (`time` for time goals) on
+ * the goal cards and tracker bars; None goes back to the default.
  * Resolves true when it changed.
  */
-export async function chooseMetricEmoji(
+export async function chooseMetricIcon(
 	plugin: TaskTimeTracker,
 	metric: string
 ): Promise<boolean> {
+	const { metricSettings, tagMappings } = plugin.settings
 	const isTime = metric === TIME_GOAL_LABEL
-	const typed = await promptText(plugin.app, {
-		title: `Emoji of ${metric}`,
+	const choice = await pickIcon(plugin.app, {
+		title: `Icon of ${metric}`,
 		description: isTime
-			? 'Shown on every time goal. Empty for the default.'
-			: `Shown on every ${metric} goal and its tracker bars. Empty for the default.`,
-		label: 'Emoji',
-		hint: deviceEmojiHint(),
-		validate: emojiProblem,
-		initialValue: plugin.settings.metricSettings[metric]?.emoji ?? '',
+			? 'Shown on every time goal.'
+			: `Shown on every ${metric} goal and its tracker bars.`,
+		current: metricSettings[metric]?.icon ?? null,
+		used: usedIcons(tagMappings, metricSettings),
+		color: metricColor(metric, metricSettings),
+		none: { label: 'Default', icon: defaultMetricIcon(metric) },
 	})
-	if (typed === null) return false
+	if (!choice) return false
 	await updateMetricSettings(plugin, [metric], {
-		emoji: typed.trim() || undefined,
+		icon: choice.icon ?? undefined,
 	})
 	return true
 }
 
-/** Change the metrics' settings (color, emoji, rule); undefined clears a field. */
+/** Change the metrics' settings (color, icon, rule); undefined clears a field. */
 export async function updateMetricSettings(
 	plugin: TaskTimeTracker,
 	metrics: string[],

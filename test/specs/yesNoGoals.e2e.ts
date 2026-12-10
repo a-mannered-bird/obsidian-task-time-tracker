@@ -130,7 +130,7 @@ describe('yes/no goals', function () {
 		const badges = browser.$('ul[aria-label="Yes/no goals"]')
 		await expect(badges).toHaveChildren(2)
 		await expect(
-			badges.$('button[aria-label="🎯 snacks · On track"]')
+			badges.$('button[aria-label="snacks · On track"]')
 		).toBeDisplayed()
 		await browser.$('input[aria-label="Mark Evening done"]').click()
 
@@ -156,9 +156,7 @@ describe('yes/no goals', function () {
 			'      [goal::snacks no/no]',
 			'',
 		])
-		await expect(
-			badges.$('button[aria-label="🎯 snacks · Kept"]')
-		).toBeDisplayed()
+		await expect(badges.$('button[aria-label="snacks · Kept"]')).toBeDisplayed()
 	})
 
 	it('adds a goal to avoid, two slips a week allowed, from the Add goal card', async function () {
@@ -184,11 +182,11 @@ describe('yes/no goals', function () {
 		await expect(metricInput).toBeDisplayed()
 		await browser.keys([...'snacks'])
 		await expect(browser.$('.prompt .suggestion-item.is-selected')).toHaveText(
-			'➕ New metric "snacks"'
+			'New metric "snacks"'
 		)
 		await browser.keys('ArrowDown')
 		await expect(browser.$('.prompt .suggestion-item.is-selected')).toHaveText(
-			'➕ New yes/no goal "snacks"…'
+			'New yes/no goal "snacks"…'
 		)
 		await browser.keys('Enter')
 
@@ -249,7 +247,7 @@ describe('yes/no goals', function () {
 		await expect(panel.$('table')).toBeDisplayed()
 		// A yes/no goal has no unit and counts its yes out of its lines.
 		// Rows: snacks, sweets (one task each, by name), then the time goals.
-		// Cells: select, swatch, emoji, goal, unit, total shows, tasks, total.
+		// Cells: select, swatch, icon, goal, unit, total shows, tasks, total.
 		await expect(panel.$('tbody')).toHaveChildren(3)
 		await expect(panel.$('tbody tr:nth-child(2) td:nth-of-type(4)')).toHaveText(
 			'sweets'

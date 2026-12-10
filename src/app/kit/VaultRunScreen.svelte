@@ -3,6 +3,7 @@
 	import type { TipDevice } from 'core/manage/tips'
 	import { FINISHED, KEEP_OPEN, progressText } from 'core/manage/vaultRun'
 	import Hourglass from './Hourglass.svelte'
+	import { icon } from './icon'
 	import type { TipCarousel } from './tipCarousel.svelte'
 	import Tips from './Tips.svelte'
 	import type { VaultRunState } from './vaultRunState.svelte'
@@ -28,7 +29,12 @@
 
 {#if run.problem}
 	<div role="alert">
-		<p>⚠️ {run.problem.message}</p>
+		<p>
+			<span
+				class="task-time-tracker-inline-icon is-warning"
+				use:icon={'lucide-triangle-alert'}
+			></span>{run.problem.message}
+		</p>
 		{#if run.problem.failures.length > 0}
 			<ul class="failures">
 				{#each run.problem.failures as failure (failure.path)}
@@ -54,9 +60,19 @@
 		{progressText(run.done, run.total)}
 	</p>
 	{#if run.finished}
-		<p class="status">✅ {FINISHED}</p>
+		<p class="status">
+			<span
+				class="task-time-tracker-inline-icon is-success"
+				use:icon={'lucide-circle-check'}
+			></span>{FINISHED}
+		</p>
 	{:else}
-		<p class="status">⚠️ {KEEP_OPEN}</p>
+		<p class="status">
+			<span
+				class="task-time-tracker-inline-icon is-warning"
+				use:icon={'lucide-triangle-alert'}
+			></span>{KEEP_OPEN}
+		</p>
 	{/if}
 	<Tips carousel={tips} {device} />
 	{#if run.finished}
@@ -71,6 +87,14 @@
 <style>
 	p {
 		margin: 0;
+	}
+
+	.is-warning {
+		color: var(--text-warning);
+	}
+
+	.is-success {
+		color: var(--color-green);
 	}
 
 	.progress {

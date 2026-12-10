@@ -27,6 +27,7 @@ import { pickOption } from 'app/kit/OptionSuggestModal'
 import { promptPerPeriod } from 'app/kit/periodPrompt'
 import { lastTagPeriod } from 'core/goals/goalStyle'
 import { showNotice } from 'app/kit/notice'
+import { CREATE_ICON } from 'core/model/icons'
 import type TaskTimeTracker from 'main'
 import { currentTarget, noteIo, targetIo, wrote } from 'app/vault/target'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
@@ -94,7 +95,7 @@ export async function setTagGoalFlow(plugin: TaskTimeTracker): Promise<void> {
 		create: (query) => {
 			const typed = typedTag(query)
 			return typed && !tags.includes(typed)
-				? [{ label: `➕ New tag "${typed}"`, value: typed }]
+				? [{ label: `New tag "${typed}"`, icon: CREATE_ICON, value: typed }]
 				: []
 		},
 	})

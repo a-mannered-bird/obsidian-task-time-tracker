@@ -21,7 +21,7 @@ Each stack is read bottom up: a folder imports only the folders below it, never 
 | `stats`    | The `task-stats` block and stats views: ranges, tables, overlap, progression, goal stats.                                                                                                                                                                                                              |
 | `goals`    | Goal cards, goal crossings (alerts), goal edits and goal styles.                                                                                                                                                                                                                                       |
 | `notes`    | Where notes live and how they are read and written: daily notes config, note location, the `DailyLog` built from a note, `NoteIo` and the compare-and-swap `rewriteNote`; the calendar periods (the first day of the week, the week or month holding a date) and a goal's value over a period's notes. |
-| `model`    | The note format and the data parsed from it: the parser, `TaskNote`, the goal and tag-goal grammars, time and intervals, frontmatter, how tags look (emoji, colors), notice text, and the domain types (`model/types/`).                                                                               |
+| `model`    | The note format and the data parsed from it: the parser, `TaskNote`, the goal and tag-goal grammars, time and intervals, frontmatter, how tags look (icons, colors), the icon picker's grid, word search, notice text, and the domain types (`model/types/`).                                          |
 
 <!-- graph:core -->
 

@@ -44,7 +44,11 @@ import {
 	readNoteViews,
 	type ClockPointer,
 } from 'core/tracking/timeline'
-import { isDoneBadgeChoice } from 'core/goals/goalStyle'
+import {
+	isDoneBadgeChoice,
+	readMetricSettings,
+	readTagMappings,
+} from 'core/goals/goalStyle'
 import type { TagReplacement } from 'core/manage/tagOperations'
 import { VaultTaskIndex } from 'core/index/vaultTaskIndex'
 import {
@@ -292,11 +296,8 @@ export default class TaskTimeTracker extends Plugin {
 		)
 		this.settings.goalGrouping = readGoalGroupings(this.settings.goalGrouping)
 		this.settings.timelineViews = readNoteViews(this.settings.timelineViews)
-		// Drops the bold / italic / underline flags of older mappings.
-		this.settings.tagMappings = this.settings.tagMappings.map(
-			({ tag, emoji, color }) =>
-				color ? { tag, emoji, color } : { tag, emoji }
-		)
+		this.settings.tagMappings = readTagMappings(data.tagMappings)
+		this.settings.metricSettings = readMetricSettings(data.metricSettings)
 	}
 
 	async saveSettings() {

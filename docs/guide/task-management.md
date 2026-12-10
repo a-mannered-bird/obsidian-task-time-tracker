@@ -22,21 +22,30 @@ One row per task name found in your notes, with its color, tags, number of notes
 
 ## Tags
 
-One row per tag used on a task line or given an emoji or a color: its color, emoji, the tasks carrying it, notes, last use and total time. A `⏱` after a tag means it has a time goal.
+One row per tag used on a task line or given an icon or a color: its color, icon, the tasks carrying it, notes, last use and total time. The goal icons after a tag mean it has tag goals.
 
 - **Filter** by text. `"#work"` in double quotes matches that exact tag only (not `#workout`).
-- **Emoji and color:** click them to set them. The emoji shows in the task pickers and the Tracker tab, the color on tag goals and on tasks without a color of their own. A tag's emoji and color can also be changed from its menu in the [Tracker tab](tracking.md#tags).
+- **Icon and color:** click them to set them. The icon shows in the task pickers, the Tracker tab and the timeline, the color on tag goals and on tasks without a color of their own. A tag's icon and color can also be changed from its menu in the [Tracker tab](tracking.md#tags).
 - **Rename** a tag on every task line and in the `tag_goals` of every note; renaming onto an existing tag merges them. Nested tags are tags of their own: renaming `#work` leaves `#work/meeting` alone.
 - **Merge** several tags into one, **Color** several at once, or **Delete** tags from every line, with their tag goals.
 
 ## Goals
 
-One row per goal metric (`distance`, `pages`…), plus a row for all time goals: its color, emoji, unit, what its total shows (the sum, the average, the latest…; see [How results combine](goals.md#how-results-combine)), the tasks using it and the total of every recorded result.
+One row per goal metric (`distance`, `pages`…), plus a row for all time goals: its color, icon, unit, what its total shows (the sum, the average, the latest…; see [How results combine](goals.md#how-results-combine)), the tasks using it and the total of every recorded result.
 
 - **Rename** a metric in every goal line, or **Merge** several into one (goals that meet on a task [combine](goals.md#how-results-combine) as the surviving metric's **Total shows** says).
 - **Change unit…** rewrites the unit of its goal lines. Values are never converted.
 - A **yes/no goal** shows `yes/no` as its unit and its yes answers out of its goal lines as its total (`3 of 5 yes`); it has no unit to change and no **Total shows**. Two yes/no goals merge, an answer of yes on either line winning; a yes/no goal and a number goal cannot be merged.
 - **Delete** removes every goal line of the metric from every note.
+
+## Icons
+
+Tags and goal metrics take their icon from Obsidian's icon set. Clicking an icon in a manager, **Change icon…** in a tag's menu, or the icon inside a goal's ring opens the icon picker:
+
+- **Current** shows the icon in use and **No icon** (for a tag) or **Default** (for a goal metric) to clear it. **Used** lists the icons your other tags and metrics already have, in their colors; **All icons** lists the rest by name.
+- Type to search the icons by name, as Lucide names them: `footprints` finds the running feet, `run` does not. Use the arrow keys to move through the grid, Enter to pick, Esc to leave it as it was. The name of the icon you're on shows under the grid.
+- The icons are drawn in the color of the tag or metric you're editing, so you see what you get. Several tags or metrics can share an icon.
+- An icon picked on a device with a newer Obsidian may be missing on another one. The tag then shows no icon and the metric its default, and the picker says the icon is not available on this device. The choice is kept for the devices that have it.
 
 ## Colors
 

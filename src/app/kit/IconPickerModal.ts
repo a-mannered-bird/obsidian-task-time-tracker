@@ -1,0 +1,245 @@
+import { Modal, prepareFuzzySearch, setIcon, type App } from 'obsidian'
+import { iconName, type ShownIcon } from 'core/model/icons'
+import {
+	iconSections,
+	moveInGrid,
+	type GridMove,
+	type IconCell,
+	type IconSection,
+} from 'core/model/iconPicker'
+import { prepareWordSearch } from 'core/model/wordSearch'
+import { focusInput } from './focusInput'
+import { lucideIcons } from './icon'
+
+export type IconPickerOptions = {
+	title: string
+	description?: string
+	/** The icon set, null for none; kept and flagged if this device lacks it. */
+	current: string | null
+	/** The icons of the other tags and metrics, in their colors. */
+	used: ShownIcon[]
+	/** The color of what is edited, previewed on the icons offered. */
+	color?: string
+	/** What None leaves: no icon, or a metric's default. */
+	none: { label: string; icon?: string }
+}
+
+/** The icon picked, null for None; null itself when dismissed. */
+export function pickIcon(
+	app: App,
+	options: IconPickerOptions
+): Promise<{ icon: string | null } | null> {
+	return new Promise((resolve) => {
+		new IconPickerModal(app, options, resolve).open()
+	})
+}
+
+/** All icons draw in batches as the grid scrolls: 1,500 at once is slow on phones. */
+const BATCH = 240
+
+const ARROWS: Record<string, GridMove> = {
+	ArrowLeft: 'left',
+	ArrowRight: 'right',
+	ArrowUp: 'up',
+	ArrowDown: 'down',
+}
+
+type Shown = { cell: IconCell; section: number }
+
+class IconPickerModal extends Modal {
+	private picked = false
+	private shown: Shown[] = []
+	private sections: IconSection[] = []
+	private cellEls: HTMLElement[] = []
+	private gridEls: HTMLElement[] = []
+	private active = 0
+	private resultsEl!: HTMLElement
+	private nameEl!: HTMLElement
+
+	constructor(
+		app: App,
+		private options: IconPickerOptions,
+		private resolve: (choice: { icon: string | null } | null) => void
+	) {
+		super(app)
+	}
+
+	onOpen(): void {
+		const { title, description, color } = this.options
+		this.modalEl.addClass('task-time-tracker-icon-picker')
+		this.setTitle(title)
+		if (description) this.contentEl.createEl('p', { text: description })
+		const input = this.contentEl.createEl('input', {
+			type: 'search',
+			cls: 'task-time-tracker-icon-search',
+			attr: { placeholder: 'Search icons', 'aria-label': 'Search icons' },
+		})
+		this.resultsEl = this.contentEl.createDiv({
+			cls: 'task-time-tracker-icon-results',
+		})
+		if (color) this.resultsEl.style.setProperty('--icon-color', color)
+		this.nameEl = this.contentEl.createDiv({
+			cls: 'task-time-tracker-icon-name',
+			attr: { 'aria-live': 'polite' },
+		})
+		input.addEventListener('input', () => this.show(input.value))
+		input.addEventListener('keydown', (event) => this.keydown(event))
+		this.resultsEl.addEventListener('scroll', () => this.renderNearEnd())
+		this.show('')
+		focusInput(input, { select: false })
+	}
+
+	onClose(): void {
+		this.contentEl.empty()
+		if (!this.picked) this.resolve(null)
+	}
+
+	private show(query: string): void {
+		const { current, used } = this.options
+		this.sections = iconSections({
+			ids: lucideIcons(),
+			current,
+			used,
+			search: query.trim()
+				? prepareWordSearch(query, prepareFuzzySearch)
+				: null,
+		})
+		this.shown = this.sections.flatMap((section, index) =>
+			section.cells.map((cell) => ({ cell, section: index }))
+		)
+		this.resultsEl.empty()
+		this.resultsEl.scrollTop = 0
+		this.cellEls = []
+		this.gridEls = this.sections.map((section) => {
+			const group = this.resultsEl.createDiv({
+				cls: 'task-time-tracker-icon-section',
+			})
+			if (section.title) {
+				group.createDiv({
+					cls: 'task-time-tracker-icon-section-title',
+					text: section.title,
+				})
+			}
+			const unavailable = section.cells.find(
+				(cell) => cell.kind === 'icon' && !cell.available
+			)
+			const grid = group.createDiv({
+				cls: 'task-time-tracker-icon-grid',
+				attr: { role: 'group', 'aria-label': section.title ?? 'Matches' },
+			})
+			if (unavailable?.kind === 'icon') {
+				group.createDiv({
+					cls: 'task-time-tracker-icon-unavailable',
+					text: `${iconName(unavailable.id)}: not available on this device`,
+				})
+			}
+			return grid
+		})
+		const first = query.trim() ? 1 : 0
+		this.active = Math.min(first, this.shown.length - 1)
+		this.renderUpTo(BATCH)
+		this.highlight()
+	}
+
+	/** Draws the cells up to `count`, past those already drawn. */
+	private renderUpTo(count: number): void {
+		const end = Math.min(count, this.shown.length)
+		for (let index = this.cellEls.length; index < end; index++) {
+			const { cell, section } = this.shown[index]!
+			this.cellEls.push(this.renderCell(this.gridEls[section]!, cell, index))
+		}
+	}
+
+	private renderNearEnd(): void {
+		const { scrollTop, clientHeight, scrollHeight } = this.resultsEl
+		if (scrollTop + clientHeight > scrollHeight - clientHeight) {
+			this.renderUpTo(this.cellEls.length + BATCH)
+		}
+	}
+
+	private renderCell(
+		grid: HTMLElement,
+		cell: IconCell,
+		index: number
+	): HTMLElement {
+		const name = this.cellName(cell)
+		const button = grid.createEl('button', {
+			cls: 'task-time-tracker-icon-cell clickable-icon',
+			attr: { 'aria-label': name, 'aria-pressed': String(cell.current) },
+		})
+		if (cell.kind === 'none') {
+			button.addClass('is-none')
+			setIcon(button, this.options.none.icon ?? 'lucide-ban')
+		} else {
+			if (cell.color) button.style.setProperty('--icon-color', cell.color)
+			if (cell.available) setIcon(button, cell.id)
+			else button.addClass('is-unavailable')
+		}
+		if (cell.current) button.addClass('is-current')
+		button.addEventListener('click', () => this.pick(cell))
+		button.addEventListener('pointerenter', () => this.nameEl.setText(name))
+		button.addEventListener('pointerleave', () => this.showActiveName())
+		button.addEventListener('focus', () => {
+			this.active = index
+			this.highlight()
+		})
+		return button
+	}
+
+	private cellName(cell: IconCell): string {
+		if (cell.kind === 'none') return this.options.none.label
+		return cell.available
+			? iconName(cell.id)
+			: `${iconName(cell.id)} (not available on this device)`
+	}
+
+	private keydown(event: KeyboardEvent): void {
+		const move = ARROWS[event.key]
+		// Left and right move the caret while there is text to move it in.
+		const typing =
+			(move === 'left' || move === 'right') &&
+			event.target instanceof HTMLInputElement &&
+			event.target.value !== ''
+		if (move && !typing) {
+			event.preventDefault()
+			this.active = moveInGrid(
+				this.sections.map((section) => section.cells.length),
+				this.columns(),
+				this.active,
+				move
+			)
+			this.renderUpTo(this.active + BATCH)
+			this.highlight()
+		} else if (event.key === 'Enter') {
+			event.preventDefault()
+			const shown = this.shown[this.active]
+			if (shown) this.pick(shown.cell)
+		}
+	}
+
+	private columns(): number {
+		const grid = this.gridEls[0]
+		if (!grid) return 1
+		const template = getComputedStyle(grid).gridTemplateColumns
+		return Math.max(1, template.split(' ').filter(Boolean).length)
+	}
+
+	private highlight(): void {
+		this.cellEls.forEach((el, index) =>
+			el.toggleClass('is-selected', index === this.active)
+		)
+		this.cellEls[this.active]?.scrollIntoView({ block: 'nearest' })
+		this.showActiveName()
+	}
+
+	private showActiveName(): void {
+		const shown = this.shown[this.active]
+		this.nameEl.setText(shown ? this.cellName(shown.cell) : '')
+	}
+
+	private pick(cell: IconCell): void {
+		this.picked = true
+		this.resolve({ icon: cell.kind === 'none' ? null : cell.id })
+		this.close()
+	}
+}

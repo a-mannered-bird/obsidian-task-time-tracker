@@ -91,7 +91,7 @@ describe('tracking commands', function () {
 		// running Email would come first with an hourglass.
 		await expect(
 			reopened.$('.suggestion-item:nth-child(1 of .suggestion-item)')
-		).toHaveText('⭐️ Task B')
+		).toHaveText('Task B')
 		await browser.keys('Escape')
 		expect(await obsidianPage.read(NOTE)).toBe(before)
 	})
@@ -152,9 +152,9 @@ describe('tracking commands', function () {
 		// Queried anew each time: a kept reference would stay on the row that
 		// was highlighted when first found.
 		const highlighted = () => picker.$('.suggestion-item.is-selected')
-		await expect(row(1)).toHaveText('⭐️ Task B')
+		await expect(row(1)).toHaveText('Task B')
 		await expect(row(3)).toHaveText('Email')
-		await expect(highlighted()).toHaveText('⭐️ Task B')
+		await expect(highlighted()).toHaveText('Task B')
 
 		// Another device starts Email while the picker is open.
 		const started = before.replace(
@@ -170,8 +170,8 @@ describe('tracking commands', function () {
 		// The picker shows it running, first, without being reopened; the
 		// highlight stays on the task it was on, so Enter still means it.
 		await expect(row(1)).toHaveText(expect.stringContaining('Email'))
-		await expect(row(2)).toHaveText('⭐️ Task B')
-		await expect(highlighted()).toHaveText('⭐️ Task B')
+		await expect(row(2)).toHaveText('Task B')
+		await expect(highlighted()).toHaveText('Task B')
 		await browser.keys('ArrowUp')
 		await expect(highlighted()).toHaveText(expect.stringContaining('Email'))
 		await browser.keys('Enter')
@@ -210,7 +210,7 @@ describe('tracking commands', function () {
 		await browser.keys([...'Lunch break'])
 		await expect(planner.$('input')).toHaveValue('Lunch break')
 		await expect(planner.$('.suggestion-item.is-selected')).toHaveText(
-			expect.stringContaining('➕ Create "Lunch break"')
+			expect.stringContaining('Create "Lunch break"')
 		)
 		await browser.keys('Enter')
 

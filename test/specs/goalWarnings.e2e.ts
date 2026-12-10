@@ -254,6 +254,7 @@ describe('goal warnings', function () {
 		const sent = await browser.execute((): unknown =>
 			Reflect.get(window, 'sentNotifications')
 		)
+		// The system's notifications take text only: the icon reads as its emoji.
 		assert.deepStrictEqual(sent, [
 			{
 				title: 'Task Time Tracker',

@@ -69,7 +69,7 @@
 		START_AT_ICON,
 		STOP_AT_ICON,
 	} from 'app/kit/customIcons'
-	import { icon } from 'app/kit/icon'
+	import { icon, iconAvailable } from 'app/kit/icon'
 	import IssueButton from 'app/manage/IssueButton.svelte'
 	import { openTaskManager } from 'app/manage/TaskManagerModal'
 	import { rowMotion } from 'app/kit/rowMotion'
@@ -651,7 +651,7 @@
 {/snippet}
 
 {#snippet tags(task: Task)}
-	{@const slot = tagSlot(task.tags, tagMappings)}
+	{@const slot = tagSlot(task.tags, tagMappings, iconAvailable)}
 	{@const open = editingTags === task.name}
 	<button
 		class="tag-slot"
@@ -663,11 +663,15 @@
 		use:registerTagSlot={task.name}
 		onclick={() => toggleTagEditor(task.name)}
 	>
-		{#if slot.emoji === null}
+		{#if slot.icon === null}
 			<span class="tag-hash" aria-hidden="true" use:icon={'hash'}></span>
 		{:else}
-			<span class="tag-emoji">
-				{slot.emoji}
+			<span
+				class="tag-icon"
+				style:--icon-color={slot.icon.color ?? 'var(--text-muted)'}
+			>
+				<span class="tag-glyph" aria-hidden="true" use:icon={slot.icon.id}
+				></span>
 				{#if slot.badge > 0}
 					<span class="tag-badge" aria-hidden="true">+{slot.badge}</span>
 				{/if}
@@ -1421,7 +1425,7 @@
 		flex: none;
 	}
 
-	/* Wide enough for one emoji, so names line up whatever the tags. */
+	/* Wide enough for one icon, so names line up whatever the tags. */
 	.tag-slot {
 		all: unset;
 		position: relative;
@@ -1456,20 +1460,30 @@
 		stroke-width: 1.5;
 	}
 
-	/* Tagged without emojis reads normal; untagged is only an offer. */
+	/* Tagged without icons reads normal; untagged is only an offer. */
 	.tag-slot.is-untagged {
 		color: var(--text-muted);
 	}
 
 	/* The badge anchors to the glyph, not the slot: the slot grows to a
 	   finger-sized target on mobile and would carry the badge away from it. */
-	.tag-emoji {
+	.tag-icon {
 		position: relative;
 		display: inline-flex;
 		line-height: 1;
+		color: var(--icon-color);
 	}
 
-	/* Over the emojis' corner, so the slot keeps one emoji's width. */
+	.tag-glyph {
+		display: inline-flex;
+	}
+
+	.tag-glyph :global(svg) {
+		width: 15px;
+		height: 15px;
+	}
+
+	/* Over the icon's corner, so the slot keeps one icon's width. */
 	.tag-badge {
 		position: absolute;
 		top: -8px;

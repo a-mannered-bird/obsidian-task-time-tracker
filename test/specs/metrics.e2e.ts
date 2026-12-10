@@ -49,7 +49,7 @@ async function clickButton(scope: ChainablePromiseElement, text: string) {
 }
 
 /**
- * The exact metrics listed, in table order (cells: select, swatch, emoji,
+ * The exact metrics listed, in table order (cells: select, swatch, icon,
  * metric…). The time goals' row comes last: no task here has a time goal, and
  * the table sorts by tasks.
  */
@@ -111,7 +111,7 @@ async function metricSettings(): Promise<unknown> {
 	)
 }
 
-async function setMetricSettings(values: Record<string, { emoji?: string }>) {
+async function setMetricSettings(values: Record<string, { icon?: string }>) {
 	await browser.executeObsidian(async ({ plugins }, values) => {
 		const plugin = plugins.obsidianTaskTimeTracker
 		plugin.settings.metricSettings = values
@@ -223,7 +223,10 @@ describe('metric management', function () {
 	})
 
 	it('deletes a metric from every note, then one only the settings know', async function () {
-		await setMetricSettings({ km: { emoji: '🏃' }, steps: { emoji: '👟' } })
+		await setMetricSettings({
+			km: { icon: 'lucide-footprints' },
+			steps: { icon: 'lucide-footprints' },
+		})
 		const before = await writeNote('2026-08-02.md', [
 			'- [ ] Run',
 			'      [goal::km 3/5 km]',

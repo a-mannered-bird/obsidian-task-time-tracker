@@ -1,18 +1,18 @@
 import type { TagMapping } from 'core/model/types/tags'
 import type { Task } from 'core/model/types/tasks'
 import { parseTasks } from 'core/model/parser'
-import { tagEmoji } from './taskPicker'
+import { tagIcon, type IconAvailable, type ShownIcon } from 'core/model/icons'
 import { diffTags, retagTaskLines } from 'core/manage/taskEdits'
 
 /**
- * What the tag slot before a tracker row's name shows: one emoji, that of
+ * What the tag slot before a tracker row's name shows: one icon, that of
  * the first tag having one, or a hash icon when none has.
  */
 export type TagSlot = {
-	emoji: string | null
+	icon: ShownIcon | null
 	/**
-	 * The other tags, counted in a badge over the emoji; 0 without an
-	 * emoji, as the hash icon then stands for every tag.
+	 * The other tags, counted in a badge over the icon; 0 without an icon,
+	 * as the hash icon then stands for every tag.
 	 */
 	badge: number
 	tagged: boolean
@@ -20,12 +20,16 @@ export type TagSlot = {
 	label: string
 }
 
-export function tagSlot(tags: string[], mappings: TagMapping[]): TagSlot {
+export function tagSlot(
+	tags: string[],
+	mappings: TagMapping[],
+	available: IconAvailable
+): TagSlot {
 	const unique = [...new Set(tags)]
-	const emoji = tagEmoji(unique, mappings)
+	const icon = tagIcon(unique, mappings, available)
 	return {
-		emoji,
-		badge: emoji ? unique.length - 1 : 0,
+		icon,
+		badge: icon ? unique.length - 1 : 0,
 		tagged: unique.length > 0,
 		label: unique.length > 0 ? unique.join(' ') : 'Add tags',
 	}

@@ -26,7 +26,7 @@ import {
 	pruneDismissals,
 	restoreDismissals,
 	type DaySuggestions,
-	TIME_GOAL_EMOJI,
+	TIME_GOAL_LABEL,
 	type GoalCard,
 	periodPhrase,
 	type GoalSuggestion,
@@ -63,10 +63,14 @@ import { startOfDay } from 'core/notes/dailyNotes'
 import {
 	DONE_BADGE_CHOICE_NAMES,
 	DONE_BADGE_CHOICES,
+	metricColor,
+	metricIcon,
 	ownGoalBadge,
 	lastPeriod,
 	type DoneBadgeChoice,
 } from 'core/goals/goalStyle'
+import { CREATE_ICON } from 'core/model/icons'
+import { iconAvailable } from 'app/kit/icon'
 import { TaskNote } from 'core/model/note'
 import { noteGoalCards } from 'core/goals/goalCrossings'
 import { formatCardValue } from 'core/goals/periodCards'
@@ -89,7 +93,7 @@ import {
 } from 'app/kit/TextPromptModal'
 import { showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
-import { chooseMetricEmoji } from 'app/manage/metricActions'
+import { chooseMetricIcon } from 'app/manage/metricActions'
 import {
 	currentTarget,
 	noteIo,
@@ -97,7 +101,7 @@ import {
 	targetIo,
 	wrote,
 } from 'app/vault/target'
-import { chooseTagEmoji } from 'app/manage/tagActions'
+import { chooseTagIcon } from 'app/manage/tagActions'
 import { pickNoteTask } from 'app/vault/notePicker'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
 import { pickGoalSound } from './SoundPickerModal'
@@ -497,17 +501,17 @@ export async function toggleGoalBar(
 }
 
 /**
- * Ask for the emoji a goal card shows, kept where it comes from: the tag
+ * Ask for the icon a goal card shows, kept where it comes from: the tag
  * mapping for a tag goal, the metric's settings otherwise (`time` for time
- * goals). Empty goes back to the default.
+ * goals). None goes back to the default.
  */
-export async function chooseGoalEmoji(
+export async function chooseGoalIcon(
 	plugin: TaskTimeTracker,
 	card: Pick<GoalCard, 'goal' | 'tag'>
 ): Promise<boolean> {
 	const { goal, tag } = card
-	if (tag !== null) return chooseTagEmoji(plugin, tag)
-	return chooseMetricEmoji(plugin, goalLabel(goal))
+	if (tag !== null) return chooseTagIcon(plugin, tag)
+	return chooseMetricIcon(plugin, goalLabel(goal))
 }
 
 /** Set the goal's own done badge; null goes back to the "Done badge" setting. */
@@ -663,9 +667,15 @@ async function pickMetric(
 	taskName: string
 ): Promise<MetricChoice | null> {
 	await plugin.vaultTasks.ensureBuilt()
+	const { metricSettings } = plugin.settings
+	const shown = (metric: string) => ({
+		id: metricIcon(metric, metricSettings, iconAvailable),
+		color: metricColor(metric, metricSettings),
+	})
 	const options: PickerOption<MetricChoice>[] = [
 		{
-			label: `${TIME_GOAL_EMOJI} Time`,
+			label: 'Time',
+			icon: shown(TIME_GOAL_LABEL),
 			note: 'from the clocks',
 			value: { kind: 'time' },
 		},
@@ -674,11 +684,13 @@ async function pickMetric(
 				check
 					? {
 							label: metric,
+							icon: shown(metric),
 							note: 'yes/no',
 							value: { kind: 'check', metric, target: check.target },
 						}
 					: {
 							label: metric,
+							icon: shown(metric),
 							note: unit,
 							value: { kind: 'metric', metric, unit },
 						}
@@ -692,11 +704,13 @@ async function pickMetric(
 				? []
 				: [
 						{
-							label: `➕ New metric "${query}"`,
+							label: `New metric "${query}"`,
+							icon: CREATE_ICON,
 							value: { kind: 'metric', metric: query, unit: null },
 						},
 						{
-							label: `➕ New yes/no goal "${query}"…`,
+							label: `New yes/no goal "${query}"…`,
+							icon: CREATE_ICON,
 							value: { kind: 'check', metric: query, target: null },
 						},
 					],

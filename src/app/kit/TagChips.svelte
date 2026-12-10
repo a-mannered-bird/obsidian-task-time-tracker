@@ -4,7 +4,8 @@
 	import { tagColor } from 'core/model/chartColors'
 	import { chipDropSlot, moveToSlot } from 'core/model/chipOrder'
 	import type { TagMapping } from 'core/model/types/tags'
-	import { tagEmoji } from 'core/tracking/taskPicker'
+	import { tagIcon } from 'core/model/icons'
+	import { icon, iconAvailable } from './icon'
 	import { TAG_FORMAT_HELP, typedTag } from 'core/manage/taskEdits'
 	import { focusInput } from './focusInput'
 	import { TagSuggest } from './TagSuggest'
@@ -13,7 +14,7 @@
 		app: App
 		/** The tags to start from; the field then keeps its own. */
 		initial: string[]
-		/** Where the chips get their emojis and colors. */
+		/** Where the chips get their icons and colors. */
 		mappings: TagMapping[]
 		/** Tags offered while typing, given the chips shown. */
 		suggestions: (tags: string[]) => string[]
@@ -204,7 +205,7 @@
 >
 	{#each tags as tag, index (tag)}
 		{@const color = tagColor(tag, mappings)}
-		{@const emoji = tagEmoji([tag], mappings)}
+		{@const shown = tagIcon([tag], mappings, iconAvailable)}
 		{@const covered = coverage?.(tag)}
 		{@const moved = drag?.tag === tag ? drag : null}
 		<!-- svelte-ignore a11y_no_static_element_interactions -- dragging is a pointer gesture -->
@@ -225,8 +226,13 @@
 			onpointercancel={endDrag}
 			onclick={(event) => onChipClick(event, tag)}
 		>
-			{#if emoji}
-				<span aria-hidden="true">{emoji}</span>
+			{#if shown}
+				<span
+					class="task-time-tracker-chip-icon"
+					aria-hidden="true"
+					style:--icon-color={shown.color ?? 'var(--text-muted)'}
+					use:icon={shown.id}
+				></span>
 			{/if}
 			{#if onpick}
 				<button class="task-time-tracker-chip-name" aria-haspopup="menu"

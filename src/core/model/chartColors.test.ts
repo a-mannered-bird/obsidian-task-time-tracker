@@ -13,9 +13,9 @@ import {
 } from './chartColors'
 
 const mappings = [
-	{ tag: '#project', emoji: '⭐️' },
-	{ tag: '#work', emoji: '💼', color: 'var(--color-blue)' },
-	{ tag: '#sport', emoji: '🏃', color: '#ff8800' },
+	{ tag: '#project', icon: 'lucide-star' },
+	{ tag: '#work', icon: 'lucide-briefcase', color: 'var(--color-blue)' },
+	{ tag: '#sport', icon: 'lucide-footprints', color: '#ff8800' },
 ]
 
 describe('task and tag colors', () => {

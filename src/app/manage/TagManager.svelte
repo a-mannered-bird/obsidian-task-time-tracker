@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte'
 	import { dismissIssues } from './issueActions'
 	import {
-		chooseTagEmoji,
+		chooseTagIcon,
 		deleteTags,
 		mergeTags,
 		renameTag,
@@ -21,13 +21,14 @@
 	import { exactQuery, exactQueryName } from 'core/manage/exactQuery'
 	import { issueLines, tagIssues } from 'core/manage/vaultIssues'
 	import { formatHoursMinutes, formatLocalDateTime } from 'core/model/time'
-	import { metricEmoji } from 'core/goals/goalStyle'
+	import { metricColor, metricIcon } from 'core/goals/goalStyle'
+	import { tagIcon } from 'core/model/icons'
 	import type { TagMapping } from 'core/model/types/tags'
 	import { bulkColorChoices, tagColor } from 'core/model/chartColors'
 	import ColorSwatch from './ColorSwatch.svelte'
 	import EmptyTable from './EmptyTable.svelte'
 	import { openColorMenu } from 'app/kit/colorMenu'
-	import { icon } from 'app/kit/icon'
+	import { icon, iconAvailable } from 'app/kit/icon'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
 	import type TaskTimeTracker from 'main'
@@ -98,10 +99,6 @@
 	const singleSelected = $derived(
 		selected.length === 1 ? (selected[0] ?? null) : null
 	)
-
-	function mappingOf(tag: string): TagMapping | undefined {
-		return mappings.find((mapping) => mapping.tag === tag)
-	}
 
 	function lastUsedLabel(info: TagInfo): string {
 		return info.lastUsed
@@ -289,7 +286,7 @@
 {:else if noTags}
 	<EmptyTable
 		title="No tags yet"
-		text="Tags group your tasks and give them an emoji and a color. In the Tracker tab, type them before or after a new task's name, like Write report #work, or click the # next to a task."
+		text="Tags group your tasks and give them an icon and a color. In the Tracker tab, type them before or after a new task's name, like Write report #work, or click the # next to a task."
 		action={{ label: "Open today's tracker", run: () => openToday('tracker') }}
 	/>
 {:else if rows.length === 0}
@@ -314,7 +311,7 @@
 						/>
 					</th>
 					<th class="swatch-cell"></th>
-					<th class="emoji-cell"></th>
+					<th class="icon-cell"></th>
 					{#each HEADERS as header (header.key)}
 						<th
 							class:numeric={header.numeric}
@@ -333,7 +330,7 @@
 			</thead>
 			<tbody>
 				{#each rows as info (info.tag)}
-					{@const mapping = mappingOf(info.tag)}
+					{@const shown = tagIcon([info.tag], mappings, iconAvailable)}
 					<tr>
 						<td class="select-cell">
 							<input
@@ -351,20 +348,19 @@
 								onpick={(color) => setColor([info.tag], color)}
 							/>
 						</td>
-						<td class="emoji-cell">
+						<td class="icon-cell">
 							<button
-								class="emoji"
-								class:unset={!mapping?.emoji}
-								aria-label="Emoji of {info.tag}"
-								use:instantTooltip={() => [`Emoji of ${info.tag}`]}
+								class="item-icon"
+								class:unset={!shown}
+								style:--icon-color={shown?.color}
+								aria-label="Icon of {info.tag}"
+								use:instantTooltip={() => [`Icon of ${info.tag}`]}
 								disabled={busy}
 								onclick={() =>
-									void runAction(() => chooseTagEmoji(plugin, info.tag))}
+									void runAction(() => chooseTagIcon(plugin, info.tag))}
 							>
-								{#if mapping?.emoji}{mapping.emoji}{:else}<span
-										class="emoji-icon"
-										use:icon={'smile-plus'}
-									></span>{/if}
+								<span class="item-icon-glyph" use:icon={shown?.id ?? 'shapes'}
+								></span>
 							</button>
 						</td>
 						<td>
@@ -385,9 +381,15 @@
 									role="img"
 									aria-label={describeTagGoals(info)}
 									use:instantTooltip={() => [describeTagGoals(info)]}
-									>{info.goals
-										.map((goal) => metricEmoji(goal.metric, metricSettings))
-										.join('')}</span
+									>{#each info.goals as goal, i (i)}<span
+											class="item-icon-glyph"
+											style:color={metricColor(goal.metric, metricSettings)}
+											use:icon={metricIcon(
+												goal.metric,
+												metricSettings,
+												iconAvailable
+											)}
+										></span>{/each}</span
 								>
 							{/if}
 						</td>

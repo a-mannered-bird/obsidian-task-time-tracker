@@ -41,7 +41,7 @@ Each running task shows the time of its current session; its tooltip gives the s
 
 Every prompt asking for a time takes either a **time of day** or **minutes ago**, side by side: type `14:30` in Time, or `15` in Minutes ago (a negative number is in the future). The line under the fields shows the full date and time you are about to set when it is not today, and always in a note whose day is over. A stop time earlier than the clock's start means the next day, for work past midnight.
 
-After a start, a stop or a switch, a notice says what happened (`⏹️ Stopped "Chores" (25m of 1h 10m today) at 10:42`, or `✅ Finished …` when the stop also ticked the task) with two buttons: **Change** moves that start or stop to another time, **Undo** reverts it.
+After a start, a stop or a switch, a notice says what happened (`Stopped "Chores" (25m of 1h 10m today) at 10:42`, or `Finished …` when the stop also ticked the task) with two buttons: **Change** moves that start or stop to another time, **Undo** reverts it.
 
 ### Interruptions
 
@@ -60,7 +60,7 @@ Deleting a task here removes it from this note only; [Task management](task-mana
 
 ### Tags
 
-Before each name, a small slot shows the emoji of the task's first tag that has one, with `+n` for the other tags, or `#` when none has an emoji. Click it to add or remove the task's tags, shown with their emoji and color. Drag them to reorder them: the first tag with an emoji gives the slot its emoji, and the first with a color gives the task its color, unless the task has one of its own. Click one for its menu: **Change emoji…**, **Change color…**, or **Show in tag manager** to rename or merge it in [Manage tags](task-management.md#tags). The tags you were editing are still there when you come back, and follow what you renamed or deleted.
+Before each name, a small slot shows the icon of the task's first tag that has one, in that tag's color, with `+n` for the other tags, or `#` when none has an icon. Click it to add or remove the task's tags, shown with their icon and color. Drag them to reorder them: the first tag with an icon gives the slot its icon, and the first with a color gives the task its color, unless the task has one of its own. Click one for its menu: **Change icon…** (see [Icons](task-management.md#icons)), **Change color…**, or **Show in tag manager** to rename or merge it in [Manage tags](task-management.md#tags). The tags you were editing are still there when you come back, and follow what you renamed or deleted.
 
 When other notes hold the task with other tags, saving asks where the change goes:
 
@@ -71,7 +71,7 @@ When other notes hold the task with other tags, saving asks where the change goe
 
 ### Goals in the tracker
 
-A task with [goals](goals.md) shows one thin bar per goal under its row, side by side (they wrap to a second line when the sidebar is narrow), filling up as you go. Hover it for the numbers; click it to record a result. A goal without a target that day shows as a dotted line instead. A yes/no goal shows as its emoji at the end of the bars' line: faded until you answer, in full color once done, struck through in red when missed. Click it to answer. A task with only yes/no goals shows no badge; ticking it asks for the answers.
+A task with [goals](goals.md) shows one thin bar per goal under its row, side by side (they wrap to a second line when the sidebar is narrow), filling up as you go. Hover it for the numbers; click it to record a result. A goal without a target that day shows as a dotted line instead. A yes/no goal shows as its icon at the end of the bars' line: faint until you answer, in its color once done, red when missed. Click it to answer. A task with only yes/no goals shows no badge; ticking it asks for the answers.
 
 A metric with a goal for the day and one for the week shows a single bar, the day's; hover it for the week too. A weekly, monthly or yearly goal's bar fills with the period so far, and a thin mark shows where an even pace would be by that day. Hiding the day's bar shows the week's instead.
 

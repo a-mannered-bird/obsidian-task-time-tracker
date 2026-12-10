@@ -256,7 +256,8 @@
 		<div class="stats-summary">
 			{#if show('total')}
 				<div>
-					<b>⏱ Covered</b> <span>{duration(stats.coveredMinutes)}</span>
+					<b>{@render lead('timer')}Covered</b>
+					<span>{duration(stats.coveredMinutes)}</span>
 					{#if stats.concurrentMinutes > 0}
 						<span class="muted"
 							>· +{duration(stats.concurrentMinutes)} concurrent</span
@@ -267,7 +268,11 @@
 			{/if}
 			{#if show('average')}
 				<div>
-					<b>📊 Average per {options.skipEmptyDays ? 'logged day' : 'day'}</b>
+					<b
+						>{@render lead('chart-column')}Average per {options.skipEmptyDays
+							? 'logged day'
+							: 'day'}</b
+					>
 					<span>{duration(average)}</span>
 				</div>
 			{/if}
@@ -286,7 +291,7 @@
 	{/if}
 
 	{#if show('goals') && goalsTable?.rows.length}
-		<h4 class="goals-title">🎯 Goals</h4>
+		<h4 class="goals-title">{@render lead('target')}Goals</h4>
 		<KeyValueTable
 			columns={goalsTable.columns}
 			rows={goalsTable.rows.map((row) => ({
@@ -299,19 +304,23 @@
 	{#if show('time-of-day')}
 		<div class="stats-summary">
 			<div>
-				<b>⏸ Off time</b> <span>{duration(stats.timeOfDay.offTime)}</span>
+				<b>{@render lead('pause')}Off time</b>
+				<span>{duration(stats.timeOfDay.offTime)}</span>
 				{@render change(delta(stats.timeOfDay.offTime, (v) => v.offTime))}
 			</div>
 			<div>
-				<b>🍃 Unlogged</b> <span>{duration(stats.timeOfDay.unlogged)}</span>
+				<b>{@render lead('leaf')}Unlogged</b>
+				<span>{duration(stats.timeOfDay.unlogged)}</span>
 				{@render change(delta(stats.timeOfDay.unlogged, (v) => v.unlogged))}
 			</div>
 			<div>
-				<b>🌅 Start of day</b> <span>{clock(stats.timeOfDay.dayStart)}</span>
+				<b>{@render lead('sunrise')}Start of day</b>
+				<span>{clock(stats.timeOfDay.dayStart)}</span>
 				{@render change(shift(stats.timeOfDay.dayStart, (v) => v.dayStart))}
 			</div>
 			<div>
-				<b>🌇 End of day</b> <span>{clock(stats.timeOfDay.dayEnd)}</span>
+				<b>{@render lead('sunset')}End of day</b>
+				<span>{clock(stats.timeOfDay.dayEnd)}</span>
 				{@render change(shift(stats.timeOfDay.dayEnd, (v) => v.dayEnd))}
 			</div>
 		</div>
@@ -321,6 +330,11 @@
 		<StackedBarChart points={chartPoints} {series} {hatched} />
 	{/if}
 {/if}
+
+{#snippet lead(name: string)}
+	<span class="task-time-tracker-inline-icon" aria-hidden="true" use:icon={name}
+	></span>
+{/snippet}
 
 <style>
 	.goals-title {

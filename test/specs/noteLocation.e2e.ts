@@ -88,7 +88,7 @@ async function planTask(name: string) {
 	)
 	await browser.keys([...name])
 	await expect(planner.$('.suggestion-item.is-selected')).toHaveText(
-		expect.stringContaining(`➕ Create "${name}"`)
+		expect.stringContaining(`Create "${name}"`)
 	)
 	await browser.keys('Enter')
 }

@@ -26,7 +26,7 @@ The Goals tab of the daily view shows one card per goal of the day, grouped by t
 
 ### Days without a target
 
-A goal of your own can go without a target on some days: you still record its result, but nothing judges it that day, so a rest day breaks no streak. Its card has no ring, only the emoji, and shows the result alone (`8 km`) with a **+ Target** button. The button opens the target field filled with the goal's latest target: press Enter to put it back, type another one, or press Esc to stay without. To remove a target, choose **Remove target** in the card's ⋯ menu, or clear the field or type `0`. A limit of `<0` ("no snacks") stays a limit. Time and tag goals always have a target.
+A goal of your own can go without a target on some days: you still record its result, but nothing judges it that day, so a rest day breaks no streak. Its card has no ring, only the icon, and shows the result alone (`8 km`) with a **+ Target** button. The button opens the target field filled with the goal's latest target: press Enter to put it back, type another one, or press Esc to stay without. To remove a target, choose **Remove target** in the card's ⋯ menu, or clear the field or type `0`. A limit of `<0` ("no snacks") stays a limit. Time and tag goals always have a target.
 
 Each card's ⋯ menu has two parts: what all the goals of the metric share, then what belongs to this goal alone. On a `distance` goal:
 
@@ -45,7 +45,7 @@ Each card's ⋯ menu has two parts: what all the goals of the metric share, then
 
 On a time or tag goal, **Goal warnings…** follows **Goal sound…**: [its own warnings](#warnings-before-the-limit), on every day. On a tag goal, the first part holds the tag's color.
 
-The emoji inside the ring is a button that changes the emoji of every goal of that metric. A warning triangle means the metric has several units or a name close to another's; click it to see it in [Manage goals](task-management.md#warnings).
+The icon inside the ring is a button that changes the [icon](task-management.md#icons) of every goal of that metric. A warning triangle means the metric has several units or a name close to another's; click it to see it in [Manage goals](task-management.md#warnings).
 
 ### Yes/no goals
 
@@ -77,7 +77,7 @@ A **yes/no goal** can count days instead: after **Do it** or **Avoid it**, **How
 
 ### In the tracker
 
-Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its emoji to open the card on the Goals tab. A yes/no goal shows as its emoji beside the bars, faded until answered, in full color once done, struck through in red when missed; click it to answer. A task with only yes/no goals has no badge in the tracker. A metric with goals for several periods shows one bar, the shortest period's, whose tooltip adds the others: `distance · 10 / 5 km · 100% · this week 22 / 30 km`; a period's bar has the pace mark of its card. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one. A goal without a target that day shows as a dotted line, which records a result all the same.
+Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its icon to open the card on the Goals tab. A yes/no goal shows as its icon beside the bars, faint until answered, in its color once done, red when missed; click it to answer. A task with only yes/no goals has no badge in the tracker. A metric with goals for several periods shows one bar, the shortest period's, whose tooltip adds the others: `distance · 10 / 5 km · 100% · this week 22 / 30 km`; a period's bar has the pace mark of its card. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one. A goal without a target that day shows as a dotted line, which records a result all the same.
 
 ### Results asked when you tick
 
@@ -89,7 +89,7 @@ A goal reaching its target stamps a badge on its card (a tick, a gold star, a ro
 
 #### Warnings before the limit
 
-While the clock of a time goal runs, the goal can warn you before it crosses: a notice such as "⏳ 5m left: **Social media** · 25m of at most 30m." and a sound of its own, **Limit near** (a soft double tick) or **Almost there** (a short rising pip). By default, every "at most" goal warns 5 minutes before its limit and "at least" goals don't warn; tag goals warn like the others. You set the warnings in [Settings](settings.md#goals): the buttons of **Warnings before a limit** and **Warnings before a target** name the warnings of each and open them, as many as you like, in minutes before, or as a share of the goal (at 80% of it, say), with their sound under **Sound**. Nothing changes until you click **Save**.
+While the clock of a time goal runs, the goal can warn you before it crosses: a notice such as "5m left: **Social media** · 25m of at most 30m." and a sound of its own, **Limit near** (a soft double tick) or **Almost there** (a short rising pip). By default, every "at most" goal warns 5 minutes before its limit and "at least" goals don't warn; tag goals warn like the others. You set the warnings in [Settings](settings.md#goals): the buttons of **Warnings before a limit** and **Warnings before a target** name the warnings of each and open them, as many as you like, in minutes before, or as a share of the goal (at 80% of it, say), with their sound under **Sound**. Nothing changes until you click **Save**.
 
 A goal starting its clock with less time left than a warning tells you at once. When several warnings are passed together (Obsidian was closed, or your computer asleep), you get the nearest one only. A change you make yourself, such as lowering a limit, doesn't warn, as you see the numbers; the next warning still comes as the clock runs. Each warning is given once a day, and again if the time left goes back above it.
 
@@ -125,11 +125,11 @@ If you sync your vault, each device only tells you what happens on it: a goal it
 
 When Obsidian starts, or your device wakes up, the sounds and notices wait until your vault stops changing for a few seconds, so they don't come from notes not synced yet, such as a clock still running here that you stopped on your computer. Anything you do in the meantime ends the wait.
 
-Then a notice tells you about each time goal that crossed while the device was off or asleep, with the time it happened: "⚠️ Over the limit at 14:20: **Social media** · 45m for at most 30m." These notices make no sound. A device that was off can tell you about a goal another device already announced.
+Then a notice tells you about each time goal that crossed while the device was off or asleep, with the time it happened: "Over the limit at 14:20: **Social media** · 45m for at most 30m." These notices make no sound. A device that was off can tell you about a goal another device already announced.
 
 ### All goals reached
 
-Reaching the last goal of the day is celebrated: confetti in your goals' colors, a fanfare, and a notice. The Goals tab scrolls up to a banner with a medal, which stays for as long as it is true. Under the medal are the emojis of the goals you reached, each shown once; hover or tap one for the goals it stands for. Below come your last seven days and your streak of perfect days, the days in a row with all goals reached:
+Reaching the last goal of the day is celebrated: confetti in your goals' colors, a fanfare, and a notice. The Goals tab scrolls up to a banner with a medal, which stays for as long as it is true. Under the medal are the icons of the goals you reached, each shown once; hover or tap one for the goals it stands for. Below come your last seven days and your streak of perfect days, the days in a row with all goals reached:
 
 - a day with a goal missed or a limit broken ends the streak; its circle is filled by the share of its goals you reached;
 - days without goals, a plain green circle, are skipped, so a weekend off does not end it;
@@ -187,11 +187,11 @@ A task line the plugin adds to a note brings the targets of that task's most rec
 
 ## Tag goals
 
-A tag goal counts the time covered by every task carrying the tag that day; two of those tasks running at once count once. Add one from the Tags group of the Goals tab, or with **Set tag goal…**. Its card uses the tag's emoji and color, set in [Manage tags](task-management.md#tags).
+A tag goal counts the time covered by every task carrying the tag that day; two of those tasks running at once count once. Add one from the Tags group of the Goals tab, or with **Set tag goal…**. Its card uses the tag's icon and color, set in [Manage tags](task-management.md#tags).
 
 ## Metric settings
 
-Each metric has settings shared by all its goals: a color, an emoji, and [how its results combine](#how-results-combine). They are edited in **Manage goals** ([Task management](task-management.md#goals); the color, emoji and unit also from a goal's card), where a metric can also be renamed, merged with another one or deleted across all notes.
+Each metric has settings shared by all its goals: a color, an icon, and [how its results combine](#how-results-combine). They are edited in **Manage goals** ([Task management](task-management.md#goals); the color, icon and unit also from a goal's card), where a metric can also be renamed, merged with another one or deleted across all notes.
 
 ## How results combine
 

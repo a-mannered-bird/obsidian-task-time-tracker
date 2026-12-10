@@ -183,7 +183,7 @@ describe('period goals', function () {
 		// 12 on Monday and 10 on Wednesday make the week's 22.
 		await expect(
 			bars.$(
-				'button[aria-label="🎯 distance · 10 / 5 km · 100% · this week 22 / 30 km"]'
+				'button[aria-label="distance · 10 / 5 km · 100% · this week 22 / 30 km"]'
 			)
 		).toBeDisplayed()
 	})
