@@ -1,13 +1,16 @@
 import type {
 	Goal,
 	GoalLine,
+	GoalPeriod,
 	MetricGoal,
+	NamedGoal,
 	TimeGoal,
 } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import {
 	formatAnswer,
 	formatGoalMinutes,
+	GOAL_PERIODS,
 	goalUnit,
 	metricTarget,
 	parseGoalDuration,
@@ -15,11 +18,21 @@ import {
 import { TaskNote } from 'core/model/note'
 
 /**
- * A goal found again by content rather than by line index: the task, and
- * the metric with its unit (null metric for the time goal). Two lines with
- * the same key are a unit-drift or duplicate case; the first one is meant.
+ * A goal found again by content rather than by line index: the task, the
+ * metric with its unit (null metric for the time goal) and the period. Two
+ * lines with the same key are a unit-drift or duplicate case; the first one
+ * is meant.
  */
-export type GoalKey = { taskName: string; metric: string | null; unit: string }
+export type GoalKey = {
+	taskName: string
+	metric: string | null
+	unit: string
+	/**
+	 * Absent for a day: keys are saved in the plugin data, and those saved
+	 * before period goals keep naming their goal.
+	 */
+	period?: Exclude<GoalPeriod, 'day'>
+}
 
 export function isGoalKey(value: unknown): value is GoalKey {
 	return (
@@ -30,19 +43,33 @@ export function isGoalKey(value: unknown): value is GoalKey {
 		'metric' in value &&
 		(value.metric === null || typeof value.metric === 'string') &&
 		'unit' in value &&
-		typeof value.unit === 'string'
+		typeof value.unit === 'string' &&
+		(!('period' in value) ||
+			GOAL_PERIODS.some((p) => p !== 'day' && p === value.period))
 	)
 }
 
-export function goalKey(taskName: string, goal: Goal): GoalKey {
-	return goal.kind === 'time'
-		? { taskName, metric: null, unit: '' }
-		: { taskName, metric: goal.metric, unit: goalUnit(goal) }
+export function keyPeriod(key: GoalKey): GoalPeriod {
+	return key.period ?? 'day'
 }
 
-/** A stable string for a key, e.g. for keyed lists and dismissals. */
+export function goalKey(taskName: string, goal: Goal): GoalKey {
+	const metric =
+		goal.kind === 'time'
+			? { metric: null, unit: '' }
+			: { metric: goal.metric, unit: goalUnit(goal) }
+	return goal.period === 'day'
+		? { taskName, ...metric }
+		: { taskName, ...metric, period: goal.period }
+}
+
+/**
+ * A stable string for a key, e.g. for keyed lists and dismissals. A day's
+ * is the one used before period goals, so what was saved keeps its goal.
+ */
 export function goalKeyId(key: GoalKey): string {
-	return JSON.stringify([key.taskName, key.metric, key.unit])
+	const parts = [key.taskName, key.metric, key.unit]
+	return JSON.stringify(key.period ? [...parts, key.period] : parts)
 }
 
 export function hasGoalKey(keys: GoalKey[], key: GoalKey): boolean {
@@ -58,7 +85,7 @@ export function toggleGoalKey(keys: GoalKey[], key: GoalKey): GoalKey[] {
 		: [...keys, key]
 }
 
-function sameGoal(goal: Goal, key: Omit<GoalKey, 'taskName'>): boolean {
+function sameMetric(goal: Goal, key: Omit<GoalKey, 'taskName'>): boolean {
 	return goal.kind === 'time'
 		? key.metric === null
 		: goal.metric === key.metric && goalUnit(goal) === key.unit
@@ -66,10 +93,45 @@ function sameGoal(goal: Goal, key: Omit<GoalKey, 'taskName'>): boolean {
 
 /** The goal line of the task with this key, if any. */
 export function findGoal(task: Task, key: GoalKey): GoalLine | undefined {
-	return task.goals.find((goal) => sameGoal(goal, key))
+	return task.goals.find(
+		(goal) => sameMetric(goal, key) && goal.period === keyPeriod(key)
+	)
 }
 
-/** The note with the goal changed by `update`; null when it is gone. */
+/**
+ * The task's lines of the goal's metric, of its kind, shortest period
+ * first: the first one holds the day's result, the others their targets.
+ */
+function metricLines(
+	task: Task,
+	goal: GoalLine & NamedGoal
+): (GoalLine & NamedGoal)[] {
+	return task.goals
+		.filter(
+			(line): line is GoalLine & NamedGoal =>
+				line.kind === goal.kind && sameMetric(line, goalKey(task.name, goal))
+		)
+		.sort(
+			(a, b) => GOAL_PERIODS.indexOf(a.period) - GOAL_PERIODS.indexOf(b.period)
+		)
+}
+
+function withAchievedOf<T extends NamedGoal>(goal: T, from: NamedGoal): T {
+	if (goal.kind === 'metric' && from.kind === 'metric') {
+		return { ...goal, achieved: from.achieved }
+	}
+	if (goal.kind === 'check' && from.kind === 'check') {
+		return { ...goal, achieved: from.achieved }
+	}
+	return goal
+}
+
+/**
+ * The note with the goal changed by `update`; null when it is gone. The
+ * update sees the goal with the day's result, wherever it is written: its
+ * target goes to the goal's own line, the result to the line holding it,
+ * the one of the shortest period.
+ */
 export function updateGoal(
 	content: string,
 	key: GoalKey,
@@ -78,19 +140,66 @@ export function updateGoal(
 	const note = new TaskNote(content)
 	const task = note.findTask(key.taskName)
 	const line = task ? findGoal(task, key) : undefined
-	if (!line) return null
-	note.setGoal(line.lineIndex, update(line))
+	if (!task || !line) return null
+	if (line.kind === 'time') {
+		note.setGoal(line.lineIndex, update(line))
+		return note.toString()
+	}
+	const holder = metricLines(task, line)[0]!
+	const seen = update(withAchievedOf(line, holder))
+	if (holder.lineIndex === line.lineIndex || seen.kind !== line.kind) {
+		note.setGoal(line.lineIndex, seen)
+		return note.toString()
+	}
+	note.setGoal(line.lineIndex, withAchievedOf(seen, line))
+	// A line written after the clocks moves up on a write: find it again.
+	const moved = findGoal(
+		note.findTask(key.taskName)!,
+		goalKey(key.taskName, holder)
+	)
+	if (moved && moved.kind !== 'time') {
+		note.setGoal(moved.lineIndex, withAchievedOf(moved, seen))
+	}
 	return note.toString()
 }
 
-/** The note without the goal line; null when it is gone. */
+/**
+ * The note without the goal line; null when it is gone. A day's result on
+ * it moves to the next period's line of the metric, which holds none.
+ */
 export function removeGoal(content: string, key: GoalKey): string | null {
 	const note = new TaskNote(content)
 	const task = note.findTask(key.taskName)
 	const line = task ? findGoal(task, key) : undefined
-	if (!line) return null
+	if (!task || !line) return null
+	if (line.kind !== 'time' && line.achieved !== null) {
+		const [holder, next] = metricLines(task, line)
+		if (holder?.lineIndex === line.lineIndex && next?.achieved === null) {
+			note.setGoal(next.lineIndex, withAchievedOf(next, line))
+		}
+	}
 	note.removeGoal(line.lineIndex)
 	return note.toString()
+}
+
+/**
+ * The task's day's result moved onto the line of the shortest period of
+ * its metric, when that one holds none and a single longer one does (a
+ * daily goal added beside a weekly one that held the result).
+ */
+function settleResult(note: TaskNote, taskName: string, goal: Goal): void {
+	const task = note.findTask(taskName)
+	const line = task ? findGoal(task, goalKey(taskName, goal)) : undefined
+	if (!task || !line || line.kind === 'time') return
+	const [holder, ...longer] = metricLines(task, line)
+	const held = longer.filter((other) => other.achieved !== null)
+	if (!holder || holder.achieved !== null || held.length !== 1) return
+	note.setGoal(holder.lineIndex, withAchievedOf(holder, held[0]!))
+	const after = note.findTask(taskName)
+	const from = after && findGoal(after, goalKey(taskName, held[0]!))
+	if (from && from.kind !== 'time') {
+		note.setGoal(from.lineIndex, { ...from, achieved: null })
+	}
 }
 
 /** A task to give goals: found by name, or added like a picked one. */
@@ -116,6 +225,7 @@ export function setGoals(
 		const existing = findGoal(task, goalKey(task.name, goal))
 		if (existing) note.setGoal(existing.lineIndex, withTargetOf(existing, goal))
 		else note.addGoal(task, goal)
+		settleResult(note, target.name, goal)
 	}
 	return note.toString()
 }
@@ -307,7 +417,7 @@ export function stepTypedTimeTarget(
 		minutes < TIME_STEP
 			? Math.max(minutes, snapped)
 			: Math.max(TIME_STEP, snapped)
-	return formatTargetField({ kind: 'time', minutes: next, atMost })
+	return formatTargetField({ ...goal, minutes: next, atMost })
 }
 
 /** A new metric's target and unit typed together: `10 km`, `<3 cups`. */

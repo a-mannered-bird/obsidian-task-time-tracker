@@ -46,6 +46,10 @@ A goal can be judged over a week, a month or a year instead of a day: "30 km a w
 - **Yearly goals** need nothing of their own: pace over the year's days, streaks in years, whole years in the stats.
 - **Where it lives:** the parser and formatter, the period of a date, combining a period, the line holding the result, the card's and bar's values and pace, the verdict and crossings, the streak, the stats rows, the prompts asked, the notice texts and the issues are core functions with unit tests; the cards, bars, prompts and settings only render them.
 
+## Changes
+
+- Changed 2026-12-10, while building it: no issue for a unit ending with a period token. Such a line now reads as a period goal, which is all a note says: nothing tells an old unit `km @week` from a weekly goal in `km`. Units typed in the plugin are refused (`unitProblem`), so only a hand-written line can do it.
+
 ## Later
 
 - **Number goals with a frequency** ("sleep at least 7h on 5 nights a week"): consistency rather than volume, which sum and average cannot say. When it comes, a weekly line counts the days the daily goal was met, so each line keeps one meaning: `[goal::sleep 7.5/7 h]` and `[goal::sleep 5x @week]`. Yes/no frequency could then be written the same way. Left for now: two meanings for a weekly number goal (total or count) would have to be told apart on every card, bar and row, and a daily goal's "Days met" in the stats already shows it.

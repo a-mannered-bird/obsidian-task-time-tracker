@@ -97,6 +97,28 @@ describe('consolidateTagsInNote', () => {
 		])
 	})
 
+	it('combines tag goals period by period, leaving a period without sources as written', () => {
+		const note = [
+			'---',
+			'tag_goals:',
+			'  - "#work 6h"',
+			'  - "#work 30h @week"',
+			'  - "#job 10h @week"',
+			'  - "#job 40h @month"',
+			'---',
+		].join('\n')
+		expect(consolidateTagsInNote(note, ['#job'], '#work').content).toBe(
+			[
+				'---',
+				'tag_goals:',
+				'  - "#work 6h"',
+				'  - "#work 40h @week"',
+				'  - "#work 40h @month"',
+				'---',
+			].join('\n')
+		)
+	})
+
 	it('leaves a note without the sources unchanged', () => {
 		const note = '- [ ] Email #work'
 		expect(consolidateTagsInNote(note, ['#job'], '#work')).toEqual({
@@ -113,13 +135,13 @@ describe('combineTagGoals', () => {
 		expect(
 			combineTagGoals(
 				[
-					{ tag: '#job', minutes: 60, atMost: true },
-					{ tag: '#work', minutes: 120, atMost: false },
-					{ tag: '#side', minutes: 30, atMost: false },
+					{ tag: '#job', minutes: 60, atMost: true, period: 'day' },
+					{ tag: '#work', minutes: 120, atMost: false, period: 'day' },
+					{ tag: '#side', minutes: 30, atMost: false, period: 'day' },
 				],
 				'#work'
 			)
-		).toEqual({ tag: '#work', minutes: 150, atMost: false })
+		).toEqual({ tag: '#work', minutes: 150, atMost: false, period: 'day' })
 	})
 })
 
@@ -149,6 +171,23 @@ describe('deleteTagsInNote', () => {
 		)
 		expect(result).toMatchObject({ changedTaskLines: 2, changedGoals: 1 })
 	})
+})
+
+it("drops every period's goal of a deleted tag", () => {
+	const note = [
+		'---',
+		'tag_goals:',
+		'  - "#job 2h"',
+		'  - "#job 10h @week"',
+		'  - "#work 6h"',
+		'---',
+	].join('\n')
+	const result = deleteTagsInNote(note, ['#job'])
+	expect(result.content.split('\n').slice(1, 3)).toEqual([
+		'tag_goals:',
+		'  - "#work 6h"',
+	])
+	expect(result.changedGoals).toBe(2)
 })
 
 const NOTES: Record<string, string> = {

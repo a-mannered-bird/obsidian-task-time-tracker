@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { TimeGoal } from 'core/model/types/goals'
 import { defaultMetricColor, goalCards } from './goalCards'
 import {
 	cardColor,
@@ -340,7 +341,12 @@ describe('tagGoalStreak', () => {
 
 describe('tag goal cards', () => {
 	const mappings = [{ tag: '#work', emoji: '💼', color: '#123456' }]
-	const time = { kind: 'time' as const, minutes: 60, atMost: false }
+	const time: TimeGoal = {
+		kind: 'time',
+		minutes: 60,
+		atMost: false,
+		period: 'day',
+	}
 
 	it("take their tag's color and emoji, else the time goal's", () => {
 		expect(cardColor({ goal: time, tag: '#work' }, {}, mappings)).toBe(

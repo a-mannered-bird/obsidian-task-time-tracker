@@ -1,8 +1,19 @@
 /**
+ * The window a goal is judged over (`@week`, `@month`, `@year`); results are
+ * still recorded per day.
+ */
+export type GoalPeriod = 'day' | 'week' | 'month' | 'year'
+
+/**
  * A time goal: no metric name, the task's clocks are its achieved value.
  * `atMost` for a limit (`<30m`), otherwise a minimum.
  */
-export type TimeGoal = { kind: 'time'; minutes: number; atMost: boolean }
+export type TimeGoal = {
+	kind: 'time'
+	minutes: number
+	atMost: boolean
+	period: GoalPeriod
+}
 
 /** A named metric with an optional achieved value and target, unit as written. */
 export type MetricGoal = {
@@ -15,6 +26,7 @@ export type MetricGoal = {
 	unit: string
 	/** The line wrote its numbers with a decimal comma (`5,2`). */
 	decimalComma: boolean
+	period: GoalPeriod
 }
 
 /**
@@ -26,6 +38,12 @@ export type CheckGoal = {
 	metric: string
 	achieved: boolean | null
 	target: boolean | null
+	period: GoalPeriod
+	/**
+	 * A period goal's count (`3x @week`): days answered `yes` needed, or
+	 * slips allowed for an avoidance; null is once, or no slip.
+	 */
+	times: number | null
 }
 
 /** A goal with a metric name: a number or a yes/no answer. */
@@ -46,7 +64,12 @@ export type MalformedGoalLine = {
 }
 
 /** One entry of a note's `tag_goals` list: time only. */
-export type TagGoal = { tag: string; minutes: number; atMost: boolean }
+export type TagGoal = {
+	tag: string
+	minutes: number
+	atMost: boolean
+	period: GoalPeriod
+}
 
 /** How a metric's values combine (merging task lines, stats over days). */
 export type AggregationRule = 'sum' | 'average' | 'last' | 'min' | 'max'

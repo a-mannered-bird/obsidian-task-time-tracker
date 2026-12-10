@@ -2,6 +2,7 @@ import type {
 	AggregationRule,
 	CheckGoal,
 	Goal,
+	GoalPeriod,
 	MetricGoal,
 	TimeGoal,
 } from 'core/model/types/goals'
@@ -26,21 +27,83 @@ const CHECK_RESULT = /^(.+?)(\s*:\s*|\s+)(yes|no)\s*$/i
 
 export const BARE_NUMBER_PROBLEM = 'Add h or m, or a metric name'
 
+/** Shortest first. */
+export const GOAL_PERIODS: readonly GoalPeriod[] = [
+	'day',
+	'week',
+	'month',
+	'year',
+]
+
+// The full-width `＠` comes from Chinese and Japanese input methods.
+const PERIOD_TOKEN = /(?:^|\s)[@\uFF20](\p{L}+)\s*$/u
+const COUNT_TOKEN = /\s+(\d+)\s*x$/i
+const PERIOD_PROBLEM = 'Write the period as @week, @month or @year'
+
+/** The line without its period token, and the period it names. */
+export function splitPeriod(
+	text: string
+): { body: string; period: GoalPeriod } | { problem: string } {
+	const match = PERIOD_TOKEN.exec(text)
+	if (!match) return { body: text, period: 'day' }
+	const period = GOAL_PERIODS.find(
+		(p) => p !== 'day' && p === match[1]!.toLowerCase()
+	)
+	if (!period) return { problem: PERIOD_PROBLEM }
+	return { body: text.slice(0, match.index).trim(), period }
+}
+
 export type ParsedGoal = { goal: Goal } | { problem: string }
 
 /**
- * Read what a `[goal::…]` line holds: a time goal (`1h30m`, `<30m`, `1.5h`)
- * or a metric (`distance 8/10 km`, `weight 81.4/<80 kg`, `5k pace: 5.2/5
- * min/km`). The metric is the text before the first number or `/`, or before
- * a colon when there is one; achieved and target are optional.
+ * Read what a `[goal::…]` line holds: a goal as `parseDailyGoal` reads it,
+ * then a period (`@week`, `@month`, `@year`), a yes/no goal's count before
+ * it (`3x @week`).
  */
 export function parseGoal(text: string): ParsedGoal {
+	const split = splitPeriod(text.trim())
+	if ('problem' in split) return split
+	const { period } = split
+	const count = period === 'day' ? null : COUNT_TOKEN.exec(split.body)
+	const body = count ? split.body.slice(0, count.index) : split.body
+	if (period === 'day' && isCheckWithCount(body)) {
+		return { problem: 'Add @week, @month or @year after the count' }
+	}
+	const parsed = parseDailyGoal(body)
+	if ('problem' in parsed) return parsed
+	const goal = parsed.goal
+	if (goal.kind !== 'check') {
+		return count
+			? { problem: 'Counts like 3x are for yes/no goals' }
+			: { goal: { ...goal, period } }
+	}
+	const times = count ? Number(count[1]) : null
+	if (times === 0) return { problem: 'Write a count of 1 or more' }
+	return { goal: { ...goal, period, times } }
+}
+
+// `stretched /yes 3x` would otherwise read as a number goal whose unit is
+// `yes 3x`; a number goal's unit may still end with one (`laps /4 pool 3x`).
+function isCheckWithCount(body: string): boolean {
+	const count = COUNT_TOKEN.exec(body)
+	if (!count) return false
+	const before = parseDailyGoal(body.slice(0, count.index))
+	return 'goal' in before && before.goal.kind === 'check'
+}
+
+/**
+ * A goal line's text without its period: a time goal (`1h30m`, `<30m`,
+ * `1.5h`) or a metric (`distance 8/10 km`, `weight 81.4/<80 kg`, `5k pace:
+ * 5.2/5 min/km`). The metric is the text before the first number or `/`, or
+ * before a colon when there is one; achieved and target are optional.
+ */
+function parseDailyGoal(text: string): ParsedGoal {
 	const trimmed = text.trim()
 	if (trimmed === '')
 		return { problem: 'Write a goal, like 1h or distance /10 km' }
 
 	const time = parseGoalDuration(trimmed)
-	if (time) return { goal: { kind: 'time', ...time } }
+	if (time) return { goal: { kind: 'time', ...time, period: 'day' } }
 	if (BARE_NUMBER.test(trimmed)) return { problem: BARE_NUMBER_PROBLEM }
 	const check = parseCheckGoal(trimmed)
 	if (check) return { goal: check }
@@ -79,6 +142,7 @@ export function parseGoal(text: string): ParsedGoal {
 			),
 			unit: unit.trim(),
 			decimalComma: [achieved, target].some((n) => n?.includes(',')),
+			period: 'day',
 		},
 	}
 }
@@ -108,7 +172,14 @@ function checkGoal(
 	// no (`distance 8 yes`).
 	if (name === '' || /[</]/.test(name)) return null
 	if (/\d/.test(name) && !separator.includes(':')) return null
-	return { kind: 'check', metric: name, achieved, target }
+	return {
+		kind: 'check',
+		metric: name,
+		achieved,
+		target,
+		period: 'day',
+		times: null,
+	}
 }
 
 /**
@@ -155,7 +226,9 @@ export function metricTarget(
  * A duration with `h` or `m`, `<` in front for a limit; null otherwise.
  * Shared by goal lines and `tag_goals` entries.
  */
-export function parseGoalDuration(text: string): Omit<TimeGoal, 'kind'> | null {
+export function parseGoalDuration(
+	text: string
+): Pick<TimeGoal, 'minutes' | 'atMost'> | null {
 	const atMost = text.startsWith('<')
 	const body = (atMost ? text.slice(1) : text).trim()
 	const match = DURATION.exec(body)
@@ -171,6 +244,22 @@ function parseNumber(text: string): number {
 
 /** What goes between `[goal::` and `]`, as the plugin writes it. */
 export function formatGoal(goal: Goal): string {
+	const count = goal.kind === 'check' && goal.times !== null ? goal.times : null
+	return [
+		formatDailyGoal(goal),
+		count === null ? '' : `${count}x`,
+		formatPeriod(goal.period),
+	]
+		.filter(Boolean)
+		.join(' ')
+}
+
+/** `@week`, `@month`, `@year`; nothing for a day. */
+export function formatPeriod(period: GoalPeriod): string {
+	return period === 'day' ? '' : `@${period}`
+}
+
+function formatDailyGoal(goal: Goal): string {
 	if (goal.kind === 'time') {
 		return `${goal.atMost ? '<' : ''}${formatGoalMinutes(goal.minutes)}`
 	}
@@ -270,8 +359,8 @@ function decimalCount(value: number): number {
 
 /**
  * Yes/no goals of one bucket: yes if either says yes (stretched once is
- * stretched, a snack on either line is a slip); the survivor's target, else
- * the first one.
+ * stretched, a snack on either line is a slip); the survivor's target and
+ * count, else the first one's.
  */
 function combineChecks(
 	goals: Goal[],
@@ -292,6 +381,8 @@ function combineChecks(
 		metric: first.metric,
 		achieved: answers.length ? answers.some(Boolean) : null,
 		target: leading?.target ?? null,
+		period: first.period,
+		times: leading?.times ?? null,
 	}
 }
 
@@ -303,8 +394,9 @@ export type GoalMergeOutput<T> =
 /**
  * The goal lines left when task lines merge into the survivor (`groups` are
  * the lines' goals in note order, `survivor` the index of the surviving
- * line). A metric found on one line only moves over unchanged; the same
- * metric and unit on several lines combines with its rule, achieved and
+ * line). Goals of different periods stay apart. A metric found on one line
+ * only moves over unchanged; the same metric and unit on several lines
+ * combines with its rule, achieved and
  * targets alike (targets with different directions: the survivor's, else the
  * first, wins); different units stay apart. Time goals: two minimums add up,
  * otherwise the survivor's wins. Malformed lines (`goalOf` null) are kept.
@@ -363,10 +455,10 @@ export function planGoalMerge<T>(
 }
 
 function bucketKey(goal: Goal): string {
-	if (goal.kind === 'time') return 'time'
+	if (goal.kind === 'time') return JSON.stringify(['time', goal.period])
 	return goal.kind === 'check'
-		? JSON.stringify(['check', goal.metric])
-		: JSON.stringify([goal.metric, goal.unit])
+		? JSON.stringify(['check', goal.metric, goal.period])
+		: JSON.stringify([goal.metric, goal.unit, goal.period])
 }
 
 /** Goals of one bucket: `goals` in note order, `priority` survivor first. */
@@ -383,6 +475,7 @@ function combineGoals(
 					kind: 'time',
 					atMost: false,
 					minutes: times.reduce((sum, goal) => sum + goal.minutes, 0),
+					period: first.period,
 				}
 			: first
 	}
@@ -416,5 +509,6 @@ function combineGoals(
 			? (withTarget[0]?.atMost ?? false)
 			: (leading?.atMost ?? false),
 		decimalComma: metrics.some((goal) => goal.decimalComma),
+		period: first.period,
 	}
 }

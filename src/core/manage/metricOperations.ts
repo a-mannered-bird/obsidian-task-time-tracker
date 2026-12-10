@@ -82,6 +82,7 @@ export function metricNameProblem(name: string): string | null {
 		atMost: false,
 		unit: 'u',
 		decimalComma: false,
+		period: 'day',
 	}
 	const parsed = parseGoal(formatGoal(sample))
 	return 'goal' in parsed &&
@@ -98,7 +99,7 @@ export function metricNameProblem(name: string): string | null {
 export function unitProblem(unit: string): string | null {
 	const trimmed = unit.trim()
 	const problem =
-		'A unit cannot start with a digit, a slash or <, nor hold brackets'
+		'A unit cannot start with a digit, a slash or <, end with a period like @week, nor hold brackets'
 	if (/[[\]]/.test(trimmed)) return problem
 	const sample: Goal = {
 		kind: 'metric',
@@ -108,6 +109,7 @@ export function unitProblem(unit: string): string | null {
 		atMost: false,
 		unit: trimmed,
 		decimalComma: false,
+		period: 'day',
 	}
 	const parsed = parseGoal(formatGoal(sample))
 	return 'goal' in parsed &&

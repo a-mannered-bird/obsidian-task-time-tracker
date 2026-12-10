@@ -126,7 +126,12 @@ export function goalCards(
 
 /** A tag goal as a goal: a time goal measured on the tag's tasks. */
 export function tagTimeGoal(goal: TagGoal): TimeGoal {
-	return { kind: 'time', minutes: goal.minutes, atMost: goal.atMost }
+	return {
+		kind: 'time',
+		minutes: goal.minutes,
+		atMost: goal.atMost,
+		period: goal.period,
+	}
 }
 
 export function tagGoalKey(tag: string): GoalKey {

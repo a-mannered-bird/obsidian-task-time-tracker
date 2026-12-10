@@ -16,8 +16,10 @@ import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import { NOTICE_ICON } from 'core/model/noticeText'
 import {
 	noteTagGoals,
-	removeTagGoal,
+	removeTagGoals,
+	sameTagGoal,
 	setTagGoals,
+	type TagGoalKey,
 	updateTagGoal,
 } from 'core/model/tagGoals'
 import { typedTag } from 'core/manage/taskEdits'
@@ -50,7 +52,7 @@ export async function setTagGoalTarget(
 	const edit = plugin.history.begin()
 	let written: TagGoal | null = null
 	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
-		updateTagGoal(content, tag, (goal) => {
+		updateTagGoal(content, { tag, period: 'day' }, (goal) => {
 			written = { ...goal, ...timeTargetAfter(goal, time) }
 			plugin.goalWatch.expectCardTarget(file.path, cardId, tagTimeGoal(written))
 			return written
@@ -71,8 +73,10 @@ export async function deleteTagGoal(
 	const recorder = recordWrites(noteIo(plugin, file, edit))
 	let deleted: TagGoal | null = null
 	const outcome = await rewriteNote(recorder.io, (content) => {
-		deleted = noteTagGoals(content).find((goal) => goal.tag === tag) ?? null
-		return removeTagGoal(content, tag)
+		const key: TagGoalKey = { tag, period: 'day' }
+		deleted =
+			noteTagGoals(content).find((goal) => sameTagGoal(goal, key)) ?? null
+		return removeTagGoals(content, (goal) => sameTagGoal(goal, key))
 	})
 	const write = recorder.written()
 	if (!wrote(outcome) || !write || !deleted) return
@@ -125,7 +129,7 @@ async function promptTagGoal(
 	if (typed === null) return
 	const time = parseTypedTimeTarget(typed)
 	if ('error' in time) return
-	const goal: TagGoal = { tag, ...time }
+	const goal: TagGoal = { tag, ...time, period: 'day' }
 
 	const target = await currentTarget(plugin)
 	if (!target) return

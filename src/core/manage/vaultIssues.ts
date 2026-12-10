@@ -134,6 +134,7 @@ export function taskIssuesInNote(
 			case 'stale-clock':
 			case 'outside-day':
 			case 'goal-syntax':
+			case 'goal-results':
 				return issue.path === path
 			default:
 				return false

@@ -4,6 +4,9 @@ import {
 	applyChange,
 	achievedField,
 	formatTargetField,
+	goalKey,
+	goalKeyId,
+	isGoalKey,
 	targetField,
 	typedFieldValue,
 	goalStep,
@@ -24,6 +27,7 @@ import {
 	stepTypedValue,
 	timeTargetAfter,
 	updateGoal,
+	type GoalKey,
 } from './goalEdits'
 import { parseGoal } from 'core/model/goals'
 
@@ -64,7 +68,7 @@ describe('updateGoal', () => {
 		const next = updateGoal(
 			content,
 			{ taskName: 'Run', metric: null, unit: '' },
-			() => ({ kind: 'time', minutes: 90, atMost: false })
+			() => ({ kind: 'time', minutes: 90, atMost: false, period: 'day' })
 		)
 		expect(next?.split('\n')[1]).toBe('      [goal::1h30m]')
 	})
@@ -110,13 +114,87 @@ describe('setGoals', () => {
 		const next = setGoals(
 			content,
 			{ name: 'Read', tags: ['#learn'], goals: [metric('pages 30/40')] },
-			[{ kind: 'time', minutes: 30, atMost: false }]
+			[{ kind: 'time', minutes: 30, atMost: false, period: 'day' }]
 		)
 		expect(next.split('\n').slice(6)).toEqual([
 			'- [ ] Read #learn',
 			'      [goal::pages /40]',
 			'      [goal::30m]',
 			'',
+		])
+	})
+})
+
+describe('period goals', () => {
+	const run = [
+		'- [ ] Run #sport',
+		'      [goal::distance 8/5 km]',
+		'      [goal::distance /30 km @week]',
+		'      [goal::2h @week]',
+		'      [clock::2026-08-16T07:00:00--2026-08-16T07:50:00]',
+		'',
+	].join('\n')
+	const week: GoalKey = { ...distance, period: 'week' }
+
+	it('keys a day as before period goals, and a period apart', () => {
+		const daily = metric('distance /5 km')
+		const weekly = metric('distance /30 km @week')
+		expect(goalKeyId(goalKey('Run', daily))).toBe('["Run","distance","km"]')
+		expect(goalKeyId(goalKey('Run', weekly))).toBe(
+			'["Run","distance","km","week"]'
+		)
+	})
+
+	it('reads saved keys with or without a period, refusing an unknown one', () => {
+		expect(isGoalKey(distance)).toBe(true)
+		expect(isGoalKey(week)).toBe(true)
+		expect(isGoalKey({ ...distance, period: 'day' })).toBe(false)
+		expect(isGoalKey({ ...distance, period: 'fortnight' })).toBe(false)
+	})
+
+	it("edits a period goal's target on its line and the day's result on the shortest one", () => {
+		let seen: number | null = null
+		const next = updateGoal(run, week, (goal) => {
+			if (goal.kind !== 'metric') return goal
+			seen = goal.achieved
+			return { ...goal, achieved: 9, target: 35 }
+		})
+		// The weekly goal is shown the day's result, held by the daily line.
+		expect(seen).toBe(8)
+		expect(next?.split('\n').slice(1, 3)).toEqual([
+			'      [goal::distance 9/5 km]',
+			'      [goal::distance /35 km @week]',
+		])
+	})
+
+	it("moves the day's result to the next period when its line is deleted", () => {
+		expect(removeGoal(run, distance)?.split('\n').slice(1, 3)).toEqual([
+			'      [goal::distance 8/30 km @week]',
+			'      [goal::2h @week]',
+		])
+	})
+
+	it('moves the result onto a daily goal added beside the weekly one holding it', () => {
+		const weekly = ['- [ ] Run', '  [goal::distance 8/30 km @week]', ''].join(
+			'\n'
+		)
+		const next = setGoals(weekly, { name: 'Run', tags: [], goals: [] }, [
+			metric('distance /5 km'),
+		])
+		expect(next.split('\n').slice(1, 3)).toEqual([
+			'  [goal::distance /30 km @week]',
+			'  [goal::distance 8/5 km]',
+		])
+	})
+
+	it('adds a weekly time goal beside the daily one rather than replacing it', () => {
+		const next = setGoals(content, { name: 'Run', tags: [], goals: [] }, [
+			{ kind: 'time', minutes: 300, atMost: false, period: 'week' },
+		])
+		expect(next.split('\n').slice(1, 4)).toEqual([
+			'      [goal::1h]',
+			'      [goal::distance 8/10 km]',
+			'      [goal::5h @week]',
 		])
 	})
 })
@@ -211,9 +289,14 @@ describe('typed values', () => {
 
 	it('shows a target as typed back', () => {
 		expect(formatTargetField(metric('weight 81,4/<80,5 kg'))).toBe('<80,5')
-		expect(formatTargetField({ kind: 'time', minutes: 30, atMost: true })).toBe(
-			'<30m'
-		)
+		expect(
+			formatTargetField({
+				kind: 'time',
+				minutes: 30,
+				atMost: true,
+				period: 'day',
+			})
+		).toBe('<30m')
 	})
 })
 
@@ -332,7 +415,12 @@ describe('stepping', () => {
 	})
 
 	it('steps a typed time target by 5 minutes, onto a multiple of 5', () => {
-		const limit = { kind: 'time', minutes: 30, atMost: true } as const
+		const limit = {
+			kind: 'time',
+			minutes: 30,
+			atMost: true,
+			period: 'day',
+		} as const
 		const step = (typed: string, direction: 1 | -1) =>
 			stepTypedTimeTarget(limit, typed, direction)
 		expect(step('<1h', 1)).toBe('<1h5m')

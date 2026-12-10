@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { TagGoal } from 'core/model/types/goals'
 import {
 	answerFor,
 	answerLabels,
@@ -154,7 +155,14 @@ describe('yes/no goal cards', () => {
 
 	it('writes the answer an outcome stands for, clearing the one already there', () => {
 		const goal = (achieved: boolean | null, target: boolean | null) =>
-			({ kind: 'check', metric: 'snacks', achieved, target }) as const
+			({
+				kind: 'check',
+				metric: 'snacks',
+				achieved,
+				target,
+				period: 'day',
+				times: null,
+			}) as const
 		// Kept on "snacks" writes no; Slipped writes yes.
 		expect(answerFor(goal(null, false), true)).toBe(false)
 		expect(answerFor(goal(null, false), false)).toBe(true)
@@ -263,8 +271,8 @@ describe('placeTagGoals', () => {
 	])
 	const tagCards = tagGoalCards(
 		[
-			{ tag: '#sport', minutes: 60, atMost: false },
-			{ tag: '#work', minutes: 120, atMost: false },
+			{ tag: '#sport', minutes: 60, atMost: false, period: 'day' },
+			{ tag: '#work', minutes: 120, atMost: false, period: 'day' },
 		],
 		note,
 		now,
@@ -489,9 +497,9 @@ describe('tag goals', () => {
 		'- [ ] Guitar #leisure',
 		'      [clock::2026-08-16T20:00:00--2026-08-16T22:30:00]',
 	])
-	const tagGoals = [
-		{ tag: '#work', minutes: 240, atMost: false },
-		{ tag: '#leisure', minutes: 120, atMost: true },
+	const tagGoals: TagGoal[] = [
+		{ tag: '#work', minutes: 240, atMost: false, period: 'day' },
+		{ tag: '#leisure', minutes: 120, atMost: true, period: 'day' },
 	]
 
 	it("makes a card per tag goal, measured by its tasks' covered time", () => {
@@ -508,7 +516,10 @@ describe('tag goals', () => {
 	it("suggests the latest day's tag goals the note lacks", () => {
 		const { offered } = daySuggestions([], () => null, [], '2026-08-16', {
 			note: [tagGoals[0]!],
-			recent: [...tagGoals, { tag: '#admin', minutes: 30, atMost: false }],
+			recent: [
+				...tagGoals,
+				{ tag: '#admin', minutes: 30, atMost: false, period: 'day' },
+			],
 		})
 		expect(offered.map((s) => [s.title, s.tag])).toEqual([
 			['#leisure', '#leisure'],

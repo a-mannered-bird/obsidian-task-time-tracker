@@ -16,13 +16,13 @@ import { parseTasks } from './parser'
 
 describe('parseGoal', () => {
 	it.each([
-		['1h', { kind: 'time', minutes: 60, atMost: false }],
-		['1h30m', { kind: 'time', minutes: 90, atMost: false }],
-		['1h 30m', { kind: 'time', minutes: 90, atMost: false }],
-		['90m', { kind: 'time', minutes: 90, atMost: false }],
-		['1.5h', { kind: 'time', minutes: 90, atMost: false }],
-		['1,5h', { kind: 'time', minutes: 90, atMost: false }],
-		['<30m', { kind: 'time', minutes: 30, atMost: true }],
+		['1h', { kind: 'time', minutes: 60, atMost: false, period: 'day' }],
+		['1h30m', { kind: 'time', minutes: 90, atMost: false, period: 'day' }],
+		['1h 30m', { kind: 'time', minutes: 90, atMost: false, period: 'day' }],
+		['90m', { kind: 'time', minutes: 90, atMost: false, period: 'day' }],
+		['1.5h', { kind: 'time', minutes: 90, atMost: false, period: 'day' }],
+		['1,5h', { kind: 'time', minutes: 90, atMost: false, period: 'day' }],
+		['<30m', { kind: 'time', minutes: 30, atMost: true, period: 'day' }],
 	])('reads the time goal %s', (text, goal) => {
 		expect(parseGoal(text)).toEqual({ goal })
 	})
@@ -62,6 +62,7 @@ describe('parseGoal', () => {
 				atMost: false,
 				unit: '',
 				decimalComma: false,
+				period: 'day',
 				...expected,
 			},
 		})
@@ -104,7 +105,9 @@ describe('parseGoal', () => {
 		],
 		['5k run: no/yes', { metric: '5k run', achieved: false, target: true }],
 	])('reads the yes/no goal %s', (text, expected) => {
-		expect(parseGoal(text)).toEqual({ goal: { kind: 'check', ...expected } })
+		expect(parseGoal(text)).toEqual({
+			goal: { kind: 'check', period: 'day', times: null, ...expected },
+		})
 	})
 
 	it('reads a number goal whose unit is yes, its name holding a digit', () => {
@@ -132,6 +135,45 @@ describe('parseGoal', () => {
 	})
 })
 
+describe('parseGoal with a period', () => {
+	it.each([
+		['10h @week', { kind: 'time', minutes: 600, period: 'week' }],
+		['<3h @Month', { kind: 'time', atMost: true, period: 'month' }],
+		['distance 8/30 km @week', { achieved: 8, unit: 'km', period: 'week' }],
+		['pages /5000 @year', { target: 5000, unit: '', period: 'year' }],
+		// A full-width ＠ from a Chinese or Japanese input method.
+		['distance /30 km ＠week', { unit: 'km', period: 'week' }],
+		['stretched /yes @week', { kind: 'check', period: 'week', times: null }],
+		['stretched yes/yes 3x @week', { achieved: true, times: 3 }],
+		['snacks /no 2X @month', { target: false, times: 2, period: 'month' }],
+	])('reads %s', (text, expected) => {
+		expect(parseGoal(text)).toMatchObject({ goal: expected })
+	})
+
+	it('keeps an @ inside the unit, and a count on a daily number goal, as written', () => {
+		expect(parseGoal('mail 3 msg@home')).toMatchObject({
+			goal: { unit: 'msg@home', period: 'day' },
+		})
+		expect(parseGoal('laps /4 pool 3x')).toMatchObject({
+			goal: { kind: 'metric', unit: 'pool 3x', period: 'day' },
+		})
+	})
+
+	it.each([
+		[
+			'distance /30 km @fortnight',
+			'Write the period as @week, @month or @year',
+		],
+		['10h @day', 'Write the period as @week, @month or @year'],
+		['distance /5 km 3x @week', 'Counts like 3x are for yes/no goals'],
+		['2h 3x @week', 'Counts like 3x are for yes/no goals'],
+		['stretched /yes 3x', 'Add @week, @month or @year after the count'],
+		['stretched /yes 0x @week', 'Write a count of 1 or more'],
+	])('explains what is wrong with %s', (text, problem) => {
+		expect(parseGoal(text)).toEqual({ problem })
+	})
+})
+
 describe('formatGoal', () => {
 	it.each([
 		'1h',
@@ -148,6 +190,12 @@ describe('formatGoal', () => {
 		'snacks yes/no',
 		'stretched yes',
 		'5k run: /no',
+		'10h @week',
+		'<3h @month',
+		'distance 8/30 km @week',
+		'5k pace: /5 min/km @year',
+		'stretched yes/yes 3x @week',
+		'snacks /no @month',
 	])('writes %s back as read', (text) => {
 		const parsed = parseGoal(text)
 		expect('goal' in parsed && formatGoal(parsed.goal)).toBe(text)
@@ -162,6 +210,13 @@ describe('formatGoal', () => {
 		const parsed = parseGoal('snacks yes/no')
 		expect('goal' in parsed && formatGoal(targetOnly(parsed.goal))).toBe(
 			'snacks /no'
+		)
+	})
+
+	it('writes the period in ASCII and lowercase', () => {
+		const parsed = parseGoal('stretched /yes 3X ＠Week')
+		expect('goal' in parsed && formatGoal(parsed.goal)).toBe(
+			'stretched /yes 3x @week'
 		)
 	})
 
@@ -298,6 +353,21 @@ describe('planGoalMerge', () => {
 			'snacks /no',
 			'snacks 2/<0',
 		])
+	})
+
+	it('keeps goals of different periods apart, combining each period', () => {
+		expect(
+			plan([
+				['distance 8/5 km', 'distance /30 km @week'],
+				['distance 2/3 km', 'distance /20 km @week', '2h @month'],
+			])
+		).toEqual(['distance 10/8 km', 'distance /50 km @week', '2h @month'])
+	})
+
+	it("keeps the survivor's count on yes/no period goals", () => {
+		expect(
+			plan([['stretched yes/yes 2x @week'], ['stretched /yes 3x @week']], 1)
+		).toEqual(['stretched yes/yes 3x @week'])
 	})
 
 	it('leaves duplicates within one line alone', () => {

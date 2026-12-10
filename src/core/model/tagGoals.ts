@@ -1,20 +1,37 @@
 import type { TagGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import { readFrontmatterList, setFrontmatterList } from './frontmatter'
-import { formatGoalMinutes, parseGoalDuration } from './goals'
+import {
+	formatGoalMinutes,
+	formatPeriod,
+	parseGoalDuration,
+	splitPeriod,
+} from './goals'
 import { intervalMinutes, mergeIntervals, tasksToIntervals } from './intervals'
 import { parseTaskInput } from './parser'
 
 export const TAG_GOALS_PROPERTY = 'tag_goals'
 
-/** One `tag_goals` entry, `#work 6h` or `#leisure <2h`; null when malformed. */
+/**
+ * One `tag_goals` entry, `#work 6h`, `#leisure <2h` or `#work 30h @week`;
+ * null when malformed.
+ */
 export function parseTagGoal(entry: string): TagGoal | null {
 	const match = /^\s*(\S+)\s+(.+)$/.exec(entry)
 	if (!match) return null
 	const { name, tags } = parseTaskInput(match[1]!)
-	const duration = parseGoalDuration(match[2]!.trim())
+	const split = splitPeriod(match[2]!.trim())
+	if ('problem' in split) return null
+	const duration = parseGoalDuration(split.body)
 	if (name !== '' || tags.length !== 1 || !duration) return null
-	return { tag: tags[0]!, ...duration }
+	return { tag: tags[0]!, ...duration, period: split.period }
+}
+
+/** What tells a note's tag goals apart: one per tag and period. */
+export type TagGoalKey = Pick<TagGoal, 'tag' | 'period'>
+
+export function sameTagGoal(goal: TagGoal | null, key: TagGoalKey): boolean {
+	return goal?.tag === key.tag && goal.period === key.period
 }
 
 /**
@@ -32,7 +49,9 @@ export function readTagGoals(value: unknown): TagGoal[] {
 
 /** A `tag_goals` entry as the plugin writes it. */
 export function formatTagGoal(goal: TagGoal): string {
-	return `${goal.tag} ${goal.atMost ? '<' : ''}${formatGoalMinutes(goal.minutes)}`
+	const period = formatPeriod(goal.period)
+	const target = `${goal.atMost ? '<' : ''}${formatGoalMinutes(goal.minutes)}`
+	return `${goal.tag} ${target}${period ? ` ${period}` : ''}`
 }
 
 /** The note's `tag_goals` entries as written, read from its text. */
@@ -46,14 +65,14 @@ export function noteTagGoals(content: string): TagGoal[] {
 }
 
 /**
- * The note with these tag goals set: each replaces the entry of its tag,
- * or is added after the others, which stay as written.
+ * The note with these tag goals set: each replaces the entry of its tag and
+ * period, or is added after the others, which stay as written.
  */
 export function setTagGoals(content: string, goals: TagGoal[]): string {
 	const entries = noteEntries(content)
 	for (const goal of goals) {
-		const index = entries.findIndex(
-			(entry) => parseTagGoal(entry)?.tag === goal.tag
+		const index = entries.findIndex((entry) =>
+			sameTagGoal(parseTagGoal(entry), goal)
 		)
 		if (index === -1) entries.push(formatTagGoal(goal))
 		else entries[index] = formatTagGoal(goal)
@@ -61,23 +80,29 @@ export function setTagGoals(content: string, goals: TagGoal[]): string {
 	return setFrontmatterList(content, TAG_GOALS_PROPERTY, entries)
 }
 
-/** The note with the tag's goal changed by `update`; null when it is gone. */
+/** The note with the tag goal changed by `update`; null when it is gone. */
 export function updateTagGoal(
 	content: string,
-	tag: string,
+	key: TagGoalKey,
 	update: (goal: TagGoal) => TagGoal
 ): string | null {
-	const goal = noteTagGoals(content).find((g) => g.tag === tag)
+	const goal = noteTagGoals(content).find((g) => sameTagGoal(g, key))
 	return goal ? setTagGoals(content, [update(goal)]) : null
 }
 
 /**
- * The note without the tag's goal, and without the property once empty;
- * null when it is gone.
+ * The note without the tag goals `matches` picks, and without the property
+ * once empty; null when there is nothing to remove.
  */
-export function removeTagGoal(content: string, tag: string): string | null {
+export function removeTagGoals(
+	content: string,
+	matches: (goal: TagGoal) => boolean
+): string | null {
 	const entries = noteEntries(content)
-	const kept = entries.filter((entry) => parseTagGoal(entry)?.tag !== tag)
+	const kept = entries.filter((entry) => {
+		const goal = parseTagGoal(entry)
+		return !goal || !matches(goal)
+	})
 	if (kept.length === entries.length) return null
 	return setFrontmatterList(content, TAG_GOALS_PROPERTY, kept)
 }

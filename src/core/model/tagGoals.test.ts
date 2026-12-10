@@ -5,10 +5,12 @@ import {
 	noteTagGoals,
 	parseTagGoal,
 	readTagGoals,
-	removeTagGoal,
+	removeTagGoals,
+	sameTagGoal,
 	setTagGoals,
 	tagCoveredMinutes,
 	updateTagGoal,
+	type TagGoalKey,
 } from './tagGoals'
 
 describe('parseTagGoal', () => {
@@ -17,27 +19,45 @@ describe('parseTagGoal', () => {
 			tag: '#work',
 			minutes: 360,
 			atMost: false,
+			period: 'day',
 		})
 		expect(parseTagGoal('#leisure <1h30m')).toEqual({
 			tag: '#leisure',
 			minutes: 90,
 			atMost: true,
+			period: 'day',
 		})
 	})
 
-	it.each(['work 6h', '#work', '#work 6', '#work #play 6h', '#work six hours'])(
-		'refuses %j',
-		(entry) => {
-			expect(parseTagGoal(entry)).toBeNull()
-		}
-	)
+	it('reads a period after the time', () => {
+		expect(parseTagGoal('#work 30h @week')).toMatchObject({
+			minutes: 1800,
+			period: 'week',
+		})
+		expect(parseTagGoal('#leisure <10h ＠Month')).toMatchObject({
+			atMost: true,
+			period: 'month',
+		})
+	})
+
+	it.each([
+		'work 6h',
+		'#work',
+		'#work 6',
+		'#work #play 6h',
+		'#work six hours',
+		'#work 6h @fortnight',
+		'#work 6h 3x @week',
+	])('refuses %j', (entry) => {
+		expect(parseTagGoal(entry)).toBeNull()
+	})
 })
 
 describe('readTagGoals', () => {
 	it('reads a list, skipping malformed entries and non-strings', () => {
 		expect(readTagGoals(['#work 6h', 'oops', 42, '#leisure <2h'])).toEqual([
-			{ tag: '#work', minutes: 360, atMost: false },
-			{ tag: '#leisure', minutes: 120, atMost: true },
+			{ tag: '#work', minutes: 360, atMost: false, period: 'day' },
+			{ tag: '#leisure', minutes: 120, atMost: true, period: 'day' },
 		])
 	})
 
@@ -48,10 +68,13 @@ describe('readTagGoals', () => {
 })
 
 describe('formatTagGoal', () => {
-	it('writes an entry back as read', () => {
-		const goal = parseTagGoal('#leisure <1h30m')
-		expect(goal && formatTagGoal(goal)).toBe('#leisure <1h30m')
-	})
+	it.each(['#leisure <1h30m', '#work 30h @week'])(
+		'writes %j back as read',
+		(entry) => {
+			const goal = parseTagGoal(entry)
+			expect(goal && formatTagGoal(goal)).toBe(entry)
+		}
+	)
 })
 
 const note = [
@@ -60,6 +83,7 @@ const note = [
 	'  - "#work 6h"',
 	'  - "#leisure <2h"',
 	'  - "oops"',
+	'  - "#work 30h @week"',
 	'---',
 	'- [ ] Write #work',
 	'      [clock::2026-08-16T09:00:00--2026-08-16T11:00:00]',
@@ -70,30 +94,41 @@ const note = [
 ].join('\n')
 
 describe('tag goal edits', () => {
-	it('replaces the goal of a tag in place, keeping the other entries as written', () => {
+	it('replaces the goal of a tag and period in place, keeping the other entries as written', () => {
 		const next = setTagGoals(note, [
-			{ tag: '#leisure', minutes: 90, atMost: true },
-			{ tag: '#admin', minutes: 30, atMost: false },
+			{ tag: '#leisure', minutes: 90, atMost: true, period: 'day' },
+			{ tag: '#work', minutes: 2100, atMost: false, period: 'week' },
+			{ tag: '#admin', minutes: 30, atMost: false, period: 'day' },
 		])
-		expect(next.split('\n').slice(0, 7)).toEqual([
+		expect(next.split('\n').slice(0, 9)).toEqual([
 			'---',
 			'tag_goals:',
 			'  - "#work 6h"',
 			'  - "#leisure <1h30m"',
 			'  - "oops"',
+			'  - "#work 35h @week"',
 			'  - "#admin 30m"',
 			'---',
+			'- [ ] Write #work',
 		])
 	})
 
-	it('updates and removes one tag goal; null once gone', () => {
-		expect(
-			updateTagGoal(note, '#work', (goal) => ({ ...goal, minutes: 300 }))
-		).toContain('  - "#work 5h"')
-		const removed = removeTagGoal(note, '#work')!
+	it('updates one period of a tag; null once gone', () => {
+		const week: TagGoalKey = { tag: '#work', period: 'week' }
+		const updated = updateTagGoal(note, week, (goal) => ({
+			...goal,
+			minutes: 1200,
+		}))
+		expect(updated).toContain('  - "#work 6h"')
+		expect(updated).toContain('  - "#work 20h @week"')
+		const removed = removeTagGoals(note, (goal) => sameTagGoal(goal, week))!
+		expect(updateTagGoal(removed, week, (goal) => goal)).toBeNull()
+	})
+
+	it('removes the goals picked, every period of a tag at once; null without any', () => {
+		const removed = removeTagGoals(note, (goal) => goal.tag === '#work')!
 		expect(noteTagGoals(removed).map((goal) => goal.tag)).toEqual(['#leisure'])
-		expect(removeTagGoal(removed, '#work')).toBeNull()
-		expect(updateTagGoal(removed, '#work', (goal) => goal)).toBeNull()
+		expect(removeTagGoals(removed, (goal) => goal.tag === '#work')).toBeNull()
 	})
 })
 

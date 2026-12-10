@@ -260,7 +260,12 @@ describe('GoalCrossingWatch', () => {
 		const before = cards('<1h')
 		const after = cards('<30m')
 		const id = after[0]!.id
-		const limit = { kind: 'time', minutes: 30, atMost: true } as const
+		const limit = {
+			kind: 'time',
+			minutes: 30,
+			atMost: true,
+			period: 'day',
+		} as const
 
 		it('sounds without a notice, even when the old target is read first', () => {
 			const watch = new GoalCrossingWatch()

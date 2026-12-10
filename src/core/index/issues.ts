@@ -1,4 +1,6 @@
 import type { Clock, FinishedClockTimes } from 'core/model/types/tasks'
+import type { GoalLine, NamedGoal } from 'core/model/types/goals'
+import { goalUnit } from 'core/model/goals'
 import { isReversed } from 'core/model/intervals'
 import { addDays } from 'core/notes/dailyNotes'
 import { startOfDay } from 'core/stats/ranges'
@@ -82,6 +84,12 @@ export type TaskIssue =
 			metric: string
 			units: string[]
 	  } & LineRef)
+	/**
+	 * A day's result written on several goal lines of one metric (a daily
+	 * and a weekly goal): only the shortest period's line should hold it.
+	 * Points at the second line holding one.
+	 */
+	| ({ kind: 'goal-results'; name: string; metric: string } & LineRef)
 
 export type IssueKind = TaskIssue['kind']
 
@@ -96,6 +104,7 @@ export const ISSUE_KINDS: IssueKind[] = [
 	'outside-day',
 	'goal-syntax',
 	'unit-drift',
+	'goal-results',
 	'similar-tag',
 	'similar-metric',
 	'metric-units',
@@ -112,6 +121,7 @@ export const ISSUE_TITLES: Record<IssueKind, string> = {
 	'outside-day': 'Clock outside the start and end of day',
 	'goal-syntax': 'Goal line not understood',
 	'unit-drift': 'Goal written with several units',
+	'goal-results': 'Goal result written twice',
 	'similar-tag': 'Tag close to another tag',
 	'similar-metric': 'Goal close to another goal',
 	'metric-units': 'Goal with several units',
@@ -182,6 +192,8 @@ export function issueKey(issue: TaskIssue): string {
 				issue.metric,
 				issue.units.join('|'),
 			])
+		case 'goal-results':
+			return JSON.stringify([issue.kind, issue.name, issue.metric, issue.path])
 		default:
 			return JSON.stringify([
 				issue.kind,
@@ -286,7 +298,7 @@ export function moveIssueKeyTags(
 
 /**
  * moveIssueKey for a metric: the Metrics tab's warnings name it, a task's
- * unit drift mentions it.
+ * unit drift and results written twice mention it.
  */
 export function moveIssueKeyMetric(
 	key: string,
@@ -298,15 +310,15 @@ export function moveIssueKeyMetric(
 	if (METRIC_ISSUE_KINDS.includes(parsed.kind)) {
 		return moveKeyNames(parsed, isSource, target)
 	}
-	const [metric, ...units] = parsed.details
+	const [metric, ...rest] = parsed.details
 	if (
-		parsed.kind !== 'unit-drift' ||
+		(parsed.kind !== 'unit-drift' && parsed.kind !== 'goal-results') ||
 		metric === undefined ||
 		!isSource(metric)
 	) {
 		return key
 	}
-	return JSON.stringify([parsed.kind, ...parsed.names, target, ...units])
+	return JSON.stringify([parsed.kind, ...parsed.names, target, ...rest])
 }
 
 type ParsedIssueKey = { kind: string; names: string[]; details: string[] }
@@ -385,7 +397,8 @@ export function detectIssues(index: VaultTaskIndex, now: Date): TaskIssue[] {
 			...reversedClocks(name, occurrences),
 			...staleClocks(name, occurrences, latestNote, now),
 			...outsideDay(name, occurrences),
-			...goalSyntax(name, occurrences)
+			...goalSyntax(name, occurrences),
+			...goalResults(name, occurrences)
 		)
 	}
 	issues.push(...unitDrift(occurrencesByName))
@@ -428,6 +441,8 @@ export function describeIssue(issue: TaskIssue): string {
 			return `Goal "${issue.text}" in ${noteName(issue.path)}: ${issue.problem}`
 		case 'unit-drift':
 			return `"${issue.metric}" is written in different units: ${issue.units.map(unitName).join(', ')}`
+		case 'goal-results':
+			return `"${issue.metric}" has a result on more than one goal line in ${noteName(issue.path)}. Keep it on the line of the shortest period.`
 	}
 }
 
@@ -809,6 +824,37 @@ function goalSyntax(
 			})
 		)
 	)
+}
+
+/**
+ * Lines of one metric, unit and kind under a task line that each hold a
+ * result: the day has one, written on the shortest period's line.
+ */
+function goalResults(
+	name: string,
+	occurrences: VaultTaskOccurrence[]
+): TaskIssue[] {
+	return occurrences.flatMap(({ path, task }) => {
+		const holders = new Map<string, (GoalLine & NamedGoal)[]>()
+		for (const goal of task.goals) {
+			if (goal.kind === 'time' || goal.achieved === null) continue
+			const key = JSON.stringify([goal.kind, goal.metric, goalUnit(goal)])
+			holders.set(key, [...(holders.get(key) ?? []), goal])
+		}
+		return [...holders.values()].flatMap(([, second]): TaskIssue[] =>
+			second
+				? [
+						{
+							kind: 'goal-results',
+							name,
+							metric: second.metric,
+							path,
+							lineIndex: second.lineIndex,
+						},
+					]
+				: []
+		)
+	})
 }
 
 /**

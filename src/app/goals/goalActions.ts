@@ -273,7 +273,14 @@ export async function addSuggestedGoals(
 	const forTasks = suggestions.filter((s) => s.tag === null)
 	const tagGoals = suggestions.flatMap((s) =>
 		s.tag !== null && s.goal.kind === 'time'
-			? [{ tag: s.tag, minutes: s.goal.minutes, atMost: s.goal.atMost }]
+			? [
+					{
+						tag: s.tag,
+						minutes: s.goal.minutes,
+						atMost: s.goal.atMost,
+						period: s.goal.period,
+					},
+				]
 			: []
 	)
 	const outcome = await rewriteNote(recorder.io, (content) => {
@@ -697,7 +704,14 @@ async function promptGoal(
 		})
 		return target === null
 			? null
-			: { kind: 'check', metric: metric.metric, achieved: null, target }
+			: {
+					kind: 'check',
+					metric: metric.metric,
+					achieved: null,
+					target,
+					period: 'day',
+					times: null,
+				}
 	}
 	if (metric.kind === 'time') {
 		const typed = await promptText(app, {
@@ -708,7 +722,9 @@ async function promptGoal(
 			validate: (text) => errorOf(parseTypedTimeTarget(text)),
 		})
 		const time = typed === null ? null : parseTypedTimeTarget(typed)
-		return time && 'minutes' in time ? { kind: 'time', ...time } : null
+		return time && 'minutes' in time
+			? { kind: 'time', ...time, period: 'day' }
+			: null
 	}
 	if (metric.unit === null) {
 		const typed = await promptText(app, {
@@ -731,6 +747,8 @@ async function promptGoal(
 				metric: metric.metric,
 				achieved: null,
 				target: answer,
+				period: 'day',
+				times: null,
 			}
 		}
 		const parsed = parseTypedTargetUnit(typed)
@@ -769,7 +787,7 @@ function metricGoal(
 	metric: string,
 	values: Pick<MetricGoal, 'target' | 'atMost' | 'unit' | 'decimalComma'>
 ): MetricGoal {
-	return { kind: 'metric', metric, achieved: null, ...values }
+	return { kind: 'metric', metric, achieved: null, ...values, period: 'day' }
 }
 
 function errorOf<T extends object>(

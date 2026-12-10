@@ -9,7 +9,7 @@ import { parseTasks, TAG } from 'core/model/parser'
 import {
 	formatTagGoal,
 	parseTagGoal,
-	removeTagGoal,
+	removeTagGoals,
 	TAG_GOALS_PROPERTY,
 } from 'core/model/tagGoals'
 import { TASK_PREFIX } from './taskEdits'
@@ -67,7 +67,7 @@ export function deleteTagsInNote(
 		let next = text
 		for (const tag of sources) {
 			const before = goalEntries(next).length
-			const without = removeTagGoal(next, tag)
+			const without = removeTagGoals(next, (goal) => goal.tag === tag)
 			if (without === null) continue
 			removed += before - goalEntries(without).length
 			next = without
@@ -137,8 +137,8 @@ function goalEntries(content: string): string[] {
 
 /**
  * The note's `tag_goals` with the sources' entries folded into one target
- * entry, written where the first of them stood. Entries that cannot be read
- * stay as written.
+ * entry per period, written where the first of them stood. Entries that
+ * cannot be read stay as written.
  */
 function consolidateTagGoals(
 	content: string,
@@ -154,14 +154,22 @@ function consolidateTagGoals(
 	})
 	const fromSources = involved.filter(({ goal }) => goal.tag !== target)
 	if (fromSources.length === 0) return { content, changedGoals: 0 }
-	const combined = combineTagGoals(
-		involved.map(({ goal }) => goal),
-		target
-	)
-	const at = involved[0]!.index
-	const skip = new Set(involved.map(({ index }) => index))
+	const combinedAt = new Map<number, TagGoal>()
+	const skip = new Set<number>()
+	for (const period of new Set(fromSources.map(({ goal }) => goal.period))) {
+		const ofPeriod = involved.filter(({ goal }) => goal.period === period)
+		for (const { index } of ofPeriod) skip.add(index)
+		combinedAt.set(
+			ofPeriod[0]!.index,
+			combineTagGoals(
+				ofPeriod.map(({ goal }) => goal),
+				target
+			)
+		)
+	}
 	const next = entries.flatMap((entry, index) => {
-		if (index === at) return [formatTagGoal(combined)]
+		const combined = combinedAt.get(index)
+		if (combined) return [formatTagGoal(combined)]
 		return skip.has(index) ? [] : [entry]
 	})
 	return {

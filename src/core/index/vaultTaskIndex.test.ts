@@ -247,10 +247,10 @@ describe('VaultTaskIndex tag goals', () => {
 		})
 		expect(index.recentTagGoals(new Date(2026, 7, 3))).toEqual({
 			date: new Date('2026-08-01T00:00:00'),
-			goals: [{ tag: '#work', minutes: 360, atMost: false }],
+			goals: [{ tag: '#work', minutes: 360, atMost: false, period: 'day' }],
 		})
 		expect(index.recentTagGoals(new Date(2026, 7, 4))?.goals).toEqual([
-			{ tag: '#leisure', minutes: 120, atMost: true },
+			{ tag: '#leisure', minutes: 120, atMost: true, period: 'day' },
 		])
 		expect(index.tagsByRecency()).toEqual(['#work', '#leisure', '#focus'])
 	})

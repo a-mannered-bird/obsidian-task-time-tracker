@@ -171,6 +171,7 @@
 		'outside-day': 'calendar-x',
 		'goal-syntax': 'target',
 		'unit-drift': 'ruler',
+		'goal-results': 'copy',
 		'similar-tag': 'spell-check',
 		'similar-metric': 'spell-check',
 		'metric-units': 'ruler',

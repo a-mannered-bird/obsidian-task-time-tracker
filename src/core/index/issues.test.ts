@@ -9,6 +9,7 @@ import {
 	issueKey,
 	issueKeyNames,
 	metricIssueKeyNames,
+	moveIssueKeyMetric,
 	issuesByTask,
 	detectMetricIssues,
 	detectTagIssues,
@@ -478,6 +479,40 @@ describe('detectIssues: goals', () => {
 			},
 		])
 	})
+	it('flags a result written on both a daily and a weekly line of a metric', async () => {
+		const periods = {
+			'2026-08-03.md': [
+				'- [ ] Run',
+				'      [goal::distance 5/5 km]',
+				'      [goal::distance 5/30 km @week]',
+				'      [goal::stretched yes/yes]',
+				'      [goal::stretched /yes 3x @week]',
+				'- [ ] Swim',
+				'      [goal::laps 4/20 @week]',
+			].join('\n'),
+		}
+		expect(ofKind(await issuesOf(periods), 'goal-results')).toEqual([
+			{
+				kind: 'goal-results',
+				name: 'Run',
+				metric: 'distance',
+				path: '2026-08-03.md',
+				lineIndex: 2,
+			},
+		])
+	})
+
+	it('flags a period it cannot read as a goal line not understood', async () => {
+		const issues = await issuesOf({
+			'2026-08-03.md': ['- [ ] Run', '      [goal::10h @fortnight]'].join('\n'),
+		})
+		expect(ofKind(issues, 'goal-syntax')).toMatchObject([
+			{
+				text: '10h @fortnight',
+				problem: 'Write the period as @week, @month or @year',
+			},
+		])
+	})
 })
 
 describe('describeIssue', () => {
@@ -577,6 +612,24 @@ describe('ignoreKindLabel', () => {
 		['metric-units', 'goals'],
 	] as const)('says %s is ignored across %s', (kind, subjects) => {
 		expect(ignoreKindLabel(kind)).toMatch(new RegExp(` across ${subjects}$`))
+	})
+})
+
+describe('moveIssueKeyMetric', () => {
+	it('keeps a dismissed result written twice dismissed when its metric is renamed', () => {
+		const twice: TaskIssue = {
+			kind: 'goal-results',
+			name: 'Run',
+			metric: 'distance',
+			path: '2026-08-03.md',
+			lineIndex: 2,
+		}
+		const moved = moveIssueKeyMetric(
+			issueKey(twice),
+			(metric) => metric === 'distance',
+			'run distance'
+		)
+		expect(moved).toBe(issueKey({ ...twice, metric: 'run distance' }))
 	})
 })
 

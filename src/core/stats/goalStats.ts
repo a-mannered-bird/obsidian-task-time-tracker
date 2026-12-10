@@ -108,6 +108,7 @@ export function computeAllGoals(
 			atMost: false,
 			unit: '',
 			decimalComma: false,
+			period: 'day',
 		},
 		achieved: reached,
 		target: total,
@@ -133,7 +134,14 @@ export function computePerfectDays(
 	return {
 		...row,
 		title: 'Perfect days',
-		goal: { kind: 'check', metric, achieved: null, target: true },
+		goal: {
+			kind: 'check',
+			metric,
+			achieved: null,
+			target: true,
+			period: 'day',
+			times: null,
+		},
 		achieved: row.daysMet,
 		target: row.daysWithTarget,
 	}
