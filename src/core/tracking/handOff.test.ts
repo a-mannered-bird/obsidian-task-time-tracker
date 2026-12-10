@@ -86,6 +86,15 @@ describe('describeHandOff', () => {
 		)
 	})
 
+	it('names the stop of a task it ticked as finished', () => {
+		const ticked = switched.map((line) =>
+			line === '- [ ] Chores' ? '- [x] Chores' : line
+		)
+		expect(
+			say({ ...handOff, started: [] }, { ...today, tasks: parseTasks(ticked) })
+		).toBe('✅ Finished "Chores" (42m / 1h 12m) at 10:42')
+	})
+
 	it('names a start', () => {
 		expect(say({ ...handOff, stopped: [] })).toBe('▶️ Started "Email" at 10:42')
 	})

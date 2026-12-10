@@ -41,7 +41,7 @@ Each running task shows the time of its current session; its tooltip gives the s
 
 Every prompt asking for a time takes either a **time of day** or **minutes ago**, side by side: type `14:30` in Time, or `15` in Minutes ago (a negative number is in the future). The line under the fields shows the full date and time you are about to set when it is not today, and always in a note whose day is over. A stop time earlier than the clock's start means the next day, for work past midnight.
 
-After a start, a stop or a switch, a notice says what happened (`⏹️ Stopped "Chores" (25m of 1h 10m today) at 10:42`) with two buttons: **Change** moves that start or stop to another time, **Undo** reverts it.
+After a start, a stop or a switch, a notice says what happened (`⏹️ Stopped "Chores" (25m of 1h 10m today) at 10:42`, or `✅ Finished …` when the stop also ticked the task) with two buttons: **Change** moves that start or stop to another time, **Undo** reverts it.
 
 ### Interruptions
 

@@ -74,7 +74,8 @@ export function clockChanges(before: Task[], after: Task[]): HandOff {
 export type StopContext = { tasks: Task[]; day: Date; now: Date }
 
 /**
- * One line per clock: `⏹️ Stopped "Chores" (25m / 1h 10m) at 10:42`, then
+ * One line per clock: `⏹️ Stopped "Chores" (25m / 1h 10m) at 10:42` (`✅
+ * Finished` when the stop ticked it), then
  * `▶️ Started "Email" at 10:42`; null when no clock started or stopped. A
  * stopped clock tells how long it ran out of its task's time that day.
  */
@@ -136,7 +137,10 @@ function stopLine(
 	clock: ClockKey & { end: Date },
 	context: StopContext
 ): string {
-	return `${NOTICE_ICON.stop} Stopped ${stoppedAt(clock, context)}`
+	const task = context.tasks.find((other) => other.name === clock.taskName)
+	return task?.ticked
+		? describeFinish(clock, context)
+		: `${NOTICE_ICON.stop} Stopped ${stoppedAt(clock, context)}`
 }
 
 /** `✅ Finished "Chores" (42m / 1h 12m) at 10:42`: stopped as it was ticked. */
