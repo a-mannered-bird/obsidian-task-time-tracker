@@ -2,15 +2,18 @@ import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView } from './support/dailyView'
+import { dayNote } from './support/days'
+import { noticeWith } from './support/notices'
 import { openSettings, settingItem } from './support/settings'
-import { resetVault } from './support/vault'
+import { resetVault, writeOnDevice } from './support/vault'
 
 /**
  * Weekly goals in the Goals tab, on two notes of the week of Monday
  * 17 August 2026: the card's day field and the week's total, the day's
  * result kept on the daily line, handed to the weekly one when the daily
- * goal goes, and a weekly goal added with the Per choice. Each test asserts
- * the exact note written.
+ * goal goes, a weekly goal added with the Per choice, today's note ringing
+ * for a week an earlier day began and a yes/no goal of 3 times a week. Each test
+ * asserts the exact note written.
  */
 
 const monday = '2026-08-17.md'
@@ -51,6 +54,14 @@ async function closeSettings(mainWindow: string) {
 	await browser.waitUntil(
 		async () => (await browser.getWindowHandles()).length === 1
 	)
+}
+
+async function setFirstDayOfWeek(weekStart: 'monday' | 'sunday') {
+	await browser.executeObsidian(async ({ plugins }, weekStart) => {
+		const plugin = plugins.obsidianTaskTimeTracker
+		plugin.settings.firstDayOfWeek = weekStart
+		await plugin.saveSettings()
+	}, weekStart)
 }
 
 const weekly = `Run · distance (${week})`
@@ -122,6 +133,79 @@ describe('period goals', function () {
 		])
 		await expect(field(`Result of ${weekly}`)).toHaveValue('10')
 		await expect(card(weekly).$('.period-total')).toHaveText('· week 22')
+	})
+
+	it('announces a weekly time goal reached today on top of an earlier day', async function () {
+		// Yesterday must be in today's week: on a Monday, weeks start on Sunday.
+		await setFirstDayOfWeek(new Date().getDay() === 1 ? 'sunday' : 'monday')
+		const yesterday = dayNote(-1)
+		const today = dayNote(0)
+		await writeNote(yesterday.path, [
+			'- [x] Run',
+			'      [goal::5h @week]',
+			`      [clock::${yesterday.date}T07:00:00--${yesterday.date}T11:00:00]`,
+		])
+		const clockTo = (end: string) => [
+			'- [ ] Run',
+			'      [goal::5h @week]',
+			`      [clock::${today.date}T07:00:00--${today.date}T${end}:00]`,
+		]
+		await writeNote(today.path, clockTo('07:50'))
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Goals')
+		const thisWeek = 'Run · time (this week)'
+		// 4h yesterday and 50m today.
+		await expect(card(thisWeek).$('.period-total')).toHaveText('· week 4h50m')
+
+		// The clock now ends at 08:00: 4h + 1h make the week's 5h.
+		await writeOnDevice(today.path, `${clockTo('08:00').join('\n')}\n`)
+		await expect(card(thisWeek).$('.period-total')).toHaveText('· week 5h')
+		await expect(noticeWith('Goal reached this week')).toHaveText(
+			expect.stringContaining('Goal reached this week: "Run" · 5h.')
+		)
+		await setFirstDayOfWeek('monday')
+	})
+
+	it('counts the days of a yes/no goal of 3 times a week', async function () {
+		await writeNote(monday, [
+			'- [x] Stretch',
+			'      [goal::stretched yes/yes 3x @week]',
+		])
+		await writeNote('2026-08-18.md', [
+			'- [x] Stretch',
+			'      [goal::stretched yes/yes 3x @week]',
+		])
+		const content = await writeNote(wednesday, [
+			'- [ ] Stretch',
+			'      [goal::stretched /yes 3x @week]',
+		])
+		await obsidianPage.openFile(wednesday)
+		await openDailyView('Goals')
+		const name = `Stretch · stretched (${week})`
+		await expect(card(name).$(`[aria-label="Answer of ${name}"]`)).toHaveText(
+			'Not yet'
+		)
+		// Monday and Tuesday so far, one day expected by Wednesday's pace.
+		await expect(card(name).$('[role="img"]')).toHaveAttribute(
+			'aria-label',
+			'Not yet. 2 days of 3 days · on pace (expected 1 day)'
+		)
+
+		await card(name).$(`button[aria-label="Done: ${name}"]`).click()
+		const written = await waitForChange(wednesday, content)
+		assert.deepStrictEqual(written.split('\n'), [
+			'- [ ] Stretch',
+			'      [goal::stretched yes/yes 3x @week]',
+			'',
+		])
+		await expect(card(name).$(`[aria-label="Answer of ${name}"]`)).toHaveText(
+			'Done'
+		)
+		// Monday, Tuesday and Wednesday: 3 days of the 3 asked.
+		await expect(card(name).$('[role="img"]')).toHaveAttribute(
+			'aria-label',
+			expect.stringContaining('Done. 3 days of 3 days')
+		)
 	})
 
 	it('adds a weekly time goal beside the daily one with the Per choice', async function () {
