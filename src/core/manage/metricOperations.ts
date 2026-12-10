@@ -239,6 +239,9 @@ function planFold(
 				? []
 				: [{ lineIndex: item.lineIndex, goal: transform(item) }]
 		}
+		if (output.kind === 'rewritten') {
+			return [{ lineIndex: output.item.lineIndex, goal: output.goal }]
+		}
 		const [first, ...rest] = output.items
 		return [
 			{ lineIndex: first!.lineIndex, goal: output.goal },

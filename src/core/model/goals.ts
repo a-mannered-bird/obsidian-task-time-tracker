@@ -386,10 +386,14 @@ function combineChecks(
 	}
 }
 
-/** One goal line of a merge, kept as it is or standing for several combined. */
+/**
+ * One goal line of a merge: kept as it is, standing for several combined,
+ * or kept in place with its result changed (see settleDayResults).
+ */
 export type GoalMergeOutput<T> =
 	| { kind: 'keep'; item: T }
 	| { kind: 'combined'; goal: Goal; items: T[] }
+	| { kind: 'rewritten'; goal: Goal; item: T }
 
 /**
  * The goal lines left when task lines merge into the survivor (`groups` are
@@ -401,7 +405,8 @@ export type GoalMergeOutput<T> =
  * first, wins); different units stay apart. Time goals: two minimums add up,
  * otherwise the survivor's wins. Malformed lines (`goalOf` null) are kept.
  * The survivor's lines come first, then the others in note order; a combined
- * goal takes the place of its first line.
+ * goal takes the place of its first line. A day's results left on lines of
+ * several periods of a metric then combine onto the shortest's.
  */
 export function planGoalMerge<T>(
 	groups: T[][],
@@ -451,7 +456,91 @@ export function planGoalMerge<T>(
 			items: bucket.map((b) => b.item),
 		})
 	}
-	return outputs
+	return settleDayResults(outputs, goalOf, ruleOf)
+}
+
+/**
+ * The outputs with the results of a metric's (same kind and unit) longer
+ * periods' lines combined onto its first line of the shortest period: a
+ * day has one result per metric, whatever periods judge it. Lines of the
+ * same period are left apart, as planGoalMerge leaves them.
+ */
+function settleDayResults<T>(
+	outputs: GoalMergeOutput<T>[],
+	goalOf: (item: T) => Goal | null,
+	ruleOf: AggregationRuleOf
+): GoalMergeOutput<T>[] {
+	const goals = outputs.map((output) =>
+		output.kind === 'keep' ? goalOf(output.item) : output.goal
+	)
+	const byMetric = new Map<string, number[]>()
+	goals.forEach((goal, index) => {
+		if (!goal || goal.kind === 'time') return
+		const id = JSON.stringify([goal.kind, goal.metric, goalUnit(goal)])
+		byMetric.set(id, [...(byMetric.get(id) ?? []), index])
+	})
+	const settled = [...goals]
+	for (const indexes of byMetric.values()) {
+		const lines = indexes.map((index) => ({ index, goal: goals[index]! }))
+		const rank = (goal: Goal) => GOAL_PERIODS.indexOf(goal.period)
+		const holder = lines.reduce((shortest, line) =>
+			rank(line.goal) < rank(shortest.goal) ? line : shortest
+		)
+		const longer = lines.filter(
+			({ goal }) => rank(goal) > rank(holder.goal) && achievedOf(goal) !== null
+		)
+		if (longer.length === 0) continue
+		settled[holder.index] = withResult(
+			holder.goal,
+			combinedResult(
+				[holder.goal, ...longer.map(({ goal }) => goal)].filter(
+					(goal) => achievedOf(goal) !== null
+				),
+				ruleOf
+			)
+		)
+		for (const { index, goal } of longer)
+			settled[index] = withResult(goal, null)
+	}
+	return outputs.map((output, index) => {
+		const goal = settled[index]
+		if (!goal || goal === goals[index]) return output
+		return output.kind === 'combined'
+			? { ...output, goal }
+			: { kind: 'rewritten', goal, item: output.item }
+	})
+}
+
+function achievedOf(goal: Goal): number | boolean | null {
+	return goal.kind === 'time' ? null : goal.achieved
+}
+
+/** Results of one metric's lines: by its rule, or `yes` if one says yes. */
+function combinedResult(
+	goals: Goal[],
+	ruleOf: AggregationRuleOf
+): number | boolean | null {
+	const first = goals[0]
+	if (!first || first.kind === 'time') return null
+	if (first.kind === 'check') {
+		return goals.some((goal) => goal.kind === 'check' && goal.achieved === true)
+	}
+	return aggregate(
+		ruleOf(first.metric, first.unit),
+		goals.flatMap((goal) =>
+			goal.kind === 'metric' && goal.achieved !== null ? [goal.achieved] : []
+		)
+	)
+}
+
+function withResult(goal: Goal, result: number | boolean | null): Goal {
+	if (goal.kind === 'metric') {
+		return { ...goal, achieved: typeof result === 'number' ? result : null }
+	}
+	if (goal.kind === 'check') {
+		return { ...goal, achieved: typeof result === 'boolean' ? result : null }
+	}
+	return goal
 }
 
 function bucketKey(goal: Goal): string {

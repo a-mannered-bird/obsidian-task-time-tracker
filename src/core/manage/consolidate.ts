@@ -56,14 +56,11 @@ export function consolidateTasks(
 	const survivor =
 		affected.find((task) => task.name === targetName) ?? affected[0]!
 	const goalPlan = planTaskGoalMerge(affected, survivor, ruleOf)
-	const goalLines = goalPlan.map((output) =>
-		output.kind === 'keep'
-			? lines[output.item.lineIndex]!
-			: formatGoalLine(
-					output.goal,
-					getIndent(lines[output.items[0]!.lineIndex]!)
-				)
-	)
+	const goalLines = goalPlan.map((output) => {
+		if (output.kind === 'keep') return lines[output.item.lineIndex]!
+		const first = output.kind === 'combined' ? output.items[0]! : output.item
+		return formatGoalLine(output.goal, getIndent(lines[first.lineIndex]!))
+	})
 	const clocks = affected.flatMap((task) => task.clocks)
 	const merged = unionClocks(clocks)
 	const ticked = affected.some((task) => task.ticked)
@@ -130,14 +127,17 @@ export function planTaskGoalMerge(
 	)
 }
 
+/**
+ * The goal lines combined with another's: those of a combined line, and
+ * those given a result from another line (see planGoalMerge).
+ */
 export function countCombinedGoalLines(
 	plan: GoalMergeOutput<unknown>[]
 ): number {
-	return plan.reduce(
-		(sum, output) =>
-			sum + (output.kind === 'combined' ? output.items.length : 0),
-		0
-	)
+	return plan.reduce((sum, output) => {
+		if (output.kind === 'combined') return sum + output.items.length
+		return sum + (output.kind === 'rewritten' ? 1 : 0)
+	}, 0)
 }
 
 /**

@@ -4,9 +4,15 @@ import { AGGREGATION_RULE_NAMES, AGGREGATION_RULES } from 'core/goals/goalStyle'
 import {
 	aggregate,
 	defaultAggregation,
+	GOAL_PERIODS,
 	type AggregationRuleOf,
 } from 'core/model/goals'
-import type { AggregationRule } from 'core/model/types/goals'
+import type {
+	AggregationRule,
+	CheckGoal,
+	GoalPeriod,
+	MetricGoal,
+} from 'core/model/types/goals'
 import type { IndexedNote } from 'core/index/vaultTaskIndex'
 import { NOTICE_ICON } from 'core/model/noticeText'
 
@@ -19,6 +25,8 @@ type MetricCounts = {
 	tags: string[]
 	/** Notes with at least one tag goal of the metric. */
 	tagNoteCount: number
+	/** The periods its goals are set for, shortest first. */
+	periods: GoalPeriod[]
 }
 
 /**
@@ -45,8 +53,9 @@ export type NamedMetricInfo = MetricCounts & {
 	/** Recorded results left out of the total for being in another unit. */
 	leftOut: number
 	/**
-	 * Yes/no goal lines and their `yes` answers; with no number line the
-	 * metric is a yes/no one, its total the count of `yes`.
+	 * Days a task had yes/no goals of the metric, and those answered `yes`;
+	 * with no number line the metric is a yes/no one, its total the count
+	 * of `yes`.
 	 */
 	checkLines: number
 	yesCount: number
@@ -59,9 +68,10 @@ export type MetricSortKey = 'metric' | 'tasks' | 'total'
 
 type Result = { value: number; unit: string }
 
-type Accumulator = Omit<MetricCounts, 'tags'> & {
+type Accumulator = Omit<MetricCounts, 'tags' | 'periods'> & {
 	tasks: Set<string>
 	tags: Set<string>
+	periods: Set<GoalPeriod>
 	/** By unit, counted in goal lines. */
 	units: Map<string, number>
 	latestUnit: { unit: string; date: Date } | null
@@ -90,6 +100,7 @@ export function metricInfos(
 				tagNoteCount: 0,
 				tasks: new Set(),
 				tags: new Set(),
+				periods: new Set(),
 				units: new Map(),
 				latestUnit: null,
 				results: [],
@@ -107,15 +118,17 @@ export function metricInfos(
 	for (const note of ordered) {
 		const inNote = new Set<string>()
 		for (const task of note.tasks) {
+			const checks = new Map<string, CheckGoal[]>()
+			const numbers = new Map<string, MetricGoal[]>()
 			for (const goal of task.goals) {
 				const metric = goal.kind === 'time' ? TIME_GOAL_LABEL : goal.metric
 				const acc = accumulatorOf(metric)
 				acc.tasks.add(task.name)
+				acc.periods.add(goal.period)
 				inNote.add(metric)
 				if (goal.kind === 'time') continue
 				if (goal.kind === 'check') {
-					acc.checkLines++
-					if (goal.achieved) acc.yesCount++
+					checks.set(metric, [...(checks.get(metric) ?? []), goal])
 					continue
 				}
 				acc.units.set(goal.unit, (acc.units.get(goal.unit) ?? 0) + 1)
@@ -123,8 +136,21 @@ export function metricInfos(
 				if (!acc.latestUnit || note.date > acc.latestUnit.date) {
 					acc.latestUnit = { unit: goal.unit, date: note.date }
 				}
-				if (goal.achieved !== null) {
-					acc.results.push({ value: goal.achieved, unit: goal.unit })
+				const id = JSON.stringify([metric, goal.unit])
+				numbers.set(id, [...(numbers.get(id) ?? []), goal])
+			}
+			for (const [metric, lines] of checks) {
+				const acc = accumulatorOf(metric)
+				acc.checkLines++
+				if (dayResult(lines)?.achieved) acc.yesCount++
+			}
+			for (const lines of numbers.values()) {
+				const held = dayResult(lines)
+				if (held?.achieved != null) {
+					accumulatorOf(held.metric).results.push({
+						value: held.achieved,
+						unit: held.unit,
+					})
 				}
 			}
 		}
@@ -132,7 +158,10 @@ export function metricInfos(
 		// Tag goals are all time goals until metric tag goals exist.
 		if (note.tagGoals.length > 0) {
 			const acc = accumulatorOf(TIME_GOAL_LABEL)
-			for (const goal of note.tagGoals) acc.tags.add(goal.tag)
+			for (const goal of note.tagGoals) {
+				acc.tags.add(goal.tag)
+				acc.periods.add(goal.period)
+			}
 			acc.tagNoteCount++
 		}
 	}
@@ -145,6 +174,19 @@ export function metricInfos(
 		)
 }
 
+/**
+ * The line holding a task's day's result of a metric: the shortest
+ * period's with one, so a result written on two lines counts once.
+ */
+function dayResult<T extends MetricGoal | CheckGoal>(lines: T[]): T | null {
+	const answered = lines.filter((line) => line.achieved !== null)
+	return (
+		answered.sort(
+			(a, b) => GOAL_PERIODS.indexOf(a.period) - GOAL_PERIODS.indexOf(b.period)
+		)[0] ?? null
+	)
+}
+
 function metricInfo(
 	metric: string,
 	acc: Accumulator,
@@ -155,6 +197,7 @@ function metricInfo(
 		noteCount: acc.noteCount,
 		tags: [...acc.tags].sort((a, b) => a.localeCompare(b)),
 		tagNoteCount: acc.tagNoteCount,
+		periods: GOAL_PERIODS.filter((period) => acc.periods.has(period)),
 	}
 	if (metric === TIME_GOAL_LABEL) {
 		return { kind: 'time', metric, ...counts, total: null }
@@ -299,6 +342,16 @@ export function totalShowsOptions(info: NamedMetricInfo): TotalShowsOption[] {
 			option(rule, rule, AGGREGATION_RULE_NAMES[rule])
 		),
 	]
+}
+
+/**
+ * The periods a metric's goals are set for, when one is longer than a day:
+ * `day, week`; null for daily goals only.
+ */
+export function describeMetricPeriods(info: MetricInfo): string | null {
+	return info.periods.some((period) => period !== 'day')
+		? info.periods.join(', ')
+		: null
 }
 
 /** The tooltip of the link to the tags with a goal of the metric. */

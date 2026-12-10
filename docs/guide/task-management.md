@@ -14,7 +14,7 @@ One row per task name found in your notes, with its color, tags, number of notes
 - **Select** rows with their checkboxes; the header checkbox selects every task matching the filter, and Shift-click selects a range.
 - **Actions** on the selection:
   - **Rename…** one task in every note. Renaming onto an existing name merges the two.
-  - **Merge** several tasks into one, picking the name that stays. On a day where both appear, their lines become one: their clocks are joined (overlapping time counts once) and their goals combined.
+  - **Merge** several tasks into one, picking the name that stays. On a day where both appear, their lines become one: their clocks are joined (overlapping time counts once) and their goals combined, each period apart, the day's result on the shortest period's line.
   - **Change tags…** to give every line of the tasks exactly the tags you choose, in the order you drag them into, which settles tags drifting between notes.
   - **Color**, used in the timeline and the statistics (see [Colors](#colors)).
   - **Hide** from the task pickers, for tasks you no longer use. Typing a hidden task's exact name brings it back.
@@ -35,8 +35,9 @@ One row per goal metric (`distance`, `pages`…), plus a row for all time goals:
 
 - **Rename** a metric in every goal line, or **Merge** several into one (goals that meet on a task [combine](goals.md#how-results-combine) as the surviving metric's **Total shows** says).
 - **Change unit…** rewrites the unit of its goal lines. Values are never converted.
-- A **yes/no goal** shows `yes/no` as its unit and its yes answers out of its goal lines as its total (`3 of 5 yes`); it has no unit to change and no **Total shows**. Two yes/no goals merge, an answer of yes on either line winning; a yes/no goal and a number goal cannot be merged.
+- A **yes/no goal** shows `yes/no` as its unit and its yes answers out of the days it was asked as its total (`3 of 5 yes`); it has no unit to change and no **Total shows**. Two yes/no goals merge, an answer of yes on either line winning; a yes/no goal and a number goal cannot be merged.
 - **Delete** removes every goal line of the metric from every note.
+- A metric with [weekly, monthly or yearly goals](goals.md#weekly-monthly-and-yearly-goals) lists the periods in use beside its name (`day, week`). Every action above applies to all of them. When goals of the same period meet on a task, they combine. Goals of different periods stay apart, and the day's result moves onto the line of the shortest period. The total counts each day's result once.
 
 ## Icons
 

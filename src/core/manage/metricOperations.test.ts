@@ -57,6 +57,26 @@ describe('editMetricsInNote', () => {
 		expect(editMetricsInNote(result.content, mergeKm).changed).toBe(false)
 	})
 
+	it("keeps each period's line, the day's result on the shortest", () => {
+		const { content } = editMetricsInNote(
+			[
+				'- [ ] Run',
+				'      [goal::km 3 km]',
+				'      [goal::km /20 km @week]',
+				'      [goal::distance 5/30 km @week]',
+			].join('\n'),
+			mergeKm
+		)
+		// The weekly lines combine; the 5 on the weekly line joins the day's 3.
+		expect(content).toBe(
+			[
+				'- [ ] Run',
+				'      [goal::distance 8 km]',
+				'      [goal::distance /50 km @week]',
+			].join('\n')
+		)
+	})
+
 	it("combines with the target metric's rule", () => {
 		const { content } = editMetricsInNote(NOTE, {
 			...mergeKm,

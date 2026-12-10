@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fakeVault } from 'test/fakeVault'
 import { metricRuleOf } from 'core/goals/goalStyle'
 import {
+	describeMetricPeriods,
 	describeMetricTags,
 	describeMetricTotal,
 	isCheckMetric,
@@ -70,6 +71,7 @@ describe('metricInfos', () => {
 				noteCount: 3,
 				tags: [],
 				tagNoteCount: 0,
+				periods: ['day'],
 				unit: 'km',
 				units: [
 					{ unit: 'km', count: 3 },
@@ -89,6 +91,7 @@ describe('metricInfos', () => {
 				noteCount: 2,
 				tags: [],
 				tagNoteCount: 0,
+				periods: ['day'],
 				unit: 'min/km',
 				units: [{ unit: 'min/km', count: 2 }],
 				results: [5.5, 5.2],
@@ -106,6 +109,7 @@ describe('metricInfos', () => {
 				// Counted apart: tag goals do not add to the task notes.
 				tags: ['#sport', '#work'],
 				tagNoteCount: 2,
+				periods: ['day'],
 				total: null,
 			},
 			{
@@ -115,6 +119,7 @@ describe('metricInfos', () => {
 				noteCount: 0,
 				tags: [],
 				tagNoteCount: 0,
+				periods: [],
 				unit: '',
 				units: [],
 				results: [],
@@ -124,6 +129,49 @@ describe('metricInfos', () => {
 				yesCount: 0,
 			},
 		])
+	})
+
+	it("notes the periods in use and counts each day's result once", async () => {
+		const index = new VaultTaskIndex(
+			fakeVault({
+				'2026-08-03.md': [
+					'---',
+					'tag_goals:',
+					'  - "#sport 5h @week"',
+					'---',
+					'- [ ] Run',
+					'      [goal::distance 8/10 km]',
+					'      [goal::distance /30 km @week]',
+					'      [goal::1h @month]',
+					'- [ ] Stretch',
+					'      [goal::stretched yes/yes]',
+					'      [goal::stretched /yes 3x @week]',
+				].join('\n'),
+				// A result written on two lines, the day's counting.
+				'2026-08-04.md': [
+					'- [ ] Run',
+					'      [goal::distance 5/10 km]',
+					'      [goal::distance 7/30 km @week]',
+				].join('\n'),
+			}).source
+		)
+		await index.ensureBuilt()
+		const infos = metricInfos(index.notes(), [], metricRuleOf({}))
+		const info = (metric: string) =>
+			infos.find((candidate) => candidate.metric === metric)!
+		expect(info('distance')).toMatchObject({
+			periods: ['day', 'week'],
+			results: [8, 5],
+		})
+		expect(info('time').periods).toEqual(['week', 'month'])
+		expect(info('stretched')).toMatchObject({ checkLines: 1, yesCount: 1 })
+		expect(describeMetricPeriods(info('distance'))).toBe('day, week')
+		expect(describeMetricPeriods(info('time'))).toBe('week, month')
+	})
+
+	it('has no periods to note for daily goals only', async () => {
+		const infos = metricInfos(await notes(), [], metricRuleOf({}))
+		expect(infos.map(describeMetricPeriods)).toEqual([null, null, null])
 	})
 
 	it("combines a metric's results with the rule set for it, in date order", async () => {

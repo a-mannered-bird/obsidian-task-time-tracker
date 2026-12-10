@@ -25,6 +25,7 @@
 		type TaskIssue,
 	} from 'core/index/issues'
 	import {
+		describeMetricPeriods,
 		describeMetricTags,
 		describeMetricTotal,
 		isCheckMetric,
@@ -428,6 +429,7 @@
 					{@const own = settings[info.metric]}
 					{@const isTime = info.kind === 'time'}
 					{@const label = isTime ? 'Time goals' : info.metric}
+					{@const periods = describeMetricPeriods(info)}
 					{@const total = describeMetricTotal(info)}
 					<tr>
 						<td class="select-cell">
@@ -482,6 +484,14 @@
 								>
 									{info.metric}
 								</button>
+							{/if}
+							{#if periods}
+								<span
+									class="muted periods task-time-tracker-has-tooltip"
+									use:instantTooltip={() => [
+										'Periods its goals are set for. Rename, merge, delete and Change unit act on all of them.',
+									]}>{periods}</span
+								>
 							{/if}
 						</td>
 						<td class="nowrap">
@@ -600,3 +610,10 @@
 		{/if}
 	</div>
 {/if}
+
+<style>
+	.periods {
+		margin-inline-start: var(--size-4-2);
+		font-size: var(--font-ui-smaller);
+	}
+</style>

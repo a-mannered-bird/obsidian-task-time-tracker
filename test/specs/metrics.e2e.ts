@@ -222,6 +222,50 @@ describe('metric management', function () {
 		)
 	})
 
+	it("merges goals of several periods, each period apart, the day's result on the daily line", async function () {
+		const before = await writeNote('2026-08-03.md', [
+			'- [ ] Run',
+			'      [goal::km 3 km]',
+			'      [goal::km /20 km @week]',
+			'      [goal::distance 5/30 km @week]',
+		])
+		const panel = await openMetrics()
+		// Each row notes its periods: distance is set for weeks only.
+		await expect(panel.$('tbody tr:nth-child(1) td:nth-of-type(4)')).toHaveText(
+			'distance week'
+		)
+		await expect(panel.$('tbody tr:nth-child(2) td:nth-of-type(4)')).toHaveText(
+			'km day, week'
+		)
+
+		await panel.$('input[aria-label="Select km"]').click()
+		await panel.$('input[aria-label="Select distance"]').click()
+		await expect(panel).toHaveText(expect.stringContaining('2 selected'))
+		await clickButton(panel, 'Merge…')
+		const confirm = await expectModal('Merge 2 goals')
+		const mergeButton = confirm.$('button=Merge')
+		await expect(mergeButton).toBeDisabled()
+		await confirm.$('select').selectByVisibleText('distance')
+		await confirm.$('input[type="text"]').setValue('distance')
+		await expect(mergeButton).toBeEnabled()
+		await mergeButton.click()
+		await waitForChange('2026-08-03.md', before)
+		await expect(panel.$('tbody')).toHaveChildren(2)
+		// The week's 5 km joins the day's 3: one result a day.
+		await expectTotal(panel, 1, '8 km')
+
+		// The weekly lines combine (20 + 30); the daily line holds the result.
+		assert.strictEqual(
+			await obsidianPage.read('2026-08-03.md'),
+			[
+				'- [ ] Run',
+				'      [goal::distance 8 km]',
+				'      [goal::distance /50 km @week]',
+				'',
+			].join('\n')
+		)
+	})
+
 	it('deletes a metric from every note, then one only the settings know', async function () {
 		await setMetricSettings({
 			km: { icon: 'lucide-footprints' },

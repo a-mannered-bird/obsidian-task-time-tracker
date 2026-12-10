@@ -370,6 +370,29 @@ describe('planGoalMerge', () => {
 		).toEqual(['stretched yes/yes 3x @week'])
 	})
 
+	it("keeps periods apart and puts the day's results on the shortest line", () => {
+		expect(
+			plan([
+				['distance 3/5 km', 'distance /30 km @week'],
+				['distance 4/30 km @week'],
+			])
+		).toEqual(['distance 7/5 km', 'distance /60 km @week'])
+		expect(plan([['stretched /yes 3x @week'], ['stretched yes/yes']])).toEqual([
+			'stretched /yes 3x @week',
+			'stretched yes/yes',
+		])
+		expect(
+			plan([
+				['stretched no/yes 3x @week'],
+				['stretched no/yes', 'stretched /yes 3x @month'],
+			])
+		).toEqual([
+			'stretched /yes 3x @week',
+			'stretched no/yes',
+			'stretched /yes 3x @month',
+		])
+	})
+
 	it('leaves duplicates within one line alone', () => {
 		expect(plan([['pages 1/5', 'pages 2/5'], []])).toEqual([
 			'pages 1/5',
