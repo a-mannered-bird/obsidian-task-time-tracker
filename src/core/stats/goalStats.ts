@@ -1,4 +1,4 @@
-import type { Goal } from 'core/model/types/goals'
+import type { Goal, GoalPeriod } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import type { DailyLog } from 'core/notes/dailyLogs'
 import { addDays } from 'core/notes/dailyNotes'
@@ -17,10 +17,25 @@ import {
 	type GoalDayStatus,
 } from 'core/goals/goalCards'
 import { formatGoalNumber, goalKeyId, type GoalKey } from 'core/goals/goalEdits'
-import { aggregate, type AggregationRuleOf } from 'core/model/goals'
+import {
+	aggregate,
+	GOAL_PERIODS,
+	type AggregationRuleOf,
+} from 'core/model/goals'
+import {
+	judgePeriods,
+	tagPeriodReading,
+	taskPeriodReading,
+	type PeriodVerdict,
+} from 'core/goals/periodVerdicts'
 import type { GoalDirection } from './progression'
 import { startOfDay } from './ranges'
-import { startOfWeek, type WeekStart } from 'core/notes/periods'
+import {
+	periodOf,
+	startOfWeek,
+	type PeriodSpan,
+	type WeekStart,
+} from 'core/notes/periods'
 import { formatHoursMinutes } from 'core/model/time'
 
 /** A goal over a range: the task's goal lines (or the tag goal) of each day. */
@@ -36,18 +51,23 @@ export type GoalStatsRow = {
 	/**
 	 * Achieved and target over the days that had a target, each combined
 	 * with the metric's rule (minutes added up for time goals); achieved is
-	 * null when no such day recorded a result.
+	 * null when no such day recorded a result. A period goal's are its
+	 * periods' totals and targets, a yes/no goal's its days answered `yes`.
 	 */
 	achieved: number | null
 	target: number | null
 	daysWithTarget: number
 	/**
 	 * The results of days the goal had no target, combined with the rule,
-	 * and of every day; null when no such day recorded one.
+	 * and of every day; null when no such day recorded one. Periods for a
+	 * period goal, as in the fields below.
 	 */
 	withoutTarget: { achieved: number; inAll: number } | null
 	daysMet: number
-	/** One status per day of the range, oldest first. */
+	/**
+	 * One status per day of the range, oldest first; for a period goal, one
+	 * per period overlapping the range, dated by its first day.
+	 */
 	days: { date: Date; status: GoalDayStatus }[]
 }
 
@@ -258,7 +278,123 @@ export function computeGoalStats(
 			(a, b) =>
 				Number(a[0]!.card.tag !== null) - Number(b[0]!.card.tag !== null)
 		)
-		.map((list) => goalRow(list, days, periods.ruleOf))
+		.map((list) => {
+			const latest = list[list.length - 1]!.card
+			return latest.goal.period === 'day'
+				? goalRow(list, days, periods.ruleOf)
+				: periodRow(latest, latest.goal.period, logs, range, now, periods)
+		})
+}
+
+/**
+ * A period goal's row: every period overlapping the range judged whole
+ * (see judgePeriods), whatever days of it the range leaves out, from the
+ * notes of those periods `logs` must hold (see wholePeriodsSpan).
+ */
+function periodRow(
+	latest: GoalCard,
+	period: Exclude<GoalPeriod, 'day'>,
+	logs: DailyLog[],
+	range: { start: Date; end: Date },
+	now: Date,
+	{ weekStart, ruleOf }: PeriodRules
+): GoalStatsRow {
+	const first = periodOf(range.start, period, weekStart)
+	const last = periodOf(range.end, period, weekStart)
+	const notes = logs.filter(
+		(log) =>
+			startOfDay(log.date) >= first.start && startOfDay(log.date) <= last.end
+	)
+	const reading =
+		latest.tag === null
+			? taskPeriodReading(latest.key, ruleOf, now)
+			: tagPeriodReading(latest.tag, period, now)
+	const judged = judgePeriods(notes, period, weekStart, now, reading)
+	const { goal } = latest
+	const rule = goal.kind === 'metric' ? ruleOf(goal.metric, goal.unit) : 'sum'
+	const targeted = judged.filter((p) => p.target !== null)
+	const results = (list: typeof judged) =>
+		list.flatMap((p) => (p.achieved === null ? [] : [p.achieved]))
+	const untargeted = aggregate(
+		rule,
+		results(judged.filter((p) => p.target === null))
+	)
+	const inAll = aggregate(rule, results(judged))
+	const verdictOn = new Map(
+		judged.map(({ span, verdict }) => [span.start.valueOf(), verdict])
+	)
+	return {
+		id: latest.id,
+		key: latest.key,
+		tag: latest.tag,
+		title: latest.title,
+		goal,
+		achieved: aggregate(rule, results(targeted)),
+		target: aggregate(
+			rule,
+			targeted.flatMap((p) => (p.target ? [p.target.target] : []))
+		),
+		daysWithTarget: targeted.length,
+		withoutTarget:
+			untargeted === null || inAll === null
+				? null
+				: { achieved: untargeted, inAll },
+		daysMet: judged.filter((p) => p.verdict === 'met').length,
+		days: spansBetween(first, last, period, weekStart).map((span) => ({
+			date: span.start,
+			status: periodStatus(verdictOn.get(span.start.valueOf())),
+		})),
+	}
+}
+
+function spansBetween(
+	first: PeriodSpan,
+	last: PeriodSpan,
+	period: GoalPeriod,
+	weekStart: WeekStart
+): PeriodSpan[] {
+	const spans: PeriodSpan[] = []
+	for (
+		let span = first;
+		span.start <= last.start;
+		span = periodOf(addDays(span.end, 1), period, weekStart)
+	) {
+		spans.push(span)
+	}
+	return spans
+}
+
+function periodStatus(verdict: PeriodVerdict | undefined): GoalDayStatus {
+	return verdict === undefined || verdict === 'unjudged' ? 'none' : verdict
+}
+
+/**
+ * The days a range's stats need beyond it: the whole of every period of
+ * the period goals set on its days, which their rows judge whole. Null
+ * without any.
+ */
+export function wholePeriodsSpan(
+	logs: DailyLog[],
+	range: { start: Date; end: Date },
+	weekStart: WeekStart
+): PeriodSpan | null {
+	const periods = new Set<GoalPeriod>()
+	for (const log of logs) {
+		const day = startOfDay(log.date)
+		if (day < startOfDay(range.start) || day > range.end) continue
+		for (const goal of [
+			...log.tasks.flatMap((t) => t.goals),
+			...log.tagGoals,
+		]) {
+			if (goal.period !== 'day') periods.add(goal.period)
+		}
+	}
+	const longest = [...GOAL_PERIODS].reverse().find((p) => periods.has(p))
+	if (!longest) return null
+	return {
+		start: periodOf(range.start, longest, weekStart).start,
+		end: periodOf(range.end, longest, weekStart).end,
+	}
 }
 
 function goalRow(
@@ -375,10 +511,18 @@ export function streakDots(
 	row: GoalStatsRow,
 	weekStart: WeekStart
 ): StreakDot[] {
-	const format = (date: Date) =>
-		date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+	const { period } = row.goal
+	if (period !== 'day') {
+		return row.days.map(({ date, status }) => ({
+			label: periodLabel(date, period),
+			status,
+		}))
+	}
 	if (row.days.length <= DAILY_STREAK_MAX_DAYS) {
-		return row.days.map(({ date, status }) => ({ label: format(date), status }))
+		return row.days.map(({ date, status }) => ({
+			label: shortDate(date),
+			status,
+		}))
 	}
 	const weeks = new Map<number, { start: Date; statuses: GoalDayStatus[] }>()
 	for (const { date, status } of row.days) {
@@ -388,7 +532,7 @@ export function streakDots(
 		weeks.set(start.valueOf(), week)
 	}
 	return [...weeks.values()].map(({ start, statuses }) => ({
-		label: `Week of ${format(start)}`,
+		label: periodLabel(start, 'week'),
 		status: statuses.includes('missed')
 			? 'missed'
 			: statuses.includes('pending')
@@ -397,6 +541,44 @@ export function streakDots(
 					? 'met'
 					: 'none',
 	}))
+}
+
+function shortDate(date: Date): string {
+	return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+}
+
+/** `Week of 1 Dec`, `December 2026`, `2026`, or the day for a day. */
+function periodLabel(start: Date, period: GoalPeriod): string {
+	switch (period) {
+		case 'day':
+			return shortDate(start)
+		case 'week':
+			return `Week of ${shortDate(start)}`
+		case 'month':
+			return start.toLocaleDateString(undefined, {
+				month: 'long',
+				year: 'numeric',
+			})
+		case 'year':
+			return String(start.getFullYear())
+	}
+}
+
+/**
+ * The periods a period goal's row judged, which may reach past the range:
+ * `Judged whole: 30 Nov – 6 Dec, 7 Dec – 13 Dec`. Null for a day's goal.
+ */
+export function describeJudgedPeriods(row: GoalStatsRow): string | null {
+	const { period } = row.goal
+	if (period === 'day') return null
+	const judged = row.days.filter(({ status }) => status !== 'none')
+	if (!judged.length) return null
+	const labels = judged.map(({ date }) =>
+		period === 'week'
+			? `${shortDate(date)} – ${shortDate(addDays(date, 6))}`
+			: periodLabel(date, period)
+	)
+	return `Judged whole: ${labels.join(', ')}`
 }
 
 /** The direction the goal of its latest day declares better. */
@@ -422,13 +604,20 @@ export function formatGoalValue(goal: Goal, value: number | null): string {
  */
 export function describeAchieved(row: GoalStatsRow): string {
 	const { goal, withoutTarget } = row
-	if (goal.kind === 'check') return describeCheckAchieved(row)
+	if (goal.kind === 'check' && goal.period === 'day') {
+		return describeCheckAchieved(row)
+	}
 	const unit = goal.kind === 'metric' && goal.unit ? ` ${goal.unit}` : ''
 	const inAll =
 		withoutTarget &&
-		`${formatGoalValue(goal, withoutTarget.inAll)}${unit} in all`
+		(goal.kind === 'check'
+			? `yes on ${days(withoutTarget.inAll)} in all`
+			: `${formatGoalValue(goal, withoutTarget.inAll)}${unit} in all`)
 	if (inAll && row.daysWithTarget === 0) return inAll
-	const judged = describeJudged(row, unit)
+	const judged =
+		goal.period === 'day'
+			? describeJudged(row, unit)
+			: `${describeJudged(row, unit)} · ${plural(row.daysWithTarget, goal.period)}`
 	return inAll ? `${judged} · ${inAll}` : judged
 }
 
@@ -442,12 +631,34 @@ function describeCheckAchieved(row: GoalStatsRow): string {
 }
 
 function days(count: number): string {
-	return `${count} ${count === 1 ? 'day' : 'days'}`
+	return plural(count, 'day')
 }
 
+function plural(count: number, noun: string): string {
+	return `${count} ${noun}${count === 1 ? '' : 's'}`
+}
+
+/**
+ * Whether the row's target is a limit: an "at most" goal's, or the slips
+ * a yes/no goal of a period allows (a day's counts the days met instead).
+ */
+function isLimitRow({ goal }: GoalStatsRow): boolean {
+	if (goal.kind !== 'check') return goal.atMost
+	return goal.period !== 'day' && goal.target === false
+}
+
+/**
+ * The judged part of describeAchieved. A period yes/no goal shows its days
+ * answered `yes` over the counts asked: `5 of 6 days`, or for an avoidance
+ * `1 of at most 2 days`.
+ */
 function describeJudged(row: GoalStatsRow, unit: string): string {
 	const { goal } = row
-	if (goal.kind === 'check') return describeCheckAchieved(row)
+	if (goal.kind === 'check') {
+		if (goal.period === 'day') return describeCheckAchieved(row)
+		const limit = isLimitRow(row) ? 'at most ' : ''
+		return `${row.achieved ?? 0} of ${limit}${days(row.target ?? 0)}`
+	}
 	const target = `${goal.atMost ? '<' : ''}${formatGoalValue(goal, row.target)}`
 	if (!goal.atMost || row.target === null || row.achieved === null) {
 		return `${formatGoalValue(goal, row.achieved)} / ${target}${unit}`
@@ -460,12 +671,17 @@ function describeJudged(row: GoalStatsRow, unit: string): string {
 /** The achieved cell's tooltip, when days without a target add to it. */
 export function describeWithoutTarget(row: GoalStatsRow): string | null {
 	if (!row.withoutTarget) return null
+	const { period } = row.goal
+	const when = period === 'day' ? 'on days' : `in ${period}s`
 	if (row.goal.kind === 'check') {
-		return `Yes on ${days(row.withoutTarget.achieved)} without a target`
+		const yes = `Yes on ${days(row.withoutTarget.achieved)}`
+		return period === 'day'
+			? `${yes} without a target`
+			: `${yes} ${when} without a target`
 	}
 	const unit =
 		row.goal.kind === 'metric' && row.goal.unit ? ` ${row.goal.unit}` : ''
-	return `${formatGoalValue(row.goal, row.withoutTarget.achieved)}${unit} on days without a target`
+	return `${formatGoalValue(row.goal, row.withoutTarget.achieved)}${unit} ${when} without a target`
 }
 
 /** A difference of two goal values, rid of floating-point noise. */
@@ -486,18 +702,27 @@ function roundLike(value: number, row: GoalStatsRow): number {
 export function goalShare(row: GoalStatsRow): string | null {
 	if (!row.target || row.achieved === null) return null
 	const used = Math.round((row.achieved / row.target) * 100)
-	if (row.goal.kind === 'check' || !row.goal.atMost) return `${used}%`
+	if (!isLimitRow(row)) return `${used}%`
 	return used > 100 ? `${used - 100}% over` : `${100 - used}% left`
 }
 
-/** A time goal's row for the main table's task or tag key, if any. */
+/**
+ * A time goal's row for the main table's task or tag key, if any: the
+ * shortest period's, as the tracker shows.
+ */
 export function timeGoalRow(
 	rows: GoalStatsRow[],
 	key: string
 ): GoalStatsRow | undefined {
-	return rows.find(
-		(row) =>
-			row.goal.kind === 'time' &&
-			(row.tag === null ? row.key.taskName === key : row.tag === key)
-	)
+	return rows
+		.filter(
+			(row) =>
+				row.goal.kind === 'time' &&
+				(row.tag === null ? row.key.taskName === key : row.tag === key)
+		)
+		.sort(
+			(a, b) =>
+				GOAL_PERIODS.indexOf(a.goal.period) -
+				GOAL_PERIODS.indexOf(b.goal.period)
+		)[0]
 }

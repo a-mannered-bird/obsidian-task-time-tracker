@@ -225,6 +225,8 @@ Days without a target count apart: the result against the target and the share o
 
 A yes/no goal's row counts days: "5 of 7 days" met, with "yes on 9 days in all" when days without a target recorded an answer.
 
+A weekly, monthly or yearly goal has a row of its own, beside the daily goal of the same metric. Its row judges every period the range touches whole, even the days outside the range: "This month" on the 10th still judges the week that began in the previous month, and the week still running. Hover **Met** for the periods judged. The row adds up the periods' totals against their targets, "92 / 120 km · 4 weeks" (a yes/no goal counts its days, "5 of 6 days · 2 weeks"), **Met** counts periods ("3 / 4 weeks"), the streak has one dot per period, and the trend compares the periods met. A task's time in the main table shows the time goal of its shortest period.
+
 Once the table has two goals or more, its first row, **All goals**, takes them together: how many were reached of those set, and the days all of them were. The next one, **Perfect days**, counts days rather than goals: the days with all of their goals reached out of the days with goals ("4 of 7 days"), leaving out the goals left out of perfect days, as the Goals tab's streak does. In a block with a `filter` the first row is called **All goals shown** and only judges the goals of that block, and there is no Perfect days row: a day can have all its `#sport` goals reached and still miss another.
 
 ## Commands

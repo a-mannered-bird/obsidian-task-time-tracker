@@ -1,6 +1,7 @@
-import type { Goal } from 'core/model/types/goals'
+import type { Goal, GoalPeriod } from 'core/model/types/goals'
 import {
 	describeAchieved,
+	describeJudgedPeriods,
 	describeWithoutTarget,
 	formatGoalValue,
 	goalDirection,
@@ -25,7 +26,11 @@ import {
 } from './statsTable'
 
 const STREAK_HELP: RichLine[] = [
-	[{ text: 'One dot per day, or per week on long ranges.' }],
+	[
+		{
+			text: 'One dot per day, or per week on long ranges; one per period for a weekly, monthly or yearly goal.',
+		},
+	],
 	[
 		{
 			text: 'Filled: met. Hollow: missed. Faint: no goal that day, or not over yet.',
@@ -79,10 +84,25 @@ export function buildGoalsTable(
 						text: 'Results of days without a target add a total of every day, "in all".',
 					},
 				],
+				[
+					{
+						text: 'A weekly, monthly or yearly goal adds up its periods, each judged whole even where the range cuts it.',
+					},
+				],
 			],
 		},
 		{ label: '%', centered: true },
-		{ label: 'Days met', centered: true },
+		{
+			label: 'Met',
+			centered: true,
+			tooltip: [
+				[
+					{
+						text: 'Days met, or weeks, months or years for a goal over one, out of those with a target.',
+					},
+				],
+			],
+		},
 		{ label: 'Streak', centered: true, tooltip: STREAK_HELP },
 	]
 	if (comparison) {
@@ -107,7 +127,7 @@ export function buildGoalsTable(
 			help ? { text: row.title, tooltip: help } : { text: row.title },
 			achievedCell(row),
 			{ text: share ?? '–' },
-			{ text: `${row.daysMet} / ${row.daysWithTarget}` },
+			metCell(row),
 			{
 				text: `${dots.filter((dot) => dot.status === 'met').length} of ${dots.length} met`,
 				dots,
@@ -119,6 +139,18 @@ export function buildGoalsTable(
 	return { columns, rows }
 }
 
+/** `3 / 4`, or `3 / 4 weeks` naming the periods judged in its tooltip. */
+function metCell(row: GoalStatsRow): TableCell {
+	const { period } = row.goal
+	const text = `${row.daysMet} / ${row.daysWithTarget}`
+	if (period === 'day') return { text }
+	const judged = describeJudgedPeriods(row)
+	return {
+		text: `${text} ${period}s`,
+		...(judged ? { tooltip: [[{ text: judged }]] } : {}),
+	}
+}
+
 function achievedCell(row: GoalStatsRow): TableCell {
 	const without = describeWithoutTarget(row)
 	return without
@@ -127,19 +159,24 @@ function achievedCell(row: GoalStatsRow): TableCell {
 }
 
 /**
- * The achieved value's change against the trend baseline, the tooltip
- * giving each baseline's achieved value and days met.
+ * The achieved value's change against the trend baseline, or for a period
+ * goal the change of its periods met, the tooltip giving each baseline's
+ * achieved value and days (or periods) met.
  */
 export function goalTrendCell(
 	row: GoalStatsRow,
 	comparison: ReadyComparison
 ): TableCell {
 	const { goal } = row
+	const met = (count: number) =>
+		goal.period === 'day'
+			? `met on ${plural(count, 'day')}`
+			: `${plural(count, goal.period)} met`
 	const tooltip: RichLine[] = [
 		[strong(row.title)],
 		[
 			{
-				text: `This period · ${formatGoalValue(goal, row.achieved)} · met on ${plural(row.daysMet, 'day')}`,
+				text: `This period · ${formatGoalValue(goal, row.achieved)} · ${met(row.daysMet)}`,
 			},
 		],
 	]
@@ -149,7 +186,7 @@ export function goalTrendCell(
 		tooltip.push([
 			{
 				text: before
-					? `${label} · ${formatGoalValue(goal, roundedAverage(before.achieved))} · met on ${plural(Math.round(before.daysMet), 'day')}`
+					? `${label} · ${formatGoalValue(goal, roundedAverage(before.achieved))} · ${met(Math.round(before.daysMet))}`
 					: `${label} · no such goal`,
 			},
 		])
@@ -160,16 +197,18 @@ export function goalTrendCell(
 		comparison.usual?.values ?? null
 	)
 
-	const baseline = trendBaseline(comparison)
-	const before = baseline?.values.goals[row.id]?.achieved ?? null
-	if (row.achieved === null || before === null) return { text: '–', tooltip }
-	const delta = goalDelta(goal, row.achieved, before)
+	const baseline = trendBaseline(comparison)?.values.goals[row.id]
+	const counted = goal.period === 'day' ? null : goal.period
+	const current = counted ? row.daysMet : row.achieved
+	const before = (counted ? baseline?.daysMet : baseline?.achieved) ?? null
+	if (current === null || before === null) return { text: '–', tooltip }
+	const delta = goalDelta(goal, current, before, counted)
 	return {
 		text: delta.text,
 		tooltip,
 		...(deltaTone(
 			{ minutes: delta.change, percent: null },
-			goalDirection(goal)
+			counted ? 'at-least' : goalDirection(goal)
 		) === 'good'
 			? { tone: 'good' as const }
 			: {}),
@@ -181,16 +220,20 @@ function roundedAverage(value: number | null): number | null {
 	return value === null ? null : Number(value.toFixed(2))
 }
 
-/** `▲ 2h 00m · +12%` for a time goal, `▲ 2 km · +20%` for a metric. */
+/**
+ * `▲ 2h 00m · +12%` for a time goal, `▲ 2 km · +20%` for a metric,
+ * `▲ 2 days met` for a yes/no goal, `▲ 1 week met` for the periods met.
+ */
 function goalDelta(
 	goal: Goal,
 	current: number,
-	before: number
+	before: number,
+	counted: GoalPeriod | null
 ): { text: string; change: number } {
 	const change = current - before
 	const percent =
 		before > 0 ? Math.round(((current - before) / before) * 100) : null
-	if (goal.kind === 'time') {
+	if (goal.kind === 'time' && !counted) {
 		const minutes = Math.round(change)
 		return { text: formatDelta({ minutes, percent }), change: minutes }
 	}
@@ -199,13 +242,15 @@ function goalDelta(
 	)
 	const rounded = Number(change.toFixed(Math.min(decimals, 2)))
 	if (rounded === 0) return { text: 'No change', change: 0 }
-	const amount = formatGoalValue(goal, Math.abs(rounded))
-	const unit =
-		goal.kind === 'check'
-			? ` ${Math.abs(rounded) === 1 ? 'day' : 'days'} met`
-			: goal.unit
-				? ` ${goal.unit}`
-				: ''
+	const metNoun = counted ?? (goal.kind === 'check' ? 'day' : null)
+	const amount = metNoun
+		? String(Math.abs(rounded))
+		: formatGoalValue(goal, Math.abs(rounded))
+	const unit = metNoun
+		? ` ${metNoun}${Math.abs(rounded) === 1 ? '' : 's'} met`
+		: goal.kind === 'metric' && goal.unit
+			? ` ${goal.unit}`
+			: ''
 	const share =
 		percent === null ? '' : ` · ${rounded > 0 ? '+' : '−'}${Math.abs(percent)}%`
 	return {

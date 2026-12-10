@@ -49,6 +49,7 @@ A goal can be judged over a week, a month or a year instead of a day: "30 km a w
 ## Changes
 
 - Changed 2026-12-10, while building it: no issue for a unit ending with a period token. Such a line now reads as a period goal, which is all a note says: nothing tells an old unit `km @week` from a weekly goal in `km`. Units typed in the plugin are refused (`unitProblem`), so only a hand-written line can do it.
+- Changed 2026-12-10, while building it: the Goals table keeps one column for days and periods met, renamed **Met** from Days met, a period row naming its period in the cell (`3 / 4 weeks`). One table holds daily and period rows, so a "Weeks met" header would be wrong for the daily ones.
 
 ## Later
 

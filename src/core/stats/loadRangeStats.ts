@@ -12,6 +12,8 @@ import {
 } from './progression'
 import { countDays, earlierRange, shiftRange } from './ranges'
 import { computeRangeStats, type RangeStats, type StatsSettings } from './stats'
+import { wholePeriodsSpan } from './goalStats'
+import type { WeekStart } from 'core/notes/periods'
 import type { StatsBlockOptions } from './statsOptions'
 
 export type LoadedRangeStats = {
@@ -23,7 +25,8 @@ export type LoadedRangeStats = {
 
 /**
  * Resolve the range (the `all` preset starts at the oldest daily note), load
- * the logs plus the day before (previous end of day), and compute the stats.
+ * the logs plus the day before (previous end of day) and the rest of the
+ * periods its period goals judge whole, and compute the stats.
  * A non-zero `offset` steps that many periods away from the written range
  * (see shiftRange). Returns null when the range cannot be resolved or holds
  * no note at all.
@@ -43,14 +46,41 @@ export async function loadRangeStats(
 	const range = { start, end: resolved.end }
 
 	const logs = await store.loadRange(addDays(range.start, -1), range.end)
-	const stats = computeRangeStats(logs, {
-		range,
-		groupBy: options.groupBy,
-		filter: options.filter,
-		now,
-		...settings,
-	})
+	const stats = computeRangeStats(
+		await withWholePeriods(store, logs, range, settings.weekStart),
+		{
+			range,
+			groupBy: options.groupBy,
+			filter: options.filter,
+			now,
+			...settings,
+		}
+	)
 	return { range, stats, taskTags: latestTaskTags(logs) }
+}
+
+/**
+ * The logs of a range (and its day before) with the notes of the period
+ * goals' periods outside it.
+ */
+async function withWholePeriods(
+	store: DailyLogSource,
+	logs: DailyLog[],
+	range: { start: Date; end: Date },
+	weekStart: WeekStart
+): Promise<DailyLog[]> {
+	const whole = wholePeriodsSpan(logs, range, weekStart)
+	if (!whole) return logs
+	const loadedFrom = addDays(range.start, -1)
+	const before =
+		whole.start < loadedFrom
+			? await store.loadRange(whole.start, addDays(loadedFrom, -1))
+			: []
+	const after =
+		whole.end > range.end
+			? await store.loadRange(addDays(range.end, 1), whole.end)
+			: []
+	return [...before, ...logs, ...after]
 }
 
 /**
@@ -99,13 +129,16 @@ export async function loadComparison(
 		)
 		if (!range || range.end < earliest) break
 		const logs = await store.loadRange(addDays(range.start, -1), range.end)
-		const stats = computeRangeStats(logs, {
-			range,
-			groupBy: options.groupBy,
-			filter: options.filter,
-			now,
-			...settings,
-		})
+		const stats = computeRangeStats(
+			await withWholePeriods(store, logs, range, settings.weekStart),
+			{
+				range,
+				groupBy: options.groupBy,
+				filter: options.filter,
+				now,
+				...settings,
+			}
+		)
 		const hasData = hasLoggedTime(logs, range)
 		if (hasData) logged++
 		earlier.push({ values: periodValues(stats), hasData })

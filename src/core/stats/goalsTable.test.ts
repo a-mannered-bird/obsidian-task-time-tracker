@@ -101,7 +101,7 @@ describe('buildGoalsTable', () => {
 			'Goal',
 			'Achieved',
 			'%',
-			'Days met',
+			'Met',
 			'Streak',
 		])
 		expect(table.rows[3]?.cells.map((cell) => cell.text)).toEqual([

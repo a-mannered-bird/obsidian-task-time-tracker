@@ -189,16 +189,28 @@ function timeCell(
 		return { text }
 	}
 	const limit = isLimit(timeGoal.goal) ? 'at most ' : ''
+	const { period } = timeGoal.goal
+	const over =
+		period === 'day'
+			? `on the ${plural(timeGoal.daysWithTarget, 'day')} with a time goal`
+			: `over ${plural(timeGoal.daysWithTarget, `whole ${period}`)} with a time goal`
 	return {
 		text: `${text} · ⏱ ${share}`,
 		tooltip: [
 			[strong(timeGoal.title)],
 			[
 				{
-					text: `${formatHoursMinutes(timeGoal.achieved)} of ${limit}${formatHoursMinutes(timeGoal.target)} on the ${plural(timeGoal.daysWithTarget, 'day')} with a time goal`,
+					text: `${formatHoursMinutes(timeGoal.achieved)} of ${limit}${formatHoursMinutes(timeGoal.target)} ${over}`,
 				},
 			],
-			[{ text: `Met on ${plural(timeGoal.daysMet, 'day')}` }],
+			[
+				{
+					text:
+						period === 'day'
+							? `Met on ${plural(timeGoal.daysMet, 'day')}`
+							: `Met in ${plural(timeGoal.daysMet, period)}`,
+				},
+			],
 		],
 	}
 }
