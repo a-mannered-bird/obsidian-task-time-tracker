@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { NO_OTHER_NOTES } from 'test/periods'
 import { plainNoticeText } from 'core/model/noticeText'
 import { parseTasks } from 'core/model/parser'
 import { readTagGoals } from 'core/model/tagGoals'
@@ -62,8 +63,8 @@ function watching(warnings: TypeWarnings = DEFAULT_TYPE_WARNINGS) {
 		watch
 			.observe(
 				'2026-08-16.md',
-				noteGoalCards(lines, now),
-				before && noteGoalCards(before, now),
+				noteGoalCards(lines, now, NO_OTHER_NOTES),
+				before && noteGoalCards(before, now, NO_OTHER_NOTES),
 				(card) => cardThresholds(card, warnings)
 			)
 			.map((warning) => plainNoticeText(describeWarning(warning)))
@@ -181,6 +182,37 @@ describe('GoalWarningWatch', () => {
 		expect(observe(socialRunning, at(9, 26))).toEqual([])
 	})
 
+	it("warns on a week's time left, naming the week", () => {
+		const weekly = note([
+			'- [ ] Social media',
+			'      [goal::<3h @week]',
+			'      [clock::2026-08-16T09:00:00]',
+		])
+		// 2h25m on Monday, so 5m are left 30m into today's session.
+		const monday = {
+			date: new Date(2026, 7, 10),
+			tasks: parseTasks([
+				'- [ ] Social media',
+				'      [clock::2026-08-10T20:00:00--2026-08-10T22:25:00]',
+			]),
+			tagGoals: [],
+		}
+		const watch = new GoalWarningWatch()
+		const observe = (now: Date) =>
+			watch
+				.observe(
+					'2026-08-16.md',
+					noteGoalCards(weekly, now, { ...NO_OTHER_NOTES, notes: [monday] }),
+					null,
+					(card) => cardThresholds(card, DEFAULT_TYPE_WARNINGS)
+				)
+				.map((warning) => plainNoticeText(describeWarning(warning)))
+		expect(observe(at(9, 29))).toEqual([])
+		expect(observe(at(9, 30))).toEqual([
+			'⏳ 5m left this week: "Social media" · 2h55m of at most 3h.',
+		])
+	})
+
 	it('leaves targets alone by default, and warns before them once asked', () => {
 		expect(watching()(writeRunning, at(9, 50))).toEqual([])
 		expect(watching(bothKinds)(writeRunning, at(9, 50))).toEqual([
@@ -293,7 +325,7 @@ describe('warningSound', () => {
 		])
 		const warnings = observe.observe(
 			'2026-08-16.md',
-			noteGoalCards(both, at(9, 25)),
+			noteGoalCards(both, at(9, 25), NO_OTHER_NOTES),
 			null,
 			(card) => cardThresholds(card, bothKinds)
 		)
@@ -321,7 +353,7 @@ describe('warningSound', () => {
 
 describe("a goal's own warnings", () => {
 	const social = { taskName: 'Social media', metric: null, unit: '' }
-	const [card] = noteGoalCards(socialRunning, at(9))
+	const [card] = noteGoalCards(socialRunning, at(9), NO_OTHER_NOTES)
 
 	it('replace the warnings of its kind, an empty list silencing it', () => {
 		if (!card) throw new Error('No card')
@@ -377,7 +409,7 @@ describe('runningTaskNames', () => {
 			],
 			['#leisure <2h']
 		)
-		const [card] = noteGoalCards(leisure, at(10))
+		const [card] = noteGoalCards(leisure, at(10), NO_OTHER_NOTES)
 		expect(card && runningTaskNames(card, leisure.tasks)).toEqual([
 			'Game',
 			'Series',

@@ -48,7 +48,7 @@ export async function setTagGoalTarget(
 		showNotice(`${NOTICE_ICON.warning} ${time.error}.`)
 		return
 	}
-	const cardId = goalKeyId(tagGoalKey(tag))
+	const cardId = goalKeyId(tagGoalKey(tag, 'day'))
 	const edit = plugin.history.begin()
 	let written: TagGoal | null = null
 	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>

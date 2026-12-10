@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { NO_OTHER_NOTES } from 'test/periods'
 import { plainNoticeText } from 'core/model/noticeText'
 import { parseTasks } from 'core/model/parser'
 import { readTagGoals } from 'core/model/tagGoals'
@@ -34,7 +35,8 @@ function cards(
 			tasks: parseTasks(lines),
 			tagGoals: readTagGoals(tagGoals),
 		},
-		now
+		now,
+		NO_OTHER_NOTES
 	)
 }
 
@@ -91,6 +93,22 @@ describe('countedInAllGoals', () => {
 		expect(allGoalsState(day)).toBe('open')
 		const leftOut = [{ taskName: 'Run', metric: 'distance', unit: 'km' }]
 		expect(allGoalsState(countedInAllGoals(day, leftOut))).toBe('reached')
+	})
+	it("leaves out a week's, a month's and a year's goals, tag goals included", () => {
+		const day = cards(
+			[
+				'- [ ] Run',
+				'      [goal::distance 3/30 km @week]',
+				'      [goal::5h @month]',
+				'- [ ] Read',
+				'      [goal::pages 30/30]',
+				'      [goal::books /20 @year]',
+			],
+			{ tagGoals: ['#work 30h @week'] }
+		)
+		const counted = countedInAllGoals(day, [])
+		expect(counted.map((card) => card.title)).toEqual(['Read · pages'])
+		expect(allGoalsState(counted)).toBe('reached')
 	})
 })
 

@@ -48,7 +48,12 @@ const logs = [
 const range = { start: d(16), end: d(18) }
 
 describe('computeRangeStats', () => {
-	const stats = computeRangeStats(logs, { range, groupBy: 'task', now })
+	const stats = computeRangeStats(logs, {
+		weekStart: 'monday',
+		range,
+		groupBy: 'task',
+		now,
+	})
 
 	it('produces one point per calendar day, empty for missing notes', () => {
 		expect(stats.perDay.map((p) => [p.date.getDate(), p.covered])).toEqual([
@@ -71,7 +76,12 @@ describe('computeRangeStats', () => {
 	})
 
 	it('groups by tag when asked', () => {
-		const byTag = computeRangeStats(logs, { range, groupBy: 'tag', now })
+		const byTag = computeRangeStats(logs, {
+			weekStart: 'monday',
+			range,
+			groupBy: 'tag',
+			now,
+		})
 		expect(byTag.byKey).toEqual([
 			['#project', 180],
 			['#routine', 30],
@@ -111,6 +121,7 @@ describe('computeRangeStats', () => {
 
 	it('applies a name/tag filter before everything else', () => {
 		const filtered = computeRangeStats(logs, {
+			weekStart: 'monday',
 			range,
 			groupBy: 'task',
 			filter: ['#routine'],
@@ -122,6 +133,7 @@ describe('computeRangeStats', () => {
 
 	it('grouping by tag with a tag filter only shows the filtered tags', () => {
 		const filtered = computeRangeStats(logs, {
+			weekStart: 'monday',
 			range,
 			groupBy: 'tag',
 			filter: ['#routine'],
@@ -133,6 +145,7 @@ describe('computeRangeStats', () => {
 
 	it('a task matched by name keeps all of its tags in the tag grouping', () => {
 		const filtered = computeRangeStats(logs, {
+			weekStart: 'monday',
 			range,
 			groupBy: 'tag',
 			filter: ['Walk the dog'],
@@ -146,6 +159,7 @@ describe('computeRangeStats', () => {
 
 	it('grouping by filter shows exactly the filter entries', () => {
 		const filtered = computeRangeStats(logs, {
+			weekStart: 'monday',
 			range,
 			groupBy: 'filter',
 			filter: ['Write plugin', '#outside'],
@@ -162,6 +176,7 @@ describe('computeRangeStats', () => {
 
 	it('computes time-of-day stats from all tasks even when a filter is set', () => {
 		const filtered = computeRangeStats(logs, {
+			weekStart: 'monday',
 			range,
 			groupBy: 'task',
 			filter: ['#routine'],
@@ -189,6 +204,7 @@ describe('computeRangeStats with tasks running at the same time', () => {
 
 	it('counts covered and concurrent time, and each task once per minute', () => {
 		const stats = computeRangeStats(overlapping, {
+			weekStart: 'monday',
 			range: day,
 			groupBy: 'task',
 			now: at20,
@@ -212,6 +228,7 @@ describe('computeRangeStats with tasks running at the same time', () => {
 
 	it('measures a tag as the time any of its tasks ran, concurrency still between tasks', () => {
 		const stats = computeRangeStats(overlapping, {
+			weekStart: 'monday',
 			range: day,
 			groupBy: 'tag',
 			now: at20,
@@ -227,6 +244,7 @@ describe('computeRangeStats with tasks running at the same time', () => {
 
 	it('computes concurrency after the filter', () => {
 		const stats = computeRangeStats(overlapping, {
+			weekStart: 'monday',
 			range: day,
 			groupBy: 'filter',
 			filter: ['Email', '#leisure'],

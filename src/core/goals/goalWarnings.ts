@@ -2,7 +2,7 @@ import { formatGoalMinutes, isLimit } from 'core/model/goals'
 import { isRunning } from 'core/model/note'
 import type { Task } from 'core/model/types/tasks'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
-import type { GoalCard } from './goalCards'
+import { periodPhrase, type GoalCard } from './goalCards'
 import { goalKeyId, isGoalKey, type GoalKey } from './goalEdits'
 import {
 	ownGoalSound,
@@ -287,9 +287,11 @@ export function describeWarning({ card, left }: GoalWarning): string {
 	const owner = card.tag ?? noticeTask(card.key.taskName)
 	const done = formatGoalMinutes(Math.floor(card.achieved ?? 0))
 	const target = formatGoalMinutes(card.target ?? 0)
+	const period = periodPhrase(card.goal.period)
+	const when = period ? ` ${period}` : ''
 	return isLimit(card.goal)
-		? `${NOTICE_ICON.timeLeft} ${formatGoalMinutes(left)} left: ${owner} · ${done} of at most ${target}.`
-		: `${NOTICE_ICON.timeLeft} ${formatGoalMinutes(left)} to go: ${owner} · ${done} of ${target}.`
+		? `${NOTICE_ICON.timeLeft} ${formatGoalMinutes(left)} left${when}: ${owner} · ${done} of at most ${target}.`
+		: `${NOTICE_ICON.timeLeft} ${formatGoalMinutes(left)} to go${when}: ${owner} · ${done} of ${target}.`
 }
 
 /**

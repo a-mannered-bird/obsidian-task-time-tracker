@@ -25,7 +25,7 @@ function statsOf(lines: string[], groupBy: GroupBy = 'task') {
 		dayStart: null,
 		dayEnd: null,
 	}
-	return computeRangeStats([log], { range, groupBy, now })
+	return computeRangeStats([log], { weekStart: 'monday', range, groupBy, now })
 }
 
 // Deep work 9:00–13:00, Music 12:00–13:00 (with Deep work), Email

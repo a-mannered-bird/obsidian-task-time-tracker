@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { NO_OTHER_NOTES } from 'test/periods'
 import type { GoalCard } from './goalCards'
 import {
 	cardsReached,
@@ -56,10 +57,63 @@ const running = note(
 	['#work 1h30m']
 )
 
+describe('period goal crossings', () => {
+	// Monday's 22 km and today's result toward a weekly 30 km.
+	const monday = {
+		date: new Date(2026, 7, 10),
+		tasks: parseTasks(['- [x] Run', '      [goal::distance 22/30 km @week]']),
+		tagGoals: [],
+	}
+	const periods = { ...NO_OTHER_NOTES, notes: [monday] }
+	const today = (result: number) =>
+		noteGoalCards(
+			note(['- [x] Run', `      [goal::distance ${result}/30 km @week]`]),
+			at(12),
+			periods
+		)
+
+	it('reaches the goal with the result that takes the week past its target, naming the week', () => {
+		const crossings = goalCrossings(goalStates(today(7)), today(9))
+		expect(crossings.map(({ sound }) => sound)).toEqual(['reached'])
+		expect(plainNoticeText(describeCrossing(crossings[0]!))).toBe(
+			'🎯 Goal reached this week: "Run" · distance 31/30 km.'
+		)
+	})
+
+	it('names the week a limit went over in', () => {
+		const limit = (minutes: string) =>
+			noteGoalCards(
+				note([
+					'- [ ] Social media',
+					'      [goal::<3h @week]',
+					`      [clock::2026-08-16T09:00:00--2026-08-16T09:${minutes}:00]`,
+				]),
+				at(12),
+				{
+					...NO_OTHER_NOTES,
+					notes: [
+						{
+							date: new Date(2026, 7, 10),
+							tasks: parseTasks([
+								'- [ ] Social media',
+								'      [clock::2026-08-10T20:00:00--2026-08-10T23:00:00]',
+							]),
+							tagGoals: [],
+						},
+					],
+				}
+			)
+		const [over] = goalCrossings(goalStates(limit('00')), limit('10'))
+		expect(plainNoticeText(describeCrossing(over!))).toBe(
+			'⚠️ Over this week\'s limit: "Social media" · 3h10m for at most 3h.'
+		)
+	})
+})
+
 describe('goalCrossings', () => {
 	it('plays the success sound when a running clock reaches a time goal', () => {
-		const before = noteGoalCards(running, at(9, 59))
-		const after = noteGoalCards(running, at(10, 0))
+		const before = noteGoalCards(running, at(9, 59), NO_OTHER_NOTES)
+		const after = noteGoalCards(running, at(10, 0), NO_OTHER_NOTES)
 		expect(soundOf(before, after)).toBe('reached')
 		expect(noticesOf(before, after)).toEqual(['🎯 Goal reached: "Write" · 1h.'])
 	})
@@ -67,8 +121,8 @@ describe('goalCrossings', () => {
 	it('plays nothing on the next tick once goals are done or over', () => {
 		expect(
 			soundOf(
-				noteGoalCards(running, at(10, 5)),
-				noteGoalCards(running, at(10, 6))
+				noteGoalCards(running, at(10, 5), NO_OTHER_NOTES),
+				noteGoalCards(running, at(10, 6), NO_OTHER_NOTES)
 			)
 		).toBe(null)
 	})
@@ -78,8 +132,8 @@ describe('goalCrossings', () => {
 			['- [ ] Write #work', '      [clock::2026-08-16T09:00:00]'],
 			['#work 1h30m']
 		)
-		const before = noteGoalCards(tagOnly, at(10, 29))
-		const after = noteGoalCards(tagOnly, at(10, 30))
+		const before = noteGoalCards(tagOnly, at(10, 29), NO_OTHER_NOTES)
+		const after = noteGoalCards(tagOnly, at(10, 30), NO_OTHER_NOTES)
 		expect(soundOf(before, after)).toBe('reached')
 		expect(noticesOf(before, after)).toEqual([
 			'🎯 Goal reached: #work · 1h30m.',
@@ -88,8 +142,8 @@ describe('goalCrossings', () => {
 
 	it('warns the moment an "at most" goal goes over its limit', () => {
 		// Social media's clock started at 09:30: 30 minutes at 10:00, over at 10:01.
-		const before = noteGoalCards(running, at(10, 0))
-		const after = noteGoalCards(running, at(10, 1))
+		const before = noteGoalCards(running, at(10, 0), NO_OTHER_NOTES)
+		const after = noteGoalCards(running, at(10, 1), NO_OTHER_NOTES)
 		expect(soundOf(before, after)).toBe('over')
 		expect(noticesOf(before, after)).toEqual([
 			'⚠️ Over the limit: "Social media" · 31m for at most 30m.',
@@ -97,8 +151,8 @@ describe('goalCrossings', () => {
 	})
 
 	it('lets the warning win when a goal is reached in the same change, naming both', () => {
-		const before = noteGoalCards(running, at(9, 59))
-		const after = noteGoalCards(running, at(10, 1))
+		const before = noteGoalCards(running, at(9, 59), NO_OTHER_NOTES)
+		const after = noteGoalCards(running, at(10, 1), NO_OTHER_NOTES)
 		expect(soundOf(before, after)).toBe('over')
 		expect(noticesOf(before, after)).toEqual([
 			'⚠️ Over the limit: "Social media" · 31m for at most 30m.',
@@ -109,11 +163,13 @@ describe('goalCrossings', () => {
 	it('plays the success sound without a notice when a metric result reaches its target', () => {
 		const before = noteGoalCards(
 			note(['- [ ] Run', '      [goal::distance 8/10 km]']),
-			at(12)
+			at(12),
+			NO_OTHER_NOTES
 		)
 		const after = noteGoalCards(
 			note(['- [ ] Run', '      [goal::distance 10/10 km]']),
-			at(12)
+			at(12),
+			NO_OTHER_NOTES
 		)
 		expect(soundOf(before, after)).toBe('reached')
 		expect(noticesOf(before, after)).toEqual([])
@@ -122,11 +178,13 @@ describe('goalCrossings', () => {
 	it('warns without a notice when a metric result goes over an "at most" target', () => {
 		const before = noteGoalCards(
 			note(['- [ ] Snacks', '      [goal::cookies 2/<2]']),
-			at(12)
+			at(12),
+			NO_OTHER_NOTES
 		)
 		const after = noteGoalCards(
 			note(['- [ ] Snacks', '      [goal::cookies 3/<2]']),
-			at(12)
+			at(12),
+			NO_OTHER_NOTES
 		)
 		expect(soundOf(before, after)).toBe('over')
 		expect(noticesOf(before, after)).toEqual([])
@@ -138,8 +196,8 @@ describe('goalCrossings', () => {
 			'      [goal::<30m]',
 			'      [clock::2026-08-16T09:30:00--2026-08-16T09:50:00]',
 		]
-		const before = noteGoalCards(note(lines), at(20))
-		const after = noteGoalCards(note(lines, [], at(22)), at(22))
+		const before = noteGoalCards(note(lines), at(20), NO_OTHER_NOTES)
+		const after = noteGoalCards(note(lines, [], at(22)), at(22), NO_OTHER_NOTES)
 		expect(cardsReached(goalStates(before), after)).toEqual([after[0]?.id])
 		expect(soundOf(before, after)).toBe(null)
 	})
@@ -148,11 +206,13 @@ describe('goalCrossings', () => {
 		const ended = at(22)
 		const before = noteGoalCards(
 			note(['- [x] Snacks', '      [goal::cookies 3/<2]'], [], ended),
-			ended
+			ended,
+			NO_OTHER_NOTES
 		)
 		const after = noteGoalCards(
 			note(['- [x] Snacks', '      [goal::cookies 3/<4]'], [], ended),
-			ended
+			ended,
+			NO_OTHER_NOTES
 		)
 		expect(soundOf(before, after)).toBe(null)
 	})
@@ -164,14 +224,16 @@ describe('goalCrossings', () => {
 				...lines,
 				'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
 			]),
-			at(12)
+			at(12),
+			NO_OTHER_NOTES
 		)
 		const lowered = noteGoalCards(
 			note([
 				...lines,
 				'      [clock::2026-08-16T09:00:00--2026-08-16T09:50:00]',
 			]),
-			at(12)
+			at(12),
+			NO_OTHER_NOTES
 		)
 		expect(soundOf(lowered, reached)).toBe('reached')
 	})
@@ -181,7 +243,8 @@ describe('cardsReached', () => {
 	it('counts a goal added already reached, but not one already done before', () => {
 		const before = noteGoalCards(
 			note(['- [ ] Anki', '      [goal::cards 210/200]']),
-			at(12)
+			at(12),
+			NO_OTHER_NOTES
 		)
 		const after = noteGoalCards(
 			note([
@@ -189,7 +252,8 @@ describe('cardsReached', () => {
 				'      [goal::cards 210/200]',
 				'      [goal::reviews 50/40]',
 			]),
-			at(12)
+			at(12),
+			NO_OTHER_NOTES
 		)
 		expect(cardsReached(goalStates(before), after)).toEqual([after[1]?.id])
 	})
@@ -202,15 +266,21 @@ describe('GoalCrossingWatch', () => {
 
 	it('only sets the baseline the first time it sees a note', () => {
 		const watch = new GoalCrossingWatch()
-		expect(watch.observe(path, noteGoalCards(running, at(10, 5)))).toEqual([])
-		expect(watch.observe(path, noteGoalCards(running, at(10, 6)))).toEqual([])
+		expect(
+			watch.observe(path, noteGoalCards(running, at(10, 5), NO_OTHER_NOTES))
+		).toEqual([])
+		expect(
+			watch.observe(path, noteGoalCards(running, at(10, 6), NO_OTHER_NOTES))
+		).toEqual([])
 	})
 
 	it('reports what crossed since the note was last seen', () => {
 		const watch = new GoalCrossingWatch()
-		watch.observe(path, noteGoalCards(running, at(9, 59)))
+		watch.observe(path, noteGoalCards(running, at(9, 59), NO_OTHER_NOTES))
 		expect(
-			sounds(watch.observe(path, noteGoalCards(running, at(10, 1))))
+			sounds(
+				watch.observe(path, noteGoalCards(running, at(10, 1), NO_OTHER_NOTES))
+			)
 		).toEqual(['over', 'reached'])
 	})
 
@@ -218,15 +288,16 @@ describe('GoalCrossingWatch', () => {
 		const watch = new GoalCrossingWatch()
 		const crossings = watch.observe(
 			path,
-			noteGoalCards(running, at(10, 0)),
-			noteGoalCards(running, at(9, 59))
+			noteGoalCards(running, at(10, 0), NO_OTHER_NOTES),
+			noteGoalCards(running, at(9, 59), NO_OTHER_NOTES)
 		)
 		expect(sounds(crossings)).toEqual(['reached'])
 	})
 
 	it('reports the goals not reached that lost their target', () => {
 		const watch = new GoalCrossingWatch()
-		const read = (lines: string[]) => noteGoalCards(note(lines), at(12))
+		const read = (lines: string[]) =>
+			noteGoalCards(note(lines), at(12), NO_OTHER_NOTES)
 		watch.observe(
 			path,
 			read([
@@ -255,7 +326,8 @@ describe('GoalCrossingWatch', () => {
 		const cards = (target: string) =>
 			noteGoalCards(
 				note(['- [ ] Games', `      [goal::${target}]`, clock]),
-				at(12)
+				at(12),
+				NO_OTHER_NOTES
 			)
 		const before = cards('<1h')
 		const after = cards('<30m')
@@ -297,8 +369,10 @@ describe('GoalCrossingWatch', () => {
 
 	it('starts over from a baseline once a note is forgotten', () => {
 		const watch = new GoalCrossingWatch()
-		watch.observe(path, noteGoalCards(running, at(9, 59)))
+		watch.observe(path, noteGoalCards(running, at(9, 59), NO_OTHER_NOTES))
 		watch.forget(path)
-		expect(watch.observe(path, noteGoalCards(running, at(10, 1)))).toEqual([])
+		expect(
+			watch.observe(path, noteGoalCards(running, at(10, 1), NO_OTHER_NOTES))
+		).toEqual([])
 	})
 })

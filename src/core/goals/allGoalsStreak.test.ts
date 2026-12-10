@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { MONDAY_WEEKS, NO_OTHER_NOTES } from 'test/periods'
 import { parseTasks } from 'core/model/parser'
 import { readTagGoals } from 'core/model/tagGoals'
 import { allGoalsStreak, describeStreakDay } from './allGoalsStreak'
@@ -19,19 +20,23 @@ const snacks = (date: number, cookies: number) =>
 /** The day a streak is looked at from, its note's goals as they stand. */
 const asOf = (day: ReturnType<typeof note>, dayOver = false) => ({
 	date: day.date,
-	cards: noteGoalCards({ ...day, dayEnd: dayOver ? day.date : null }, now),
+	cards: noteGoalCards(
+		{ ...day, dayEnd: dayOver ? day.date : null },
+		now,
+		NO_OTHER_NOTES
+	),
 	dayOver,
 })
 const today = asOf(run(16, 10))
 
 describe('allGoalsStreak', () => {
 	it('starts with the day itself', () => {
-		expect(allGoalsStreak([], today, now).count).toBe(1)
+		expect(allGoalsStreak([], today, now, MONDAY_WEEKS).count).toBe(1)
 	})
 
 	it('counts back to the last day with a goal missed', () => {
 		const notes = [run(12, 10), run(13, 8), run(14, 12), run(15, 10)]
-		expect(allGoalsStreak(notes, today, now).count).toBe(3)
+		expect(allGoalsStreak(notes, today, now, MONDAY_WEEKS).count).toBe(3)
 	})
 
 	it('skips the days without goals, with or without a note', () => {
@@ -40,13 +45,17 @@ describe('allGoalsStreak', () => {
 			note(12, ['- [ ] Email', '- [ ] Read', '      [goal::pages 30]']),
 			run(14, 10),
 		]
-		expect(allGoalsStreak(notes, today, now).count).toBe(3)
+		expect(allGoalsStreak(notes, today, now, MONDAY_WEEKS).count).toBe(3)
 	})
 
 	it('ends on a broken limit, and counts the limits held', () => {
 		expect(
-			allGoalsStreak([run(13, 10), snacks(14, 3), snacks(15, 2)], today, now)
-				.count
+			allGoalsStreak(
+				[run(13, 10), snacks(14, 3), snacks(15, 2)],
+				today,
+				now,
+				MONDAY_WEEKS
+			).count
 		).toBe(2)
 	})
 
@@ -61,7 +70,7 @@ describe('allGoalsStreak', () => {
 				['#work 1h']
 			)
 		const notes = [work(14, '09:30'), work(15, '10:00')]
-		expect(allGoalsStreak(notes, today, now).count).toBe(2)
+		expect(allGoalsStreak(notes, today, now, MONDAY_WEEKS).count).toBe(2)
 	})
 
 	it('leaves out the goals left out of all goals, on every day', () => {
@@ -78,6 +87,7 @@ describe('allGoalsStreak', () => {
 			notes,
 			asOf(day(16, 3)),
 			now,
+			MONDAY_WEEKS,
 			leftOut
 		)
 		expect(count).toBe(4)
@@ -94,13 +104,15 @@ describe('allGoalsStreak', () => {
 		const leftOut = [{ taskName: 'Run', metric: 'distance', unit: 'km' }]
 		const read = note(16, ['- [ ] Read', '      [goal::pages 30/30]'])
 		expect(
-			allGoalsStreak(notes, asOf(read), now, leftOut).week[5]
+			allGoalsStreak(notes, asOf(read), now, MONDAY_WEEKS, leftOut).week[5]
 		).toMatchObject({ status: 'none' })
 	})
 
 	it('shows the streak as it was on a past day', () => {
 		const notes = [run(13, 10), run(14, 10), run(15, 8), run(16, 10)]
-		expect(allGoalsStreak(notes, asOf(run(14, 10), true), now).count).toBe(2)
+		expect(
+			allGoalsStreak(notes, asOf(run(14, 10), true), now, MONDAY_WEEKS).count
+		).toBe(2)
 	})
 
 	it('gives the verdict of each of the last seven days', () => {
@@ -129,7 +141,7 @@ describe('allGoalsStreak', () => {
 			'- [ ] Snacks',
 			'      [goal::cookies 1/<2]',
 		])
-		const { week } = allGoalsStreak(notes, asOf(day), now)
+		const { week } = allGoalsStreak(notes, asOf(day), now, MONDAY_WEEKS)
 		expect(
 			week.map((shown) => describeStreakDay(shown).split(' · ')[1])
 		).toEqual([

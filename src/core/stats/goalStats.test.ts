@@ -1,5 +1,6 @@
 import type { TFile } from 'obsidian'
 import { describe, expect, it } from 'vitest'
+import { MONDAY_WEEKS } from 'test/periods'
 import type { DailyLog } from 'core/notes/dailyLogs'
 import {
 	computeAllGoals,
@@ -78,12 +79,10 @@ const logs = [
 	]),
 ]
 const range = { start: d(15), end: d(18) }
-const rows = computeGoalStats(
-	logs,
-	range,
-	now,
-	metricRuleOf({ speed: { rule: 'average' } })
-)
+const rows = computeGoalStats(logs, range, now, {
+	weekStart: 'monday',
+	ruleOf: metricRuleOf({ speed: { rule: 'average' } }),
+})
 const byTitle = new Map(rows.map((row) => [row.title, row]))
 
 describe('computeGoalStats', () => {
@@ -138,10 +137,16 @@ describe('computeGoalStats', () => {
 	})
 
 	it("keeps the filtered tasks' goals and the listed tags' goals", () => {
-		const filtered = computeGoalStats(logs, range, now, metricRuleOf({}), {
-			keepTasks: (tasks) => tasks.filter((task) => task.name === 'Snacks'),
-			tags: ['#none'],
-		})
+		const filtered = computeGoalStats(
+			logs,
+			range,
+			now,
+			{ weekStart: 'monday', ruleOf: metricRuleOf({}) },
+			{
+				keepTasks: (tasks) => tasks.filter((task) => task.name === 'Snacks'),
+				tags: ['#none'],
+			}
+		)
 		expect(filtered.map((row) => row.title)).toEqual(['Snacks · cookies'])
 	})
 })
@@ -153,7 +158,10 @@ describe('days without a target', () => {
 		log(17, ['- [ ] Run', '      [goal::distance 14/12 km]']),
 		log(18, ['- [ ] Run', '      [goal::distance / km]']),
 	]
-	const [distance] = computeGoalStats(rest, range, now, metricRuleOf({}))
+	const [distance] = computeGoalStats(rest, range, now, {
+		weekStart: 'monday',
+		ruleOf: metricRuleOf({}),
+	})
 
 	it('judges only the days with a target, and totals every day apart', () => {
 		// 5 + 14 of 6 + 12 judged; the 8 km of the 16th only add to the
@@ -179,7 +187,7 @@ describe('days without a target', () => {
 			],
 			range,
 			now,
-			metricRuleOf({})
+			{ weekStart: 'monday', ruleOf: metricRuleOf({}) }
 		)
 		// A rate averages: (5.6 + 5.2) / 2.
 		expect(describeAchieved(pace!)).toBe('5,4 min/km in all')
@@ -193,7 +201,7 @@ describe('days without a target', () => {
 			],
 			range,
 			now,
-			metricRuleOf({})
+			{ weekStart: 'monday', ruleOf: metricRuleOf({}) }
 		)
 		expect(goal!.withoutTarget).toBeNull()
 		expect(describeAchieved(goal!)).toBe('5 / 6 km')
@@ -207,7 +215,10 @@ describe('yes/no goals', () => {
 		log(17, ['- [ ] Evening', '      [goal::snacks no/no]']),
 		log(18, ['- [ ] Evening', '      [goal::snacks /no]']),
 	]
-	const [snacks] = computeGoalStats(evenings, range, now, metricRuleOf({}))
+	const [snacks] = computeGoalStats(evenings, range, now, {
+		weekStart: 'monday',
+		ruleOf: metricRuleOf({}),
+	})
 
 	it('counts the days met of the days with a target', () => {
 		// The 15th, ended unanswered, counts as kept; the 16th slipped; the
@@ -231,7 +242,7 @@ describe('yes/no goals', () => {
 			],
 			range,
 			now,
-			metricRuleOf({})
+			{ weekStart: 'monday', ruleOf: metricRuleOf({}) }
 		)
 		expect(describeAchieved(stretched!)).toBe(
 			'1 of 2 days · yes on 2 days in all'
@@ -260,7 +271,7 @@ describe('computeAllGoals', () => {
 	]
 
 	it('meets a day once all of its goals are, limits held', () => {
-		const all = computeAllGoals(days, range, now)
+		const all = computeAllGoals(days, range, now, MONDAY_WEEKS)
 		expect(all).toMatchObject({
 			title: 'All goals',
 			// 4 on the 15th, 3 on the 17th, 3 so far on the 18th.
@@ -278,8 +289,8 @@ describe('computeAllGoals', () => {
 	})
 
 	it('counts perfect days without the goals left out of them', () => {
-		const all = computeAllGoals(days, range, now)
-		const perfect = computePerfectDays(days, range, now, [
+		const all = computeAllGoals(days, range, now, MONDAY_WEEKS)
+		const perfect = computePerfectDays(days, range, now, MONDAY_WEEKS, [
 			{ taskName: 'Read', metric: 'pages', unit: '' },
 		])
 		expect(all).toMatchObject({ achieved: 10, target: 12, daysMet: 1 })
@@ -300,7 +311,7 @@ describe('computeAllGoals', () => {
 	})
 
 	it('only judges the goals a filtered block shows, under another name', () => {
-		const all = computeAllGoals(days, range, now, {
+		const all = computeAllGoals(days, range, now, MONDAY_WEEKS, {
 			keepTasks: (tasks) => tasks.filter((task) => task.name === 'Run'),
 			tags: ['#sport'],
 		})
@@ -313,7 +324,9 @@ describe('computeAllGoals', () => {
 	})
 
 	it('is null without a goal to reach', () => {
-		expect(computeAllGoals([log(16, ['- [ ] Email'])], range, now)).toBe(null)
+		expect(
+			computeAllGoals([log(16, ['- [ ] Email'])], range, now, MONDAY_WEEKS)
+		).toBe(null)
 	})
 })
 
@@ -336,7 +349,10 @@ describe('goal cells', () => {
 
 	it('folds the streak into weeks on long ranges', () => {
 		const long = { start: d(1), end: new Date(2026, 10, 30) }
-		const [row] = computeGoalStats(logs, long, now, metricRuleOf({}))
+		const [row] = computeGoalStats(logs, long, now, {
+			weekStart: 'monday',
+			ruleOf: metricRuleOf({}),
+		})
 		const dots = streakDots(row!, 'monday')
 		expect(dots).toHaveLength(mondayWeeks(long))
 		// The time goal, met on Saturday the 15th (week of the 10th) and
@@ -364,7 +380,12 @@ function mondayWeeks(range: { start: Date; end: Date }): number {
 
 describe('main table with goals', () => {
 	it("adds a task's time goal progress, and colors its trend by direction", () => {
-		const stats = computeRangeStats(logs, { range, groupBy: 'task', now })
+		const stats = computeRangeStats(logs, {
+			weekStart: 'monday',
+			range,
+			groupBy: 'task',
+			now,
+		})
 		const comparison: ReadyComparison = {
 			status: 'ready',
 			previous: null,
@@ -390,7 +411,12 @@ describe('main table with goals', () => {
 	})
 
 	it("gives a tag row its tag goal's progress", () => {
-		const stats = computeRangeStats(logs, { range, groupBy: 'tag', now })
+		const stats = computeRangeStats(logs, {
+			weekStart: 'monday',
+			range,
+			groupBy: 'tag',
+			now,
+		})
 		const table = buildStatsTable(stats, 'tag', null)
 		expect(table.rows[0]?.cells.map((cell) => cell.text).slice(0, 2)).toEqual([
 			'#sport',

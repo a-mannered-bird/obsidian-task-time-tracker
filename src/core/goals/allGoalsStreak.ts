@@ -5,7 +5,7 @@ import {
 	countGoals,
 	type AllGoalsCount,
 } from './allGoals'
-import type { GoalCard, GoalDayStatus } from './goalCards'
+import type { GoalCard, GoalDayStatus, PeriodRules } from './goalCards'
 import type { GoalKey } from './goalEdits'
 import { noteGoalCards } from './goalCrossings'
 import type { DatedNote } from './goalStyle'
@@ -41,6 +41,7 @@ export function allGoalsStreak(
 	notes: DatedNote[],
 	day: { date: Date; cards: GoalCard[]; dayOver: boolean },
 	now: Date,
+	periods: PeriodRules,
 	leftOut: GoalKey[] = []
 ): AllGoalsStreak {
 	const today = startOfDay(day.date)
@@ -54,7 +55,7 @@ export function allGoalsStreak(
 		const date = startOfDay(note.date)
 		if (date >= today) continue
 		const cards = countedInAllGoals(
-			noteGoalCards({ ...note, dayEnd: date }, now),
+			noteGoalCards({ ...note, dayEnd: date }, now, { ...periods, notes }),
 			leftOut
 		)
 		verdicts.set(date.valueOf(), judgeDay(cards, true))

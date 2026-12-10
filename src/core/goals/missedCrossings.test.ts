@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { NO_OTHER_NOTES } from 'test/periods'
 import { describeCrossing, noteGoalCards } from './goalCrossings'
 import { crossedAt, missedCrossings } from './missedCrossings'
 import { plainNoticeText } from 'core/model/noticeText'
@@ -18,7 +19,8 @@ function missed(
 	const tasks = parseTasks(lines)
 	const cards = noteGoalCards(
 		{ date, dayEnd: null, tasks, tagGoals: readTagGoals(tagGoals) },
-		now
+		now,
+		NO_OTHER_NOTES
 	)
 	return missedCrossings(cards, tasks, since, now).map((crossing) =>
 		plainNoticeText(describeCrossing(crossing, crossing.at))

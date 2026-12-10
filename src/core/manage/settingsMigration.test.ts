@@ -108,6 +108,31 @@ describe('migrateTaskNames', () => {
 		])
 	})
 
+	it("keeps a day's and a week's settings of one goal apart as they move", () => {
+		const migrated = migrateTaskNames(
+			{
+				...settings,
+				goalBadges: [
+					{ key: { taskName: 'Run', metric: null, unit: '' }, badge: 'star' },
+					{
+						key: { taskName: 'Run', metric: null, unit: '', period: 'week' },
+						badge: 'trophy',
+					},
+				],
+			},
+			['Run'],
+			'Running',
+			false
+		)
+		expect(migrated.goalBadges).toEqual([
+			{ key: { taskName: 'Running', metric: null, unit: '' }, badge: 'star' },
+			{
+				key: { taskName: 'Running', metric: null, unit: '', period: 'week' },
+				badge: 'trophy',
+			},
+		])
+	})
+
 	it('keeps the dismissed warnings of a renamed task dismissed', () => {
 		const migrated = migrateTaskNames(
 			{

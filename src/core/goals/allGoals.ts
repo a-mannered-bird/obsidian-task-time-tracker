@@ -24,16 +24,19 @@ import { cardColor, cardEmoji, type MetricSettings } from './goalStyle'
 export type AllGoalsState = 'open' | 'limits-open' | 'reached'
 
 /**
- * The cards taking part in "All goals reached": all but the goals left out
- * of it from their card's menu. Every function below takes cards already
- * through it; the goals left out keep their own badge, sound and notice.
+ * The cards taking part in "All goals reached": the day's goals but those
+ * left out of it from their card's menu. A week's, a month's or a year's
+ * goal is judged over its period, never as part of a day. Every function
+ * below takes cards already through it; the goals left out keep their own
+ * badge, sound and notice.
  */
 export function countedInAllGoals(
 	cards: GoalCard[],
 	leftOut: GoalKey[]
 ): GoalCard[] {
-	if (leftOut.length === 0) return cards
-	return cards.filter((card) => !hasGoalKey(leftOut, card.key))
+	return cards.filter(
+		(card) => card.goal.period === 'day' && !hasGoalKey(leftOut, card.key)
+	)
 }
 
 /** The goals that can be reached: with a target, each counted once. */

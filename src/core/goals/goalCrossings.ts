@@ -1,6 +1,6 @@
 import type { TagGoal, TimeGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
-import { formatGoal, formatGoalMinutes, isLimit } from 'core/model/goals'
+import { formatGoalMinutes, isLimit } from 'core/model/goals'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import { formatClockMinutes } from 'core/model/time'
 import {
@@ -11,6 +11,9 @@ import {
 	tagGoalCards,
 	type GoalCard,
 	type GoalCardState,
+	describeCardGoal,
+	periodPhrase,
+	type PeriodNotes,
 } from './goalCards'
 
 /**
@@ -144,27 +147,38 @@ export function describeCrossing(
 	const when = at
 		? ` at ${formatClockMinutes(at.getHours() * 60 + at.getMinutes())}`
 		: ''
-	if (sound === 'reached')
-		return `${NOTICE_ICON.goal} Goal reached${when}: ${owner} · ${formatGoal(card.goal)}.`
+	const period = periodPhrase(card.goal.period)
+	if (sound === 'reached') {
+		const reached = period ? `Goal reached ${period}` : 'Goal reached'
+		return `${NOTICE_ICON.goal} ${reached}${when}: ${owner} · ${describeCardGoal(card)}.`
+	}
 	if (card.goal.kind === 'check') {
-		return `${NOTICE_ICON.warning} Slipped${when}: ${owner} · ${goalLabel(card.goal)}.`
+		const slipped = period ? `Slipped ${period}` : 'Slipped'
+		const goal =
+			card.goal.period === 'day'
+				? goalLabel(card.goal)
+				: `${card.goal.metric} · ${card.achieved ?? 0} days for at most ${card.target ?? 0}`
+		return `${NOTICE_ICON.warning} ${slipped}${when}: ${owner} · ${goal}.`
 	}
 	const goal =
 		card.goal.kind === 'metric'
-			? formatGoal(card.goal)
+			? describeCardGoal(card)
 			: `${formatGoalMinutes(Math.floor(card.achieved ?? 0))} for at most ${formatGoalMinutes(card.target ?? 0)}`
-	return `${NOTICE_ICON.warning} Over the limit${when}: ${owner} · ${goal}.`
+	const over = period ? `Over ${period}'s limit` : 'Over the limit'
+	return `${NOTICE_ICON.warning} ${over}${when}: ${owner} · ${goal}.`
 }
 
 /** Every goal card of a note: its tasks' goals, then its tag goals. */
 export function noteGoalCards(
 	note: { date: Date; dayEnd: Date | null; tasks: Task[]; tagGoals: TagGoal[] },
-	now: Date
+	now: Date,
+	periods: PeriodNotes
 ): GoalCard[] {
 	const dayOver = isDayOver(note, now)
+	const context = { ...periods, date: note.date }
 	return [
-		...goalCards(note.tasks, now, dayOver),
-		...tagGoalCards(note.tagGoals, note.tasks, now, dayOver),
+		...goalCards(note.tasks, now, dayOver, context),
+		...tagGoalCards(note.tagGoals, note.tasks, now, dayOver, context),
 	]
 }
 

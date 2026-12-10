@@ -43,12 +43,14 @@ export type StatsOptions = {
 	ruleOf?: AggregationRuleOf
 	/** The goals the "Perfect days" row leaves out (see computePerfectDays). */
 	allGoalsLeftOut?: GoalKey[]
+	weekStart: WeekStart
 }
 
 /** What the settings change in the stats. */
-export type StatsSettings = Pick<StatsOptions, 'ruleOf' | 'allGoalsLeftOut'> & {
-	weekStart: WeekStart
-}
+export type StatsSettings = Pick<
+	StatsOptions,
+	'ruleOf' | 'allGoalsLeftOut' | 'weekStart'
+>
 
 export type DayPoint = {
 	date: Date
@@ -144,6 +146,10 @@ export function computeRangeStats(
 		tags: options.filter ?? [],
 	}
 
+	const periods = {
+		weekStart: options.weekStart,
+		ruleOf: options.ruleOf ?? defaultAggregationRuleOf,
+	}
 	return {
 		days,
 		loggedDays,
@@ -160,17 +166,17 @@ export function computeRangeStats(
 			dayStart: average(perDay.map((p) => p.dayStart)),
 			dayEnd: average(perDay.map((p) => p.dayEnd)),
 		},
-		goals: computeGoalStats(
-			logs,
-			range,
-			now,
-			options.ruleOf ?? defaultAggregationRuleOf,
-			goalFilter
-		),
-		allGoals: computeAllGoals(logs, range, now, goalFilter),
+		goals: computeGoalStats(logs, range, now, periods, goalFilter),
+		allGoals: computeAllGoals(logs, range, now, periods, goalFilter),
 		perfectDays: options.filter?.length
 			? null
-			: computePerfectDays(logs, range, now, options.allGoalsLeftOut ?? []),
+			: computePerfectDays(
+					logs,
+					range,
+					now,
+					periods,
+					options.allGoalsLeftOut ?? []
+				),
 	}
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { periodRules } from 'app/kit/periodNotes'
 	import { Menu, Platform, type TFile } from 'obsidian'
 	import { onMount, tick } from 'svelte'
 	import { cubicOut } from 'svelte/easing'
@@ -186,9 +187,17 @@
 					plugin.vaultTasks.occurrences(card.key.taskName),
 					card.key,
 					log.date,
+					rules,
 					skip
 				)
-			: tagGoalStreak(plugin.vaultTasks.notes(), card.tag, log.date, skip)
+			: tagGoalStreak(
+					plugin.vaultTasks.notes(),
+					card.tag,
+					card.goal.period,
+					log.date,
+					rules,
+					skip
+				)
 	}
 
 	/** The metric card whose "+ Target" was clicked, showing its field. */
@@ -234,7 +243,16 @@
 	let dismissals = $state(0)
 
 	const dayOver = $derived(log !== null && isDayOver(log, now))
-	const cards = $derived(goalCards(log?.tasks ?? [], now, dayOver))
+	const weekStart = $derived(plugin.liveSettings.current.firstDayOfWeek)
+	const rules = $derived(
+		periodRules({ firstDayOfWeek: weekStart, metricSettings })
+	)
+	const periods = $derived({
+		...rules,
+		date: log?.date ?? now,
+		notes: indexReady ? plugin.vaultTasks.notes() : [],
+	})
+	const cards = $derived(goalCards(log?.tasks ?? [], now, dayOver, periods))
 	const daySuggestions = $derived.by(() => {
 		void dismissals
 		if (!log || !indexReady) return { offered: [], rejected: [] }
@@ -242,7 +260,7 @@
 	})
 	const suggestions = $derived(daySuggestions.offered)
 	const tagCards = $derived(
-		tagGoalCards(log?.tagGoals ?? [], log?.tasks ?? [], now, dayOver)
+		tagGoalCards(log?.tagGoals ?? [], log?.tasks ?? [], now, dayOver, periods)
 	)
 	const celebrates = $derived(plugin.liveSettings.current.celebrateAllGoals)
 	let tabElement = $state<HTMLElement | null>(null)
@@ -265,6 +283,7 @@
 					plugin.vaultTasks.notes(),
 					{ date: log.date, cards: countedCards, dayOver },
 					now,
+					rules,
 					allGoalsLeftOut
 				)
 			: null

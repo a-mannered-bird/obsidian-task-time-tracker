@@ -67,6 +67,7 @@ const range = { start: d(15), end: d(18) }
 
 describe('buildGoalsTable', () => {
 	const stats = computeRangeStats(logs, {
+		weekStart: 'monday',
 		range,
 		groupBy: 'task',
 		now,
@@ -81,7 +82,12 @@ describe('buildGoalsTable', () => {
 				'      [goal::cookies 6/<2]',
 			]),
 		],
-		{ range: { start: d(8), end: d(11) }, groupBy: 'task', now }
+		{
+			weekStart: 'monday',
+			range: { start: d(8), end: d(11) },
+			groupBy: 'task',
+			now,
+		}
 	)
 	const comparison: ReadyComparison = {
 		status: 'ready',
@@ -138,6 +144,7 @@ describe('buildGoalsTable', () => {
 
 	it('has no perfect days in a filtered block', () => {
 		const filtered = computeRangeStats(logs, {
+			weekStart: 'monday',
 			range,
 			groupBy: 'task',
 			filter: ['Run'],
@@ -152,6 +159,7 @@ describe('buildGoalsTable', () => {
 
 	it('leaves all goals out when there is only one', () => {
 		const single = computeRangeStats(logs, {
+			weekStart: 'monday',
 			range,
 			groupBy: 'task',
 			filter: ['Snacks'],

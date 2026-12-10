@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { NO_OTHER_NOTES } from 'test/periods'
 import type { TagGoal } from 'core/model/types/goals'
 import {
 	answerFor,
@@ -24,6 +25,7 @@ import {
 } from './goalCards'
 import { goalKeyId } from './goalEdits'
 import { parseTasks } from 'core/model/parser'
+import { readTagGoals } from 'core/model/tagGoals'
 
 const now = new Date(2026, 7, 16, 12, 0, 0)
 
@@ -44,7 +46,7 @@ const tasks = parseTasks([
 ])
 
 describe('goalCards', () => {
-	const cards = goalCards(tasks, now, false)
+	const cards = goalCards(tasks, now, false, { ...NO_OTHER_NOTES, date: now })
 	const byTitle = new Map(cards.map((card) => [card.title, card]))
 
 	it('makes one card per goal, a time goal measured by the clocks', () => {
@@ -81,7 +83,7 @@ describe('goalCards', () => {
 	it('judges an "at most" goal over at once, done only once the day is over', () => {
 		expect(byTitle.get('Snacks · cookies')?.state).toBe('over')
 		expect(byTitle.get('Social media · time')?.state).toBe('open')
-		const ended = goalCards(tasks, now, true)
+		const ended = goalCards(tasks, now, true, { ...NO_OTHER_NOTES, date: now })
 		expect(ended.find((c) => c.title === 'Social media · time')?.state).toBe(
 			'done'
 		)
@@ -101,11 +103,9 @@ describe('yes/no goal cards', () => {
 		'      [goal::journal yes]',
 	])
 	const state = (dayOver: boolean) =>
-		goalCards(checks, now, dayOver).map((card) => [
-			goalLabel(card.goal),
-			card.state,
-			describeAnswer(card),
-		])
+		goalCards(checks, now, dayOver, { ...NO_OTHER_NOTES, date: now }).map(
+			(card) => [goalLabel(card.goal), card.state, describeAnswer(card)]
+		)
 
 	it('judges each answer by its target while the day is open', () => {
 		expect(state(false)).toEqual([
@@ -132,13 +132,18 @@ describe('yes/no goal cards', () => {
 	})
 
 	it('fills the ring once judged, empty while open', () => {
-		expect(goalCards(checks, now, false).map((card) => card.progress)).toEqual([
-			0, 1, 1, 0, 1, 1, 0,
-		])
+		expect(
+			goalCards(checks, now, false, { ...NO_OTHER_NOTES, date: now }).map(
+				(card) => card.progress
+			)
+		).toEqual([0, 1, 1, 0, 1, 1, 0])
 	})
 
 	it('says the answer for screen readers', () => {
-		const [stretched] = goalCards(checks, now, false)
+		const [stretched] = goalCards(checks, now, false, {
+			...NO_OTHER_NOTES,
+			date: now,
+		})
 		expect(describeRing(stretched!)).toBe('Not yet')
 	})
 
@@ -176,10 +181,9 @@ describe('yes/no goal cards', () => {
 describe('describeRing', () => {
 	const ringLabels = (dayOver: boolean) =>
 		new Map(
-			goalCards(tasks, now, dayOver).map((card) => [
-				card.title,
-				describeRing(card),
-			])
+			goalCards(tasks, now, dayOver, { ...NO_OTHER_NOTES, date: now }).map(
+				(card) => [card.title, describeRing(card)]
+			)
 		)
 
 	it('tells the share reached, or the share of the limit left', () => {
@@ -206,7 +210,7 @@ describe('groupGoalCards', () => {
 		'      [goal::laps 10/20]',
 		'- [ ] Email',
 	])
-	const cards = goalCards(note, now, false)
+	const cards = goalCards(note, now, false, { ...NO_OTHER_NOTES, date: now })
 	const suggestions = goalSuggestions(note, (name) =>
 		name === 'Email' ? { date: now, goals: note[0]!.goals } : null
 	)
@@ -276,12 +280,13 @@ describe('placeTagGoals', () => {
 		],
 		note,
 		now,
-		false
+		false,
+		{ ...NO_OTHER_NOTES, date: now }
 	)
 	const shape = (grouping: GoalGrouping) => {
 		const groups = groupGoalCards(
 			note,
-			goalCards(note, now, false),
+			goalCards(note, now, false, { ...NO_OTHER_NOTES, date: now }),
 			[],
 			grouping
 		)
@@ -453,6 +458,39 @@ describe('unmetMetricGoals', () => {
 			'distance',
 		])
 	})
+	it("asks a period goal once for the day's result, the week reached or not", () => {
+		const [task] = parseTasks([
+			'- [x] Run',
+			'      [goal::distance /30 km @week]',
+			'      [goal::stretched yes/yes 3x @week]',
+			'      [goal::laps /5]',
+			'      [goal::laps /20 @week]',
+		])
+		const unmet = unmetMetricGoals(task!)
+		// The weekly laps are asked through the daily line holding the result.
+		expect(unmet.map((goal) => [goal.metric, goal.period])).toEqual([
+			['distance', 'week'],
+			['laps', 'day'],
+		])
+	})
+})
+
+describe('missingResults', () => {
+	it("lists each metric once, naming a period goal's period", () => {
+		const tasks = parseTasks([
+			'- [ ] Run',
+			'      [goal::distance /5 km]',
+			'      [goal::distance /30 km @week]',
+			'      [goal::stretched /yes 3x @week]',
+			'- [ ] Evening',
+			'      [goal::snacks /no]',
+		])
+		expect(missingResults(tasks)).toEqual([
+			'Run · distance',
+			'Run · stretched (this week)',
+			'Evening · snacks (counts as kept if left)',
+		])
+	})
 })
 
 describe('newlyTicked', () => {
@@ -503,7 +541,10 @@ describe('tag goals', () => {
 	]
 
 	it("makes a card per tag goal, measured by its tasks' covered time", () => {
-		const cards = tagGoalCards(tagGoals, dayTasks, now, false)
+		const cards = tagGoalCards(tagGoals, dayTasks, now, false, {
+			...NO_OTHER_NOTES,
+			date: now,
+		})
 		// 08:00–11:00 and 10:00–12:00 cover 4h: the 6h of clocks overlap.
 		expect(
 			cards.map((card) => [card.title, card.tag, card.achieved, card.state])
@@ -526,5 +567,135 @@ describe('tag goals', () => {
 			['#admin', '#admin'],
 		])
 		expect(describeSuggestedTarget(offered[0]!.goal)).toBe('<2h')
+	})
+})
+
+describe('period goal cards', () => {
+	// The week of Monday 17 August 2026; the note shown is Wednesday's.
+	const wednesday = new Date(2026, 7, 19)
+	const noon = new Date(2026, 7, 19, 12, 0)
+	const notes = [
+		{
+			date: new Date(2026, 7, 17),
+			tasks: parseTasks([
+				'- [x] Run #sport',
+				'  [goal::distance 12/30 km @week]',
+				'  [goal::stretched yes/yes 3x @week]',
+				'  [goal::<2h @week]',
+				'  [clock::2026-08-17T07:00:00--2026-08-17T08:00:00]',
+			]),
+			tagGoals: [],
+		},
+		// After the note shown: never part of its card.
+		{
+			date: new Date(2026, 7, 21),
+			tasks: parseTasks(['- [x] Run', '  [goal::distance 40/30 km @week]']),
+			tagGoals: [],
+		},
+	]
+	const context = { ...NO_OTHER_NOTES, notes, date: wednesday }
+	const shown = parseTasks([
+		'- [x] Run #sport',
+		'  [goal::distance 10/5 km]',
+		'  [goal::distance /35 km @week]',
+		'  [goal::stretched yes/yes 3x @week]',
+		'  [goal::<2h @week]',
+		'  [clock::2026-08-19T18:00:00--2026-08-19T18:45:00]',
+	])
+	const byTitle = (dayOver: boolean) =>
+		new Map(
+			goalCards(shown, noon, dayOver, context).map((card) => [
+				`${card.title} ${card.goal.period}`,
+				card,
+			])
+		)
+
+	it('shows the period through the note day against the note own target', () => {
+		const distance = byTitle(false).get('Run · distance week')!
+		// 12 on Monday and 10 today: Friday's 40 comes after the note.
+		expect(distance).toMatchObject({
+			achieved: 22,
+			target: 35,
+			dayValue: 10,
+			state: 'open',
+		})
+		// Wednesday is the third day of seven.
+		expect(distance.pace).toBeCloseTo(3 / 7)
+	})
+
+	it("keeps the day's goal judged on the day alone", () => {
+		expect(byTitle(false).get('Run · distance day')).toMatchObject({
+			achieved: 10,
+			target: 5,
+			state: 'done',
+			pace: null,
+		})
+	})
+
+	it('counts the days answered yes against the count', () => {
+		expect(byTitle(false).get('Run · stretched week')).toMatchObject({
+			achieved: 2,
+			target: 3,
+			dayValue: 1,
+			state: 'open',
+		})
+	})
+
+	it('holds a weekly limit open until the last day of the week', () => {
+		// 1h on Monday and 45m today, under the 2h.
+		const time = byTitle(true).get('Run · time week')!
+		expect(time).toMatchObject({ achieved: 105, target: 120, state: 'open' })
+		const sunday = new Date(2026, 7, 23)
+		const [last] = goalCards(
+			parseTasks(['- [ ] Run', '  [goal::<2h @week]']),
+			new Date(2026, 7, 23, 23, 0),
+			true,
+			{
+				...context,
+				date: sunday,
+				notes: [...notes, { date: wednesday, tasks: shown, tagGoals: [] }],
+			}
+		)
+		expect(last).toMatchObject({ achieved: 105, state: 'done' })
+	})
+
+	it('has no pace for an average', () => {
+		const [pace] = goalCards(
+			parseTasks(['- [ ] Run', '  [goal::pace 5.4/<5.5 min/km @week]']),
+			noon,
+			false,
+			context
+		)
+		expect(pace).toMatchObject({ achieved: 5.4, pace: null })
+	})
+
+	it("adds up a tag's covered time over its period", () => {
+		const [work] = tagGoalCards(
+			readTagGoals(['#sport 3h @week']),
+			shown,
+			noon,
+			false,
+			{
+				...context,
+				notes: [
+					{
+						date: new Date(2026, 7, 18),
+						tasks: parseTasks([
+							'- [x] Swim #sport',
+							'  [clock::2026-08-18T07:00:00--2026-08-18T09:00:00]',
+						]),
+						tagGoals: [],
+					},
+				],
+			}
+		)
+		// 2h of swimming on Tuesday, 45m of running today.
+		expect(work).toMatchObject({ achieved: 165, target: 180, state: 'open' })
+		expect(work!.key).toEqual({
+			taskName: '#sport',
+			metric: null,
+			unit: '',
+			period: 'week',
+		})
 	})
 })

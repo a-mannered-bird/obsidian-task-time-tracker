@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { periodNotes } from 'app/kit/periodNotes'
 	import { Menu } from 'obsidian'
 	import { onMount } from 'svelte'
 	import { endDay } from './completeJournal'
@@ -659,7 +660,10 @@
 {#snippet bars(task: Task)}
 	{#if task.goals.length > 0 && log}
 		<GoalBars
-			cards={goalCards([task], now, isDayOver(log, now))}
+			cards={goalCards([task], now, isDayOver(log, now), {
+				...periodNotes(plugin),
+				date: log.date,
+			})}
 			{metricSettings}
 			hidden={hiddenGoalBars}
 			onrecord={(taskName, goal) =>

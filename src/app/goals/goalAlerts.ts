@@ -2,7 +2,7 @@ import type { App } from 'obsidian'
 import type { DailyLog, DailyLogChange } from 'core/notes/dailyLogs'
 import { isPastDay, isSameDay } from 'core/notes/dailyNotes'
 import { countedInAllGoals, goalAlert } from 'core/goals/allGoals'
-import { isDayOver } from 'core/goals/goalCards'
+import { hasPeriodGoals, isDayOver } from 'core/goals/goalCards'
 import { noteGoalCards } from 'core/goals/goalCrossings'
 import { missedCrossings } from 'core/goals/missedCrossings'
 import { SyncWait } from 'core/goals/syncWait'
@@ -13,6 +13,7 @@ import {
 } from 'core/goals/goalWarnings'
 import { isRunning } from 'core/model/note'
 import type TaskTimeTracker from 'main'
+import { periodNotes } from 'app/kit/periodNotes'
 import {
 	hideWarningNotices,
 	showCrossingNotices,
@@ -80,8 +81,17 @@ export function registerGoalAlerts(
 			forget(path)
 			return
 		}
-		const cards = noteGoalCards(log, now)
-		const beforeCards = before && noteGoalCards(before, now)
+		// Judged from this note alone, a period goal would cross once the
+		// other notes are read: it waits for them, then starts quietly.
+		if (hasPeriodGoals(log) && !plugin.vaultTasks.isReady) {
+			void plugin.vaultTasks
+				.ensureBuilt()
+				.then(() => check(log, new Date(), null, { quiet: true }))
+			return
+		}
+		const periods = periodNotes(plugin)
+		const cards = noteGoalCards(log, now, periods)
+		const beforeCards = before && noteGoalCards(before, now, periods)
 		const { crossings, released } = watch.observeChange(
 			path,
 			cards,

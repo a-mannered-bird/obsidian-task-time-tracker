@@ -33,9 +33,9 @@ export async function loadRangeStats(
 	options: StatsBlockOptions,
 	offset: number,
 	now: Date,
-	{ weekStart, ...goals }: StatsSettings
+	settings: StatsSettings
 ): Promise<LoadedRangeStats | null> {
-	const resolved = shiftRange(options.range, offset, now, weekStart)
+	const resolved = shiftRange(options.range, offset, now, settings.weekStart)
 	if (!resolved) return null
 
 	const start = resolved.start ?? store.earliestDate()
@@ -48,7 +48,7 @@ export async function loadRangeStats(
 		groupBy: options.groupBy,
 		filter: options.filter,
 		now,
-		...goals,
+		...settings,
 	})
 	return { range, stats, taskTags: latestTaskTags(logs) }
 }
@@ -77,11 +77,11 @@ export async function loadComparison(
 	options: StatsBlockOptions,
 	offset: number,
 	now: Date,
-	{ weekStart, ...goals }: StatsSettings
+	settings: StatsSettings
 ): Promise<Comparison | null> {
 	const { compare } = options
 	if (compare === 'none') return null
-	const shown = shiftRange(options.range, offset, now, weekStart)
+	const shown = shiftRange(options.range, offset, now, settings.weekStart)
 	if (!shown) return null
 	if (!shown.start) return NOTHING_TO_COMPARE_ALL_WITH
 
@@ -90,7 +90,13 @@ export async function loadComparison(
 	const earlier: EarlierPeriod[] = []
 	let logged = 0
 	for (let back = 1; earliest && logged < wanted; back++) {
-		const range = earlierRange(options.range, offset, back, now, weekStart)
+		const range = earlierRange(
+			options.range,
+			offset,
+			back,
+			now,
+			settings.weekStart
+		)
 		if (!range || range.end < earliest) break
 		const logs = await store.loadRange(addDays(range.start, -1), range.end)
 		const stats = computeRangeStats(logs, {
@@ -98,7 +104,7 @@ export async function loadComparison(
 			groupBy: options.groupBy,
 			filter: options.filter,
 			now,
-			...goals,
+			...settings,
 		})
 		const hasData = hasLoggedTime(logs, range)
 		if (hasData) logged++

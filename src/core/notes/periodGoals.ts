@@ -122,7 +122,11 @@ export function checkCountTarget(goal: CheckGoal): PeriodTarget | null {
 		: { target: goal.times ?? 0, atMost: true }
 }
 
-function goalTarget(goal: Goal): PeriodTarget | null {
+/**
+ * The target of a goal line as a number: minutes, the metric's value, or
+ * a yes/no goal's count of days (see checkCountTarget).
+ */
+export function lineTarget(goal: Goal): PeriodTarget | null {
 	switch (goal.kind) {
 		case 'time':
 			return { target: goal.minutes, atMost: goal.atMost }
@@ -151,7 +155,7 @@ export function taskPeriodTarget(
 			.flatMap((task) => task.goals)
 			.find((line) => sameMetricLine(line, goal) && line.period === goal.period)
 	)
-	return line ? goalTarget(line) : null
+	return line ? lineTarget(line) : null
 }
 
 /** taskPeriodTarget for the tag goal of a period. */

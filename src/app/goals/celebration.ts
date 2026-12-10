@@ -4,6 +4,7 @@ import type { GoalCard } from 'core/goals/goalCards'
 import { cardColor } from 'core/goals/goalStyle'
 import { typeSoundChain } from 'core/goals/goalSounds'
 import { afterLastInput } from 'app/kit/lastInput'
+import { periodRules } from 'app/kit/periodNotes'
 import type TaskTimeTracker from 'main'
 import { throwConfetti } from './confetti'
 import { showCelebrationNotice } from './goalNotices'
@@ -114,6 +115,7 @@ export class GoalCelebration {
 			vaultTasks.notes(),
 			{ date, cards, dayOver },
 			new Date(),
+			periodRules(this.plugin.settings),
 			this.plugin.settings.allGoalsLeftOut
 		)
 		const message = describeCelebration(cards, count)

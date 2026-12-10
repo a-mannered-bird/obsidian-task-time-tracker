@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { NO_OTHER_NOTES } from 'test/periods'
 import { parseTasks } from 'core/model/parser'
 import { goalCrossings, goalStates, noteGoalCards } from './goalCrossings'
 import {
@@ -21,7 +22,8 @@ function crossings(before: string[], after: string[]) {
 	const cards = (lines: string[]) =>
 		noteGoalCards(
 			{ date, dayEnd: null, tasks: parseTasks(lines), tagGoals: [] },
-			noon
+			noon,
+			NO_OTHER_NOTES
 		)
 	return goalCrossings(goalStates(cards(before)), cards(after))
 }

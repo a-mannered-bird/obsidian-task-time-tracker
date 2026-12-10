@@ -12,6 +12,8 @@ import {
 	isDayOver,
 	tagGoalCards,
 	type GoalCard,
+	type PeriodNotes,
+	type PeriodRules,
 	type GoalDayStatus,
 } from 'core/goals/goalCards'
 import { formatGoalNumber, goalKeyId, type GoalKey } from 'core/goals/goalEdits'
@@ -73,14 +75,16 @@ function shownCards(
 	log: DailyLog,
 	now: Date,
 	filter: GoalFilter,
-	dayOver: boolean
+	dayOver: boolean,
+	periods: PeriodNotes
 ): GoalCard[] {
+	const context = { ...periods, date: log.date }
 	const tagGoals = filter.tags.length
 		? log.tagGoals.filter((goal) => filter.tags.includes(goal.tag))
 		: log.tagGoals
 	return [
-		...goalCards(filter.keepTasks(log.tasks), now, dayOver),
-		...tagGoalCards(tagGoals, log.tasks, now, dayOver),
+		...goalCards(filter.keepTasks(log.tasks), now, dayOver, context),
+		...tagGoalCards(tagGoals, log.tasks, now, dayOver, context),
 	]
 }
 
@@ -93,9 +97,17 @@ export function computeAllGoals(
 	logs: DailyLog[],
 	range: { start: Date; end: Date },
 	now: Date,
+	periods: PeriodRules,
 	filter: GoalFilter = NO_FILTER
 ): GoalStatsRow | null {
-	const { days, reached, total } = judgeDays(logs, range, now, filter, [])
+	const { days, reached, total } = judgeDays(
+		logs,
+		range,
+		now,
+		periods,
+		filter,
+		[]
+	)
 	if (total === 0) return null
 	const metric = 'goals'
 	return {
@@ -126,9 +138,17 @@ export function computePerfectDays(
 	logs: DailyLog[],
 	range: { start: Date; end: Date },
 	now: Date,
+	periods: PeriodRules,
 	leftOut: GoalKey[]
 ): GoalStatsRow | null {
-	const { days, total } = judgeDays(logs, range, now, NO_FILTER, leftOut)
+	const { days, total } = judgeDays(
+		logs,
+		range,
+		now,
+		periods,
+		NO_FILTER,
+		leftOut
+	)
 	if (total === 0) return null
 	const metric = 'perfect-days'
 	const row = togetherRow(metric, days)
@@ -152,6 +172,7 @@ function judgeDays(
 	logs: DailyLog[],
 	range: { start: Date; end: Date },
 	now: Date,
+	periods: PeriodRules,
 	filter: GoalFilter,
 	leftOut: GoalKey[]
 ): { days: GoalStatsRow['days']; reached: number; total: number } {
@@ -165,7 +186,7 @@ function judgeDays(
 		if (!log) return { date, status: 'none' as const }
 		const dayOver = isDayOver(log, now)
 		const cards = countedInAllGoals(
-			shownCards(log, now, filter, dayOver),
+			shownCards(log, now, filter, dayOver, { ...periods, notes: logs }),
 			leftOut
 		)
 		const count = countGoals(cards)
@@ -202,7 +223,7 @@ export function computeGoalStats(
 	logs: DailyLog[],
 	range: { start: Date; end: Date },
 	now: Date,
-	ruleOf: AggregationRuleOf,
+	periods: PeriodRules,
 	filter: GoalFilter = NO_FILTER
 ): GoalStatsRow[] {
 	const byDay = new Map(
@@ -216,7 +237,10 @@ export function computeGoalStats(
 		const log = byDay.get(date.valueOf())
 		if (!log) continue
 		const dayOver = isDayOver(log, now)
-		const cards = shownCards(log, now, filter, dayOver)
+		const cards = shownCards(log, now, filter, dayOver, {
+			...periods,
+			notes: logs,
+		})
 		const seen = new Set<string>()
 		for (const card of cards) {
 			// A goal set twice in a note (two lines of a task) counts once.
@@ -234,7 +258,7 @@ export function computeGoalStats(
 			(a, b) =>
 				Number(a[0]!.card.tag !== null) - Number(b[0]!.card.tag !== null)
 		)
-		.map((list) => goalRow(list, days, ruleOf))
+		.map((list) => goalRow(list, days, periods.ruleOf))
 }
 
 function goalRow(

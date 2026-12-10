@@ -1,6 +1,7 @@
 import type {
 	AggregationRule,
 	Goal,
+	GoalPeriod,
 	MetricGoal,
 	TagGoal,
 } from 'core/model/types/goals'
@@ -15,9 +16,11 @@ import {
 	goalLabel,
 	METRIC_GOAL_EMOJI,
 	tagGoalCards,
+	tagTimeGoal,
 	TIME_GOAL_EMOJI,
 	TIME_GOAL_LABEL,
 	type GoalCard,
+	type PeriodRules,
 } from './goalCards'
 import {
 	findGoal,
@@ -25,8 +28,19 @@ import {
 	formatTargetField,
 	goalKeyId,
 	hasGoalKey,
+	keyPeriod,
 	type GoalKey,
 } from './goalEdits'
+import { periodOf, type PeriodSpan, type WeekStart } from 'core/notes/periods'
+import {
+	tagGoalTotal,
+	tagPeriodTarget,
+	taskGoalTotal,
+	taskPeriodTarget,
+	type PeriodDay,
+	type PeriodTarget,
+	type PeriodTotal,
+} from 'core/notes/periodGoals'
 import {
 	defaultAggregation,
 	formatGoalMinutes,
@@ -275,24 +289,47 @@ export type DatedTask = { date: Date; task: Task }
  * too, unless `skipMissing` (the goal's own setting): then only the days
  * holding the goal count. A day holding the goal without a target is
  * always skipped: it was chosen not to be judged. Past days are judged as
- * over ("at most" goals that stayed under count).
+ * over ("at most" goals that stayed under count). A period goal counts
+ * periods instead (see periodStreak).
  */
 export function goalStreak(
 	occurrences: DatedTask[],
 	key: GoalKey,
 	day: Date,
+	rules: PeriodRules,
 	skipMissing = false
 ): number {
+	const period = keyPeriod(key)
+	if (period !== 'day') {
+		const notes = occurrences.map(({ date, task }) => ({
+			date,
+			tasks: [task],
+			tagGoals: [],
+		}))
+		return periodStreak(notes, period, day, rules.weekStart, skipMissing, {
+			total: (days, line) =>
+				taskGoalTotal(days, key.taskName, line, rules.ruleOf, new Date()),
+			target: (days, line) => taskPeriodTarget(days, key.taskName, line),
+			line: (note) =>
+				note.tasks.map((task) => findGoal(task, key)).find(Boolean) ?? null,
+		})
+	}
 	const id = goalKeyId(key)
 	const metOn = new Map<number, DayVerdict>()
 	for (const { date, task } of occurrences) {
 		const time = startOfDay(date).valueOf()
 		if (time > startOfDay(day).valueOf() || metOn.get(time) === 'met') continue
 		// A past day's clocks are closed, so `now` only matters for today's.
-		const card = goalCards([task], new Date(), true).find((c) => c.id === id)
+		const card = goalCards([task], new Date(), true, {
+			...rules,
+			date,
+			notes: [],
+		}).find((c) => c.id === id)
 		if (card) metOn.set(time, verdictOf(card))
 	}
-	return countStreak(metOn, day, skipMissing)
+	return countStreak(metOn, startOfDay(day), skipMissing, (date) =>
+		addDays(date, -1)
+	)
 }
 
 /**
@@ -318,22 +355,110 @@ export function latestTarget(
 /** A note as the index holds it, for the tag goals' streaks. */
 export type DatedNote = { date: Date; tasks: Task[]; tagGoals: TagGoal[] }
 
-/** goalStreak for a tag goal, met on a day by its covered time. */
+/** goalStreak for a tag goal, met on a day, or a period, by its covered time. */
 export function tagGoalStreak(
 	notes: DatedNote[],
 	tag: string,
+	period: GoalPeriod,
 	day: Date,
+	rules: PeriodRules,
 	skipMissing = false
 ): number {
+	const ofTag = (note: PeriodDay) =>
+		note.tagGoals.find((goal) => goal.tag === tag && goal.period === period)
+	if (period !== 'day') {
+		return periodStreak(notes, period, day, rules.weekStart, skipMissing, {
+			total: (days) => tagGoalTotal(days, tag, new Date()),
+			target: (days) => tagPeriodTarget(days, tag, period),
+			line: (note) => {
+				const goal = ofTag(note)
+				return goal ? tagTimeGoal(goal) : null
+			},
+		})
+	}
 	const metOn = new Map<number, DayVerdict>()
 	for (const note of notes) {
 		const time = startOfDay(note.date).valueOf()
 		if (time > startOfDay(day).valueOf()) continue
-		const goals = note.tagGoals.filter((goal) => goal.tag === tag)
-		const [card] = tagGoalCards(goals, note.tasks, new Date(), true)
+		const goal = ofTag(note)
+		if (!goal) continue
+		const [card] = tagGoalCards([goal], note.tasks, new Date(), true, {
+			...rules,
+			date: note.date,
+			notes: [],
+		})
 		if (card) metOn.set(time, verdictOf(card))
 	}
-	return countStreak(metOn, day, skipMissing)
+	return countStreak(metOn, startOfDay(day), skipMissing, (date) =>
+		addDays(date, -1)
+	)
+}
+
+/** How a period goal is read from the notes, for its streak. */
+type PeriodReading = {
+	/** One of the goal's lines in the note, telling its kind and metric. */
+	line: (note: PeriodDay) => Goal | null
+	total: (days: PeriodDay[], line: Goal) => PeriodTotal
+	target: (days: PeriodDay[], line: Goal) => PeriodTarget | null
+}
+
+/**
+ * The periods in a row, ending with the one holding `day`, the goal was met:
+ * each judged whole against its latest target. The period still running
+ * counts once met and never ends the streak. A period without the goal ends
+ * it unless `skipMissing`; one whose latest line has no target is skipped.
+ */
+function periodStreak(
+	notes: PeriodDay[],
+	period: Exclude<GoalPeriod, 'day'>,
+	day: Date,
+	weekStart: WeekStart,
+	skipMissing: boolean,
+	reading: PeriodReading
+): number {
+	const current = periodOf(day, period, weekStart)
+	const bySpan = new Map<number, { span: PeriodSpan; notes: PeriodDay[] }>()
+	for (const note of notes) {
+		if (startOfDay(note.date) > startOfDay(day)) continue
+		const span = periodOf(note.date, period, weekStart)
+		const entry = bySpan.get(span.start.valueOf()) ?? { span, notes: [] }
+		entry.notes.push(note)
+		bySpan.set(span.start.valueOf(), entry)
+	}
+	const verdicts = new Map<number, DayVerdict>()
+	for (const [start, entry] of bySpan) {
+		const line = entry.notes.map(reading.line).find(Boolean)
+		if (!line) continue
+		const target = reading.target(entry.notes, line)
+		if (!target) {
+			verdicts.set(start, 'unjudged')
+			continue
+		}
+		const { achieved } = reading.total(entry.notes, line)
+		const running = start === current.start.valueOf()
+		const reached = target.atMost
+			? (achieved ?? 0) <= target.target
+			: achieved !== null && achieved >= target.target
+		const over = target.atMost && !reached
+		verdicts.set(
+			start,
+			running
+				? reached && !target.atMost
+					? 'met'
+					: over
+						? 'missed'
+						: 'unjudged'
+				: reached
+					? 'met'
+					: 'missed'
+		)
+	}
+	return countStreak(
+		verdicts,
+		current.start,
+		skipMissing,
+		(start) => periodOf(addDays(start, -1), period, weekStart).start
+	)
 }
 
 /** How a day counts in a goal's streak; `unjudged` without a target. */
@@ -345,13 +470,15 @@ function verdictOf(card: GoalCard): DayVerdict {
 }
 
 /**
- * Days in a row met, back from `day`: unjudged days are skipped, missing
- * ones end it or are skipped too with `skipMissing`.
+ * Days, or periods, in a row met, back from `from` by `previous`: unjudged
+ * ones are skipped, missing ones end it or are skipped too with
+ * `skipMissing`.
  */
 function countStreak(
 	verdicts: Map<number, DayVerdict>,
-	day: Date,
-	skipMissing: boolean
+	from: Date,
+	skipMissing: boolean,
+	previous: (date: Date) => Date
 ): number {
 	if (skipMissing) {
 		const days = [...verdicts]
@@ -361,7 +488,7 @@ function countStreak(
 		return missed === -1 ? days.length : missed
 	}
 	let streak = 0
-	for (let date = startOfDay(day); ; date = addDays(date, -1)) {
+	for (let date = from; ; date = previous(date)) {
 		const verdict = verdicts.get(date.valueOf())
 		if (verdict === 'met') streak++
 		else if (verdict !== 'unjudged') return streak

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import type { GoalKey } from './goalEdits'
+import { MONDAY_WEEKS, NO_OTHER_NOTES } from 'test/periods'
 import type { TimeGoal } from 'core/model/types/goals'
 import { defaultMetricColor, goalCards } from './goalCards'
 import {
@@ -33,7 +35,7 @@ const [run] = parseTasks([
 	'      [goal::weight 81,4/<80 kg]',
 	'      [clock::2026-08-16T07:00:00--2026-08-16T07:50:00]',
 ])
-const cards = goalCards([run!], now, false)
+const cards = goalCards([run!], now, false, { ...NO_OTHER_NOTES, date: now })
 
 describe('metric settings', () => {
 	const settings = { distance: { color: '#ff0000', emoji: '🏃' } }
@@ -168,8 +170,12 @@ describe('goalStreak', () => {
 			day(15, ['  [goal::cards 200/200]']),
 			day(16, ['  [goal::cards 250/200]']),
 		]
-		expect(goalStreak(occurrences, key, new Date(2026, 7, 16))).toBe(3)
-		expect(goalStreak(occurrences, key, new Date(2026, 7, 13))).toBe(0)
+		expect(
+			goalStreak(occurrences, key, new Date(2026, 7, 16), MONDAY_WEEKS)
+		).toBe(3)
+		expect(
+			goalStreak(occurrences, key, new Date(2026, 7, 13), MONDAY_WEEKS)
+		).toBe(0)
 	})
 
 	it('stops at a day without the task or without the goal', () => {
@@ -178,9 +184,16 @@ describe('goalStreak', () => {
 			day(15, ['  [goal::cards 200/200]']),
 			day(16, ['  [goal::cards 200/200]']),
 		]
-		expect(goalStreak(occurrences, key, new Date(2026, 7, 16))).toBe(2)
 		expect(
-			goalStreak([day(16, ['  [goal::1h]'])], key, new Date(2026, 7, 16))
+			goalStreak(occurrences, key, new Date(2026, 7, 16), MONDAY_WEEKS)
+		).toBe(2)
+		expect(
+			goalStreak(
+				[day(16, ['  [goal::1h]'])],
+				key,
+				new Date(2026, 7, 16),
+				MONDAY_WEEKS
+			)
 		).toBe(0)
 	})
 
@@ -193,8 +206,8 @@ describe('goalStreak', () => {
 			day(16, ['  [goal::cards 200/200]']),
 		]
 		const at = new Date(2026, 7, 16)
-		expect(goalStreak(occurrences, key, at, true)).toBe(3)
-		expect(goalStreak(occurrences, key, at, false)).toBe(2)
+		expect(goalStreak(occurrences, key, at, MONDAY_WEEKS, true)).toBe(3)
+		expect(goalStreak(occurrences, key, at, MONDAY_WEEKS, false)).toBe(2)
 	})
 
 	it('skips the days holding the goal without a target, whatever the setting', () => {
@@ -206,8 +219,8 @@ describe('goalStreak', () => {
 			day(16, ['  [goal::cards 30]']),
 		]
 		const at = new Date(2026, 7, 16)
-		expect(goalStreak(occurrences, key, at, false)).toBe(2)
-		expect(goalStreak(occurrences, key, at, true)).toBe(2)
+		expect(goalStreak(occurrences, key, at, MONDAY_WEEKS, false)).toBe(2)
+		expect(goalStreak(occurrences, key, at, MONDAY_WEEKS, true)).toBe(2)
 	})
 })
 
@@ -263,7 +276,8 @@ describe('tracker bars', () => {
 				'      [goal::stretched /yes]',
 			]),
 			now,
-			false
+			false,
+			{ ...NO_OTHER_NOTES, date: now }
 		)
 		const hidden = [{ taskName: 'Evening', metric: 'stretched', unit: '' }]
 		const { bars, badges } = trackerGoals(cards, hidden)
@@ -275,7 +289,8 @@ describe('tracker bars', () => {
 		const cards = goalCards(
 			parseTasks(['- [ ] Evening', '      [goal::snacks /no]']),
 			now,
-			false
+			false,
+			{ ...NO_OTHER_NOTES, date: now }
 		)
 		expect(trackerGoals(cards, [])).toEqual({ bars: [], badges: [] })
 	})
@@ -297,7 +312,8 @@ describe('tracker bars', () => {
 				'      [goal::stretched /yes]',
 			]),
 			now,
-			false
+			false,
+			{ ...NO_OTHER_NOTES, date: now }
 		)
 		expect(cards.map((card) => describeGoalBar(card, '•'))).toEqual([
 			'• snacks · Slipped',
@@ -309,9 +325,67 @@ describe('tracker bars', () => {
 		const [card] = goalCards(
 			parseTasks(['- [ ] Run', '      [goal::distance 8 km]']),
 			now,
-			false
+			false,
+			{ ...NO_OTHER_NOTES, date: now }
 		)
 		expect(describeGoalBar(card!, '•')).toBe('• distance · 8 km · no target')
+	})
+})
+
+describe('goalStreak of a period goal', () => {
+	const day = (month: number, date: number, lines: string[]) => ({
+		date: new Date(2026, month - 1, date),
+		task: parseTasks(['- [ ] Run', ...lines])[0]!,
+	})
+	const key: GoalKey = {
+		taskName: 'Run',
+		metric: 'distance',
+		unit: 'km',
+		period: 'week',
+	}
+	// Weeks of 3, 10 and 17 August 2026 met; the week of 27 July missed.
+	const occurrences = [
+		day(7, 27, ['  [goal::distance 5/30 km @week]']),
+		day(8, 3, ['  [goal::distance 30/30 km @week]']),
+		day(8, 4, ['  [goal::distance 2/30 km @week]']),
+		day(8, 10, ['  [goal::distance 18/30 km @week]']),
+		day(8, 13, ['  [goal::distance 12/30 km @week]']),
+		day(8, 17, ['  [goal::distance 31/30 km @week]']),
+	]
+
+	it('counts the weeks in a row met, each judged on all its days', () => {
+		// 18 + 12 meets the week of the 10th; 30 + 2 the week of the 3rd.
+		expect(
+			goalStreak(occurrences, key, new Date(2026, 7, 19), MONDAY_WEEKS)
+		).toBe(3)
+	})
+
+	it('lets the running week count once met, and never end the streak', () => {
+		const running = [
+			...occurrences.slice(0, -1),
+			day(8, 17, ['  [goal::distance 4/30 km @week]']),
+		]
+		expect(goalStreak(running, key, new Date(2026, 7, 19), MONDAY_WEEKS)).toBe(
+			2
+		)
+	})
+
+	it('ends at a week without the goal, unless its setting skips them', () => {
+		const gap = occurrences.filter(
+			({ date }) => date.getDate() !== 10 && date.getDate() !== 13
+		)
+		const at = new Date(2026, 7, 19)
+		expect(goalStreak(gap, key, at, MONDAY_WEEKS)).toBe(1)
+		expect(goalStreak(gap, key, at, MONDAY_WEEKS, true)).toBe(2)
+	})
+
+	it('judges a week by its latest target', () => {
+		const raised = [
+			...occurrences,
+			day(8, 14, ['  [goal::distance /40 km @week]']),
+		]
+		// 30 km in the week of the 10th falls short of the 40 set on Friday.
+		expect(goalStreak(raised, key, new Date(2026, 7, 19), MONDAY_WEEKS)).toBe(1)
 	})
 })
 
@@ -325,17 +399,38 @@ describe('tagGoalStreak', () => {
 		tagGoals: readTagGoals([goal]),
 	})
 
+	it("counts a tag's weeks in a row, covered time adding up over each", () => {
+		// Two days a week against 3h a week: 2h30m, then 4h and 4h.
+		const notes = [
+			note(10, 120, '#work 3h @week'),
+			note(11, 30, '#work 3h @week'),
+			note(17, 120, '#work 3h @week'),
+			note(18, 120, '#work 3h @week'),
+			note(24, 120, '#work 3h @week'),
+			note(25, 120, '#work 3h @week'),
+		]
+		const at = new Date(2026, 7, 25)
+		expect(tagGoalStreak(notes, '#work', 'week', at, MONDAY_WEEKS)).toBe(2)
+		expect(tagGoalStreak(notes, '#work', 'day', at, MONDAY_WEEKS)).toBe(0)
+	})
+
 	it("counts the days in a row the tag's covered time met its goal", () => {
 		const notes = [note(13, 60), note(14, 120), note(15, 180), note(16, 120)]
-		expect(tagGoalStreak(notes, '#work', new Date(2026, 7, 16))).toBe(3)
-		expect(tagGoalStreak(notes, '#admin', new Date(2026, 7, 16))).toBe(0)
+		expect(
+			tagGoalStreak(notes, '#work', 'day', new Date(2026, 7, 16), MONDAY_WEEKS)
+		).toBe(3)
+		expect(
+			tagGoalStreak(notes, '#admin', 'day', new Date(2026, 7, 16), MONDAY_WEEKS)
+		).toBe(0)
 	})
 
 	it('skips the days without the tag goal when asked', () => {
 		const notes = [note(13, 120), note(14, 120, '#admin 1h'), note(15, 120)]
 		const day = new Date(2026, 7, 15)
-		expect(tagGoalStreak(notes, '#work', day)).toBe(1)
-		expect(tagGoalStreak(notes, '#work', day, true)).toBe(2)
+		expect(tagGoalStreak(notes, '#work', 'day', day, MONDAY_WEEKS)).toBe(1)
+		expect(tagGoalStreak(notes, '#work', 'day', day, MONDAY_WEEKS, true)).toBe(
+			2
+		)
 	})
 })
 

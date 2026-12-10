@@ -2,6 +2,7 @@ import type {
 	CheckGoal,
 	Goal,
 	GoalLine,
+	GoalPeriod,
 	MetricGoal,
 	TagGoal,
 	TimeGoal,
@@ -14,12 +15,27 @@ import { CHART_COLORS } from 'core/model/chartColors'
 import {
 	answerValue,
 	formatGoal,
+	GOAL_PERIODS,
 	goalUnit,
 	isLimit,
 	targetOnly,
+	type AggregationRuleOf,
 } from 'core/model/goals'
+import {
+	daysThrough,
+	periodOf,
+	spanDays,
+	type WeekStart,
+} from 'core/notes/periods'
+import {
+	lineTarget,
+	tagGoalTotal,
+	taskGoalTotal,
+	type PeriodDay,
+	type PeriodTarget,
+} from 'core/notes/periodGoals'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
-import { formatTagGoal, tagCoveredMinutes } from 'core/model/tagGoals'
+import { formatTagGoal } from 'core/model/tagGoals'
 import {
 	formatTargetField,
 	goalKey,
@@ -67,7 +83,36 @@ export type GoalCard = {
 	state: GoalCardState
 	/** A clock counting toward the goal is running. */
 	running: boolean
+	/**
+	 * The note's own day of a period goal: its result, minutes, or `yes`
+	 * as 1; `achieved` is the period's so far. The same for a day's goal.
+	 */
+	dayValue: number | null
+	/**
+	 * The share of the period gone through the note's day, where an even
+	 * pace means something (totals, time, counts of days); null otherwise.
+	 */
+	pace: number | null
 }
+
+/**
+ * What a note's period goals are judged on: the other notes of their
+ * periods before the note's day, and how weeks start and metrics combine.
+ */
+export type PeriodContext = {
+	/** The note's day. */
+	date: Date
+	weekStart: WeekStart
+	/** Notes of the periods; the note's own day among them is left out. */
+	notes: PeriodDay[]
+	ruleOf: AggregationRuleOf
+}
+
+/** How weeks start and metrics combine, for period goals. */
+export type PeriodRules = Pick<PeriodContext, 'weekStart' | 'ruleOf'>
+
+/** A period context for any note: the other notes it may need. */
+export type PeriodNotes = Omit<PeriodContext, 'date'>
 
 export const TIME_GOAL_LABEL = 'time'
 export const TIME_GOAL_EMOJI = '⏱'
@@ -81,12 +126,14 @@ export function goalLabel(goal: Goal): string {
 
 /**
  * One card per goal line of the note's tasks, in note order. `dayOver`
- * says whether "at most" goals can be judged: the note's day has ended.
+ * says whether "at most" goals can be judged: the note's day has ended; a
+ * period goal's, once it is the period's last day.
  */
 export function goalCards(
 	tasks: Task[],
 	now: Date,
-	dayOver: boolean
+	dayOver: boolean,
+	periods: PeriodContext
 ): GoalCard[] {
 	return tasks.flatMap((task) =>
 		task.goals.map((goal): GoalCard => {
@@ -98,15 +145,35 @@ export function goalCards(
 				tag: null,
 				running: isRunning(task),
 			}
-			if (goal.kind === 'check') {
-				const state = checkState(goal, dayOver)
+			if (goal.period !== 'day') {
+				const ofTask = tasks.filter((t) => t.name === task.name)
+				const progress = periodProgress(
+					periods,
+					goal.period,
+					ofTask,
+					[],
+					(days) =>
+						taskGoalTotal(days, task.name, goal, periods.ruleOf, now).achieved
+				)
 				return {
 					...common,
 					goal,
-					achieved: answerValue(goal.achieved),
+					...judged(progress, lineTarget(goal), dayOver),
+					pace: paced(goal, periods.ruleOf) ? progress.pace : null,
+				}
+			}
+			if (goal.kind === 'check') {
+				const state = checkState(goal, dayOver)
+				const achieved = answerValue(goal.achieved)
+				return {
+					...common,
+					goal,
+					achieved,
 					target: answerValue(goal.target),
 					progress: state === 'open' ? 0 : 1,
 					state,
+					dayValue: achieved,
+					pace: null,
 				}
 			}
 			const achieved =
@@ -119,8 +186,106 @@ export function goalCards(
 				target,
 				progress: ringProgress(achieved, target, goal.atMost),
 				state: cardState(achieved, target, goal.atMost, dayOver),
+				dayValue: achieved,
+				pace: null,
 			}
 		})
+	)
+}
+
+/** A period goal's values on the note's day, before judging. */
+type PeriodProgress = {
+	achieved: number | null
+	dayValue: number | null
+	pace: number
+	/** The note's day is the period's last. */
+	lastDay: boolean
+}
+
+/**
+ * The period holding the note's day, through that day: the total `valueOf`
+ * gives over its days (the note's own tasks standing for its day) and
+ * over the note's day alone.
+ */
+function periodProgress(
+	periods: PeriodContext,
+	period: GoalPeriod,
+	tasks: Task[],
+	tagGoals: TagGoal[],
+	valueOf: (days: PeriodDay[]) => number | null
+): PeriodProgress {
+	const span = periodOf(periods.date, period, periods.weekStart)
+	const noteDay = startOfDay(periods.date)
+	const today: PeriodDay = { date: noteDay, tasks, tagGoals }
+	const earlier = daysThrough(periods.notes, span, noteDay).filter(
+		(note) => startOfDay(note.date).valueOf() !== noteDay.valueOf()
+	)
+	return {
+		achieved: valueOf([...earlier, today]),
+		dayValue: valueOf([today]),
+		pace: spanDays({ start: span.start, end: noteDay }) / spanDays(span),
+		lastDay: noteDay.valueOf() === span.end.valueOf(),
+	}
+}
+
+/**
+ * Totals, time and counts of days grow evenly over a period; an average,
+ * the lowest or the latest value has no pace.
+ */
+function paced(goal: Goal, ruleOf: AggregationRuleOf): boolean {
+	return goal.kind !== 'metric' || ruleOf(goal.metric, goal.unit) === 'sum'
+}
+
+/** A period goal's card values, judged against the note's own target. */
+function judged(
+	progress: PeriodProgress,
+	target: PeriodTarget | null,
+	dayOver: boolean
+): Pick<GoalCard, 'achieved' | 'target' | 'progress' | 'state' | 'dayValue'> {
+	const atMost = target?.atMost ?? false
+	const goal = target?.target ?? null
+	return {
+		achieved: progress.achieved,
+		target: goal,
+		progress: ringProgress(progress.achieved, goal, atMost),
+		state: cardState(
+			progress.achieved,
+			goal,
+			atMost,
+			dayOver && progress.lastDay
+		),
+		dayValue: progress.dayValue,
+	}
+}
+
+/** `this week`, `this month`, `this year`; nothing for a day. */
+export function periodPhrase(period: GoalPeriod): string {
+	return period === 'day' ? '' : `this ${period}`
+}
+
+/**
+ * A goal as a notice names it, with the period's values on a period goal's
+ * card: `distance 31/30 km`, `stretched 3 of 3 days`.
+ */
+export function describeCardGoal(card: GoalCard): string {
+	const { goal } = card
+	if (goal.period === 'day') return formatGoal(goal)
+	if (goal.kind === 'check') {
+		return `${goal.metric} ${card.achieved ?? 0} of ${card.target ?? 0} days`
+	}
+	if (goal.kind === 'time') return formatGoal({ ...goal, period: 'day' })
+	return formatGoal({ ...goal, achieved: card.achieved, period: 'day' })
+}
+
+/** Whether the note has a goal judged over a week, a month or a year. */
+export function hasPeriodGoals(note: {
+	tasks: Task[]
+	tagGoals: TagGoal[]
+}): boolean {
+	return (
+		note.tasks.some((task) =>
+			task.goals.some((goal) => goal.period !== 'day')
+		) || note.tagGoals.some((goal) => goal.period !== 'day')
 	)
 }
 
@@ -134,33 +299,44 @@ export function tagTimeGoal(goal: TagGoal): TimeGoal {
 	}
 }
 
-export function tagGoalKey(tag: string): GoalKey {
-	return { taskName: tag, metric: null, unit: '' }
+export function tagGoalKey(tag: string, period: GoalPeriod): GoalKey {
+	const key = { taskName: tag, metric: null, unit: '' }
+	return period === 'day' ? key : { ...key, period }
 }
 
 /**
  * One card per tag goal of the note, measured as the time covered by the
- * tasks carrying the tag (two of them at once count once).
+ * tasks carrying the tag (two of them at once count once); a period's
+ * over its days.
  */
 export function tagGoalCards(
 	tagGoals: TagGoal[],
 	tasks: Task[],
 	now: Date,
-	dayOver: boolean
+	dayOver: boolean,
+	periods: PeriodContext
 ): GoalCard[] {
 	return tagGoals.map((tagGoal) => {
-		const key = tagGoalKey(tagGoal.tag)
-		const achieved = tagCoveredMinutes(tasks, tagGoal.tag, now)
+		const key = tagGoalKey(tagGoal.tag, tagGoal.period)
+		const progress = periodProgress(
+			periods,
+			tagGoal.period,
+			tasks,
+			tagGoals,
+			(days) => tagGoalTotal(days, tagGoal.tag, now).achieved
+		)
 		return {
 			key,
 			id: goalKeyId(key),
 			title: tagGoal.tag,
 			tag: tagGoal.tag,
 			goal: tagTimeGoal(tagGoal),
-			achieved,
-			target: tagGoal.minutes,
-			progress: ringProgress(achieved, tagGoal.minutes, tagGoal.atMost),
-			state: cardState(achieved, tagGoal.minutes, tagGoal.atMost, dayOver),
+			...judged(
+				progress,
+				{ target: tagGoal.minutes, atMost: tagGoal.atMost },
+				dayOver
+			),
+			pace: tagGoal.period === 'day' ? null : progress.pace,
 			running: tasks.some(
 				(task) => task.tags.includes(tagGoal.tag) && isRunning(task)
 			),
@@ -460,16 +636,20 @@ export function goalSuggestions(
 	})
 }
 
-/** The tag goals of the latest earlier day that the note lacks. */
+/** The tag goals of the latest earlier day that the note lacks, period by period. */
 export function tagGoalSuggestions(
 	noteTagGoals: TagGoal[],
 	recentTagGoals: TagGoal[]
 ): GoalSuggestion[] {
-	const present = new Set(noteTagGoals.map((goal) => goal.tag))
+	const present = new Set(
+		noteTagGoals.map((goal) => goalKeyId(tagGoalKey(goal.tag, goal.period)))
+	)
 	return recentTagGoals
-		.filter((goal) => !present.has(goal.tag))
+		.filter(
+			(goal) => !present.has(goalKeyId(tagGoalKey(goal.tag, goal.period)))
+		)
 		.map((goal) => {
-			const key = tagGoalKey(goal.tag)
+			const key = tagGoalKey(goal.tag, goal.period)
 			return {
 				id: goalKeyId(key),
 				key,
@@ -541,21 +721,43 @@ export function restoreDismissals(
 }
 
 /**
- * A task's metric goals still to ask a result for: without one yet, or with
- * a target not reached (under an "at least" target, over an "at most" one).
- * A goal without a target is asked once, any result recording it. Time
- * goals are left out, their result coming from the clocks.
+ * The task's lines holding each metric's result: of the metric's lines
+ * (same kind and unit), the one of the shortest period.
+ */
+function resultLines(task: Task): (GoalLine & (MetricGoal | CheckGoal))[] {
+	const holders = new Map<string, GoalLine & (MetricGoal | CheckGoal)>()
+	for (const goal of task.goals) {
+		if (goal.kind === 'time') continue
+		const id = JSON.stringify([goal.kind, goal.metric, goalUnit(goal)])
+		const held = holders.get(id)
+		if (
+			!held ||
+			GOAL_PERIODS.indexOf(goal.period) < GOAL_PERIODS.indexOf(held.period)
+		) {
+			holders.set(id, goal)
+		}
+	}
+	return [...holders.values()].sort((a, b) => a.lineIndex - b.lineIndex)
+}
+
+/**
+ * A task's metric goals still to ask a result for, one per metric, on the
+ * line holding its result: without one yet, or with a day's target not
+ * reached (under an "at least" target, over an "at most" one). A goal
+ * without a target, or judged over a period, is asked once, any result
+ * recording the day. Time goals are left out, their result coming from the
+ * clocks.
  */
 export function unmetMetricGoals(task: Task): (MetricGoal | CheckGoal)[] {
-	return task.goals.filter(
-		(goal): goal is GoalLine & (MetricGoal | CheckGoal) =>
-			(goal.kind === 'check' && goal.achieved === null) ||
+	return resultLines(task).filter(
+		(goal) =>
+			goal.achieved === null ||
 			(goal.kind === 'metric' &&
-				(goal.achieved === null ||
-					(goal.target !== null &&
-						(goal.atMost
-							? goal.achieved > goal.target
-							: goal.achieved < goal.target))))
+				goal.period === 'day' &&
+				goal.target !== null &&
+				(goal.atMost
+					? goal.achieved > goal.target
+					: goal.achieved < goal.target))
 	)
 }
 
@@ -571,17 +773,21 @@ export function newlyTicked(before: Task[], after: Task[]): string[] {
 
 /**
  * The metric and yes/no goals of the note still without a result, target or
- * not; an avoidance says it counts as kept if left.
+ * not, once per metric; a period goal names its period, a day's avoidance
+ * says it counts as kept if left.
  */
 export function missingResults(tasks: Task[]): string[] {
 	return tasks.flatMap((task) =>
-		task.goals
-			.filter((goal) => goal.kind !== 'time' && goal.achieved === null)
-			.map((goal) =>
-				goal.kind === 'check' && goal.target === false
-					? `${task.name} · ${goalLabel(goal)} (counts as kept if left)`
-					: `${task.name} · ${goalLabel(goal)}`
-			)
+		resultLines(task)
+			.filter((goal) => goal.achieved === null)
+			.map((goal) => {
+				const name = `${task.name} · ${goalLabel(goal)}`
+				if (goal.period !== 'day')
+					return `${name} (${periodPhrase(goal.period)})`
+				return goal.kind === 'check' && goal.target === false
+					? `${name} (counts as kept if left)`
+					: name
+			})
 	)
 }
 
