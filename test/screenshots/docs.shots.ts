@@ -154,6 +154,15 @@ describe('Documentation screenshots', () => {
 		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('goals-tab'))
 	})
 
+	it('shows a weekly goal card', async () => {
+		const card = browser.$(
+			'[role="listitem"][aria-label="Run · distance (this week)"]'
+		)
+		await card.scrollIntoView({ block: 'center' })
+		await settle()
+		await card.saveScreenshot(shot('period-goal'))
+	})
+
 	it('shows the goals tab once all goals are reached', async () => {
 		const path = demoTodayNote()
 		const note = await obsidianPage.read(path)

@@ -64,10 +64,12 @@ To add one, type its name in **Add goal** or **Set goal…** and pick **New yes/
 
 A goal can count over a week, a month or a year: "run 30 km a week", "10h of piano a month", "read 20 books a year". You still record a result each day; the goal adds the days up. Weeks start on Monday, or on the day set in **First day of the week** in the settings.
 
+![A weekly distance goal: 10 km recorded today, 32 km this week for a target of 30, its ring full](../assets/period-goal.png)
+
 - **Adding one:** in **Add goal**, **Set goal…** and **Set tag goal…**, choose the period in **Per** under the target: Day, Week, Month or Year. It starts on the period the goal had last time.
 - **The card** shows the period so far, up to the note's day: `[8] · week 22 / 30 km`. The field is that day's result, which − / + and typing change; `week 22` is the total of the week. A metric that averages says so: `week avg 7.1`. On a past note, the card shows the week as it stood that day, never later days.
 - **The pace mark**, a small tick on the ring, shows where an even pace would be by that day: Wednesday is three sevenths of the week. Hover the ring for `22 km of 30 km · on pace (expected 13 km)` or `behind pace by 4 km`. Averages have no pace.
-- **Reached:** the goal stamps its badge and chimes the moment the period's total crosses its target, `Goal reached this week`, and stays done on the following days. A limit turns red as soon as the period goes over it, and counts as kept once the period ends.
+- **Reached:** the goal stamps its badge and chimes the moment the period's total crosses its target, and stays done on the following days. A time or tag goal crossed by its clocks also gets a notice, `Goal reached this week`, as a daily one does. A limit turns red as soon as the period goes over it, and counts as kept once the period ends.
 - **A daily and a weekly goal together:** a task can have both, like "at least 5 km a run, 30 km a week". The day's result is recorded once and counts for both.
 - **Changing the target** during the week: the latest one counts for the whole week. To change a goal from daily to weekly, add the weekly goal and delete the daily one.
 - **Streaks** count weeks (months, years) in a row; the week still running counts once it is met and never breaks a streak.

@@ -70,6 +70,10 @@ export const TIPS: readonly Tip[] = [
 		text: 'Tracking a pace or your weight? In Manage goals, set "Total shows" to the average or the latest result instead of the sum.',
 	},
 	{
+		id: 'period-goals',
+		text: 'A goal can count over a week, a month or a year: "30 km a week", "stretch 3 times a week". Pick it under "Per" when you add a goal.',
+	},
+	{
 		id: 'shift-select',
 		text: 'In the manager, Shift-click a checkbox to select every row in between.',
 		desktopOnly: true,
