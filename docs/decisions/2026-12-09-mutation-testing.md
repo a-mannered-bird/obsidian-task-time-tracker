@@ -1,6 +1,6 @@
 # Mutation testing
 
-Decided on 2026-12-09. Built in [Phase 32: Mutation testing](../../PLAN.md#phase-32-mutation-testing).
+Decided on 2026-12-09. Built in [Phase 34: Mutation testing](../../PLAN.md#phase-34-mutation-testing).
 
 Coverage says a line ran under a test; it cannot say whether a test would fail if that line were wrong. Mutation testing measures that: [StrykerJS](https://stryker-mutator.io/docs/stryker-js/introduction/) changes the code one small edit at a time (`>` to `>=`, a condition to `true`, a string to `""`) and runs the tests covering it; a change no test notices is a gap in the assertions.
 

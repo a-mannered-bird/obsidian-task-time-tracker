@@ -1,6 +1,6 @@
 # Goal alerts and sync
 
-Decided on 2026-12-09. Built in [Phase 34: Goal alerts and sync](../../PLAN.md#phase-34-goal-alerts-and-sync).
+Decided on 2026-12-09. Built in [Phase 35: Goal alerts and sync](../../PLAN.md#phase-35-goal-alerts-and-sync).
 
 With the vault synced between devices, the goal alerts (crossing sounds and notices, warnings, the perfect day celebration) fired twice: once on the device where the clock ran or the result was typed, again on every other device when the note arrived, since the alerts only compare a note with what they last saw. A device starting or waking up also alerted from notes not synced yet: a clock stopped on the computer still runs in the phone's copy, so the phone's minute tick crossed a goal that was never crossed. Builds on [Goals](2026-11-18-goals.md) (the crossings and the goal watch), [Goal warnings](2026-12-08-goal-warnings.md) and [All goals reached](2026-12-04-all-goals-reached.md).
 

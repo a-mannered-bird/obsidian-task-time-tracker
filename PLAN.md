@@ -439,7 +439,7 @@ Decisions: [Yes/no goals](docs/decisions/2026-12-09-yes-no-goals.md).
 - [x] E2E: answering on the card and clearing it (exact markdown), the tick prompt, a merge of two yes/no metrics (exact markdown). (2026-12-09: `test/specs/yesNoGoals.e2e.ts`, with adding a goal to avoid from the Add goal card.)
 - [x] Guide (goals, note format, task management, stats) and screenshots. (2026-12-09: the demo's Run has `stretching yes/yes` and Cooking `takeaway /no`, Deep work's goal is a suggestion, five goals to reach; the screenshots' sidebar is 400px wide, for cards two by two.)
 
-## Phase 32: Mutation testing
+## Phase 34: Mutation testing
 
 Decisions: [Mutation testing](docs/decisions/2026-12-09-mutation-testing.md).
 
@@ -454,7 +454,7 @@ After the product settles, and after i18n:
 - [ ] Decide on a weekly CI job (read only, report as an artifact) and a break threshold under the score reached.
 - [ ] Stryker 10.x once `svelte-preprocess` accepts Babel 8.
 
-## Phase 34: Goal alerts and sync
+## Phase 35: Goal alerts and sync
 
 Decisions: [Goal alerts and sync](docs/decisions/2026-12-09-goal-alerts-and-sync.md).
 
@@ -463,6 +463,21 @@ Decisions: [Goal alerts and sync](docs/decisions/2026-12-09-goal-alerts-and-sync
 - [x] Goal alerts: outside changes move the baseline silently (warnings still close), the wait after a start or a wake, the first look, the missed notices; "last awake" in the vault's local storage. (2026-12-09: the wait starts at load and counts the vault's events from layout ready; `app.loadLocalStorage` needs Obsidian 1.8.7, the `minAppVersion` already.)
 - [x] E2E: specs that crossed goals by writing the note from outside now do it on the device; a note written from outside crossing nothing. (2026-12-09: `writeOnDevice` in `test/specs/support/vault.ts` writes as the plugin does; four specs of `goals` and `allGoals` use it for their crossing change.)
 - [x] Guide (goals). (2026-12-09: "On several devices" under Done badges and sounds.)
+
+## Phase 36: Period goals
+
+Decisions: [Period goals](docs/decisions/2026-12-10-period-goals.md).
+
+- [ ] Core, model: the `@week` / `@month` / `@year` token (full-width `＠` read, ASCII written) and `Nx` on yes/no goals in the parser and formatter; one goal per period in `combineGoals` and the merge rule; the line holding the day's result (the shortest period's) and moving it when that goal is deleted; the new issues (result on two lines, misplaced `Nx`, unit ending with a period token, unknown period); unit tests.
+- [ ] Core, periods: the "First day of the week" setting replacing the hardcoded Monday of `stats/ranges.ts`; the period of a date; combining a period (metric rule, days without a value, every day's clocks for time and tag goals, the last target wins); yes/no frequency counts; unit tests.
+- [ ] Core, goals: the card's and bar's values (period total through the note's day, the note's target, pace tick), crossings and celebration on the period total (the "at most" kept at the end of the period, End day on its last day), left out of all goals reached, streaks in periods with the period-aware skip, the prompts asked, the notice texts; per-goal settings keyed by period (daily key unchanged), migrated on rename and merge; goal warnings on the period's time left; unit tests.
+- [ ] Goals tab: the period card (title, today's field beside the period total, pace tick, the segmented ring of frequency goals), the "Per" choice and the "How often?" step in Add goal, Set goal…, Add tag goal and Set tag goal…, the period-aware skip label, Group by: Period with its header summary.
+- [ ] Tracker: the shortest period's bar per task and metric, the next one when hidden, longer periods in the tooltip; period bars with the pace tick.
+- [ ] Settings: "First day of the week" (Monday, Sunday, Saturday).
+- [ ] Stats: period rows (overlapping periods judged whole, "Weeks met", a dot per period, trend), period time goals in the main table's `⏱ %`; unit tests.
+- [ ] Manage goals: the periods in use on each row, actions across periods.
+- [ ] E2E: adding a weekly goal beside a daily one and recording a result (exact markdown, the result on the daily line), deleting the daily goal (the result moved), a weekly goal crossed from an earlier day's result, a yes/no frequency goal, a rename merging period goals (exact markdown).
+- [ ] Guide (goals, note format, stats, settings, task management), tips if one describes goals, and screenshots (a weekly goal in the demo vault).
 
 ## Later
 
@@ -473,7 +488,7 @@ Decisions: [Goal alerts and sync](docs/decisions/2026-12-09-goal-alerts-and-sync
 - [ ] Charts: a donut for tag share, if needed. (Tooltips done: the per-day bars and the table cells, Phases 3 and 12.)
 - [ ] Release pipeline: build `main.js` in CI, GitHub release, community plugin submission.
 - [ ] Dependabot for GitHub Actions: the workflow's actions are pinned to commit hashes (see [Test coverage](docs/decisions/2026-12-08-test-coverage.md)), so updates are manual until Dependabot opens them as pull requests.
-- [ ] i18n, once the UI wording settles: the plugin's text in locale files, the language from `getLanguage()` (Obsidian 1.8.7 and later), English as the fallback, typed keys. Before the full Stryker pass of Phase 32: with the wording out of `src/core/` and its keys typed, wording mutants disappear. To check first: whether the `obsidianmd` sentence-case lint can still check text kept in locale files.
+- [ ] i18n, once the UI wording settles: the plugin's text in locale files, the language from `getLanguage()` (Obsidian 1.8.7 and later), English as the fallback, typed keys. Before the full Stryker pass of Phase 34: with the wording out of `src/core/` and its keys typed, wording mutants disappear. To check first: whether the `obsidianmd` sentence-case lint can still check text kept in locale files.
 - [ ] ~~Improve the daily view's tag legend (currently a plain list of styled tag names; needs a clearer layout/design).~~ Dropped (2026-11-13): tag mappings no longer style text (bold / italic / underline removed), so there is no legend left.
 - [x] Add a custom color per tag mapping in the settings, used in the legend (and by extension in table rows / charts). Done with the tag goals (2026-11-24), edited from the Tags tab since 2026-11-26.
 - [ ] Redo the daily view's stats tab (removed 2026-11-17), once the `task-stats` block improvements have landed, reusing its components.
