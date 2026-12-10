@@ -36,12 +36,21 @@ export type PromptField = {
 	preview?: (value: string) => string | null
 }
 
+/** A dropdown under the fields, reported as soon as it changes. */
+export type PromptDropdown = {
+	label: string
+	options: { value: string; label: string }[]
+	value: string
+	onChange: (value: string) => void
+}
+
 type PromptOptions = {
 	title: string
 	description?: string
 	confirmText?: string
 	/** A checkbox by the buttons, applied as soon as it changes. */
 	checkbox?: PromptCheckbox
+	dropdown?: PromptDropdown
 }
 
 type Options = PromptOptions & PromptField
@@ -54,12 +63,14 @@ export async function promptText(
 	app: App,
 	options: Options
 ): Promise<string | null> {
-	const { title, description, confirmText, checkbox, ...field } = options
+	const { title, description, confirmText, checkbox, dropdown, ...field } =
+		options
 	const values = await promptFields(app, {
 		title,
 		description,
 		confirmText,
 		checkbox,
+		dropdown,
 		fields: [field],
 	})
 	return values?.[0] ?? null
@@ -109,6 +120,19 @@ class TextPromptModal extends Modal {
 			const input = this.addField(field)
 			if (index === 0) focusInput(input, { select: true })
 		})
+		const { dropdown } = this.options
+		if (dropdown) {
+			new Setting(this.contentEl).setName(dropdown.label).addDropdown((menu) =>
+				menu
+					.addOptions(
+						Object.fromEntries(
+							dropdown.options.map(({ value, label }) => [value, label])
+						)
+					)
+					.setValue(dropdown.value)
+					.onChange(dropdown.onChange)
+			)
+		}
 
 		// Obsidian's own layout for a "don't ask again" box: on the left of
 		// the buttons' row.

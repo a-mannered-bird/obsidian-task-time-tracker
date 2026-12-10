@@ -7,6 +7,7 @@ import {
 	allGoalsState,
 	countedInAllGoals,
 	describeAllGoals,
+	describeGroupReached,
 	describeCelebration,
 	goalAlert,
 	reachedBadges,
@@ -490,5 +491,20 @@ describe('describeCelebration', () => {
 		expect(notice(cards(mixed))).toBe(
 			'🎉 All 2 goals reached. Just stay under your limit goals for the rest of the day.'
 		)
+	})
+})
+
+describe('describeGroupReached', () => {
+	it('heads a period group with the goals reached in it', () => {
+		const week = cards([
+			'- [ ] Run',
+			'      [goal::distance 31/30 km @week]',
+			'      [goal::swims /3 @week]',
+			'      [goal::notes 4 @week]',
+		])
+		expect(describeGroupReached('this week', week)).toBe(
+			'This week · 1 of 2 reached'
+		)
+		expect(describeGroupReached('this week', [])).toBe('This week')
 	})
 })

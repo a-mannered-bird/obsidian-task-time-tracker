@@ -14,6 +14,7 @@ import {
 	goalUnit,
 	metricTarget,
 	parseGoalDuration,
+	splitPeriod,
 } from 'core/model/goals'
 import { TaskNote } from 'core/model/note'
 
@@ -460,6 +461,38 @@ export function metricNameProblem(name: string): string | null {
 export function parseTypedAnswer(text: string): boolean | null {
 	const word = text.trim().toLowerCase()
 	return word === 'yes' ? true : word === 'no' ? false : null
+}
+
+/**
+ * A target typed with a period after it (`30 km @week`), understood though
+ * not advertised: the text without it, and the period it names, else
+ * `chosen` (the prompt's own choice).
+ */
+export function typedPeriod(
+	text: string,
+	chosen: GoalPeriod
+): { text: string; period: GoalPeriod } {
+	const split = splitPeriod(text.trim())
+	return 'problem' in split || split.period === 'day'
+		? { text, period: chosen }
+		: { text: split.body, period: split.period }
+}
+
+/**
+ * How many days a yes/no period goal counts (`3` for `3x`): at least one
+ * for a goal to do; for an avoidance the slips allowed, 0 for none, which
+ * is the goal without a count.
+ */
+export function parseTypedCount(
+	text: string,
+	avoid: boolean
+): { times: number | null } | { error: string } {
+	const trimmed = text.trim()
+	if (!/^\d+$/.test(trimmed)) return { error: 'Type a whole number' }
+	const count = Number(trimmed)
+	if (avoid) return { times: count === 0 ? null : count }
+	if (count === 0) return { error: 'Type 1 or more' }
+	return { times: count === 1 ? null : count }
 }
 
 /** The step of the − / + buttons: 1, or the finest decimal the goal shows. */

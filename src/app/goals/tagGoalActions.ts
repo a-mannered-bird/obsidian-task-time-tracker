@@ -24,23 +24,18 @@ import {
 } from 'core/model/tagGoals'
 import { typedTag } from 'core/manage/taskEdits'
 import { pickOption } from 'app/kit/OptionSuggestModal'
-import { promptText } from 'app/kit/TextPromptModal'
+import { promptPerPeriod } from 'app/kit/periodPrompt'
+import { lastTagPeriod } from 'core/goals/goalStyle'
 import { showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
-import {
-	currentTarget,
-	noteIo,
-	readNoteContent,
-	targetIo,
-	wrote,
-} from 'app/vault/target'
+import { currentTarget, noteIo, targetIo, wrote } from 'app/vault/target'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
 
 /** Set a tag goal's target typed in its card: a duration, `<` for at most. */
 export async function setTagGoalTarget(
 	plugin: TaskTimeTracker,
 	file: TFile,
-	tag: string,
+	key: TagGoalKey,
 	typed: string
 ): Promise<void> {
 	const time = parseTypedTimeTargetEdit(typed)
@@ -48,11 +43,11 @@ export async function setTagGoalTarget(
 		showNotice(`${NOTICE_ICON.warning} ${time.error}.`)
 		return
 	}
-	const cardId = goalKeyId(tagGoalKey(tag, 'day'))
+	const cardId = goalKeyId(tagGoalKey(key.tag, key.period))
 	const edit = plugin.history.begin()
 	let written: TagGoal | null = null
 	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
-		updateTagGoal(content, { tag, period: 'day' }, (goal) => {
+		updateTagGoal(content, key, (goal) => {
 			written = { ...goal, ...timeTargetAfter(goal, time) }
 			plugin.goalWatch.expectCardTarget(file.path, cardId, tagTimeGoal(written))
 			return written
@@ -67,13 +62,12 @@ export async function setTagGoalTarget(
 export async function deleteTagGoal(
 	plugin: TaskTimeTracker,
 	file: TFile,
-	tag: string
+	key: TagGoalKey
 ): Promise<void> {
 	const edit = plugin.history.begin()
 	const recorder = recordWrites(noteIo(plugin, file, edit))
 	let deleted: TagGoal | null = null
 	const outcome = await rewriteNote(recorder.io, (content) => {
-		const key: TagGoalKey = { tag, period: 'day' }
 		deleted =
 			noteTagGoals(content).find((goal) => sameTagGoal(goal, key)) ?? null
 		return removeTagGoals(content, (goal) => sameTagGoal(goal, key))
@@ -85,24 +79,21 @@ export async function deleteTagGoal(
 
 /**
  * Set tag goal…: pick a tag (those used in the vault, most recent first,
- * minus those with a goal on this day; or type a new one), then its time
- * target. Written to the note's `tag_goals`, with Change and Undo.
+ * or type a new one), then its time target and period; one already set
+ * for that period is replaced. Written to the note's `tag_goals`, with
+ * Change and Undo.
  */
 export async function setTagGoalFlow(plugin: TaskTimeTracker): Promise<void> {
 	const target = await currentTarget(plugin)
 	if (!target) return
 	await plugin.vaultTasks.ensureBuilt()
-	const content = target.file ? await readNoteContent(plugin, target.file) : ''
-	const taken = new Set(noteTagGoals(content).map((goal) => goal.tag))
+	const tags = plugin.vaultTasks.tagsByRecency()
 	const tag = await pickOption(plugin.app, {
 		placeholder: 'Set a time goal for which tag?',
-		options: plugin.vaultTasks
-			.tagsByRecency()
-			.filter((t) => !taken.has(t))
-			.map((t) => ({ label: t, value: t })),
+		options: tags.map((t) => ({ label: t, value: t })),
 		create: (query) => {
 			const typed = typedTag(query)
-			return typed && !taken.has(typed)
+			return typed && !tags.includes(typed)
 				? [{ label: `➕ New tag "${typed}"`, value: typed }]
 				: []
 		},
@@ -115,21 +106,25 @@ async function promptTagGoal(
 	plugin: TaskTimeTracker,
 	tag: string
 ): Promise<void> {
-	const typed = await promptText(plugin.app, {
-		title: `Time goal for ${tag}`,
-		description:
-			'Time covered by the tasks carrying the tag. Put < in front for at most, like <2h.',
-		label: 'Target',
-		placeholder: '6h',
-		validate: (text) => {
-			const time = parseTypedTimeTarget(text)
-			return 'error' in time ? time.error : null
+	const typed = await promptPerPeriod(
+		plugin.app,
+		{
+			title: `Time goal for ${tag}`,
+			description:
+				'Time covered by the tasks carrying the tag. Put < in front for at most, like <2h.',
+			label: 'Target',
+			placeholder: '6h',
+			validate: (text) => {
+				const time = parseTypedTimeTarget(text)
+				return 'error' in time ? time.error : null
+			},
 		},
-	})
+		lastTagPeriod(plugin.vaultTasks.notes(), tag)
+	)
 	if (typed === null) return
-	const time = parseTypedTimeTarget(typed)
+	const time = parseTypedTimeTarget(typed.text)
 	if ('error' in time) return
-	const goal: TagGoal = { tag, ...time, period: 'day' }
+	const goal: TagGoal = { tag, ...time, period: typed.period }
 
 	const target = await currentTarget(plugin)
 	if (!target) return

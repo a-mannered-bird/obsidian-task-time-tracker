@@ -11,6 +11,8 @@ A goal is a target for a task or a tag on a given day: "at least 3h of deep work
 - **Yes/no goals** are something to do or to avoid alongside the task: "stretched" after a run, "no snacks" in the evening. You answer them; there is no number.
 - **Tag goals** are time goals over every task carrying a tag: `#work 6h`, `#leisure <2h`.
 
+Any of them can be judged over a [week, a month or a year](#weekly-monthly-and-yearly-goals) instead of a day: "30 km a week", "stretch 3 times a week", "#work 30h a week".
+
 A target starting with `<` is a maximum; anything else is a minimum. An "at least" goal is done once reached; an "at most" goal turns red as soon as it is over its limit, and counts as met when the day ends under it.
 
 ## The Goals tab
@@ -19,8 +21,8 @@ The Goals tab of the daily view shows one card per goal of the day, grouped by t
 
 - **Add goal**, the first card, adds a goal: pick a task or a tag, then a metric (or a new one, or time), then the target. A goal of your own can start without one: leave the target empty, or type only the unit for a new metric.
 - **Suggestions:** for every task of the day, the goals of the last day it had some are offered as faded cards. Nothing is written until you accept a card; ✕ dismisses it for the day. The toolbar above the cards accepts or rejects them all at once, or brings back those you rejected.
-- **Group by** shows the cards by task (the default), by first tag, or side by side.
-- **Tags**, the last group, holds the tag goals, with its own Add tag goal card.
+- **Group by** shows the cards by task (the default), by first tag, side by side, or by period: Today, This week, This month, This year, each heading saying how many of its goals are reached.
+- **Tags**, the last group, holds the tag goals, with its own Add tag goal card. Grouped by period, tag goals join their period instead, and Add tag goal sits beside Add goal.
 
 ### Days without a target
 
@@ -28,18 +30,18 @@ A goal of your own can go without a target on some days: you still record its re
 
 Each card's ⋯ menu has two parts: what all the goals of the metric share, then what belongs to this goal alone. On a `distance` goal:
 
-| Entry                                 | What it changes                                               |
-| ------------------------------------- | ------------------------------------------------------------- |
-| **Color of distance goals…**          | Every distance goal, whatever the task                        |
-| **Change unit of distance goals…**    | Every distance goal, in every note; values are not converted  |
-| **Manage distance goals**             | Opens [Manage goals](task-management.md#goals) on that metric |
-| **Goal done badge…**                  | This task's distance goal, on every day                       |
-| **Goal sound…**                       | This task's distance goal, on every day                       |
-| **Skip days without goal in streaks** | This task's distance goal, on every day                       |
-| **Leave out of perfect days**         | This task's distance goal, on every day                       |
-| **Hide goal bar in tracker**          | This task's distance goal, on every day                       |
-| **Remove target**                     | The goal of this note keeps its result, without a target      |
-| **Delete goal (this note only)**      | The goal of this note; other days keep theirs                 |
+| Entry                                 | What it changes                                                                                       |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Color of distance goals…**          | Every distance goal, whatever the task                                                                |
+| **Change unit of distance goals…**    | Every distance goal, in every note; values are not converted                                          |
+| **Manage distance goals**             | Opens [Manage goals](task-management.md#goals) on that metric                                         |
+| **Goal done badge…**                  | This task's distance goal, on every day                                                               |
+| **Goal sound…**                       | This task's distance goal, on every day                                                               |
+| **Skip days without goal in streaks** | This task's distance goal, on every day; a weekly goal skips weeks                                    |
+| **Leave out of perfect days**         | This task's distance goal, on every day; not on a weekly, monthly or yearly goal, never part of a day |
+| **Hide goal bar in tracker**          | This task's distance goal, on every day                                                               |
+| **Remove target**                     | The goal of this note keeps its result, without a target                                              |
+| **Delete goal (this note only)**      | The goal of this note; other days keep theirs                                                         |
 
 On a time or tag goal, **Goal warnings…** follows **Goal sound…**: [its own warnings](#warnings-before-the-limit), on every day. On a tag goal, the first part holds the tag's color.
 
@@ -58,13 +60,28 @@ The answer shows under the ring, and its button stays highlighted; click it agai
 
 To add one, type its name in **Add goal** or **Set goal…** and pick **New yes/no goal "…"**, then **Do it** or **Avoid it**. Picking a yes/no goal you already have skips straight to that choice, with its last direction selected. **Change to avoid …** or **Change to do …** in the card's ⋯ menu turns it into its opposite, its answer cleared. A yes/no goal has no unit, and its ⋯ menu has no **Remove target**.
 
+### Weekly, monthly and yearly goals
+
+A goal can count over a week, a month or a year: "run 30 km a week", "10h of piano a month", "read 20 books a year". You still record a result each day; the goal adds the days up. Weeks start on Monday.
+
+- **Adding one:** in **Add goal**, **Set goal…** and **Set tag goal…**, choose the period in **Per** under the target: Day, Week, Month or Year. It starts on the period the goal had last time.
+- **The card** shows the period so far, up to the note's day: `[8] · week 22 / 30 km`. The field is that day's result, which − / + and typing change; `week 22` is the total of the week. A metric that averages says so: `week avg 7.1`. On a past note, the card shows the week as it stood that day, never later days.
+- **The pace mark**, a small tick on the ring, shows where an even pace would be by that day: Wednesday is three sevenths of the week. Hover the ring for `22 km of 30 km · on pace (expected 13 km)` or `behind pace by 4 km`. Averages have no pace.
+- **Reached:** the goal stamps its badge and chimes the moment the period's total crosses its target, `Goal reached this week`, and stays done on the following days. A limit turns red as soon as the period goes over it, and counts as kept once the period ends.
+- **A daily and a weekly goal together:** a task can have both, like "at least 5 km a run, 30 km a week". The day's result is recorded once and counts for both.
+- **Changing the target** during the week: the latest one counts for the whole week. To change a goal from daily to weekly, add the weekly goal and delete the daily one.
+- **Streaks** count weeks (months, years) in a row; the week still running counts once it is met and never breaks a streak.
+- **All goals reached** is about the day, so weekly, monthly and yearly goals are left out of it.
+
+A **yes/no goal** can count days instead: after **Do it** or **Avoid it**, **How often?** offers **Every day**, **Times per week…**, **Times per month…** and **Times per year…**. "Stretch 3 times a week" is done on the third day answered **Done**; its ring has one segment per day and its title counts them, `stretched · 2 of 3 this week`. A goal to avoid takes the slips allowed: "no snacks, 2 slips a week" turns red on the third slip. A day left unanswered counts neither way.
+
 ### In the tracker
 
 Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its emoji to open the card on the Goals tab. A yes/no goal shows as its emoji beside the bars, faded until answered, in full color once done, struck through in red when missed; click it to answer. A task with only yes/no goals has no badge in the tracker. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one. A goal without a target that day shows as a dotted line, which records a result all the same.
 
 ### Results asked when you tick
 
-When you tick a task from the plugin (its checkbox, Done, a "tick" command, End day), the plugin asks for the result of each of its goals not reached yet, one after another. Dismiss a prompt to skip that goal. Every yes/no goal not answered yet is asked too, goals to avoid included, in case you forgot a slip: its prompt has the same two buttons as the card. End day lists the goals still without a result in its confirmation; a goal to avoid is marked "counts as kept if left".
+When you tick a task from the plugin (its checkbox, Done, a "tick" command, End day), the plugin asks for the result of each of its goals not reached yet, one after another. A weekly, monthly or yearly goal is asked for the day's result while the day has none, its prompt showing where the period stands: `Run · distance (this week 22 / 30 km)`. Dismiss a prompt to skip that goal. Every yes/no goal not answered yet is asked too, goals to avoid included, in case you forgot a slip: its prompt has the same two buttons as the card. End day lists the goals still without a result in its confirmation; a goal to avoid is marked "counts as kept if left".
 
 ### Done badges and sounds
 
@@ -152,7 +169,8 @@ The format is `[goal::<metric> <result>/<target> <unit>]`:
 - the **metric** is the text before the first number; when its name contains a digit, end it with a colon: `[goal::5k pace: 5.2/<5 min/km]`;
 - the **result** and the **target** are optional numbers, with `.` or `,` as decimal separator; for a **yes/no goal**, they are `yes` or `no`, without a unit: `[goal::stretched yes/yes]` is done, `[goal::snacks /no]` is "no snacks", not answered yet, and `[goal::snacks yes/no]` slipped;
 - the **unit** is free text, kept as written and never converted;
-- a **time goal** has no metric and a duration with `h` or `m`: `[goal::1h30m]`. Its result comes from the clocks and is never written.
+- a **time goal** has no metric and a duration with `h` or `m`: `[goal::1h30m]`. Its result comes from the clocks and is never written;
+- a **period** at the end judges the goal over a week, a month or a year: `[goal::distance /30 km @week]`, `[goal::10h @month]`. A yes/no goal can count days before it: `[goal::stretched /yes 3x @week]`, `[goal::snacks /no 2x @week]` for two slips allowed. When a task has a daily and a weekly goal of one metric, the day's result is written on the daily line.
 
 A metric name cannot end with the word `yes` or `no`, which would read as an answer.
 
@@ -161,6 +179,7 @@ Tag goals go in the note's frontmatter:
 ```yaml
 tag_goals:
   - '#work 6h'
+  - '#work 30h @week'
   - '#leisure <2h'
 ```
 

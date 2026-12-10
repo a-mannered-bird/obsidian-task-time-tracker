@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { periodNotes } from 'app/kit/periodNotes'
+	import { periodRules } from 'app/kit/periodNotes'
 	import { Menu } from 'obsidian'
 	import { onMount } from 'svelte'
 	import { endDay } from './completeJournal'
@@ -33,7 +33,7 @@
 		noteDayHeading,
 		type OvernightNote,
 	} from 'core/tracking/overnight'
-	import { goalCards, isDayOver } from 'core/goals/goalCards'
+	import { goalCards, hasPeriodGoals, isDayOver } from 'core/goals/goalCards'
 	import { taskIssuesInNote, type IssuesByName } from 'core/manage/vaultIssues'
 	import { tagSlot } from 'core/tracking/rowTags'
 	import type { ViewControl } from 'core/tracking/shortcuts'
@@ -126,6 +126,21 @@
 
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
 	const metricSettings = $derived(plugin.liveSettings.current.metricSettings)
+	const weekStart = $derived(plugin.liveSettings.current.firstDayOfWeek)
+	/** Bumped when any note changes, or the index is built: bars of period goals read the other notes. */
+	let notesVersion = $state(0)
+	const periods = $derived.by(() => {
+		void notesVersion
+		return {
+			...periodRules({ firstDayOfWeek: weekStart, metricSettings }),
+			notes: plugin.vaultTasks.isReady ? plugin.vaultTasks.notes() : [],
+		}
+	})
+	$effect(() => {
+		if (log && hasPeriodGoals(log) && !plugin.vaultTasks.isReady) {
+			void plugin.vaultTasks.ensureBuilt().then(() => notesVersion++)
+		}
+	})
 	const hiddenGoalBars = $derived(plugin.liveSettings.current.hiddenGoalBars)
 
 	const tasks = $derived(log?.tasks ?? [])
@@ -591,7 +606,11 @@
 		window.addEventListener('contextmenu', onRowContextMenu)
 		// Not through Svelte attributes: those make touchmove passive.
 		window.addEventListener('touchmove', onRowTouchMove, { passive: false })
+		const stopNotes = plugin.dailyLogs.viewUpdates.onChange(
+			() => notesVersion++
+		)
 		return () => {
+			stopNotes()
 			window.removeEventListener('pointermove', onRowPointerMove)
 			window.removeEventListener('pointerup', onRowPointerUp)
 			window.removeEventListener('pointercancel', endRowPress)
@@ -661,7 +680,7 @@
 	{#if task.goals.length > 0 && log}
 		<GoalBars
 			cards={goalCards([task], now, isDayOver(log, now), {
-				...periodNotes(plugin),
+				...periods,
 				date: log.date,
 			})}
 			{metricSettings}

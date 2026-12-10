@@ -215,7 +215,7 @@ describe('groupGoalCards', () => {
 		name === 'Email' ? { date: now, goals: note[0]!.goals } : null
 	)
 	const shape = (grouping: GoalGrouping) =>
-		groupGoalCards(note, cards, suggestions, grouping).map((g) => [
+		groupGoalCards(note, cards, suggestions, grouping, String).map((g) => [
 			g.label,
 			g.cards.map((card) => card.key.taskName),
 			g.suggestions.map((s) => s.key.taskName),
@@ -288,9 +288,10 @@ describe('placeTagGoals', () => {
 			note,
 			goalCards(note, now, false, { ...NO_OTHER_NOTES, date: now }),
 			[],
-			grouping
+			grouping,
+			String
 		)
-		const placed = placeTagGoals(groups, tagCards, [], grouping)
+		const placed = placeTagGoals(groups, tagCards, [], grouping, String)
 		return [...placed.groups, placed.tagGroup].map((g) => [
 			g.label,
 			g.cards.map((card) => card.key.taskName),
@@ -697,5 +698,42 @@ describe('period goal cards', () => {
 			unit: '',
 			period: 'week',
 		})
+	})
+})
+
+describe('grouping by period', () => {
+	const tasks = parseTasks([
+		'- [ ] Run',
+		'      [goal::distance 8/5 km]',
+		'      [goal::distance /30 km @week]',
+		'- [ ] Read',
+		'      [goal::books /20 @year]',
+		'      [goal::pages 30/30]',
+	])
+	const context = { ...NO_OTHER_NOTES, date: now }
+	const cards = goalCards(tasks, now, false, context)
+	const tagCards = tagGoalCards(
+		readTagGoals(['#work 30h @week', '#home 1h']),
+		tasks,
+		now,
+		false,
+		context
+	)
+	const label = (period: string) => `${period}!`
+
+	it('puts the goals under their period, shortest first, tag goals after the tasks of theirs', () => {
+		const groups = groupGoalCards(tasks, cards, [], 'period', label)
+		const placed = placeTagGoals(groups, tagCards, [], 'period', label)
+		expect(
+			placed.groups.map((group) => [
+				group.label,
+				group.cards.map((card) => card.title),
+			])
+		).toEqual([
+			['day!', ['Run · distance', 'Read · pages', '#home']],
+			['week!', ['Run · distance', '#work']],
+			['year!', ['Read · books']],
+		])
+		expect(placed.tagGroup.cards).toEqual([])
 	})
 })

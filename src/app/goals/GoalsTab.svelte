@@ -54,7 +54,19 @@
 		countedInAllGoals,
 		describeAllGoals,
 		reachedBadges,
+		describeGroupReached,
 	} from 'core/goals/allGoals'
+	import {
+		dayAnswer,
+		describeDayAnswer,
+		describePace,
+		cardName,
+		periodName,
+		periodTitle,
+		periodTotalLabel,
+		streakSkipLabel,
+	} from 'core/goals/periodCards'
+	import type { GoalPeriod } from 'core/model/types/goals'
 	import { allGoalsStreak } from 'core/goals/allGoalsStreak'
 	import {
 		cardsReached,
@@ -247,10 +259,15 @@
 	const rules = $derived(
 		periodRules({ firstDayOfWeek: weekStart, metricSettings })
 	)
-	const periods = $derived({
-		...rules,
-		date: log?.date ?? now,
-		notes: indexReady ? plugin.vaultTasks.notes() : [],
+	/** Bumped when any note changes: a period goal reads the other notes. */
+	let notesVersion = $state(0)
+	const periods = $derived.by(() => {
+		void notesVersion
+		return {
+			...rules,
+			date: log?.date ?? now,
+			notes: indexReady ? plugin.vaultTasks.notes() : [],
+		}
 	})
 	const cards = $derived(goalCards(log?.tasks ?? [], now, dayOver, periods))
 	const daySuggestions = $derived.by(() => {
@@ -360,12 +377,23 @@
 	const device = Platform.isMobile ? 'mobile' : 'desktop'
 	// svelte-ignore state_referenced_locally -- read once, then owned here
 	let grouping = $state(plugin.settings.goalGrouping[device])
+	/** The period holding the note's day, as seen from today. */
+	function periodLabel(period: GoalPeriod): string {
+		return periodName(period, log?.date ?? now, now, weekStart)
+	}
 	const placed = $derived(
 		placeTagGoals(
-			groupGoalCards(log?.tasks ?? [], cards, suggestions, grouping),
+			groupGoalCards(
+				log?.tasks ?? [],
+				cards,
+				suggestions,
+				grouping,
+				periodLabel
+			),
 			tagCards,
 			tagSuggestions,
-			grouping
+			grouping,
+			periodLabel
 		)
 	)
 	const groups = $derived(placed.groups)
@@ -374,6 +402,16 @@
 	/** The metric alone under its task's heading, else with the task. */
 	function cardLabel(item: { title: string; goal: GoalCard['goal'] }) {
 		return grouping === 'task' ? goalLabel(item.goal) : item.title
+	}
+
+	/** A card's title, with its period unless grouped by it. */
+	function cardTitle(card: GoalCard): string {
+		return periodTitle(
+			card.tag ?? cardLabel(card),
+			card,
+			periodLabel(card.goal.period),
+			grouping === 'period'
+		)
 	}
 
 	function setGrouping(event: Event & { currentTarget: HTMLSelectElement }) {
@@ -486,7 +524,12 @@
 	function writeTarget(card: GoalCard, file: TFile, value: string) {
 		return card.tag === null
 			? setGoalTarget(plugin, file, card.key, value)
-			: setTagGoalTarget(plugin, file, card.tag, value)
+			: setTagGoalTarget(
+					plugin,
+					file,
+					{ tag: card.tag, period: card.goal.period },
+					value
+				)
 	}
 
 	/** The color is the metric's, or the tag's for a tag goal. */
@@ -571,18 +614,21 @@
 		}
 		menu.addItem((item) =>
 			item
-				.setTitle('Skip days without goal in streaks')
+				.setTitle(streakSkipLabel(card.goal.period))
 				.setIcon('flame')
 				.setChecked(hasGoalKey(streakSkips, card.key))
 				.onClick(() => void toggleStreakSkip(plugin, card.key))
 		)
-		menu.addItem((item) =>
-			item
-				.setTitle('Leave out of perfect days')
-				.setIcon('medal')
-				.setChecked(hasGoalKey(allGoalsLeftOut, card.key))
-				.onClick(() => void toggleAllGoalsLeftOut(plugin, card.key))
-		)
+		// A period's goal is never part of a day's: nothing to leave out.
+		if (card.goal.period === 'day') {
+			menu.addItem((item) =>
+				item
+					.setTitle('Leave out of perfect days')
+					.setIcon('medal')
+					.setChecked(hasGoalKey(allGoalsLeftOut, card.key))
+					.onClick(() => void toggleAllGoalsLeftOut(plugin, card.key))
+			)
+		}
 		if (tag === null) {
 			menu.addItem((item) =>
 				item
@@ -619,7 +665,10 @@
 				.onClick(() =>
 					tag === null
 						? void deleteGoal(plugin, file, card.key)
-						: void deleteTagGoal(plugin, file, tag)
+						: void deleteTagGoal(plugin, file, {
+								tag,
+								period: card.goal.period,
+							})
 				)
 		)
 		menu.showAtMouseEvent(event)
@@ -637,6 +686,9 @@
 
 	onMount(() => {
 		const unsubscribe = plugin.onGoalDismissals(() => dismissals++)
+		const stopNotes = plugin.dailyLogs.viewUpdates.onChange(
+			() => notesVersion++
+		)
 		window.addEventListener('blur', onWindowBlur)
 		window.addEventListener('focus', onWindowFocus)
 		if (!indexReady) {
@@ -646,6 +698,7 @@
 			window.removeEventListener('blur', onWindowBlur)
 			window.removeEventListener('focus', onWindowFocus)
 			unsubscribe()
+			stopNotes()
 		}
 	})
 
@@ -747,6 +800,21 @@
 					<span>Add goal</span>
 				</button>
 			</div>
+			{#if grouping === 'period'}
+				{@render addTagGoal()}
+			{/if}
+		{/snippet}
+
+		{#snippet addTagGoal()}
+			<div class="new-slot">
+				<button
+					class="goal-card is-new"
+					onclick={() => void setTagGoalFlow(plugin)}
+				>
+					<span class="plus" use:icon={'tags'}></span>
+					<span>Add tag goal</span>
+				</button>
+			</div>
 		{/snippet}
 
 		<!-- Headings would separate a trailing Add card from its group; ungrouped it can follow the goals like the tag one. -->
@@ -756,7 +824,11 @@
 
 		{#each groups as group (group.label)}
 			{#if group.label !== null}
-				<h3 class="group-title">{group.label}</h3>
+				<h3 class="group-title">
+					{grouping === 'period'
+						? describeGroupReached(group.label, group.cards)
+						: group.label}
+				</h3>
 			{/if}
 			<div
 				class="card-list"
@@ -776,31 +848,41 @@
 			{@render addGoal()}
 		{/if}
 
-		<!-- Always there, at the end, so its Add card never shifts the tasks' cards. -->
-		<h3 class="group-title">{tagGroup.label}</h3>
-		<div class="card-list" role="list" aria-label={tagGroup.label}>
-			{#each tagGroup.cards as card (card.id)}
-				{@render goalCard(card)}
-			{/each}
-			{#each tagGroup.suggestions as suggestion (suggestion.id)}
-				{@render suggestionCard(suggestion)}
-			{/each}
-		</div>
-		<div class="new-slot">
-			<button
-				class="goal-card is-new"
-				onclick={() => void setTagGoalFlow(plugin)}
-			>
-				<span class="plus" use:icon={'tags'}></span>
-				<span>Add tag goal</span>
-			</button>
-		</div>
+		<!-- Always there, at the end, so its Add card never shifts the tasks' cards; by period, tag goals join their period's group and the Add card sits by Add goal. -->
+		{#if grouping !== 'period'}
+			<h3 class="group-title">{tagGroup.label}</h3>
+			<div class="card-list" role="list" aria-label={tagGroup.label}>
+				{#each tagGroup.cards as card (card.id)}
+					{@render goalCard(card)}
+				{/each}
+				{#each tagGroup.suggestions as suggestion (suggestion.id)}
+					{@render suggestionCard(suggestion)}
+				{/each}
+			</div>
+			{@render addTagGoal()}
+		{/if}
 	</section>
 </div>
 
 {#snippet goalCard(card: GoalCard)}
 	{@const achieved =
-		card.goal.kind === 'metric' ? achievedField(card.goal) : null}
+		card.goal.kind === 'metric'
+			? achievedField({ ...card.goal, achieved: card.dayValue })
+			: null}
+	{@const total = periodTotalLabel(
+		card,
+		card.goal.kind === 'metric'
+			? rules.ruleOf(card.goal.metric, card.goal.unit)
+			: null
+	)}
+	{@const pace = describePace(card)}
+	{@const segments =
+		card.goal.kind === 'check' &&
+		card.goal.period !== 'day' &&
+		card.target !== null &&
+		card.target > 1
+			? card.target
+			: null}
 	{@const target = targetField(card.goal)}
 	{@const untargeted = card.goal.kind !== 'time' && card.target === null}
 	{@const check = card.goal.kind === 'check' ? card.goal : null}
@@ -819,7 +901,7 @@
 		class:has-issues={found.length > 0}
 		class:is-returned={returned.has(card.id)}
 		role="listitem"
-		aria-label={card.title}
+		aria-label={cardName(card, periodLabel(card.goal.period))}
 		aria-current={highlighted === card.id ? 'true' : undefined}
 		onfocusout={(event) => unhighlight(event, card.id)}
 		onanimationend={(event) => endPulse(event, card.id)}
@@ -828,16 +910,16 @@
 		style:--goal-color={color(card)}
 		style:--progress={card.progress}
 	>
-		<span class="title">{card.tag ?? cardLabel(card)}</span>
+		<span class="title">{cardTitle(card)}</span>
 		<button
 			class="menu-button"
-			aria-label="Actions for {card.title}"
+			aria-label="Actions for {cardName(card, periodLabel(card.goal.period))}"
 			use:icon={'more-horizontal'}
 			onclick={(event) => openMenu(event, card)}
 		></button>
 		<span class="card-issues">
 			<IssueButton
-				name={card.title}
+				name={cardName(card, periodLabel(card.goal.period))}
 				issues={found}
 				opens="the goal manager"
 				onclick={() => openMetricManager(plugin, goalLabel(card.goal))}
@@ -849,7 +931,7 @@
 			{:else if card.goal.kind === 'metric'}
 				<button
 					class="step"
-					aria-label="Decrease {card.title}"
+					aria-label="Decrease {cardName(card, periodLabel(card.goal.period))}"
 					disabled={!log}
 					use:icon={'minus'}
 					onclick={() => log && void stepGoal(plugin, log.file, card.key, -1)}
@@ -861,11 +943,24 @@
 				class:pops={popped.has(card.id)}
 			>
 				{#if !untargeted}
-					<div class="ring" role="img" aria-label={describeRing(card)}></div>
+					<div
+						class="ring"
+						class:is-segmented={segments !== null}
+						style:--segments={segments}
+						role="img"
+						aria-label={pace
+							? `${describeRing(card)}. ${pace}`
+							: describeRing(card)}
+						use:instantTooltip={() => (pace ? [pace] : [])}
+					></div>
+					{#if card.pace !== null}
+						<span class="pace-tick" style:--pace={card.pace} aria-hidden="true"
+						></span>
+					{/if}
 				{/if}
 				<button
 					class="ring-emoji"
-					aria-label="Emoji of {card.title}"
+					aria-label="Emoji of {cardName(card, periodLabel(card.goal.period))}"
 					use:instantTooltip={() => ['Change emoji']}
 					onclick={() => void chooseGoalEmoji(plugin, card)}
 					>{emoji(card)}</button
@@ -876,7 +971,7 @@
 			{:else if card.goal.kind === 'metric'}
 				<button
 					class="step"
-					aria-label="Increase {card.title}"
+					aria-label="Increase {cardName(card, periodLabel(card.goal.period))}"
 					disabled={!log}
 					use:icon={'plus'}
 					onclick={() => log && void stepGoal(plugin, log.file, card.key, 1)}
@@ -885,13 +980,17 @@
 		</div>
 		<div class="values">
 			{#if check}
-				<span class="answer" aria-label="Answer of {card.title}"
-					>{describeAnswer(card)}</span
+				<span
+					class="answer"
+					aria-label="Answer of {cardName(card, periodLabel(card.goal.period))}"
+					>{check.period === 'day'
+						? describeAnswer(card)
+						: describeDayAnswer(card)}</span
 				>
 			{:else if achieved}
 				<input
 					class="field"
-					aria-label="Result of {card.title}"
+					aria-label="Result of {cardName(card, periodLabel(card.goal.period))}"
 					type="text"
 					inputmode="decimal"
 					value={achieved.value}
@@ -911,16 +1010,26 @@
 			{:else}
 				<span
 					class="field is-readonly"
-					aria-label="Time spent on {card.title}"
+					aria-label="Time spent on {cardName(
+						card,
+						periodLabel(card.goal.period)
+					)}"
 					use:instantTooltip={() => ['Value collected from your trackers']}
-					>{formatGoalMinutes(card.achieved ?? 0)}</span
+					>{formatGoalMinutes(card.dayValue ?? 0)}</span
+				>
+			{/if}
+			{#if total}
+				<span
+					class="period-total"
+					use:instantTooltip={() => [`So far ${periodLabel(card.goal.period)}`]}
+					>· {total}</span
 				>
 			{/if}
 			{#if adding}
 				<span aria-hidden="true">/</span>
 				<input
 					class="field"
-					aria-label="Target of {card.title}"
+					aria-label="Target of {cardName(card, periodLabel(card.goal.period))}"
 					type="text"
 					inputmode="decimal"
 					value={offered(card)}
@@ -943,7 +1052,7 @@
 				{/if}
 				<input
 					class="field"
-					aria-label="Target of {card.title}"
+					aria-label="Target of {cardName(card, periodLabel(card.goal.period))}"
 					type="text"
 					inputmode="decimal"
 					value={target.value}
@@ -964,7 +1073,7 @@
 				<span aria-hidden="true">/</span>
 				<input
 					class="field"
-					aria-label="Target of {card.title}"
+					aria-label="Target of {cardName(card, periodLabel(card.goal.period))}"
 					type="text"
 					value={target.value}
 					size={size(target.value)}
@@ -986,7 +1095,10 @@
 			{#if untargeted && !adding && !check}
 				<button
 					class="add-target"
-					aria-label="Add a target to {card.title}"
+					aria-label="Add a target to {cardName(
+						card,
+						periodLabel(card.goal.period)
+					)}"
 					disabled={!log}
 					onclick={() => (addingTarget = card.id)}>+ Target</button
 				>
@@ -1021,15 +1133,20 @@
 <!-- A yes/no goal's answer: `met` the outcome it wants. Pressed while it is
      the answer written; clicking it again clears it. -->
 {#snippet answerButton(card: GoalCard, met: boolean, label: string)}
+	{@const answer =
+		card.goal.kind !== 'check'
+			? null
+			: card.goal.period === 'day'
+				? card.goal.achieved
+				: dayAnswer(card)}
 	{@const pressed =
 		card.goal.kind === 'check' &&
-		card.goal.achieved !== null &&
-		card.goal.achieved ===
-			(met ? (card.goal.target ?? true) : !(card.goal.target ?? true))}
+		answer !== null &&
+		answer === (met ? (card.goal.target ?? true) : !(card.goal.target ?? true))}
 	<button
 		class="step answer-button"
 		class:is-met={met}
-		aria-label="{label}: {card.title}"
+		aria-label="{label}: {cardName(card, periodLabel(card.goal.period))}"
 		aria-pressed={pressed}
 		disabled={!log}
 		use:icon={met ? 'check' : 'x'}
@@ -1448,6 +1565,37 @@
 
 	.goal-card.is-over .ring {
 		background: var(--color-red);
+	}
+
+	/* A count of days: one segment per day to answer, gaps between them. */
+	.ring.is-segmented {
+		mask: repeating-conic-gradient(
+			#000 0 calc(1turn / var(--segments) - 4deg),
+			transparent 0 calc(1turn / var(--segments))
+		);
+	}
+
+	/* Where an even pace would be by the note's day, on the ring's edge. */
+	.pace-tick {
+		width: 54px;
+		height: 54px;
+		rotate: calc(var(--pace) * 1turn);
+		pointer-events: none;
+	}
+
+	.pace-tick::before {
+		content: '';
+		display: block;
+		width: 2px;
+		height: 9px;
+		margin: -2px auto 0;
+		border-radius: 1px;
+		background: var(--text-normal);
+	}
+
+	.period-total {
+		color: var(--text-muted);
+		white-space: nowrap;
 	}
 
 	/* The emoji is a button laid over the ring, which stays a plain image. */

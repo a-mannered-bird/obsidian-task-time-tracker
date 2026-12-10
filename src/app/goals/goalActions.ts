@@ -1,6 +1,7 @@
-import type { TFile } from 'obsidian'
+import type { App, TFile } from 'obsidian'
 import type {
 	CheckGoal,
+	GoalPeriod,
 	Goal,
 	MetricGoal,
 	TagGoal,
@@ -27,6 +28,7 @@ import {
 	type DaySuggestions,
 	TIME_GOAL_EMOJI,
 	type GoalCard,
+	periodPhrase,
 	type GoalSuggestion,
 } from 'core/goals/goalCards'
 import {
@@ -38,6 +40,7 @@ import {
 	metricNameProblem,
 	applyChange,
 	parseTypedAnswer,
+	parseTypedCount,
 	parseTypedChange,
 	parseTypedTarget,
 	parseTypedTargetEdit,
@@ -53,6 +56,7 @@ import {
 	timeTargetAfter,
 	toggleGoalKey,
 	updateGoal,
+	goalKey,
 	type GoalKey,
 } from 'core/goals/goalEdits'
 import { startOfDay } from 'core/notes/dailyNotes'
@@ -60,9 +64,12 @@ import {
 	DONE_BADGE_CHOICE_NAMES,
 	DONE_BADGE_CHOICES,
 	ownGoalBadge,
+	lastPeriod,
 	type DoneBadgeChoice,
 } from 'core/goals/goalStyle'
 import { TaskNote } from 'core/model/note'
+import { noteGoalCards } from 'core/goals/goalCrossings'
+import { formatCardValue } from 'core/goals/periodCards'
 import { metricTarget } from 'core/model/goals'
 import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import { NOTICE_ICON } from 'core/model/noticeText'
@@ -73,6 +80,8 @@ import type { WarningThreshold } from 'core/goals/goalWarnings'
 import type { TaskChoice } from 'core/tracking/toggle'
 import { pickOption, type PickerOption } from 'app/kit/OptionSuggestModal'
 import { promptChoice } from 'app/kit/ChoiceModal'
+import { promptPerPeriod } from 'app/kit/periodPrompt'
+import { periodNotes } from 'app/kit/periodNotes'
 import {
 	promptFields,
 	promptText,
@@ -630,7 +639,15 @@ export async function setGoalFlow(
 	if (!task) return
 	const metric = await pickMetric(plugin, task.name)
 	if (!metric) return
-	const goal = await promptGoal(plugin, task.name, metric)
+	const goal = await promptGoal(
+		plugin,
+		task.name,
+		metric,
+		lastPeriod(
+			plugin.vaultTasks.occurrences(task.name),
+			metric.kind === 'time' ? null : metric.metric
+		)
+	)
 	if (!goal) return
 
 	const edit = plugin.history.begin()
@@ -686,15 +703,67 @@ async function pickMetric(
 	})
 }
 
+/** The periods with their words in a "How often?" step and its count prompt. */
+const HOW_OFTEN: Record<
+	Exclude<GoalPeriod, 'day'>,
+	{ choice: string; unit: string }
+> = {
+	week: { choice: 'Times per week…', unit: 'a week' },
+	month: { choice: 'Times per month…', unit: 'a month' },
+	year: { choice: 'Times per year…', unit: 'a year' },
+}
+
+/**
+ * How often a yes/no goal is judged: every day, or a number of days a
+ * week, a month or a year (slips allowed, for one to avoid).
+ */
+async function promptHowOften(
+	app: App,
+	title: string,
+	avoid: boolean,
+	period: GoalPeriod
+): Promise<Pick<CheckGoal, 'period' | 'times'> | null> {
+	const periods = ['day', 'week', 'month', 'year'] as const
+	const chosen = await promptChoice(app, {
+		title,
+		description: 'How often?',
+		choices: periods.map((value) => ({
+			label: value === 'day' ? 'Every day' : HOW_OFTEN[value].choice,
+			icon: value === 'day' ? 'calendar-days' : 'calendar-range',
+			value,
+		})),
+		preselected: periods.indexOf(period),
+	})
+	if (chosen === null) return null
+	if (chosen === 'day') return { period: 'day', times: null }
+	const { unit } = HOW_OFTEN[chosen]
+	const typed = await promptText(app, {
+		title,
+		description: avoid
+			? `How many slips are allowed ${unit}? 0 for none.`
+			: `How many days ${unit}?`,
+		label: avoid ? 'Slips allowed' : 'Days',
+		inputType: 'number',
+		placeholder: avoid ? '0' : '3',
+		validate: (text) => errorOf(parseTypedCount(text, avoid)),
+	})
+	const count = typed === null ? null : parseTypedCount(typed, avoid)
+	return count && 'times' in count
+		? { period: chosen, times: count.times }
+		: null
+}
+
 async function promptGoal(
 	plugin: TaskTimeTracker,
 	taskName: string,
-	metric: MetricChoice
+	metric: MetricChoice,
+	period: GoalPeriod
 ): Promise<Goal | null> {
 	const { app } = plugin
 	if (metric.kind === 'check') {
+		const title = `${metric.metric} for ${taskName}`
 		const target = await promptChoice(app, {
-			title: `${metric.metric} for ${taskName}`,
+			title,
 			description: `Is "${metric.metric}" something to do, or to avoid?`,
 			choices: [
 				{ label: 'Do it', icon: 'check', value: true },
@@ -702,92 +771,106 @@ async function promptGoal(
 			],
 			preselected: metric.target === false ? 1 : 0,
 		})
-		return target === null
-			? null
-			: {
-					kind: 'check',
-					metric: metric.metric,
-					achieved: null,
-					target,
-					period: 'day',
-					times: null,
-				}
+		if (target === null) return null
+		const often = await promptHowOften(app, title, !target, period)
+		return (
+			often && {
+				kind: 'check',
+				metric: metric.metric,
+				achieved: null,
+				target,
+				...often,
+			}
+		)
 	}
 	if (metric.kind === 'time') {
-		const typed = await promptText(app, {
-			title: `Time goal for ${taskName}`,
-			description: 'Type a duration. Put < in front for at most, like <30m.',
-			label: 'Target',
-			placeholder: '1h30m',
-			validate: (text) => errorOf(parseTypedTimeTarget(text)),
-		})
-		const time = typed === null ? null : parseTypedTimeTarget(typed)
-		return time && 'minutes' in time
-			? { kind: 'time', ...time, period: 'day' }
+		const typed = await promptPerPeriod(
+			app,
+			{
+				title: `Time goal for ${taskName}`,
+				description: 'Type a duration. Put < in front for at most, like <30m.',
+				label: 'Target',
+				placeholder: '1h30m',
+				validate: (text) => errorOf(parseTypedTimeTarget(text)),
+			},
+			period
+		)
+		const time = typed && parseTypedTimeTarget(typed.text)
+		return typed && time && 'minutes' in time
+			? { kind: 'time', ...time, period: typed.period }
 			: null
 	}
 	if (metric.unit === null) {
-		const typed = await promptText(app, {
-			title: `${metric.metric} goal for ${taskName}`,
-			description:
-				'Type the target and its unit, or only the unit for no target. Put < in front for at most, like <3 cups.',
-			label: 'Target and unit',
-			placeholder: '10 km',
-			validate: (text) =>
-				parseTypedAnswer(text) === null
-					? errorOf(parseTypedTargetUnit(text))
-					: null,
-		})
+		const typed = await promptPerPeriod(
+			app,
+			{
+				title: `${metric.metric} goal for ${taskName}`,
+				description:
+					'Type the target and its unit, or only the unit for no target. Put < in front for at most, like <3 cups.',
+				label: 'Target and unit',
+				placeholder: '10 km',
+				validate: (text) =>
+					parseTypedAnswer(text) === null
+						? errorOf(parseTypedTargetUnit(text))
+						: null,
+			},
+			period
+		)
 		if (typed === null) return null
 		// Not advertised: yes or no makes it a yes/no goal.
-		const answer = parseTypedAnswer(typed)
+		const answer = parseTypedAnswer(typed.text)
 		if (answer !== null) {
 			return {
 				kind: 'check',
 				metric: metric.metric,
 				achieved: null,
 				target: answer,
-				period: 'day',
+				period: typed.period,
 				times: null,
 			}
 		}
-		const parsed = parseTypedTargetUnit(typed)
+		const parsed = parseTypedTargetUnit(typed.text)
 		return 'error' in parsed
 			? null
-			: metricGoal(metric.metric, {
+			: metricGoal(metric.metric, typed.period, {
 					...parsed,
-					decimalComma: typed.includes(','),
+					decimalComma: typed.text.includes(','),
 				})
 	}
 	const unit = metric.unit
-	const typed = await promptText(app, {
-		title: `${metric.metric} goal for ${taskName}`,
-		description: [
-			unit ? `In ${unit}.` : null,
-			'Put < in front for at most, like <80. Leave it empty for no target.',
-		]
-			.filter(Boolean)
-			.join(' '),
-		label: 'Target (optional)',
-		placeholder: '10',
-		validate: (text) => errorOf(parseTypedTarget(text)),
-	})
+	const typed = await promptPerPeriod(
+		app,
+		{
+			title: `${metric.metric} goal for ${taskName}`,
+			description: [
+				unit ? `In ${unit}.` : null,
+				'Put < in front for at most, like <80. Leave it empty for no target.',
+			]
+				.filter(Boolean)
+				.join(' '),
+			label: 'Target (optional)',
+			placeholder: '10',
+			validate: (text) => errorOf(parseTypedTarget(text)),
+		},
+		period
+	)
 	if (typed === null) return null
-	const parsed = parseTypedTarget(typed)
+	const parsed = parseTypedTarget(typed.text)
 	return 'error' in parsed
 		? null
-		: metricGoal(metric.metric, {
+		: metricGoal(metric.metric, typed.period, {
 				...parsed,
 				unit,
-				decimalComma: typed.includes(','),
+				decimalComma: typed.text.includes(','),
 			})
 }
 
 function metricGoal(
 	metric: string,
+	period: GoalPeriod,
 	values: Pick<MetricGoal, 'target' | 'atMost' | 'unit' | 'decimalComma'>
 ): MetricGoal {
-	return { kind: 'metric', metric, achieved: null, ...values, period: 'day' }
+	return { kind: 'metric', metric, achieved: null, ...values, period }
 }
 
 function errorOf<T extends object>(
@@ -887,6 +970,29 @@ export async function askUnmetResults(
 }
 
 /**
+ * A period goal's standing for its result prompt's title, ` (this week
+ * 22 / 30 km)`, as the note's card shows it; nothing for a day's goal.
+ */
+async function periodSoFar(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	taskName: string,
+	goal: MetricGoal | CheckGoal
+): Promise<string> {
+	if (goal.period === 'day') return ''
+	const log = await plugin.dailyLogs.loadFile(file)
+	if (!log) return ''
+	await plugin.vaultTasks.ensureBuilt()
+	const id = goalKeyId(goalKey(taskName, goal))
+	const card = noteGoalCards(log, new Date(), periodNotes(plugin)).find(
+		(c) => c.id === id
+	)
+	if (!card || card.target === null) return ''
+	const value = (amount: number) => formatCardValue(card, amount)
+	return ` (${periodPhrase(goal.period)} ${value(card.achieved ?? 0)} / ${value(card.target)})`
+}
+
+/**
  * Ask for a metric goal's result, and its target alongside it, and write
  * them. A target left as it was is not written, so a target changed in the
  * note meanwhile stays. `notice` tells the result with Undo, for commands;
@@ -906,7 +1012,7 @@ export async function recordGoalResult(
 	const shownTarget = formatTargetField(goal)
 	const typed = await promptFields(plugin.app, {
 		checkbox,
-		title: `${taskName} · ${goal.metric}`,
+		title: `${taskName} · ${goal.metric}${await periodSoFar(plugin, file, taskName, goal)}`,
 		fields: [
 			{
 				label: goal.unit ? `Result (${goal.unit})` : 'Result',
@@ -932,7 +1038,7 @@ export async function recordGoalResult(
 	const target =
 		typedTarget === shownTarget ? null : parseTypedTargetEdit(typedTarget)
 	if ('error' in change || (target && 'error' in target)) return
-	const key = { taskName, metric: goal.metric, unit: goal.unit }
+	const key = goalKey(taskName, goal)
 	let recorded: MetricGoal | null = null
 	const edit = plugin.history.begin()
 	const recorder = recordWrites(noteIo(plugin, file, edit))
@@ -972,7 +1078,7 @@ async function recordAnswer(
 		goal.target === null ? { met: 'Yes', missed: 'No' } : answerLabels(goal)
 	const wanted = goal.target ?? true
 	const answer = await promptChoice(plugin.app, {
-		title: `${taskName} · ${goalLabel(goal)}`,
+		title: `${taskName} · ${goalLabel(goal)}${await periodSoFar(plugin, file, taskName, goal)}`,
 		checkbox,
 		choices: [
 			{ label: labels.met, icon: 'check', value: wanted },
@@ -980,7 +1086,7 @@ async function recordAnswer(
 		],
 	})
 	if (answer === null) return
-	const key = { taskName, metric: goal.metric, unit: '' }
+	const key = goalKey(taskName, goal)
 	let recorded: CheckGoal | null = null
 	const edit = plugin.history.begin()
 	const recorder = recordWrites(noteIo(plugin, file, edit))

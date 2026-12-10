@@ -71,6 +71,16 @@ export function countGoals(cards: GoalCard[]): AllGoalsCount {
 	}
 }
 
+/**
+ * A Goals tab group's header by period: `This week · 2 of 4 reached`, or
+ * the period alone without goals to judge.
+ */
+export function describeGroupReached(label: string, cards: GoalCard[]): string {
+	const { reached, total } = countGoals(cards)
+	const name = label.charAt(0).toUpperCase() + label.slice(1)
+	return total ? `${name} · ${reached} of ${total} reached` : name
+}
+
 /** The verdict on the day's goals taken together. */
 export function allGoalsStatus(
 	cards: GoalCard[],

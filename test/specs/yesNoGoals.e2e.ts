@@ -161,7 +161,7 @@ describe('yes/no goals', function () {
 		).toBeDisplayed()
 	})
 
-	it('adds a goal to avoid from the Add goal card', async function () {
+	it('adds a goal to avoid, two slips a week allowed, from the Add goal card', async function () {
 		const content = await writeNote(today.path, ['- [ ] Evening'])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Goals')
@@ -197,13 +197,25 @@ describe('yes/no goals', function () {
 		await expect(step.$('button.mod-cta')).toHaveText('Do it')
 		await step.$('button=Avoid it').click()
 
+		// A new goal starts on every day.
+		const often = await topModal()
+		await expect(often.$('p')).toHaveText('How often?')
+		await expect(often.$('button.mod-cta')).toHaveText('Every day')
+		await often.$('button=Times per week…').click()
+
+		const count = await topModal()
+		await expect(count.$('.modal-title')).toHaveText('snacks for Evening')
+		await count.$('input[type="text"]').setValue('2')
+		await expect(count.$('input[type="text"]')).toHaveValue('2')
+		await count.$('button=OK').click()
+
 		const written = await waitForChange(today.path, content)
 		assert.deepStrictEqual(written.split('\n'), [
 			'- [ ] Evening',
-			'      [goal::snacks /no]',
+			'      [goal::snacks /no 2x @week]',
 			'',
 		])
-		await expect(card('Evening · snacks')).toBeDisplayed()
+		await expect(card('Evening · snacks (this week)')).toBeDisplayed()
 	})
 
 	it('merges two yes/no goals in Manage goals, a slip on either line kept', async function () {

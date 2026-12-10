@@ -33,6 +33,7 @@ import {
 	taskGoalTotal,
 	type PeriodDay,
 	type PeriodTarget,
+	type PeriodTotal,
 } from 'core/notes/periodGoals'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import { formatTagGoal } from 'core/model/tagGoals'
@@ -152,8 +153,7 @@ export function goalCards(
 					goal.period,
 					ofTask,
 					[],
-					(days) =>
-						taskGoalTotal(days, task.name, goal, periods.ruleOf, now).achieved
+					(days) => taskGoalTotal(days, task.name, goal, periods.ruleOf, now)
 				)
 				return {
 					...common,
@@ -212,7 +212,7 @@ function periodProgress(
 	period: GoalPeriod,
 	tasks: Task[],
 	tagGoals: TagGoal[],
-	valueOf: (days: PeriodDay[]) => number | null
+	valueOf: (days: PeriodDay[]) => PeriodTotal
 ): PeriodProgress {
 	const span = periodOf(periods.date, period, periods.weekStart)
 	const noteDay = startOfDay(periods.date)
@@ -220,9 +220,11 @@ function periodProgress(
 	const earlier = daysThrough(periods.notes, span, noteDay).filter(
 		(note) => startOfDay(note.date).valueOf() !== noteDay.valueOf()
 	)
+	const day = valueOf([today])
 	return {
-		achieved: valueOf([...earlier, today]),
-		dayValue: valueOf([today]),
+		achieved: valueOf([...earlier, today]).achieved,
+		// A day without a result or an answer has none, not a 0.
+		dayValue: day.daysCounted ? day.achieved : null,
 		pace: spanDays({ start: span.start, end: noteDay }) / spanDays(span),
 		lastDay: noteDay.valueOf() === span.end.valueOf(),
 	}
@@ -323,7 +325,7 @@ export function tagGoalCards(
 			tagGoal.period,
 			tasks,
 			tagGoals,
-			(days) => tagGoalTotal(days, tagGoal.tag, now).achieved
+			(days) => tagGoalTotal(days, tagGoal.tag, now)
 		)
 		return {
 			key,
@@ -443,7 +445,7 @@ function cardState(
 	return achieved !== null && achieved >= target ? 'done' : 'open'
 }
 
-const GOAL_GROUPINGS = ['none', 'task', 'tag'] as const
+const GOAL_GROUPINGS = ['none', 'task', 'tag', 'period'] as const
 /** How the Goals tab groups the tasks' goals. */
 export type GoalGrouping = (typeof GOAL_GROUPINGS)[number]
 
@@ -451,6 +453,7 @@ export const GOAL_GROUPING_NAMES: Record<GoalGrouping, string> = {
 	none: 'None',
 	task: 'Task',
 	tag: 'Tag',
+	period: 'Period',
 }
 
 export function isGoalGrouping(value: unknown): value is GoalGrouping {
@@ -502,14 +505,23 @@ export type GoalCardGroup = {
  * The cards and suggestions in task order (note order of `tasks`), each
  * task's suggestions after its group's cards: in one group (`none`), under
  * their task, or under their task's first tag, groups in order of first
- * appearance. A group with neither cards nor suggestions is left out.
+ * appearance; or under their period, named by `periodLabel`, shortest
+ * first. A group with neither cards nor suggestions is left out.
  */
 export function groupGoalCards(
 	tasks: Task[],
 	cards: GoalCard[],
 	suggestions: GoalSuggestion[],
-	grouping: GoalGrouping
+	grouping: GoalGrouping,
+	periodLabel: (period: GoalPeriod) => string
 ): GoalCardGroup[] {
+	if (grouping === 'period') {
+		return GOAL_PERIODS.map((period) => ({
+			label: periodLabel(period),
+			cards: cards.filter((card) => card.goal.period === period),
+			suggestions: suggestions.filter((s) => s.goal.period === period),
+		})).filter((group) => group.cards.length || group.suggestions.length)
+	}
 	const names = [...new Set(tasks.map((task) => task.name))]
 	const labelOf = (name: string): string | null => {
 		if (grouping === 'none') return null
@@ -536,18 +548,40 @@ export const TAG_GOALS_GROUP = 'Tags'
 export const OTHER_TAG_GOALS_GROUP = 'Other tags'
 
 /**
- * The task groups with the tag goals placed, and the group of the tag goals
- * left over (always shown, as it holds the Add tag goal card). Grouped by
- * tag, a tag goal leads the group of its tag, where the tasks' goals show
- * it what it counts; a tag with no task goal to join keeps it among the
- * other tags.
+ * Where the tag goals go: their own Tags group, or grouped by Tag, leading
+ * the group of their tag (the others in "Other tags"); grouped by Period,
+ * after the task goals of their period, the Tags group left empty.
  */
 export function placeTagGoals(
 	groups: GoalCardGroup[],
 	tagCards: GoalCard[],
 	tagSuggestions: GoalSuggestion[],
-	grouping: GoalGrouping
+	grouping: GoalGrouping,
+	periodLabel: (period: GoalPeriod) => string
 ): { groups: GoalCardGroup[]; tagGroup: GoalCardGroup } {
+	if (grouping === 'period') {
+		const ofPeriod = (period: GoalPeriod) => {
+			const label = periodLabel(period)
+			const group = groups.find((g) => g.label === label)
+			return {
+				label,
+				cards: [
+					...(group?.cards ?? []),
+					...tagCards.filter((card) => card.goal.period === period),
+				],
+				suggestions: [
+					...(group?.suggestions ?? []),
+					...tagSuggestions.filter((s) => s.goal.period === period),
+				],
+			}
+		}
+		return {
+			groups: GOAL_PERIODS.map(ofPeriod).filter(
+				(group) => group.cards.length || group.suggestions.length
+			),
+			tagGroup: { label: TAG_GOALS_GROUP, cards: [], suggestions: [] },
+		}
+	}
 	if (grouping !== 'tag') {
 		return {
 			groups,

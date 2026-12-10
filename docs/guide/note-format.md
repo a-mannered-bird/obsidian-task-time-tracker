@@ -44,7 +44,7 @@ Times are local, `YYYY-MM-DDTHH:mm:ss`. A task can have several clock lines (sev
 
 ### Goal lines
 
-A **goal line** sits under the task, before its clocks: `[goal::...]`. The [Goals](goals.md#goal-lines-in-the-note) page describes the syntax; in short, `[goal::3h]` is "at least 3 hours on this task", `[goal::<30m]` is "at most 30 minutes", `[goal::distance 8/10 km]` is a goal of your own with a result of 8 for a target of 10, and `[goal::snacks /no]` is a yes/no goal: "no snacks", not answered yet.
+A **goal line** sits under the task, before its clocks: `[goal::...]`. The [Goals](goals.md#goal-lines-in-the-note) page describes the syntax; in short, `[goal::3h]` is "at least 3 hours on this task", `[goal::<30m]` is "at most 30 minutes", `[goal::distance 8/10 km]` is a goal of your own with a result of 8 for a target of 10, and `[goal::snacks /no]` is a yes/no goal: "no snacks", not answered yet. `@week`, `@month` or `@year` at the end judges a goal over that period: `[goal::distance /30 km @week]`.
 
 ### Day properties
 

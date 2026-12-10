@@ -352,8 +352,40 @@ export function latestTarget(
 	return latest && { target: latest.goal.target, atMost: latest.goal.atMost }
 }
 
+/**
+ * The period the task's latest goal of a metric was judged over, offered
+ * first when adding one (`time` for its time goals); a day without any.
+ */
+export function lastPeriod(
+	occurrences: DatedTask[],
+	metric: string | null
+): GoalPeriod {
+	let latest: { date: Date; period: GoalPeriod } | null = null
+	for (const { date, task } of occurrences) {
+		if (latest && date <= latest.date) continue
+		const goal = task.goals.find((line) =>
+			metric === null
+				? line.kind === 'time'
+				: line.kind !== 'time' && line.metric === metric
+		)
+		if (goal) latest = { date, period: goal.period }
+	}
+	return latest?.period ?? 'day'
+}
+
 /** A note as the index holds it, for the tag goals' streaks. */
 export type DatedNote = { date: Date; tasks: Task[]; tagGoals: TagGoal[] }
+
+/** lastPeriod for a tag's goals. */
+export function lastTagPeriod(notes: DatedNote[], tag: string): GoalPeriod {
+	let latest: { date: Date; period: GoalPeriod } | null = null
+	for (const { date, tagGoals } of notes) {
+		if (latest && date <= latest.date) continue
+		const goal = tagGoals.find((g) => g.tag === tag)
+		if (goal) latest = { date, period: goal.period }
+	}
+	return latest?.period ?? 'day'
+}
 
 /** goalStreak for a tag goal, met on a day, or a period, by its covered time. */
 export function tagGoalStreak(
