@@ -11,11 +11,7 @@ import {
 	type EarlierPeriod,
 } from './progression'
 import { countDays, earlierRange, shiftRange } from './ranges'
-import {
-	computeRangeStats,
-	type RangeStats,
-	type StatsGoalSettings,
-} from './stats'
+import { computeRangeStats, type RangeStats, type StatsSettings } from './stats'
 import type { StatsBlockOptions } from './statsOptions'
 
 export type LoadedRangeStats = {
@@ -35,11 +31,11 @@ export type LoadedRangeStats = {
 export async function loadRangeStats(
 	store: DailyLogSource,
 	options: StatsBlockOptions,
-	offset = 0,
-	now = new Date(),
-	goals: StatsGoalSettings = {}
+	offset: number,
+	now: Date,
+	{ weekStart, ...goals }: StatsSettings
 ): Promise<LoadedRangeStats | null> {
-	const resolved = shiftRange(options.range, offset, now)
+	const resolved = shiftRange(options.range, offset, now, weekStart)
 	if (!resolved) return null
 
 	const start = resolved.start ?? store.earliestDate()
@@ -79,13 +75,13 @@ export function latestTaskTags(logs: DailyLog[]): Record<string, string[]> {
 export async function loadComparison(
 	store: DailyLogSource,
 	options: StatsBlockOptions,
-	offset = 0,
-	now = new Date(),
-	goals: StatsGoalSettings = {}
+	offset: number,
+	now: Date,
+	{ weekStart, ...goals }: StatsSettings
 ): Promise<Comparison | null> {
 	const { compare } = options
 	if (compare === 'none') return null
-	const shown = shiftRange(options.range, offset, now)
+	const shown = shiftRange(options.range, offset, now, weekStart)
 	if (!shown) return null
 	if (!shown.start) return NOTHING_TO_COMPARE_ALL_WITH
 
@@ -94,7 +90,7 @@ export async function loadComparison(
 	const earlier: EarlierPeriod[] = []
 	let logged = 0
 	for (let back = 1; earliest && logged < wanted; back++) {
-		const range = earlierRange(options.range, offset, back, now)
+		const range = earlierRange(options.range, offset, back, now, weekStart)
 		if (!range || range.end < earliest) break
 		const logs = await store.loadRange(addDays(range.start, -1), range.end)
 		const stats = computeRangeStats(logs, {

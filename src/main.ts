@@ -1,3 +1,4 @@
+import { isWeekStart } from 'core/notes/periods'
 import { Plugin, type Command, type WorkspaceLeaf } from 'obsidian'
 import './styles.css'
 import { registerCompleteJournalCommand } from 'app/tracking/completeJournal'
@@ -279,6 +280,8 @@ export default class TaskTimeTracker extends Plugin {
 		// The stats tab was dropped; a view last left on it opens the tracker.
 		if (!isDailyViewTab(this.settings.lastDailyViewTab))
 			this.settings.lastDailyViewTab = DEFAULT_SETTINGS.lastDailyViewTab
+		if (!isWeekStart(this.settings.firstDayOfWeek))
+			this.settings.firstDayOfWeek = DEFAULT_SETTINGS.firstDayOfWeek
 		if (!isDoneBadgeChoice(this.settings.doneBadge))
 			this.settings.doneBadge = DEFAULT_SETTINGS.doneBadge
 		if (!isNoteLocation(this.settings.noteLocation))

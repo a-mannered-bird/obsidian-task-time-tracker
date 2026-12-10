@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import {
-	countDays,
-	earlierRange,
-	resolveRange,
-	shiftRange,
-	startOfWeek,
-} from './ranges'
+import * as ranges from './ranges'
+import type { WeekStart } from 'core/notes/periods'
+
+const { countDays } = ranges
+
+// Weeks start on Monday, unless a test says otherwise.
+const resolveRange = (
+	spec: string,
+	today: Date,
+	weekStart: WeekStart = 'monday'
+) => ranges.resolveRange(spec, today, weekStart)
+const shiftRange = (spec: string, offset: number, today: Date) =>
+	ranges.shiftRange(spec, offset, today, 'monday')
+const earlierRange = (
+	spec: string,
+	offset: number,
+	back: number,
+	today: Date
+) => ranges.earlierRange(spec, offset, back, today, 'monday')
 
 // Wednesday 2026-08-19, mid-afternoon: bounds must ignore the time of day.
 const today = new Date(2026, 7, 19, 15, 42, 0)
@@ -32,12 +44,25 @@ describe('resolveRange presets', () => {
 		})
 	})
 
+	it('starts weeks on the day set', () => {
+		// Wednesday 19 August: back to Sunday the 16th, or Saturday the 15th.
+		expect(resolveRange('this-week', today, 'sunday')?.start).toEqual(
+			d(2026, 8, 16)
+		)
+		expect(resolveRange('last-week', today, 'saturday')).toEqual({
+			start: d(2026, 8, 8),
+			end: d(2026, 8, 14),
+		})
+	})
+
 	it('starts weeks on Monday, also on a Sunday', () => {
 		expect(resolveRange('this-week', d(2026, 8, 23))).toEqual({
 			start: d(2026, 8, 17),
 			end: d(2026, 8, 23),
 		})
-		expect(startOfWeek(d(2026, 8, 17))).toEqual(d(2026, 8, 17))
+		expect(resolveRange('this-week', d(2026, 8, 17))?.start).toEqual(
+			d(2026, 8, 17)
+		)
 	})
 
 	it('handles month arithmetic across the year boundary', () => {

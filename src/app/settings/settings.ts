@@ -1,3 +1,4 @@
+import { DEFAULT_WEEK_START, type WeekStart } from 'core/notes/periods'
 import { App, PluginSettingTab, Setting } from 'obsidian'
 import type { NoteViews } from 'core/tracking/timeline'
 import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
@@ -112,6 +113,8 @@ export interface TaskTimeTrackerSettings {
 	askGoalResultsOnEndDay: boolean
 	/** End day's "Has goals" boxes start ticked, deleting those tasks. */
 	deleteGoalTasksOnEndDay: boolean
+	/** The day weeks start on, for weekly goals and the stats' weeks. */
+	firstDayOfWeek: WeekStart
 	/** How the Goals tab groups the tasks' goals, chosen in the tab per device. */
 	goalGrouping: GoalGroupings
 	/** UI state, not shown in the settings tab. */
@@ -141,6 +144,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	doneBadge: 'tick',
 	goalBadges: [],
 	goalGrouping: DEFAULT_GOAL_GROUPINGS,
+	firstDayOfWeek: DEFAULT_WEEK_START,
 	askGoalResultsOnEndDay: true,
 	playSounds: true,
 	typeSounds: DEFAULT_TYPE_SOUNDS,

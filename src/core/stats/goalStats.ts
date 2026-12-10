@@ -17,7 +17,8 @@ import {
 import { formatGoalNumber, goalKeyId, type GoalKey } from 'core/goals/goalEdits'
 import { aggregate, type AggregationRuleOf } from 'core/model/goals'
 import type { GoalDirection } from './progression'
-import { startOfDay, startOfWeek } from './ranges'
+import { startOfDay } from './ranges'
+import { startOfWeek, type WeekStart } from 'core/notes/periods'
 import { formatHoursMinutes } from 'core/model/time'
 
 /** A goal over a range: the task's goal lines (or the tag goal) of each day. */
@@ -343,11 +344,13 @@ export const DAILY_STREAK_MAX_DAYS = 93
 export type StreakDot = { label: string; status: GoalDayStatus }
 
 /**
- * The streak cell's dots: one per day, or one per week (Monday first) on
- * long ranges; a week is missed when a day was, met when every day with
- * the goal was.
+ * The streak cell's dots: one per day, or one per week on long ranges; a
+ * week is missed when a day was, met when every day with the goal was.
  */
-export function streakDots(row: GoalStatsRow): StreakDot[] {
+export function streakDots(
+	row: GoalStatsRow,
+	weekStart: WeekStart
+): StreakDot[] {
 	const format = (date: Date) =>
 		date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 	if (row.days.length <= DAILY_STREAK_MAX_DAYS) {
@@ -355,7 +358,7 @@ export function streakDots(row: GoalStatsRow): StreakDot[] {
 	}
 	const weeks = new Map<number, { start: Date; statuses: GoalDayStatus[] }>()
 	for (const { date, status } of row.days) {
-		const start = startOfWeek(date)
+		const start = startOfWeek(date, weekStart)
 		const week = weeks.get(start.valueOf()) ?? { start, statuses: [] }
 		week.statuses.push(status)
 		weeks.set(start.valueOf(), week)

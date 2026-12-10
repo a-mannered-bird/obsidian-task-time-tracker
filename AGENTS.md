@@ -19,7 +19,7 @@ src/
   main.ts            plugin entry: wires core and app together
   core/              pure TypeScript, grouped by domain; a strict stack, bottom up:
     model/           note format, parser, TaskNote, grammars, time, tag emoji / colors, notice text, types/
-    notes/           daily notes config, note location, DailyLog
+    notes/           daily notes config, note location, DailyLog, calendar periods
     goals/  stats/  index/  manage/  tracking/  history/
   app/               Obsidian side, grouped by feature; bottom up:
     kit/             shared building blocks: widgets (modals, prompts, pickers, notices) and small helpers (hotkeys, icons, minute clock); import core only

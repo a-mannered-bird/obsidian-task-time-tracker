@@ -1,4 +1,5 @@
 import { addDays } from 'core/notes/dailyNotes'
+import { startOfWeek, type WeekStart } from 'core/notes/periods'
 
 export const RANGE_PRESETS = [
 	'today',
@@ -58,10 +59,14 @@ function parseLastRange(spec: string): LastRange | null {
 
 /**
  * Resolve a preset, a `last-N-days/weeks/months/years` window or a custom
- * `YYYY-MM-DD..YYYY-MM-DD` spec relative to `today`. Weeks start on Monday.
- * Returns null for an unknown spec.
+ * `YYYY-MM-DD..YYYY-MM-DD` spec relative to `today`, weeks starting on
+ * `weekStart`. Returns null for an unknown spec.
  */
-export function resolveRange(spec: string, today: Date): DateRange | null {
+export function resolveRange(
+	spec: string,
+	today: Date,
+	weekStart: WeekStart
+): DateRange | null {
 	const day = startOfDay(today)
 	const trimmed = spec.trim()
 
@@ -74,7 +79,7 @@ export function resolveRange(spec: string, today: Date): DateRange | null {
 	}
 
 	const last = parseLastRange(trimmed)
-	if (last) return resolveLastRange(last, day)
+	if (last) return resolveLastRange(last, day, weekStart)
 
 	if (!isRangePreset(trimmed)) return null
 	switch (trimmed) {
@@ -85,9 +90,9 @@ export function resolveRange(spec: string, today: Date): DateRange | null {
 			return { start: yesterday, end: yesterday }
 		}
 		case 'this-week':
-			return { start: startOfWeek(day), end: day }
+			return { start: startOfWeek(day, weekStart), end: day }
 		case 'last-week': {
-			const start = addDays(startOfWeek(day), -7)
+			const start = addDays(startOfWeek(day, weekStart), -7)
 			return { start, end: addDays(start, 6) }
 		}
 		case 'this-month':
@@ -113,12 +118,19 @@ export function resolveRange(spec: string, today: Date): DateRange | null {
  * units the window covers the current (partial) week/month/year plus the
  * previous N-1 full ones, so `last-1-week` equals `this-week`.
  */
-function resolveLastRange({ count, unit }: LastRange, day: Date): DateRange {
+function resolveLastRange(
+	{ count, unit }: LastRange,
+	day: Date,
+	weekStart: WeekStart
+): DateRange {
 	switch (unit) {
 		case 'day':
 			return { start: addDays(day, -(count - 1)), end: day }
 		case 'week':
-			return { start: addDays(startOfWeek(day), -7 * (count - 1)), end: day }
+			return {
+				start: addDays(startOfWeek(day, weekStart), -7 * (count - 1)),
+				end: day,
+			}
 		case 'month':
 			return { start: addMonths(startOfMonth(day), -(count - 1)), end: day }
 		case 'year':
@@ -141,9 +153,10 @@ function resolveLastRange({ count, unit }: LastRange, day: Date): DateRange {
 export function shiftRange(
 	spec: string,
 	offset: number,
-	today: Date
+	today: Date,
+	weekStart: WeekStart
 ): DateRange | null {
-	const base = resolveRange(spec, today)
+	const base = resolveRange(spec, today, weekStart)
 	if (!base) return null
 	if (offset === 0) return base
 	if (!base.start) return null
@@ -163,7 +176,7 @@ export function shiftRange(
 			end = addDays(base.end, shift)
 			break
 		case 'week':
-			start = addDays(startOfWeek(base.start), shift * 7)
+			start = addDays(startOfWeek(base.start, weekStart), shift * 7)
 			end = addDays(start, period.count * 7 - 1)
 			break
 		case 'month':
@@ -189,23 +202,29 @@ export function earlierRange(
 	spec: string,
 	offset: number,
 	back: number,
-	today: Date
+	today: Date,
+	weekStart: WeekStart
 ): { start: Date; end: Date } | null {
-	const shown = shiftRange(spec, offset, today)
-	const earlier = shiftRange(spec, offset - back, today)
+	const shown = shiftRange(spec, offset, today, weekStart)
+	const earlier = shiftRange(spec, offset - back, today, weekStart)
 	if (!shown?.start || !earlier?.start) return null
 	const range = { start: shown.start, end: shown.end }
-	if (!isRunning(spec, range)) return { start: earlier.start, end: earlier.end }
+	if (!isRunning(spec, range, weekStart))
+		return { start: earlier.start, end: earlier.end }
 	const end = addDays(earlier.start, countDays(range) - 1)
 	return { start: earlier.start, end: end < earlier.end ? end : earlier.end }
 }
 
 /** Whether a calendar range stops before the end of its last week, month or year. */
-function isRunning(spec: string, range: { start: Date; end: Date }): boolean {
+function isRunning(
+	spec: string,
+	range: { start: Date; end: Date },
+	weekStart: WeekStart
+): boolean {
 	const unit = rangePeriod(spec)?.unit
 	switch (unit) {
 		case 'week':
-			return addDays(startOfWeek(range.end), 6) > range.end
+			return addDays(startOfWeek(range.end, weekStart), 6) > range.end
 		case 'month':
 			return addDays(addMonths(startOfMonth(range.end), 1), -1) > range.end
 		case 'year':
@@ -246,13 +265,6 @@ export function countDays(range: { start: Date; end: Date }): number {
 
 export function startOfDay(date: Date): Date {
 	return new Date(date.getFullYear(), date.getMonth(), date.getDate())
-}
-
-/** Monday of the week containing `date`. */
-export function startOfWeek(date: Date): Date {
-	const day = startOfDay(date)
-	const sinceMonday = (day.getDay() + 6) % 7
-	return addDays(day, -sinceMonday)
 }
 
 function startOfMonth(date: Date): Date {

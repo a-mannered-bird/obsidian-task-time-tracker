@@ -26,6 +26,7 @@ import {
 	defaultAggregationRuleOf,
 	type AggregationRuleOf,
 } from 'core/model/goals'
+import type { WeekStart } from 'core/notes/periods'
 import { countDays, startOfDay } from './ranges'
 import { getMinutesBetween } from 'core/model/time'
 
@@ -44,8 +45,10 @@ export type StatsOptions = {
 	allGoalsLeftOut?: GoalKey[]
 }
 
-/** What the goal settings change in the stats. */
-export type StatsGoalSettings = Pick<StatsOptions, 'ruleOf' | 'allGoalsLeftOut'>
+/** What the settings change in the stats. */
+export type StatsSettings = Pick<StatsOptions, 'ruleOf' | 'allGoalsLeftOut'> & {
+	weekStart: WeekStart
+}
 
 export type DayPoint = {
 	date: Date

@@ -64,7 +64,10 @@
 
 	const ready = $derived(comparison?.status === 'ready' ? comparison : null)
 
-	const goalsTable = $derived(stats ? buildGoalsTable(stats, ready) : null)
+	const weekStart = $derived(plugin.liveSettings.current.firstDayOfWeek)
+	const goalsTable = $derived(
+		stats ? buildGoalsTable(stats, weekStart, ready) : null
+	)
 	const taskColors = $derived(plugin.liveSettings.current.taskColors)
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
 	const metricSettings = $derived(plugin.liveSettings.current.metricSettings)
@@ -153,21 +156,24 @@
 	async function reload() {
 		const run = ++generation
 		const now = new Date()
-		const goals = {
+		const settings = {
 			ruleOf: metricRuleOf(plugin.settings.metricSettings),
 			allGoalsLeftOut: plugin.settings.allGoalsLeftOut,
+			weekStart: plugin.settings.firstDayOfWeek,
 		}
 		const main = await loadRangeStats(
 			plugin.dailyLogs,
 			options,
 			offset,
 			now,
-			goals
+			settings
 		)
 		if (run !== generation) return
 		loaded = main
-		canGoPrevious = shiftRange(options.range, offset - 1, now) !== null
-		canGoNext = shiftRange(options.range, offset + 1, now) !== null
+		canGoPrevious =
+			shiftRange(options.range, offset - 1, now, settings.weekStart) !== null
+		canGoNext =
+			shiftRange(options.range, offset + 1, now, settings.weekStart) !== null
 		loading = false
 		if (!main || options.compare === 'none') return
 
@@ -178,7 +184,7 @@
 			options,
 			offset,
 			now,
-			goals
+			settings
 		)
 		if (run !== generation) return
 		comparison = result

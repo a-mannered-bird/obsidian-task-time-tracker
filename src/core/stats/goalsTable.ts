@@ -8,6 +8,7 @@ import {
 	streakDots,
 	type GoalStatsRow,
 } from './goalStats'
+import type { WeekStart } from 'core/notes/periods'
 import {
 	deltaTone,
 	formatDelta,
@@ -59,6 +60,7 @@ export function buildGoalsTable(
 		allGoals,
 		perfectDays,
 	}: Pick<RangeStats, 'goals' | 'allGoals' | 'perfectDays'>,
+	weekStart: WeekStart,
 	comparison: ReadyComparison | null = null
 ): { columns: TableColumn[]; rows: StatsRow[] } {
 	const columns: TableColumn[] = [
@@ -99,7 +101,7 @@ export function buildGoalsTable(
 	}
 	const rows = [...together.keys(), ...goals].map((row) => {
 		const share = goalShare(row)
-		const dots = streakDots(row)
+		const dots = streakDots(row, weekStart)
 		const help = together.get(row)
 		const cells: TableCell[] = [
 			help ? { text: row.title, tooltip: help } : { text: row.title },

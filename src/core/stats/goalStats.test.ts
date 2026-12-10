@@ -337,7 +337,7 @@ describe('goal cells', () => {
 	it('folds the streak into weeks on long ranges', () => {
 		const long = { start: d(1), end: new Date(2026, 10, 30) }
 		const [row] = computeGoalStats(logs, long, now, metricRuleOf({}))
-		const dots = streakDots(row!)
+		const dots = streakDots(row!, 'monday')
 		expect(dots).toHaveLength(mondayWeeks(long))
 		// The time goal, met on Saturday the 15th (week of the 10th) and
 		// missed on Monday the 17th; the other weeks have no goal.
