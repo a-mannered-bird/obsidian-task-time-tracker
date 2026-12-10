@@ -2,6 +2,7 @@ import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { obsidianPage } from 'wdio-obsidian-service'
+import { expectIcon, pickIconBySearch } from './support/icons'
 import { resetVault } from './support/vault'
 
 /**
@@ -54,7 +55,7 @@ async function expectTags(panel: ChainablePromiseElement, tags: string[]) {
 	}
 }
 
-/** A row's Notes count (cells: select, swatch, emoji, tag, tasks, notes…). */
+/** A row's Notes count (cells: select, swatch, icon, tag, tasks, notes…). */
 async function expectNotes(
 	panel: ChainablePromiseElement,
 	row: number,
@@ -93,7 +94,7 @@ describe('tag management', function () {
 		await resetVault()
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker
-			plugin.settings.tagMappings = [{ tag: '#project', emoji: '⭐️' }]
+			plugin.settings.tagMappings = [{ tag: '#project', icon: 'lucide-star' }]
 			await plugin.saveSettings()
 		})
 	})
@@ -193,13 +194,12 @@ describe('tag management', function () {
 	it('merges selected tags into the surviving one, mapping included', async function () {
 		const before = await obsidianPage.read('2026-08-01.md')
 		const panel = await openTags()
-		await panel.$('button[aria-label="Emoji of #routine"]').click()
-		const emojiPrompt = await expectModal('Emoji of #routine')
-		// In the BMP: ChromeDriver cannot type characters beyond it.
-		await emojiPrompt.$('input[type="text"]').setValue('⚽')
-		await clickButton(emojiPrompt, 'OK')
-		await expect(panel.$('button[aria-label="Emoji of #routine"]')).toHaveText(
-			'⚽'
+		await panel.$('button[aria-label="Icon of #routine"]').click()
+		const picker = await expectModal('Icon of #routine')
+		await pickIconBySearch(picker, 'volleyball', 'volleyball')
+		await expectIcon(
+			panel.$('button[aria-label="Icon of #routine"]'),
+			'lucide-volleyball'
 		)
 
 		await panel.$('input[aria-label="Select #focus"]').click()
@@ -218,9 +218,10 @@ describe('tag management', function () {
 		await expectTags(panel, ['#project', '#focus'])
 		// #focus now spans both notes.
 		await expectNotes(panel, 2, '2')
-		// The absorbed tag's emoji fills the survivor's blank.
-		await expect(panel.$('button[aria-label="Emoji of #focus"]')).toHaveText(
-			'⚽'
+		// The absorbed tag's icon fills the survivor's blank.
+		await expectIcon(
+			panel.$('button[aria-label="Icon of #focus"]'),
+			'lucide-volleyball'
 		)
 
 		assert.strictEqual(
@@ -228,8 +229,8 @@ describe('tag management', function () {
 			before.replace('Workout #routine', 'Workout #focus')
 		)
 		assert.deepStrictEqual(await tagMappings(), [
-			{ tag: '#project', emoji: '⭐️' },
-			{ tag: '#focus', emoji: '⚽' },
+			{ tag: '#project', icon: 'lucide-star' },
+			{ tag: '#focus', icon: 'lucide-volleyball' },
 		])
 	})
 

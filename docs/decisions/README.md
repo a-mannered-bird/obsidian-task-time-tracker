@@ -37,3 +37,4 @@ Why the plugin is the way it is: one file per decision, named after the day it w
 - 2026-12-09: [Mutation testing](2026-12-09-mutation-testing.md)
 - 2026-12-09: [Yes/no goals](2026-12-09-yes-no-goals.md)
 - 2026-12-10: [Period goals](2026-12-10-period-goals.md)
+- 2026-12-10: [Icons instead of emojis](2026-12-10-icons-instead-of-emojis.md)

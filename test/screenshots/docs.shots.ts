@@ -71,24 +71,46 @@ describe('Documentation screenshots', () => {
 				doneBadge: 'flame',
 				seenTips: [],
 				tagMappings: [
-					{ tag: '#work', emoji: '💼', color: 'var(--color-blue)' },
-					{ tag: '#sport', emoji: '🏃', color: 'var(--color-green)' },
-					{ tag: '#leisure', emoji: '📚', color: 'var(--color-purple)' },
-					{ tag: '#learning', emoji: '🧠', color: 'var(--color-orange)' },
-					{ tag: '#home', emoji: '🏠', color: 'var(--color-yellow)' },
-					{ tag: '#admin', emoji: '📮' },
+					{
+						tag: '#work',
+						icon: 'lucide-briefcase',
+						color: 'var(--color-blue)',
+					},
+					{
+						tag: '#sport',
+						icon: 'lucide-footprints',
+						color: 'var(--color-green)',
+					},
+					{
+						tag: '#leisure',
+						icon: 'lucide-book-open',
+						color: 'var(--color-purple)',
+					},
+					{
+						tag: '#learning',
+						icon: 'lucide-brain',
+						color: 'var(--color-orange)',
+					},
+					{ tag: '#home', icon: 'lucide-house', color: 'var(--color-yellow)' },
+					{ tag: '#admin', icon: 'lucide-mail' },
 				],
 				taskColors: {
 					'Team meeting': 'var(--color-cyan)',
 					Email: 'var(--color-red)',
 				},
 				metricSettings: {
-					distance: { emoji: '🏃', color: 'var(--color-green)' },
-					pages: { emoji: '📖', color: 'var(--color-purple)' },
-					words: { emoji: '🗣️', color: 'var(--color-orange)' },
-					stretching: { emoji: '🤸', color: 'var(--color-green)' },
-					takeaway: { emoji: '🥡', color: 'var(--color-yellow)' },
-					time: { emoji: '⏱️', color: 'var(--color-blue)' },
+					distance: { icon: 'lucide-footprints', color: 'var(--color-green)' },
+					pages: { icon: 'lucide-book-open', color: 'var(--color-purple)' },
+					words: {
+						icon: 'lucide-message-circle',
+						color: 'var(--color-orange)',
+					},
+					stretching: {
+						icon: 'lucide-person-standing',
+						color: 'var(--color-green)',
+					},
+					takeaway: { icon: 'lucide-utensils', color: 'var(--color-yellow)' },
+					time: { icon: 'lucide-timer', color: 'var(--color-blue)' },
 				},
 			})
 			await plugin.saveSettings()

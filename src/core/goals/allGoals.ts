@@ -14,7 +14,8 @@ import {
 	type GoalOwnSound,
 	type TypeSounds,
 } from './goalSounds'
-import { cardColor, cardEmoji, type MetricSettings } from './goalStyle'
+import { cardColor, cardIcon, type MetricSettings } from './goalStyle'
+import type { IconAvailable } from 'core/model/icons'
 
 /**
  * Where a day stands with its goals taken together. Every "at least" goal
@@ -188,30 +189,31 @@ function reachedCards(cards: GoalCard[]): GoalCard[] {
 }
 
 export type ReachedBadge = {
-	emoji: string
+	icon: string
 	color: string
 	/** The goals it stands for: `Run · distance 10/10 km`. */
 	goals: string[]
 }
 
-/** The reached goals by emoji, in the color of the first one with it. */
+/** The reached goals by icon, in the color of the first one with it. */
 export function reachedBadges(
 	cards: GoalCard[],
 	settings: MetricSettings,
-	mappings: TagMapping[]
+	mappings: TagMapping[],
+	available: IconAvailable
 ): ReachedBadge[] {
 	const badges = new Map<string, ReachedBadge>()
 	for (const card of reachedCards(cards)) {
-		const emoji = cardEmoji(card, settings, mappings)
-		const badge = badges.get(emoji) ?? {
-			emoji,
+		const icon = cardIcon(card, settings, mappings, available)
+		const badge = badges.get(icon) ?? {
+			icon,
 			color: cardColor(card, settings, mappings),
 			goals: [],
 		}
 		badge.goals.push(
 			`${card.tag ?? card.key.taskName} · ${formatGoal(card.goal)}`
 		)
-		badges.set(emoji, badge)
+		badges.set(icon, badge)
 	}
 	return [...badges.values()]
 }

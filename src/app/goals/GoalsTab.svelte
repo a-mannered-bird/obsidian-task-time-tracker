@@ -8,7 +8,7 @@
 		answerCheckGoal,
 		chooseGoalBadge,
 		chooseGoalSound,
-		chooseGoalEmoji,
+		chooseGoalIcon,
 		deleteGoal,
 		dismissGoalSuggestions,
 		flipCheckGoal,
@@ -75,7 +75,7 @@
 	import { formatGoalMinutes, isLimit } from 'core/model/goals'
 	import {
 		cardColor,
-		cardEmoji,
+		cardIcon,
 		doneBadgeOf,
 		goalStreak,
 		latestTarget,
@@ -89,7 +89,7 @@
 	import { colorChoices, tagColor, tagColorTitle } from 'core/model/chartColors'
 	import { clickPoint } from 'app/kit/clickPoint'
 	import { openColorMenu } from 'app/kit/colorMenu'
-	import { icon } from 'app/kit/icon'
+	import { icon, iconAvailable } from 'app/kit/icon'
 	import { afterLastInput } from 'app/kit/lastInput'
 	import { arrowStep } from 'app/kit/stepper'
 	import { suggestionFlight } from 'app/kit/suggestionFlight'
@@ -422,8 +422,8 @@
 		return cardColor(card, metricSettings, tagMappings)
 	}
 
-	function emoji(card: GoalCard): string {
-		return cardEmoji(card, metricSettings, tagMappings)
+	function cardIconOf(card: GoalCard): string {
+		return cardIcon(card, metricSettings, tagMappings, iconAvailable)
 	}
 
 	/**
@@ -645,7 +645,12 @@
 			<div bind:offsetHeight={bannerHeight}>
 				<AllGoalsBanner
 					text={banner}
-					badges={reachedBadges(countedCards, metricSettings, tagMappings)}
+					badges={reachedBadges(
+						countedCards,
+						metricSettings,
+						tagMappings,
+						iconAvailable
+					)}
 					streak={allStreak}
 					playing={bannerPlaying}
 				/>
@@ -845,12 +850,12 @@
 					<div class="ring" role="img" aria-label={describeRing(card)}></div>
 				{/if}
 				<button
-					class="ring-emoji"
-					aria-label="Emoji of {card.title}"
-					use:instantTooltip={() => ['Change emoji']}
-					onclick={() => void chooseGoalEmoji(plugin, card)}
-					>{emoji(card)}</button
-				>
+					class="ring-icon"
+					aria-label="Icon of {card.title}"
+					use:instantTooltip={() => ['Click to change it']}
+					use:icon={cardIconOf(card)}
+					onclick={() => void chooseGoalIcon(plugin, card)}
+				></button>
 			</div>
 			{#if check}
 				{@render answerButton(card, true, labels.met)}
@@ -989,7 +994,11 @@
 						? `Met ${days} day${days === 1 ? '' : 's'} in a row`
 						: (stamp ?? 'Done')}
 				>
-					{#if badge === 'tick'}✓{:else if badge === 'trophy'}🏆{:else if badge === 'flame'}<span
+					{#if badge === 'tick'}<span class="badge-icon" use:icon={'check'}
+						></span>{:else if badge === 'trophy'}<span
+							class="badge-icon"
+							use:icon={'trophy'}
+						></span>{:else if badge === 'flame'}<span
 							class="flame"
 							use:icon={'flame'}
 						></span>{days}{:else if badge === 'stamp'}{stamp}{/if}
@@ -1170,8 +1179,12 @@
 		border-radius: 50%;
 		background: var(--color-green);
 		color: var(--background-primary);
-		font-size: 0.85em;
-		font-weight: 800;
+		--icon-size: 15px;
+		--icon-stroke: 3px;
+	}
+
+	.badge-icon {
+		display: flex;
 	}
 
 	.badge.is-star {
@@ -1253,7 +1266,9 @@
 			#fff3c2,
 			var(--color-yellow) 75%
 		);
-		font-size: 1em;
+		color: #854f0b;
+		--icon-size: 17px;
+		--icon-stroke: 2.25px;
 	}
 
 	.badge.is-flame {
@@ -1431,7 +1446,7 @@
 		background: var(--color-red);
 	}
 
-	/* The emoji is a button laid over the ring, which stays a plain image. */
+	/* The icon is a button laid over the ring, which stays a plain image. */
 	.ring-stack {
 		display: grid;
 		place-items: center;
@@ -1442,14 +1457,14 @@
 		grid-area: 1 / 1;
 	}
 
-	/* Without its ring, the emoji keeps the ring's place: cards stay aligned. */
+	/* Without its ring, the icon keeps the ring's place: cards stay aligned. */
 	.ring-stack.is-unringed {
 		width: 54px;
 		height: 54px;
 	}
 
 	/* Pinned against theme button styles, as the step buttons below are. */
-	.goal-card .ring-stack button.ring-emoji {
+	.goal-card .ring-stack button.ring-icon {
 		display: grid;
 		place-items: center;
 		box-sizing: border-box;
@@ -1465,15 +1480,20 @@
 		--button-corner-shape: round;
 		box-shadow: none;
 		background: var(--background-primary);
-		font-size: 1.4rem;
+		color: var(--goal-color);
 		cursor: pointer;
 	}
 
-	.goal-card .ring-stack button.ring-emoji:hover {
+	.goal-card .ring-stack button.ring-icon :global(svg) {
+		width: 22px;
+		height: 22px;
+	}
+
+	.goal-card .ring-stack button.ring-icon:hover {
 		background: var(--background-modifier-hover);
 	}
 
-	.goal-card.is-done .ring-stack button.ring-emoji:not(:hover) {
+	.goal-card.is-done .ring-stack button.ring-icon:not(:hover) {
 		background: color-mix(
 			in srgb,
 			var(--color-green) 9%,

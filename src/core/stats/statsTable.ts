@@ -1,4 +1,5 @@
 import { isLimit } from 'core/model/goals'
+import { TIME_GOAL_ICON } from 'core/goals/goalCards'
 import type { MinutesByKey } from 'core/model/types/tasks'
 import type { TaskOverlap } from './overlap'
 import {
@@ -25,6 +26,8 @@ export const OTHER = 'Other'
 
 export type TableCell = {
 	text: string
+	/** Shown after the text, an icon before it: `· ⏱ 96%`. */
+	after?: { icon: string; text: string }
 	tooltip?: RichLine[]
 	/** A delta a goal declares good: shown in the success color. */
 	tone?: 'good'
@@ -176,8 +179,8 @@ export function buildStatsTable(
 
 /**
  * A row's time, with its time goal's progress over the range when it has
- * one: `22h 00m · ⏱ 96%`, or `⏱ 50% left` under a limit; the numbers in
- * the tooltip.
+ * one after the time goals' icon: `96%`, or `50% left` under a limit; the
+ * numbers in the tooltip.
  */
 function timeCell(
 	minutes: number,
@@ -190,7 +193,8 @@ function timeCell(
 	}
 	const limit = isLimit(timeGoal.goal) ? 'at most ' : ''
 	return {
-		text: `${text} · ⏱ ${share}`,
+		text,
+		after: { icon: TIME_GOAL_ICON, text: share },
 		tooltip: [
 			[strong(timeGoal.title)],
 			[

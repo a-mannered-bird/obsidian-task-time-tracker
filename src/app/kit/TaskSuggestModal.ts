@@ -9,7 +9,6 @@ import type { TagMapping } from 'core/model/types/tags'
 import type { Task } from 'core/model/types/tasks'
 import {
 	groupBreaks,
-	prepareWordSearch,
 	selectionAfter,
 	suggestionChoice,
 	suggestionGroup,
@@ -22,6 +21,9 @@ import {
 	type TaskSuggestion,
 	type VaultPickerEntries,
 } from 'core/tracking/taskPicker'
+import { prepareWordSearch } from 'core/model/wordSearch'
+import type { IconLabel } from 'core/model/icons'
+import { iconAvailable, prependLabelIcon } from './icon'
 import type { TaskChoice } from 'core/tracking/toggle'
 
 /** What the picker shows of one version of the note. */
@@ -152,32 +154,27 @@ class TaskSuggestModal extends FuzzySuggestModal<ModalItem> {
 		return rows.map((row) => ({ item: row, match: this.highlight(row) }))
 	}
 
-	/**
-	 * The match on the task name, moved past the emoji the shown text
-	 * starts with.
-	 */
+	/** The match on the task name, which is the whole shown text. */
 	private highlight(row: ModalItem): SearchResult {
 		if (row.kind === 'create' || row.kind === 'loading' || !row.match) {
 			return NO_MATCH
 		}
-		const name = row.kind === 'note' ? row.task.name : row.info.name
-		const offset = this.getItemText(row).length - name.length
-		return {
-			score: row.match.score,
-			matches: row.match.matches.map(([start, end]) => [
-				start + offset,
-				end + offset,
-			]),
-		}
+		return row.match
 	}
 
 	getItemText(item: ModalItem): string {
-		return suggestionLabel(item, this.options.tagMappings)
+		return this.label(item).text
+	}
+
+	private label(item: ModalItem): IconLabel {
+		return suggestionLabel(item, this.options.tagMappings, iconAvailable)
 	}
 
 	renderSuggestion(match: FuzzyMatch<ModalItem>, el: HTMLElement): void {
 		super.renderSuggestion(match, el)
 		const { item } = match
+		const { icon } = this.label(item)
+		if (icon) prependLabelIcon(el, icon)
 		if (suggestionRunning(item)) {
 			el.addClass('task-time-tracker-running-suggestion')
 		}

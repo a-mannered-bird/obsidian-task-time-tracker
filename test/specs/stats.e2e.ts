@@ -2,6 +2,7 @@ import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { obsidianPage } from 'wdio-obsidian-service'
+import { expectIcon } from './support/icons'
 import { resetVault } from './support/vault'
 
 /** A note holding a `task-stats` block over the fixture's 2026-08-03. */
@@ -51,8 +52,9 @@ describe('task-stats block', function () {
 		// Task A ran 09:00–09:30 and Task B 09:15–09:45: 1h counted, but
 		// 09:15–09:30 counted twice, so 45m covered and 15m concurrent.
 		await expect(block.$('div*=Covered')).toHaveText(
-			'⏱ Covered 45m · +15m concurrent'
+			'Covered 45m · +15m concurrent'
 		)
+		await expectIcon(block.$('div*=Covered'), 'lucide-timer')
 
 		await expect(table.$('thead tr')).toHaveChildren(4)
 		await expect(table.$('thead tr th:nth-child(4)')).toHaveText('Overlap')
@@ -120,7 +122,7 @@ describe('task-stats block', function () {
 		// Covered per week, latest first: 4h 50m (08-01: 2h 45m, 08-02:
 		// 2h 05m), 1h, 30m, 1h: usual 1h 50m, so 45m is 1h 05m under it.
 		await expect(block.$('div*=Covered')).toHaveText(
-			'⏱ Covered 45m · +15m concurrent · ▼ 1h 05m vs usual'
+			'Covered 45m · +15m concurrent · ▼ 1h 05m vs usual'
 		)
 		await expect(table.$('thead tr')).toHaveChildren(5)
 		await expect(table.$('thead tr th:nth-child(5)')).toHaveText('Trend')
@@ -179,7 +181,7 @@ describe('task-stats block', function () {
 		)
 		await obsidianPage.openFile(STATS_NOTE)
 		const block = browser.$('.block-language-task-stats')
-		await expect(block.$('h4=🎯 Goals')).toBeDisplayed()
+		await expect(block.$('h4=Goals')).toBeDisplayed()
 		const [main, goals] = await block.$$('table').getElements()
 		assert.ok(main && goals)
 
@@ -190,10 +192,15 @@ describe('task-stats block', function () {
 		await expect(main.$('thead tr th:nth-child(4)')).toHaveText('Trend')
 		await expectRow(main.$('tbody tr:nth-child(1)'), [
 			'Run',
-			'1h 30m · ⏱ 75%',
+			'1h 30m · 75%',
 			'100%',
 			'▲ 1h 15m · +500%',
 		])
+		// The share follows the time goals' icon.
+		await expectIcon(
+			main.$('tbody tr:nth-child(1) td:nth-child(2)'),
+			'lucide-timer'
+		)
 		await expect(
 			main.$('tbody tr:nth-child(1) td:nth-child(4) span')
 		).toHaveElementClass('is-good')

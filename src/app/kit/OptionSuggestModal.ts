@@ -1,7 +1,11 @@
 import { SuggestModal, type App } from 'obsidian'
+import type { ShownIcon } from 'core/model/icons'
+import { prependLabelIcon } from './icon'
 
 export type PickerOption<T> = {
 	label: string
+	/** Drawn before the label. */
+	icon?: ShownIcon
 	/** Muted text after the label. */
 	note?: string
 	value: T
@@ -57,6 +61,7 @@ class OptionSuggestModal<T> extends SuggestModal<PickerOption<T>> {
 
 	renderSuggestion(option: PickerOption<T>, el: HTMLElement): void {
 		el.createSpan({ text: option.label })
+		if (option.icon) prependLabelIcon(el, option.icon)
 		if (option.note) {
 			el.createSpan({ cls: 'task-time-tracker-option-note', text: option.note })
 		}

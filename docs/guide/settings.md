@@ -4,7 +4,7 @@ The plugin's settings are under Settings → Task Time Tracker, or one click awa
 
 ## Manage tracking data
 
-Task colors, tag emojis and colors, and goal metrics are not in this tab: they are edited in [Manage tracking data](task-management.md). The **Manage data** button at the top opens it.
+Task colors, tag icons and colors, and goal metrics are not in this tab: they are edited in [Manage tracking data](task-management.md). The **Manage data** button at the top opens it.
 
 ## Notes
 

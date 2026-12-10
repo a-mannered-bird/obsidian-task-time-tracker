@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseTasks } from 'core/model/parser'
+import { plainNoticeText } from 'core/model/noticeText'
 import {
 	pastDayMarkDefault,
 	describeMarkChanges,
@@ -147,9 +148,9 @@ describe('describeMarkChanges', () => {
 			'day_end: 2026-11-16T23:45:00',
 			'---'
 		)
-		expect(describeMarkChanges(before, after, now)).toEqual([
-			'🌇 End of day set to yesterday at 23:45.',
-		])
+		expect(
+			describeMarkChanges(before, after, now).map(plainNoticeText)
+		).toEqual(['🌇 End of day set to yesterday at 23:45.'])
 	})
 })
 
@@ -157,12 +158,16 @@ describe('describeMarkSet', () => {
 	const now = new Date(2026, 10, 17, 9, 0)
 
 	it('says the time, with its day when not today', () => {
-		expect(describeMarkSet('start', new Date(2026, 10, 17, 7, 5), now)).toBe(
-			'🌅 Start of day set to 07:05.'
-		)
-		expect(describeMarkSet('end', new Date(2026, 10, 16, 23, 45), now)).toBe(
-			'🌇 End of day set to yesterday at 23:45.'
-		)
+		expect(
+			plainNoticeText(
+				describeMarkSet('start', new Date(2026, 10, 17, 7, 5), now)
+			)
+		).toBe('🌅 Start of day set to 07:05.')
+		expect(
+			plainNoticeText(
+				describeMarkSet('end', new Date(2026, 10, 16, 23, 45), now)
+			)
+		).toBe('🌇 End of day set to yesterday at 23:45.')
 	})
 })
 

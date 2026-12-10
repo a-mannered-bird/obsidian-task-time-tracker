@@ -1,5 +1,9 @@
 import { isSameDay } from 'core/notes/dailyNotes'
-import { NOTICE_ICON, noticeSegments } from 'core/model/noticeText'
+import {
+	NOTICE_ICON,
+	noticeSegments,
+	withoutNoticeIcons,
+} from 'core/model/noticeText'
 import { describeDay } from 'core/tracking/overnight'
 import type { RichLine } from 'core/model/richText'
 import { applyPatch, makePatch, type Patch, type PatchDirection } from './patch'
@@ -206,7 +210,7 @@ export function describeEntry(entry: HistoryEntry): string {
 	return entry.message
 		.split('\n')
 		.map((line) => {
-			const text = line.replace(/^\S+\s/u, '').replace(/\.$/, '')
+			const text = withoutNoticeIcons(line).replace(/\.$/, '')
 			return text.charAt(0).toLowerCase() + text.slice(1)
 		})
 		.join(', ')
@@ -219,10 +223,11 @@ export function historyTooltip(
 ): RichLine {
 	return [
 		{ text: `${verb}: ` },
-		...noticeSegments(describeEntry(entry)).map((segment) => ({
-			text: segment.text,
-			strong: segment.isTask,
-		})),
+		...noticeSegments(describeEntry(entry)).flatMap((segment) =>
+			segment.kind === 'icon'
+				? []
+				: [{ text: segment.text, strong: segment.kind === 'task' }]
+		),
 	]
 }
 

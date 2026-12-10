@@ -40,17 +40,16 @@
 	</span>
 	<span class="title">{text.title}</span>
 	<span class="badges">
-		{#each badges as { emoji, color, goals }, i (emoji)}
+		{#each badges as badge, i (badge.icon)}
 			<span
 				class="goal-badge"
 				role="img"
-				aria-label={goals.join(', ')}
-				style:--goal-color={color}
+				aria-label={badge.goals.join(', ')}
+				style:--goal-color={badge.color}
 				style:--order={i}
-				use:instantTooltip={() => goals}
-			>
-				{emoji}
-			</span>
+				use:instantTooltip={() => badge.goals}
+				use:icon={badge.icon}
+			></span>
 		{/each}
 	</span>
 	{#if streak}
@@ -248,8 +247,12 @@
 		border: 3px solid var(--goal-color);
 		border-radius: 50%;
 		background: var(--badge);
-		font-size: 16px;
-		line-height: 1;
+		color: var(--goal-color);
+	}
+
+	.goal-badge :global(svg) {
+		width: 16px;
+		height: 16px;
 	}
 
 	.week {

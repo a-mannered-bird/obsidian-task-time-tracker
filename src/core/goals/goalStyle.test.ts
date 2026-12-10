@@ -2,20 +2,23 @@ import { describe, expect, it } from 'vitest'
 import { defaultMetricColor, goalCards } from './goalCards'
 import {
 	cardColor,
-	cardEmoji,
+	cardIcon,
 	describeGoalBar,
 	doneBadgeOf,
 	goalColor,
-	goalEmoji,
+	goalIcon,
 	goalStreak,
 	latestTarget,
 	metricColorOrigin,
 	metricRuleOf,
 	ownGoalBadge,
 	parseStampTexts,
+	readMetricSettings,
+	readTagMappings,
 	stampText,
 	tagGoalStreak,
 	trackerGoals,
+	usedIcons,
 	withMetricSetting,
 	withTagStyle,
 } from './goalStyle'
@@ -35,15 +38,24 @@ const [run] = parseTasks([
 const cards = goalCards([run!], now, false)
 
 describe('metric settings', () => {
-	const settings = { distance: { color: '#ff0000', emoji: '🏃' } }
+	const settings = {
+		distance: { color: '#ff0000', icon: 'lucide-footprints' },
+		weight: { icon: 'lucide-removed-icon' },
+	}
+	const available = (id: string) => id !== 'lucide-removed-icon'
 
-	it('uses the color and emoji set for a metric, else the defaults', () => {
+	it('uses the color and icon set for a metric, else the defaults', () => {
 		const [time, distance, speed] = cards.map((card) => card.goal)
 		expect(goalColor(distance!, settings)).toBe('#ff0000')
-		expect(goalEmoji(distance!, settings)).toBe('🏃')
+		expect(goalIcon(distance!, settings, available)).toBe('lucide-footprints')
 		expect(goalColor(speed!, settings)).toBe(defaultMetricColor('speed'))
-		expect(goalEmoji(speed!, settings)).toBe('🎯')
-		expect(goalEmoji(time!, { time: { emoji: '⌛' } })).toBe('⌛')
+		expect(goalIcon(speed!, settings, available)).toBe('lucide-target')
+		expect(goalIcon(time!, settings, available)).toBe('lucide-timer')
+	})
+
+	it('falls back to the default icon when this device lacks the one set', () => {
+		const weight = cards[3]!.goal
+		expect(goalIcon(weight, settings, available)).toBe('lucide-target')
 	})
 
 	it("tells a metric's own color from its default", () => {
@@ -63,39 +75,92 @@ describe('metric settings', () => {
 	})
 })
 
-describe('emoji edits', () => {
+describe('icon edits', () => {
 	it("changes one metric's setting, dropping the metric once empty", () => {
-		const settings = { pages: { emoji: '📖', color: '#00ff00' } }
-		expect(withMetricSetting(settings, 'pages', { emoji: '📚' })).toEqual({
-			pages: { emoji: '📚', color: '#00ff00' },
-		})
-		expect(withMetricSetting(settings, 'km', { emoji: '🏃' })).toEqual({
-			pages: { emoji: '📖', color: '#00ff00' },
-			km: { emoji: '🏃' },
-		})
-		const cleared = withMetricSetting({ pages: { emoji: '📖' } }, 'pages', {
-			emoji: undefined,
-		})
+		const settings = { pages: { icon: 'lucide-book', color: '#00ff00' } }
+		expect(
+			withMetricSetting(settings, 'pages', { icon: 'lucide-library' })
+		).toEqual({ pages: { icon: 'lucide-library', color: '#00ff00' } })
+		const cleared = withMetricSetting(
+			{ pages: { icon: 'lucide-book' } },
+			'pages',
+			{ icon: undefined }
+		)
 		expect(cleared).toEqual({})
 	})
 
-	it("sets a tag's emoji or color, adding a mapping for a tag without one", () => {
-		const mappings = [{ tag: '#work', emoji: '💼', color: '#123456' }]
-		expect(withTagStyle(mappings, '#work', { emoji: '🏢' })).toEqual([
-			{ tag: '#work', emoji: '🏢', color: '#123456' },
-		])
+	it("sets a tag's icon or color, adding a mapping for a tag without one", () => {
+		const mappings = [
+			{ tag: '#work', icon: 'lucide-briefcase', color: '#123456' },
+		]
+		expect(
+			withTagStyle(mappings, '#work', { icon: 'lucide-building' })
+		).toEqual([{ tag: '#work', icon: 'lucide-building', color: '#123456' }])
 		expect(withTagStyle(mappings, '#sport', { color: '#00ff00' })).toEqual([
 			...mappings,
-			{ tag: '#sport', emoji: '', color: '#00ff00' },
+			{ tag: '#sport', color: '#00ff00' },
 		])
-		expect(withTagStyle(mappings, '#sport', { emoji: '' })).toEqual(mappings)
+		expect(withTagStyle(mappings, '#sport', { icon: null })).toEqual(mappings)
 	})
 
-	it('drops a mapping left with neither emoji nor color', () => {
-		const mappings = [{ tag: '#work', emoji: '💼', color: '#123456' }]
+	it('drops a mapping left with neither icon nor color', () => {
+		const mappings = [
+			{ tag: '#work', icon: 'lucide-briefcase', color: '#123456' },
+		]
 		const noColor = withTagStyle(mappings, '#work', { color: null })
-		expect(noColor).toEqual([{ tag: '#work', emoji: '💼' }])
-		expect(withTagStyle(noColor, '#work', { emoji: '' })).toEqual([])
+		expect(noColor).toEqual([{ tag: '#work', icon: 'lucide-briefcase' }])
+		expect(withTagStyle(noColor, '#work', { icon: null })).toEqual([])
+	})
+})
+
+describe('reading saved styles', () => {
+	it('keeps tag icons and colors, dropping emojis and older flags', () => {
+		const saved = [
+			{ tag: '#work', emoji: '💼', color: 'blue', bold: true },
+			{ tag: '#sport', icon: 'lucide-footprints' },
+			{ tag: '#later', emoji: '⏳' },
+			{ tag: '#gone', icon: 'lucide-renamed-since' },
+			{ icon: 'lucide-star' },
+		]
+		expect(readTagMappings(saved)).toEqual([
+			{ tag: '#work', color: 'blue' },
+			{ tag: '#sport', icon: 'lucide-footprints' },
+			{ tag: '#gone', icon: 'lucide-renamed-since' },
+		])
+		expect(readTagMappings(undefined)).toEqual([])
+	})
+
+	it('keeps metric icons, colors and rules, dropping emojis', () => {
+		const saved = {
+			pages: { emoji: '📖', color: 'red', rule: 'max' },
+			km: { icon: 'lucide-footprints', rule: 'loudest' },
+			mood: { emoji: '🙂' },
+		}
+		expect(readMetricSettings(saved)).toEqual({
+			pages: { color: 'red', rule: 'max' },
+			km: { icon: 'lucide-footprints' },
+		})
+	})
+})
+
+describe('usedIcons', () => {
+	it("lists the tags' icons, the metrics' and the defaults, in their colors", () => {
+		const mappings = [
+			{ tag: '#work', icon: 'lucide-briefcase', color: 'blue' },
+			{ tag: '#home', color: 'green' },
+			{ tag: '#later', icon: 'lucide-clock' },
+		]
+		const settings = {
+			pages: { icon: 'lucide-book', color: 'red' },
+			time: { color: 'purple' },
+		}
+		expect(usedIcons(mappings, settings)).toEqual([
+			{ id: 'lucide-briefcase', color: 'blue' },
+			{ id: 'lucide-clock' },
+			{ id: 'lucide-book', color: 'red' },
+			{ id: 'lucide-timer', color: 'purple' },
+			{ id: 'lucide-target' },
+		])
 	})
 })
 
@@ -280,11 +345,11 @@ describe('tracker bars', () => {
 	})
 
 	it('describes each bar with its numbers', () => {
-		expect(cards.map((card) => describeGoalBar(card, '•'))).toEqual([
-			'• time · 50m / 1h · 83%',
-			'• distance · 8 / 10 km · 80%',
-			'• speed · 0 / 12 km/h · 0%',
-			'• weight · 81,4 / <80 kg · over the limit',
+		expect(cards.map((card) => describeGoalBar(card))).toEqual([
+			'time · 50m / 1h · 83%',
+			'distance · 8 / 10 km · 80%',
+			'speed · 0 / 12 km/h · 0%',
+			'weight · 81,4 / <80 kg · over the limit',
 		])
 	})
 
@@ -298,9 +363,9 @@ describe('tracker bars', () => {
 			now,
 			false
 		)
-		expect(cards.map((card) => describeGoalBar(card, '•'))).toEqual([
-			'• snacks · Slipped',
-			'• stretched · Not yet',
+		expect(cards.map((card) => describeGoalBar(card))).toEqual([
+			'snacks · Slipped',
+			'stretched · Not yet',
 		])
 	})
 
@@ -310,7 +375,7 @@ describe('tracker bars', () => {
 			now,
 			false
 		)
-		expect(describeGoalBar(card!, '•')).toBe('• distance · 8 km · no target')
+		expect(describeGoalBar(card!)).toBe('distance · 8 km · no target')
 	})
 })
 
@@ -339,18 +404,29 @@ describe('tagGoalStreak', () => {
 })
 
 describe('tag goal cards', () => {
-	const mappings = [{ tag: '#work', emoji: '💼', color: '#123456' }]
+	const mappings = [
+		{ tag: '#work', icon: 'lucide-briefcase', color: '#123456' },
+		{ tag: '#old', icon: 'lucide-removed-icon' },
+	]
 	const time = { kind: 'time' as const, minutes: 60, atMost: false }
+	const available = (id: string) => id !== 'lucide-removed-icon'
 
-	it("take their tag's color and emoji, else the time goal's", () => {
+	it("take their tag's color and icon, else the time goal's", () => {
 		expect(cardColor({ goal: time, tag: '#work' }, {}, mappings)).toBe(
 			'#123456'
 		)
-		expect(cardEmoji({ goal: time, tag: '#work' }, {}, mappings)).toBe('💼')
+		expect(
+			cardIcon({ goal: time, tag: '#work' }, {}, mappings, available)
+		).toBe('lucide-briefcase')
 		expect(cardColor({ goal: time, tag: '#home' }, {}, mappings)).toBe(
 			defaultMetricColor('time')
 		)
-		expect(cardEmoji({ goal: time, tag: '#home' }, {}, mappings)).toBe('⏱')
+		expect(
+			cardIcon({ goal: time, tag: '#home' }, {}, mappings, available)
+		).toBe('lucide-timer')
+		expect(cardIcon({ goal: time, tag: '#old' }, {}, mappings, available)).toBe(
+			'lucide-timer'
+		)
 	})
 
 	it("leave a task's goals to their metric settings", () => {

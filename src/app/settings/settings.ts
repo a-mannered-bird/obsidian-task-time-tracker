@@ -72,7 +72,7 @@ export interface TaskTimeTrackerSettings {
 	/** Individual warnings dismissed (keys from issueKey). */
 	dismissedIssues: string[]
 	tagMappings: TagMapping[]
-	/** Color, emoji and aggregation rule per metric name (see goalStyle). */
+	/** Color, icon and aggregation rule per metric name (see goalStyle). */
 	metricSettings: MetricSettings
 	/** The badge a goal card gets once done, unless it has its own. */
 	doneBadge: DoneBadgeChoice

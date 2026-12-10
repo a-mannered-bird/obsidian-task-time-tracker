@@ -87,7 +87,7 @@ describe('daily target', function () {
 		await expect(picker).toBeDisplayed()
 		await browser.keys([...'Plan the week'])
 		await expect(picker.$('.suggestion-item.is-selected')).toHaveText(
-			expect.stringContaining('➕ Create "Plan the week"')
+			expect.stringContaining('Create "Plan the week"')
 		)
 		await browser.keys('Enter')
 

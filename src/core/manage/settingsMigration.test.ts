@@ -227,9 +227,9 @@ describe('forgetTaskName', () => {
 
 const tagSettings: TagKeyedSettings = {
 	tagMappings: [
-		{ tag: '#job', emoji: '🏢', color: '#ff0000' },
-		{ tag: '#sport', emoji: '⚽' },
-		{ tag: '#work', emoji: '💼' },
+		{ tag: '#job', icon: 'lucide-building', color: '#ff0000' },
+		{ tag: '#sport', icon: 'lucide-volleyball' },
+		{ tag: '#work', icon: 'lucide-briefcase' },
 	],
 	dismissedIssues: ['["similar-tag","#job","#jobs"]'],
 	dismissedGoalSuggestions: [],
@@ -251,8 +251,8 @@ describe('migrateTags', () => {
 		expect(migrated).toEqual({
 			// The merged mapping takes the place of the first involved one.
 			tagMappings: [
-				{ tag: '#work', emoji: '💼', color: '#ff0000' },
-				{ tag: '#sport', emoji: '⚽' },
+				{ tag: '#work', icon: 'lucide-briefcase', color: '#ff0000' },
+				{ tag: '#sport', icon: 'lucide-volleyball' },
 			],
 			dismissedIssues: ['["similar-tag","#jobs","#work"]'],
 			dismissedGoalSuggestions: [],
@@ -291,9 +291,9 @@ describe('migrateTags', () => {
 		expect(
 			migrateTags(tagSettings, ['#sport'], '#fitness').tagMappings
 		).toEqual([
-			{ tag: '#job', emoji: '🏢', color: '#ff0000' },
-			{ tag: '#fitness', emoji: '⚽' },
-			{ tag: '#work', emoji: '💼' },
+			{ tag: '#job', icon: 'lucide-building', color: '#ff0000' },
+			{ tag: '#fitness', icon: 'lucide-volleyball' },
+			{ tag: '#work', icon: 'lucide-briefcase' },
 		])
 	})
 })
@@ -302,8 +302,8 @@ describe('forgetTag', () => {
 	it("drops the tag's mapping and its goals' settings", () => {
 		expect(forgetTag(tagSettings, '#job')).toEqual({
 			tagMappings: [
-				{ tag: '#sport', emoji: '⚽' },
-				{ tag: '#work', emoji: '💼' },
+				{ tag: '#sport', icon: 'lucide-volleyball' },
+				{ tag: '#work', icon: 'lucide-briefcase' },
 			],
 			dismissedIssues: [],
 			dismissedGoalSuggestions: [],
@@ -329,8 +329,8 @@ const metricSettings: MetricKeyedSettings = {
 	],
 	metricSettings: {
 		distance: { color: '#00ff00' },
-		km: { emoji: '🏃', color: '#ff0000' },
-		dist: { rule: 'max', emoji: '🚲' },
+		km: { icon: 'lucide-footprints', color: '#ff0000' },
+		dist: { rule: 'max', icon: 'lucide-bike' },
 	},
 	dismissedGoalSuggestions: [
 		{ day: '2026-08-03', taskName: 'Run', metric: 'km', unit: 'km' },
@@ -354,9 +354,9 @@ const metricSettings: MetricKeyedSettings = {
 describe('migrateMetrics', () => {
 	it('fills the target metric from the sources and moves the goal settings', () => {
 		const migrated = migrateMetrics(metricSettings, ['km', 'dist'], 'distance')
-		// The target's color stays; the emoji comes from the first source.
+		// The target's color stays; the icon comes from the first source.
 		expect(migrated.metricSettings).toEqual({
-			distance: { color: '#00ff00', emoji: '🏃', rule: 'max' },
+			distance: { color: '#00ff00', icon: 'lucide-footprints', rule: 'max' },
 		})
 		// Run's distance goal already had a badge and a hidden bar: they win.
 		expect(migrated.goalBadges).toEqual([

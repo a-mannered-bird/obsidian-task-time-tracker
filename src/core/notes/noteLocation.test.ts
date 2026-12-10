@@ -381,8 +381,12 @@ describe('move texts', () => {
 	})
 
 	it('names the notes left in place after the move', () => {
-		expect(describeMoveResult(3, [])).toBe('⤴️ Moved 3 tracking notes.')
-		expect(describeMoveResult(1, ['Time tracking/2026-11-21.md'])).toBe(
+		expect(plainNoticeText(describeMoveResult(3, []))).toBe(
+			'⤴️ Moved 3 tracking notes.'
+		)
+		expect(
+			plainNoticeText(describeMoveResult(1, ['Time tracking/2026-11-21.md']))
+		).toBe(
 			'⤴️ Moved 1 tracking note. Left in place: Time tracking/2026-11-21.md.'
 		)
 	})

@@ -70,9 +70,9 @@ export type GoalCard = {
 }
 
 export const TIME_GOAL_LABEL = 'time'
-export const TIME_GOAL_EMOJI = '⏱'
-/** Until per-metric emojis are set in the settings. */
-export const METRIC_GOAL_EMOJI = '🎯'
+export const TIME_GOAL_ICON = 'lucide-timer'
+/** A metric's icon until one is set in its settings. */
+export const METRIC_GOAL_ICON = 'lucide-target'
 
 /** The goal's name on a card or in a list: its metric, or `time`. */
 export function goalLabel(goal: Goal): string {

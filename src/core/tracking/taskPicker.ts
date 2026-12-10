@@ -1,6 +1,12 @@
-import type { SearchMatchPart, SearchResult } from 'obsidian'
 import type { TagMapping } from 'core/model/types/tags'
 import type { Task } from 'core/model/types/tasks'
+import {
+	CREATE_ICON,
+	tagIcon,
+	type IconAvailable,
+	type IconLabel,
+	type ShownIcon,
+} from 'core/model/icons'
 import { getLastEnd, isRunning } from 'core/model/note'
 import { parseTaskInput } from 'core/model/parser'
 import { taskChoice, type TaskChoice } from './toggle'
@@ -133,16 +139,21 @@ export function taskSuggestions<Match extends { score: number }>(
 	]
 }
 
-/** The text of a row, the name prefixed by an emoji for tasks. */
+/** A row's icon and text: a task's tag icon or tick beside its name. */
 export function suggestionLabel(
 	row: TaskSuggestion<unknown>,
-	mappings: TagMapping[]
-): string {
+	mappings: TagMapping[],
+	available: IconAvailable
+): IconLabel {
 	if (row.kind === 'create') {
-		return `➕ Create "${[row.name, ...row.tags].join(' ')}"`
+		return {
+			icon: CREATE_ICON,
+			text: `Create "${[row.name, ...row.tags].join(' ')}"`,
+		}
 	}
-	if (row.kind === 'loading') return 'Scanning vault tasks…'
-	return entryLabel(row, mappings)
+	if (row.kind === 'loading')
+		return { icon: null, text: 'Scanning vault tasks…' }
+	return entryLabel(row, mappings, available)
 }
 
 /** Whether a row is a task of the note with a clock running. */
@@ -208,43 +219,6 @@ export function selectionAfter(
 	return index >= 0 ? index : null
 }
 
-type TextSearch = (text: string) => SearchResult | null
-
-/**
- * Search that matches each whitespace-separated word of the query on its
- * own, so the words may appear in any order in the text. Every word must
- * match; the scores add up and the highlights are unioned. `prepareWord`
- * is the single-word matcher (Obsidian's fuzzy search in the picker).
- */
-export function prepareWordSearch(
-	query: string,
-	prepareWord: (word: string) => TextSearch
-): TextSearch {
-	const searches = query.split(/\s+/).filter(Boolean).map(prepareWord)
-	return (text) => {
-		let score = 0
-		const matches: SearchMatchPart[] = []
-		for (const search of searches) {
-			const result = search(text)
-			if (!result) return null
-			score += result.score
-			matches.push(...result.matches)
-		}
-		return { score, matches: unionRanges(matches) }
-	}
-}
-
-/** Sorted ranges with the overlapping and touching ones merged. */
-function unionRanges(ranges: SearchMatchPart[]): SearchMatchPart[] {
-	const union: SearchMatchPart[] = []
-	for (const [start, end] of [...ranges].sort((a, b) => a[0] - b[0])) {
-		const last = union[union.length - 1]
-		if (last && start <= last[1]) last[1] = Math.max(last[1], end)
-		else union.push([start, end])
-	}
-	return union
-}
-
 /**
  * Task the picker offers to create from the typed query, or null when the
  * text names an existing task. The name comparison is case-insensitive so a
@@ -293,33 +267,38 @@ export function sortForPicker(tasks: Task[], first?: string): Task[] {
 	})
 }
 
+const TICKED: ShownIcon = {
+	id: 'lucide-circle-check',
+	color: 'var(--color-green)',
+}
+
 /**
- * Label shown in the picker: ✅ for a ticked task, otherwise the emoji of
- * the first tag that has one in the mappings, followed by the task name.
- * Running tasks are told apart by their style (suggestionRunning).
+ * Label shown in the picker: a tick for a ticked task, otherwise the icon
+ * of its first tag having one, beside the task name. Running tasks are
+ * told apart by their style (suggestionRunning).
  */
-export function pickerLabel(task: Task, mappings: TagMapping[]): string {
-	const emoji = task.ticked ? '✅' : tagEmoji(task.tags, mappings)
-	return emoji ? `${emoji} ${task.name}` : task.name
-}
-
-/** pickerLabel for either entry kind; vault entries have no status emoji. */
-export function entryLabel(entry: PickerEntry, mappings: TagMapping[]): string {
-	if (entry.kind === 'note') return pickerLabel(entry.task, mappings)
-	const emoji = tagEmoji(entry.info.tags, mappings)
-	return emoji ? `${emoji} ${entry.info.name}` : entry.info.name
-}
-
-/** Emoji of the first of the tags, in the line's order, that has one in the mappings. */
-export function tagEmoji(
-	tags: string[],
-	mappings: TagMapping[]
-): string | null {
-	for (const tag of tags) {
-		const emoji = mappings.find((mapping) => mapping.tag === tag)?.emoji
-		if (emoji) return emoji
+export function pickerLabel(
+	task: Task,
+	mappings: TagMapping[],
+	available: IconAvailable
+): IconLabel {
+	return {
+		icon: task.ticked ? TICKED : tagIcon(task.tags, mappings, available),
+		text: task.name,
 	}
-	return null
+}
+
+/** pickerLabel for either entry kind; vault entries have no tick. */
+export function entryLabel(
+	entry: PickerEntry,
+	mappings: TagMapping[],
+	available: IconAvailable
+): IconLabel {
+	if (entry.kind === 'note') return pickerLabel(entry.task, mappings, available)
+	return {
+		icon: tagIcon(entry.info.tags, mappings, available),
+		text: entry.info.name,
+	}
 }
 
 /** What a picker row belongs to, for its group heading. */

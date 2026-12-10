@@ -2,10 +2,11 @@ import type { GoalSuggestionDismissal } from 'core/goals/goalCards'
 import { goalKeyId, type GoalKey } from 'core/goals/goalEdits'
 import type { GoalOwnSound } from 'core/goals/goalSounds'
 import type { GoalOwnWarnings } from 'core/goals/goalWarnings'
-import type {
-	GoalBadge,
-	MetricSetting,
-	MetricSettings,
+import {
+	tagMapping,
+	type GoalBadge,
+	type MetricSetting,
+	type MetricSettings,
 } from 'core/goals/goalStyle'
 import {
 	issueKeyNames,
@@ -97,7 +98,7 @@ export function migrateTaskNames(
 
 /**
  * Follow a tag rename or merge in the tag-keyed settings. The target's
- * mapping keeps its emoji and color and takes the first source's for those
+ * mapping keeps its icon and color and takes the first source's for those
  * it lacks; the tag goals' settings move as a task's do.
  * Dismissed tag drifts of tasks follow the tags their lines now carry.
  */
@@ -129,12 +130,11 @@ function mergeTagMappings(
 	const absorbed = sources.flatMap((tag) =>
 		mappings.filter((mapping) => mapping.tag === tag)
 	)
-	const emoji =
-		own?.emoji || absorbed.map((mapping) => mapping.emoji).find(Boolean) || ''
+	const icon =
+		own?.icon ?? absorbed.map((mapping) => mapping.icon).find(Boolean)
 	const color =
 		own?.color ?? absorbed.map((mapping) => mapping.color).find(Boolean)
-	const merged: TagMapping[] = emoji || color ? [{ tag: target, emoji }] : []
-	if (merged[0] && color) merged[0].color = color
+	const merged = tagMapping(target, icon, color)
 	const involved = (mapping: TagMapping) =>
 		mapping.tag === target || sources.includes(mapping.tag)
 	const at = mappings.findIndex(involved)

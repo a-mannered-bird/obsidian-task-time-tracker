@@ -378,7 +378,10 @@ describe('main table with goals', () => {
 		const table = buildStatsTable(stats, 'task', null, comparison)
 		const run = table.rows.find((row) => row.key === 'Run')!
 		// 90 of 120 minutes over the two days with a time goal.
-		expect(run.cells[1]?.text).toBe('1h 30m · ⏱ 75%')
+		expect(run.cells[1]).toMatchObject({
+			text: '1h 30m',
+			after: { icon: 'lucide-timer', text: '75%' },
+		})
 		expect(run.cells[1]?.tooltip?.map(plainLine)).toEqual([
 			'Run · time',
 			'1h 30m of 2h 00m on the 2 days with a time goal',
@@ -392,9 +395,9 @@ describe('main table with goals', () => {
 	it("gives a tag row its tag goal's progress", () => {
 		const stats = computeRangeStats(logs, { range, groupBy: 'tag', now })
 		const table = buildStatsTable(stats, 'tag', null)
-		expect(table.rows[0]?.cells.map((cell) => cell.text).slice(0, 2)).toEqual([
-			'#sport',
-			'1h 30m · ⏱ 75%',
-		])
+		expect(table.rows[0]?.cells[1]).toMatchObject({
+			text: '1h 30m',
+			after: { text: '75%' },
+		})
 	})
 })

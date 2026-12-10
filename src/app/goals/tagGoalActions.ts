@@ -24,6 +24,7 @@ import { typedTag } from 'core/manage/taskEdits'
 import { pickOption } from 'app/kit/OptionSuggestModal'
 import { promptText } from 'app/kit/TextPromptModal'
 import { showNotice } from 'app/kit/notice'
+import { CREATE_ICON } from 'core/model/icons'
 import type TaskTimeTracker from 'main'
 import {
 	currentTarget,
@@ -99,7 +100,7 @@ export async function setTagGoalFlow(plugin: TaskTimeTracker): Promise<void> {
 		create: (query) => {
 			const typed = typedTag(query)
 			return typed && !taken.has(typed)
-				? [{ label: `➕ New tag "${typed}"`, value: typed }]
+				? [{ label: `New tag "${typed}"`, icon: CREATE_ICON, value: typed }]
 				: []
 		},
 	})

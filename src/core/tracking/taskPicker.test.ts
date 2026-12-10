@@ -4,12 +4,10 @@ import {
 	createEntryFromQuery,
 	entryLabel,
 	pickerLabel,
-	prepareWordSearch,
 	resurfacedEntry,
 	selectionAfter,
 	sortForPicker,
 	suggestionChoice,
-	tagEmoji,
 	taskSuggestions,
 	type TaskSuggestion,
 	type VaultRows,
@@ -50,49 +48,32 @@ describe('sortForPicker', () => {
 
 describe('pickerLabel', () => {
 	const mappings = [
-		{
-			tag: '#project',
-			emoji: '⭐️',
-		},
-		{
-			tag: '#routine',
-			emoji: '🔂',
-		},
-		{ tag: '#chores', emoji: '' },
+		{ tag: '#project', icon: 'lucide-star' },
+		{ tag: '#routine', icon: 'lucide-repeat' },
+		{ tag: '#chores', color: 'var(--color-red)' },
 	]
 	const byName = (name: string) => tasks.find((t) => t.name === name)!
+	const available = () => true
 
-	it('marks ticked tasks before looking at tags, and running ones not at all', () => {
-		expect(pickerLabel(byName('Done early'), mappings)).toBe('✅ Done early')
-		expect(pickerLabel(byName('Running now'), mappings)).toBe('Running now')
+	it('ticks ticked tasks before looking at tags, and marks running ones not at all', () => {
+		expect(pickerLabel(byName('Done early'), mappings, available)).toEqual({
+			icon: { id: 'lucide-circle-check', color: 'var(--color-green)' },
+			text: 'Done early',
+		})
+		expect(pickerLabel(byName('Running now'), mappings, available)).toEqual({
+			icon: null,
+			text: 'Running now',
+		})
 	})
 
-	it('uses the emoji of the first mapped tag, or none', () => {
-		expect(pickerLabel(byName('Never started'), mappings)).toBe(
-			'⭐️ Never started'
-		)
-		expect(pickerLabel(byName('Worked on last'), mappings)).toBe(
-			'Worked on last'
-		)
-		expect(pickerLabel(byName('Worked on first'), mappings)).toBe(
-			'Worked on first'
-		)
-	})
-})
-
-describe('tagEmoji', () => {
-	const mappings = [
-		{ tag: '#project', emoji: '⭐️' },
-		{ tag: '#routine', emoji: '🔂' },
-		{ tag: '#chores', emoji: '' },
-	]
-
-	it("follows the line's tag order, skipping tags without an emoji", () => {
-		expect(tagEmoji(['#chores', '#routine', '#project'], mappings)).toBe('🔂')
-	})
-
-	it('gives null when no tag has an emoji', () => {
-		expect(tagEmoji(['#chores', '#admin'], mappings)).toBeNull()
+	it('shows the icon of the first tag having one, or none', () => {
+		expect(pickerLabel(byName('Never started'), mappings, available)).toEqual({
+			icon: { id: 'lucide-star' },
+			text: 'Never started',
+		})
+		expect(
+			pickerLabel(byName('Worked on last'), mappings, available).icon
+		).toBeNull()
 	})
 })
 
@@ -237,25 +218,27 @@ describe('withoutNoteTasks', () => {
 })
 
 describe('entryLabel', () => {
-	const mappings = [
-		{
-			tag: '#project',
-			emoji: '⭐️',
-		},
-	]
+	const mappings = [{ tag: '#project', icon: 'lucide-star' }]
+	const available = () => true
 
-	it('labels vault entries with the mapped tag emoji, or none', () => {
+	it("labels vault entries with their tag's icon, or none", () => {
 		expect(
-			entryLabel({ kind: 'vault', info: info('Plan', ['#project']) }, mappings)
-		).toBe('⭐️ Plan')
-		expect(entryLabel({ kind: 'vault', info: info('Plan') }, mappings)).toBe(
-			'Plan'
-		)
+			entryLabel(
+				{ kind: 'vault', info: info('Plan', ['#project']) },
+				mappings,
+				available
+			)
+		).toEqual({ icon: { id: 'lucide-star' }, text: 'Plan' })
+		expect(
+			entryLabel({ kind: 'vault', info: info('Plan') }, mappings, available)
+		).toEqual({ icon: null, text: 'Plan' })
 	})
 
 	it('delegates note entries to pickerLabel', () => {
 		const task = tasks.find((t) => t.name === 'Done early')!
-		expect(entryLabel({ kind: 'note', task }, mappings)).toBe('✅ Done early')
+		expect(
+			entryLabel({ kind: 'note', task }, mappings, available).icon?.id
+		).toBe('lucide-circle-check')
 	})
 })
 
@@ -302,45 +285,6 @@ describe('resurfacedEntry', () => {
 	it('ignores partial matches and empty queries', () => {
 		expect(resurfacedEntry('Old proj', hidden)).toBeNull()
 		expect(resurfacedEntry('', hidden)).toBeNull()
-	})
-})
-
-describe('prepareWordSearch', () => {
-	// Stand-in for the fuzzy matcher: a case-insensitive substring search
-	// scoring the negated match position.
-	const prepareWord = (word: string) => (text: string) => {
-		const start = text.toLowerCase().indexOf(word.toLowerCase())
-		if (start < 0) return null
-		return {
-			score: -start,
-			matches: [[start, start + word.length] as [number, number]],
-		}
-	}
-
-	it('matches words typed in another order than the text has them', () => {
-		const search = prepareWordSearch('report weekly', prepareWord)
-		expect(search('Weekly report')).toEqual({
-			score: -7,
-			matches: [
-				[0, 6],
-				[7, 13],
-			],
-		})
-	})
-
-	it('rejects a text missing one of the words', () => {
-		const search = prepareWordSearch('weekly budget', prepareWord)
-		expect(search('Weekly report')).toBeNull()
-	})
-
-	it('merges the highlights of words matching overlapping ranges', () => {
-		const search = prepareWordSearch('port report repo', prepareWord)
-		expect(search('Weekly report')?.matches).toEqual([[7, 13]])
-	})
-
-	it('matches every text when the query has no word', () => {
-		const search = prepareWordSearch('  ', prepareWord)
-		expect(search('Weekly report')).toEqual({ score: 0, matches: [] })
 	})
 })
 

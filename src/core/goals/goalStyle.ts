@@ -7,15 +7,16 @@ import type {
 import type { TagMapping } from 'core/model/types/tags'
 import type { Task } from 'core/model/types/tasks'
 import { tagColor, type ColorOrigin } from 'core/model/chartColors'
+import { readIcon, type IconAvailable, type ShownIcon } from 'core/model/icons'
 import { addDays, startOfDay } from 'core/notes/dailyNotes'
 import {
 	defaultMetricColor,
 	describeAnswer,
 	goalCards,
 	goalLabel,
-	METRIC_GOAL_EMOJI,
+	METRIC_GOAL_ICON,
 	tagGoalCards,
-	TIME_GOAL_EMOJI,
+	TIME_GOAL_ICON,
 	TIME_GOAL_LABEL,
 	type GoalCard,
 } from './goalCards'
@@ -36,7 +37,8 @@ import {
 /** What the user set for one metric; unset fields keep their default. */
 export type MetricSetting = {
 	color?: string
-	emoji?: string
+	/** A Lucide icon id; the metric's default when unset. */
+	icon?: string
 	rule?: AggregationRule
 }
 
@@ -62,8 +64,57 @@ export const AGGREGATION_RULE_NAMES: Record<AggregationRule, string> = {
 	max: 'Highest result',
 }
 
+function isAggregationRule(value: unknown): value is AggregationRule {
+	return AGGREGATION_RULES.some((rule) => rule === value)
+}
+
+function readString(record: object, key: string): string | undefined {
+	const value: unknown = Reflect.get(record, key)
+	return typeof value === 'string' ? value : undefined
+}
+
+/**
+ * The tag mappings as saved, with their tag, icon and color: the fields of
+ * older versions (bold, italic, underline, the emoji) are dropped, and the
+ * mappings left with nothing.
+ */
+export function readTagMappings(saved: unknown): TagMapping[] {
+	if (!Array.isArray(saved)) return []
+	return saved.flatMap((entry: unknown) => {
+		if (typeof entry !== 'object' || entry === null) return []
+		const tag = readString(entry, 'tag')
+		if (tag === undefined) return []
+		return tagMapping(
+			tag,
+			readIcon(Reflect.get(entry, 'icon')),
+			readString(entry, 'color')
+		)
+	})
+}
+
+/** The metric settings as saved, the emojis of older versions dropped. */
+export function readMetricSettings(saved: unknown): MetricSettings {
+	if (typeof saved !== 'object' || saved === null) return {}
+	let settings: MetricSettings = {}
+	const entries: [string, unknown][] = Object.entries(saved)
+	for (const [metric, value] of entries) {
+		if (typeof value !== 'object' || value === null) continue
+		const rule: unknown = Reflect.get(value, 'rule')
+		settings = withMetricSetting(settings, metric, {
+			color: readString(value, 'color'),
+			icon: readIcon(Reflect.get(value, 'icon')),
+			rule: isAggregationRule(rule) ? rule : undefined,
+		})
+	}
+	return settings
+}
+
 export function goalColor(goal: Goal, settings: MetricSettings): string {
-	const metric = goalLabel(goal)
+	return metricColor(goalLabel(goal), settings)
+}
+
+/** A metric's color (`time` for time goals), its default when unset. */
+export function metricColor(metric: string, settings: MetricSettings): string {
 	return settings[metric]?.color ?? defaultMetricColor(metric)
 }
 
@@ -96,35 +147,61 @@ export function withMetricSetting(
 }
 
 /**
- * The tag mappings with the tag's emoji or color changed (a null color
- * removes it): a mapping is added for a tag without one, and dropped once it
- * has neither an emoji nor a color.
+ * The tag mappings with the tag's icon or color changed (null removes it):
+ * a mapping is added for a tag without one, and dropped once it has
+ * neither an icon nor a color.
  */
 export function withTagStyle(
 	mappings: TagMapping[],
 	tag: string,
-	change: { emoji?: string; color?: string | null }
+	change: { icon?: string | null; color?: string | null }
 ): TagMapping[] {
 	const current = mappings.find((mapping) => mapping.tag === tag)
-	const emoji = change.emoji ?? current?.emoji ?? ''
-	const color =
-		change.color === undefined ? current?.color : (change.color ?? undefined)
-	const next: TagMapping[] = emoji || color ? [{ tag, emoji }] : []
-	if (next[0] && color) next[0].color = color
+	const pick = (changed: string | null | undefined, own?: string) =>
+		changed === undefined ? own : (changed ?? undefined)
+	const next = tagMapping(
+		tag,
+		pick(change.icon, current?.icon),
+		pick(change.color, current?.color)
+	)
 	if (!current) return [...mappings, ...next]
 	return mappings.flatMap((mapping) => (mapping === current ? next : [mapping]))
 }
 
-export function goalEmoji(goal: Goal, settings: MetricSettings): string {
-	return metricEmoji(goalLabel(goal), settings)
+/** A tag's mapping, none when it has neither an icon nor a color. */
+export function tagMapping(
+	tag: string,
+	icon: string | undefined,
+	color: string | undefined
+): TagMapping[] {
+	if (!icon && !color) return []
+	return [{ tag, ...(icon && { icon }), ...(color && { color }) }]
 }
 
-/** A metric's emoji (`time` for time goals), its default when unset. */
-export function metricEmoji(metric: string, settings: MetricSettings): string {
-	return (
-		settings[metric]?.emoji ??
-		(metric === TIME_GOAL_LABEL ? TIME_GOAL_EMOJI : METRIC_GOAL_EMOJI)
-	)
+export function goalIcon(
+	goal: Goal,
+	settings: MetricSettings,
+	available: IconAvailable
+): string {
+	return metricIcon(goalLabel(goal), settings, available)
+}
+
+/** The icon a metric shows without one of its own (`time` for time goals). */
+export function defaultMetricIcon(metric: string): string {
+	return metric === TIME_GOAL_LABEL ? TIME_GOAL_ICON : METRIC_GOAL_ICON
+}
+
+/**
+ * A metric's icon (`time` for time goals): its own when this device has
+ * it, its default otherwise.
+ */
+export function metricIcon(
+	metric: string,
+	settings: MetricSettings,
+	available: IconAvailable
+): string {
+	const own = settings[metric]?.icon
+	return own && available(own) ? own : defaultMetricIcon(metric)
 }
 
 /**
@@ -142,17 +219,45 @@ export function cardColor(
 	)
 }
 
-/** A card's emoji: a tag goal's is its tag's, if mapped; else its metric's. */
-export function cardEmoji(
+/**
+ * The icons in use, for the picker's Used section: the tags' in their
+ * colors, the metrics' in theirs, then the two defaults.
+ */
+export function usedIcons(
+	mappings: TagMapping[],
+	settings: MetricSettings
+): ShownIcon[] {
+	const shown = (id: string, color?: string): ShownIcon =>
+		color ? { id, color } : { id }
+	return [
+		...mappings.flatMap(({ icon, color }) =>
+			icon ? [shown(icon, color)] : []
+		),
+		...Object.entries(settings).flatMap(([metric, { icon }]) =>
+			icon ? [shown(icon, metricColor(metric, settings))] : []
+		),
+		shown(TIME_GOAL_ICON, metricColor(TIME_GOAL_LABEL, settings)),
+		shown(METRIC_GOAL_ICON),
+	]
+}
+
+/**
+ * A card's icon: a tag goal's is its tag's, if set and on this device;
+ * else its metric's.
+ */
+export function cardIcon(
 	card: Pick<GoalCard, 'goal' | 'tag'>,
 	settings: MetricSettings,
-	mappings: TagMapping[]
+	mappings: TagMapping[],
+	available: IconAvailable
 ): string {
-	const tagEmoji =
+	const tagIcon =
 		card.tag === null
 			? undefined
-			: mappings.find((mapping) => mapping.tag === card.tag)?.emoji
-	return tagEmoji || goalEmoji(card.goal, settings)
+			: mappings.find((mapping) => mapping.tag === card.tag)?.icon
+	return tagIcon && available(tagIcon)
+		? tagIcon
+		: goalIcon(card.goal, settings, available)
 }
 
 /** Each metric's rule: the one set, else the default for its unit. */
@@ -387,11 +492,11 @@ export function trackerGoals(
 	}
 }
 
-/** A bar's tooltip: `🏃 distance · 8 / 10 km · 80%`, `… · 8 km · no target`. */
-export function describeGoalBar(card: GoalCard, emoji: string): string {
+/** A bar's tooltip: `distance · 8 / 10 km · 80%`, `… · 8 km · no target`. */
+export function describeGoalBar(card: GoalCard): string {
 	const { goal } = card
 	if (goal.kind === 'check') {
-		return `${emoji} ${goalLabel(goal)} · ${describeAnswer(card)}`
+		return `${goalLabel(goal)} · ${describeAnswer(card)}`
 	}
 	const achieved =
 		goal.kind === 'time'
@@ -399,7 +504,7 @@ export function describeGoalBar(card: GoalCard, emoji: string): string {
 			: formatGoalNumber(card.achieved ?? 0, goal.decimalComma)
 	const unit = goal.kind === 'metric' && goal.unit ? ` ${goal.unit}` : ''
 	if (card.target === null) {
-		return `${emoji} ${goalLabel(goal)} · ${achieved}${unit} · no target`
+		return `${goalLabel(goal)} · ${achieved}${unit} · no target`
 	}
 	const limit = formatTargetField(goal)
 	const share = Math.round(card.progress * 100)
@@ -409,5 +514,5 @@ export function describeGoalBar(card: GoalCard, emoji: string): string {
 			: goal.atMost
 				? `${share}% left`
 				: `${share}%`
-	return `${emoji} ${goalLabel(goal)} · ${achieved} / ${limit}${unit} · ${status}`
+	return `${goalLabel(goal)} · ${achieved} / ${limit}${unit} · ${status}`
 }

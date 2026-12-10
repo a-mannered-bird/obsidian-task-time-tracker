@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { FooterRow, TableCell, TableColumn } from 'core/stats/statsTable'
+	import { icon } from 'app/kit/icon'
 	import { instantTooltip } from 'app/kit/tooltip'
 
 	type Row = {
@@ -34,11 +35,18 @@
 		<span
 			class="task-time-tracker-has-tooltip"
 			class:is-good={cell.tone === 'good'}
-			use:instantTooltip={() => cell.tooltip ?? []}>{cell.text}</span
+			use:instantTooltip={() => cell.tooltip ?? []}>{@render text(cell)}</span
 		>
 	{:else}
-		<span class:is-good={cell.tone === 'good'}>{cell.text}</span>
+		<span class:is-good={cell.tone === 'good'}>{@render text(cell)}</span>
 	{/if}
+{/snippet}
+
+{#snippet text(cell: TableCell)}
+	{cell.text}{#if cell.after}{' · '}<span class="after"
+			><span class="after-icon" use:icon={cell.after.icon}></span>{cell.after
+				.text}</span
+		>{/if}
 {/snippet}
 
 <div class="table-scroll">
@@ -98,6 +106,21 @@
 </div>
 
 <style>
+	.after {
+		white-space: nowrap;
+	}
+
+	.after-icon {
+		display: inline-block;
+		vertical-align: -0.125em;
+		margin-right: 0.2em;
+	}
+
+	.after-icon :global(svg) {
+		width: 1em;
+		height: 1em;
+	}
+
 	.table-scroll {
 		overflow-x: auto;
 		margin: 0.5em 0;

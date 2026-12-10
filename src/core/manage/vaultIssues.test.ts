@@ -64,7 +64,7 @@ describe('vaultIssues', () => {
 	it('compares the tags only the settings know', async () => {
 		const issues = await issuesOf(
 			{ '2026-08-04.md': '- [ ] Reading #home' },
-			{ tagMappings: [{ tag: '#Home', emoji: '🏠' }] }
+			{ tagMappings: [{ tag: '#Home', icon: 'lucide-house' }] }
 		)
 
 		expect([...issues.tags.keys()].sort()).toEqual(['#Home', '#home'])

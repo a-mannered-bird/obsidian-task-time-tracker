@@ -6,10 +6,11 @@
 	import {
 		describeGoalBar,
 		goalColor,
-		goalEmoji,
+		goalIcon,
 		trackerGoals,
 		type MetricSettings,
 	} from 'core/goals/goalStyle'
+	import { icon, iconAvailable } from 'app/kit/icon'
 	import { instantTooltip } from 'app/kit/tooltip'
 
 	type Props = {
@@ -20,7 +21,7 @@
 		hidden: GoalKey[]
 		/** A metric bar or a yes/no badge records its result. */
 		onrecord: (taskName: string, goal: MetricGoal | CheckGoal) => void
-		/** A bar's emoji, and a time goal's bar, open the Goals tab. */
+		/** A bar's icon, and a time goal's bar, open the Goals tab. */
 		onedit: (goalId: string) => void
 	}
 
@@ -35,8 +36,7 @@
 	<div class="goal-row">
 		<ul class="goal-bars" aria-label="Goals">
 			{#each bars as card (card.id)}
-				{@const emoji = goalEmoji(card.goal, metricSettings)}
-				{@const description = describeGoalBar(card, emoji)}
+				{@const description = describeGoalBar(card)}
 				<li
 					style:--goal-color={goalColor(card.goal, metricSettings)}
 					style:--progress={card.progress}
@@ -62,22 +62,19 @@
 						<span class="track"><span class="fill"></span></span>
 					</button>
 					<button
-						class="emoji"
+						class="goal-icon"
 						aria-label="Open {card.title} in the Goals tab"
-						use:instantTooltip={() => [
-							card.title,
-							'Click to open it in the Goals tab',
-						]}
-						onclick={() => onedit(card.id)}>{emoji}</button
-					>
+						use:instantTooltip
+						use:icon={goalIcon(card.goal, metricSettings, iconAvailable)}
+						onclick={() => onedit(card.id)}
+					></button>
 				</li>
 			{/each}
 		</ul>
 		{#if badges.length > 0}
 			<ul class="goal-badges" aria-label="Yes/no goals">
 				{#each badges as card (card.id)}
-					{@const emoji = goalEmoji(card.goal, metricSettings)}
-					{@const description = describeGoalBar(card, emoji)}
+					{@const description = describeGoalBar(card)}
 					<li style:--goal-color={goalColor(card.goal, metricSettings)}>
 						<button
 							class="goal-badge"
@@ -85,14 +82,13 @@
 							class:is-over={card.state === 'over'}
 							aria-label={description}
 							use:instantTooltip={() => [description, 'Click to answer']}
+							use:icon={goalIcon(card.goal, metricSettings, iconAvailable)}
 							onclick={() => {
 								if (card.goal.kind === 'check') {
 									onrecord(card.key.taskName, card.goal)
 								}
 							}}
-						>
-							{emoji}
-						</button>
+						></button>
 					</li>
 				{/each}
 			</ul>
@@ -134,7 +130,7 @@
 	}
 
 	.goal-bar,
-	.emoji {
+	.goal-icon {
 		all: unset;
 		box-sizing: border-box;
 		cursor: pointer;
@@ -148,7 +144,7 @@
 	}
 
 	.goal-bar:focus-visible,
-	.emoji:focus-visible {
+	.goal-icon:focus-visible {
 		outline: 2px solid var(--interactive-accent);
 		outline-offset: 2px;
 		border-radius: var(--radius-s);
@@ -212,13 +208,19 @@
 		background: var(--color-red);
 	}
 
-	.emoji {
-		font-size: 0.8em;
-		line-height: 1;
-		text-align: center;
+	.goal-icon {
+		display: flex;
+		justify-content: center;
+		color: var(--goal-color);
 	}
 
-	.emoji:hover {
+	.goal-icon :global(svg),
+	.goal-badge :global(svg) {
+		width: 14px;
+		height: 14px;
+	}
+
+	.goal-icon:hover {
 		transform: scale(1.25);
 	}
 
@@ -232,29 +234,21 @@
 		list-style: none;
 	}
 
-	/* Centered like the bars' emojis, rather than on an inline text line. */
+	/* Centered like the bars' icons, rather than on an inline text line. */
 	.goal-badges > li {
 		display: grid;
 		align-items: center;
 	}
 
-	/*
-	 * Faded while unanswered, in full color once done. An emoji cannot turn
-	 * red, so a missed goal is struck through instead.
-	 */
+	/* Faint while unanswered, in its color once done, red once missed. */
 	.goal-badge {
 		all: unset;
 		box-sizing: border-box;
-		position: relative;
-		display: block;
-		font-size: 0.8em;
-		line-height: 1;
+		display: flex;
 		cursor: pointer;
-		filter: grayscale(1);
-		opacity: 0.45;
+		color: var(--text-faint);
 		transition:
-			filter 700ms,
-			opacity 700ms,
+			color 700ms,
 			transform 150ms;
 	}
 
@@ -268,19 +262,11 @@
 		border-radius: var(--radius-s);
 	}
 
-	.goal-badge.is-done,
-	.goal-badge.is-over {
-		filter: none;
-		opacity: 1;
+	.goal-badge.is-done {
+		color: var(--goal-color);
 	}
 
-	.goal-badge.is-over::after {
-		content: '';
-		position: absolute;
-		inset: 50% -0.15em auto;
-		height: 2px;
-		border-radius: 1px;
-		background: var(--color-red);
-		transform: rotate(-35deg);
+	.goal-badge.is-over {
+		color: var(--color-red);
 	}
 </style>

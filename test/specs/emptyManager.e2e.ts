@@ -49,7 +49,7 @@ describe('the manager of an empty vault', function () {
 	beforeEach(async function () {
 		await resetVault()
 		for (const note of NOTES) await obsidianPage.write(note, 'Nothing here.')
-		// A tag with an emoji is listed even when no task carries it.
+		// A tag with an icon is listed even when no task carries it.
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker
 			plugin.settings.tagMappings = []
@@ -88,7 +88,7 @@ describe('the manager of an empty vault', function () {
 		await openDailyView('Tracker')
 		await openManager('manage-metrics', 'Goals')
 		await expect(panel('metrics').$('p=No custom goals yet')).toBeDisplayed()
-		// The time goals stay listed, for their color and emoji.
+		// The time goals stay listed, for their color and icon.
 		await expect(panel('metrics').$('tbody')).toHaveChildren(1)
 
 		await panel('metrics').$("button=Open today's goals").click()

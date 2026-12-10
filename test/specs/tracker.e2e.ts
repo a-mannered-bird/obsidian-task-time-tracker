@@ -13,6 +13,7 @@ import {
 	typeMinutes,
 	typeTime,
 } from './support/timePrompt'
+import { expectIcon, iconName, pickIconBySearch } from './support/icons'
 import { hoverForTooltip, lastHoverLog } from './support/tooltip'
 import { resetVault } from './support/vault'
 
@@ -110,7 +111,7 @@ async function chooseFromRowMenu(taskName: string, choice: string) {
 	await item.click()
 }
 
-/** A row's text: the tag slot's emojis or `#`, then the name. */
+/** A row's text: the tag slot's badge, if any, then the name. */
 function rowText(name: string): RegExp {
 	return new RegExp(`^(\\S+\\s+)?${name}(\\s|$)`)
 }
@@ -232,7 +233,7 @@ describe('tracker tab', function () {
 		await expect(picker).toBeDisplayed()
 		await browser.keys([...'Phone call'])
 		await expect(picker.$('.suggestion-item.is-selected')).toHaveText(
-			'➕ Create "Phone call"'
+			'Create "Phone call"'
 		)
 		await browser.keys('Enter')
 
@@ -536,7 +537,7 @@ describe('tracker tab', function () {
 		await expect(bar).toHaveValue('Call the bank')
 		const create = browser.$('[role="option"][aria-selected="true"]')
 		await expect(create).toHaveText(
-			expect.stringContaining('➕ Create "Call the bank"')
+			expect.stringContaining('Create "Call the bank"')
 		)
 		await browser.keys('Enter')
 		content = await waitForChange(content)
@@ -1565,7 +1566,7 @@ describe('tracker tab', function () {
 		await expect(picker).toBeDisplayed()
 		await browser.keys([...'Phone call'])
 		await expect(picker.$('.suggestion-item.is-selected')).toHaveText(
-			'➕ Create "Phone call"'
+			'Create "Phone call"'
 		)
 		await browser.keys('Enter')
 
@@ -1608,7 +1609,7 @@ describe('tracker tab', function () {
 		await expect(picker).toBeDisplayed()
 		await browser.keys([...'Phone call'])
 		await expect(picker.$('.suggestion-item.is-selected')).toHaveText(
-			'➕ Create "Phone call"'
+			'Create "Phone call"'
 		)
 		await browser.keys('Enter')
 
@@ -1673,10 +1674,13 @@ describe('tracker tab', function () {
 		/** A row's tag slot, named by the tags it lists. */
 		const slot = (task: string, tags: string) =>
 			browser.$(`li*=${task}`).$(`button[aria-label="${tags}"]`)
-		// #project maps to ⭐️ (wdio.conf.mts), badged with the unmapped #sport.
-		await expect(slot('Gym', '#project #sport')).toHaveText(/^⭐️\s*\+1$/)
-		// No tag of Email has an emoji: a hash icon stands for them.
+		// #project has the star (support/settings.ts), badged with the
+		// iconless #sport.
+		await expect(slot('Gym', '#project #sport')).toHaveText('+1')
+		await expectIcon(slot('Gym', '#project #sport'), 'lucide-star')
+		// No tag of Email has an icon: a hash icon stands for them.
 		await expect(slot('Email', '#work #admin')).toHaveText('')
+		await expectIcon(slot('Email', '#work #admin'), 'lucide-hash')
 
 		await slot('Email', '#work #admin').click()
 		const editor = browser.$('div[role="dialog"][aria-label="Tags of Email"]')
@@ -1820,7 +1824,7 @@ describe('tracker tab', function () {
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker
 			plugin.settings.tagMappings = [
-				{ tag: '#project', emoji: '⭐️', color: 'rgb(0, 128, 0)' },
+				{ tag: '#project', icon: 'lucide-star', color: 'rgb(0, 128, 0)' },
 			]
 			await plugin.saveSettings()
 		})
@@ -1858,7 +1862,7 @@ describe('tracker tab', function () {
 		)
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker
-			plugin.settings.tagMappings = [{ tag: '#project', emoji: '⭐️' }]
+			plugin.settings.tagMappings = [{ tag: '#project', icon: 'lucide-star' }]
 			await plugin.saveSettings()
 		})
 	})
@@ -1896,15 +1900,13 @@ describe('tracker tab', function () {
 		await expect(chip(2)).toHaveElementClass('has-color')
 		await menuClosed()
 
-		await expect(chip(1)).toHaveText(/^⭐️\s*#project/)
+		await expectIcon(chip(1), 'lucide-star')
 		await chips.$('button=#focus').click()
-		await expect(menuItem('Change emoji…')).toBeDisplayed()
-		await menuItem('Change emoji…').click()
-		const emojiPrompt = await modalTitled('Emoji of #focus')
-		// In the BMP: ChromeDriver cannot type characters beyond it.
-		await emojiPrompt.$('input[type="text"]').setValue('⚽')
-		await emojiPrompt.$('button=OK').click()
-		await expect(chip(2)).toHaveText(/^⚽\s*#focus/)
+		await expect(menuItem('Change icon…')).toBeDisplayed()
+		await menuItem('Change icon…').click()
+		const picker = await modalTitled('Icon of #focus')
+		await pickIconBySearch(picker, 'volleyball', 'volleyball')
+		await expectIcon(chip(2), 'lucide-volleyball')
 		await menuClosed()
 
 		await chips.$('button=#focus').click()
@@ -1951,29 +1953,40 @@ describe('tracker tab', function () {
 		)
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker
-			plugin.settings.tagMappings = [{ tag: '#project', emoji: '⭐️' }]
+			plugin.settings.tagMappings = [{ tag: '#project', icon: 'lucide-star' }]
 			await plugin.saveSettings()
 		})
 	})
 
-	it('shows the new emoji of a tag on its rows at once', async function () {
+	it('shows the new icon of a tag on its rows at once', async function () {
 		await writeToday(['- [ ] Email #work'])
 		await openTracker()
 		const slot = browser.$('li*=Email').$('button[aria-label="#work"]')
-		await expect(slot).toHaveText('')
+		await expectIcon(slot, 'lucide-hash')
 
 		await button('Settings and managers').click()
 		const item = browser.$('.menu-item-title*=Manage tags')
 		await expect(item).toBeDisplayed()
 		await item.click()
 		const manager = await modalTitled('Manage tracking data')
-		await manager.$('button[aria-label="Emoji of #work"]').click()
-		const prompt = await modalTitled('Emoji of #work')
-		// In the BMP: ChromeDriver cannot type characters beyond it.
-		await prompt.$('input[type="text"]').setValue('⚽')
-		await prompt.$('button=OK').click()
+		await manager.$('button[aria-label="Icon of #work"]').click()
+		const picker = await modalTitled('Icon of #work')
+		// No icon yet: None is current, and the arrows start on it.
+		const none = picker.$('button[aria-label="No icon"]')
+		await expect(none).toHaveAttribute('aria-pressed', 'true')
+		await expect(iconName(picker)).toHaveText('No icon')
+		// Down to Used, on #project's star; right to the time goals' timer.
+		await browser.keys('ArrowDown')
+		await expect(iconName(picker)).toHaveText('star')
+		await browser.keys('ArrowRight')
+		await expect(iconName(picker)).toHaveText('timer')
+		await browser.keys('Enter')
 		// The manager is still open over the tracker.
-		await expect(slot).toHaveText('⚽')
+		await expectIcon(slot, 'lucide-timer')
+		await expectIcon(
+			manager.$('button[aria-label="Icon of #work"]'),
+			'lucide-timer'
+		)
 		await modalTitled('Manage tracking data')
 		await browser.keys('Escape')
 		await browser.waitUntil(
@@ -1982,7 +1995,7 @@ describe('tracker tab', function () {
 		)
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker
-			plugin.settings.tagMappings = [{ tag: '#project', emoji: '⭐️' }]
+			plugin.settings.tagMappings = [{ tag: '#project', icon: 'lucide-star' }]
 			await plugin.saveSettings()
 		})
 	})

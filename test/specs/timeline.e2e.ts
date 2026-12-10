@@ -489,7 +489,7 @@ describe('timeline tab', function () {
 		const picker = await draw(45, 30, '10:00–10:30')
 		await browser.keys([...'Retro #team'])
 		const create = picker.$('.suggestion-item*=Create')
-		await expect(create).toHaveText('➕ Create "Retro #team"')
+		await expect(create).toHaveText('Create "Retro #team"')
 		await create.click()
 
 		await expect(block('Retro, 10:00 to 10:30')).toBeDisplayed()

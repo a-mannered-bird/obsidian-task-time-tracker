@@ -176,7 +176,7 @@ describe('applyTrackingSteps', () => {
 		)
 		// Redoing the toggle would stop the clock the other device started.
 		expect(note.lines()).toEqual(startedElsewhere)
-		expect(note.notices).toContain(STALE_NOTICE)
+		expect(note.notices).toContain(plainNoticeText(STALE_NOTICE))
 	})
 
 	it('adds the picked task again when the new content lacks it', async () => {

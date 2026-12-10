@@ -479,6 +479,16 @@ Decisions: [Period goals](docs/decisions/2026-12-10-period-goals.md).
 - [ ] E2E: adding a weekly goal beside a daily one and recording a result (exact markdown, the result on the daily line), deleting the daily goal (the result moved), a weekly goal crossed from an earlier day's result, a yes/no frequency goal, a rename merging period goals (exact markdown).
 - [ ] Guide (goals, note format, stats, settings, task management), tips if one describes goals, and screenshots (a weekly goal in the demo vault).
 
+## Phase 37: Icons instead of emojis
+
+Decisions: [Icons instead of emojis](docs/decisions/2026-12-10-icons-instead-of-emojis.md).
+
+- [x] Core: `icon` replaces `emoji` in tag mappings and metric settings (old values dropped on load, unavailable ids kept), defaults `lucide-timer` / `lucide-target`; labels as icon and text (pickers, timeline blocks), tooltips without the icon; the icon picker's model (sections, search on names, grid moves); unit tests. `emoji.ts` and the emoji hint removed.
+- [x] Icon picker modal (`app/kit`): search, Current / None, Used, All icons, previewed in the target's color, arrows and Enter, the unavailable icon flagged.
+- [x] Every symbol drawn with `setIcon` in its color: tracker row slot, tag chips, task pickers, timeline blocks, goal bars and badges, goal card ring, all goals reached, Tags and Metrics managers; opened from the tag menu, the ring and the managers.
+- [x] E2E: picking a tag's icon from its chip (search, arrows, Enter) and seeing it on the tracker row; the specs that typed emojis.
+- [x] Guide (tracking, goals, task management, settings), README, screenshots.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.

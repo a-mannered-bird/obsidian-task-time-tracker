@@ -9,7 +9,6 @@
 	import { strong } from 'core/model/richText'
 	import {
 		groupBreaks,
-		prepareWordSearch,
 		selectionAfter,
 		suggestionChoice,
 		suggestionGroup,
@@ -20,6 +19,7 @@
 		type TaskSuggestion,
 		type VaultPickerEntries,
 	} from 'core/tracking/taskPicker'
+	import { prepareWordSearch } from 'core/model/wordSearch'
 	import { formatTimeOfDay } from 'core/tracking/timeline'
 	import {
 		barAction,
@@ -37,7 +37,7 @@
 	} from 'core/tracking/tracker'
 	import type { TaskChoice } from 'core/tracking/toggle'
 	import type { Task } from 'core/model/types/tasks'
-	import { icon } from 'app/kit/icon'
+	import { icon, iconAvailable } from 'app/kit/icon'
 	import { fitInScroller } from 'app/kit/scroller'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import type TaskTimeTracker from 'main'
@@ -272,6 +272,7 @@
 			>
 				{#each options as option, index (index)}
 					{@const groupBreak = breaks.get(index)}
+					{@const label = suggestionLabel(option, tagMappings, iconAvailable)}
 					{#if groupBreak && 'heading' in groupBreak}
 						<li class="group" role="presentation">{groupBreak.heading}</li>
 					{:else if groupBreak}
@@ -292,7 +293,12 @@
 						onkeydown={() => {}}
 					>
 						<span class="option-label"
-							>{suggestionLabel(option, tagMappings)}</span
+							>{#if label.icon}<span
+									class="task-time-tracker-label-icon"
+									aria-hidden="true"
+									style:--icon-color={label.icon.color}
+									use:icon={label.icon.id}
+								></span>{/if}{label.text}</span
 						>
 						{#if suggestionMeta(option)}
 							<span class="option-meta">{suggestionMeta(option)}</span>

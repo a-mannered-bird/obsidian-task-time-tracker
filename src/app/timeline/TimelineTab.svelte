@@ -33,7 +33,7 @@
 	import type { TaskIssue } from 'core/index/issues'
 	import type { DayMark } from 'core/tracking/dayBoundaries'
 	import { dayEndFloor } from 'core/tracking/typedTime'
-	import { tagEmoji } from 'core/tracking/taskPicker'
+	import { tagIcon } from 'core/model/icons'
 	import {
 		blockId,
 		blockLabel,
@@ -78,7 +78,7 @@
 	import { setTagColors } from 'app/manage/tagActions'
 	import { setTaskColors } from 'app/manage/taskActions'
 	import { openColorMenu } from 'app/kit/colorMenu'
-	import { icon } from 'app/kit/icon'
+	import { icon, iconAvailable } from 'app/kit/icon'
 	import { findScroller } from 'app/kit/scroller'
 	import { TEST_IDS } from 'app/kit/testIds'
 	import type TaskTimeTracker from 'main'
@@ -274,9 +274,9 @@
 		return { taskName: block.key.taskName, ...timesOf(block) }
 	}
 
-	function nameOf(block: TimelineBlock): string {
-		const emoji = tagEmoji(block.tags, tagMappings)
-		return emoji ? `${emoji} ${block.key.taskName}` : block.key.taskName
+	/** Drawn in the block's text color: a tag's color would vanish on its block. */
+	function iconOf(block: TimelineBlock): string | null {
+		return tagIcon(block.tags, tagMappings, iconAvailable)?.id ?? null
 	}
 
 	function ariaLabel(block: TimelineBlock): string {
@@ -287,7 +287,7 @@
 	function tooltip(block: TimelineBlock): string {
 		const { range, duration } = blockLabel(block)
 		return [
-			nameOf(block),
+			block.key.taskName,
 			`${range} · ${duration}`,
 			...issueLines(issuesOf(block)),
 		].join('\n')
@@ -1109,9 +1109,17 @@
 	})
 </script>
 
+{#snippet name(block: TimelineBlock)}
+	{@const id = iconOf(block)}
+	<span class="block-name"
+		>{#if id}<span class="block-icon" aria-hidden="true" use:icon={id}
+			></span>{/if}{block.key.taskName}</span
+	>
+{/snippet}
+
 {#snippet content(block: TimelineBlock, height: number)}
 	{#if height >= 16}
-		<span class="block-name">{nameOf(block)}</span>
+		{@render name(block)}
 	{/if}
 	{#if height >= 32}
 		{@const label = blockLabel(block)}
@@ -1298,7 +1306,7 @@
 							style:left={lane(place.column, place.columns)}
 							style:width={lane(place.span, place.columns)}
 						>
-							<span class="block-name">{nameOf(block)}</span>
+							{@render name(block)}
 							<span class="block-times">
 								{blockLabel({
 									...block,
@@ -1603,6 +1611,16 @@
 
 	.block-name {
 		font-weight: var(--font-semibold);
+	}
+
+	.block-icon {
+		margin-right: 3px;
+	}
+
+	.block-icon :global(svg) {
+		width: 12px;
+		height: 12px;
+		vertical-align: -1px;
 	}
 
 	.block-times {
