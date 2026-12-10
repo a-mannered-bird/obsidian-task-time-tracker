@@ -12,6 +12,12 @@ export const WEEK_STARTS: readonly WeekStart[] = [
 
 export const DEFAULT_WEEK_START: WeekStart = 'monday'
 
+export const WEEK_START_NAMES: Record<WeekStart, string> = {
+	monday: 'Monday',
+	sunday: 'Sunday',
+	saturday: 'Saturday',
+}
+
 export function isWeekStart(value: unknown): value is WeekStart {
 	return WEEK_STARTS.some((start) => start === value)
 }

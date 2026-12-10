@@ -2,6 +2,7 @@ import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView } from './support/dailyView'
+import { openSettings, settingItem } from './support/settings'
 import { resetVault } from './support/vault'
 
 /**
@@ -39,6 +40,17 @@ async function topModal() {
 	)
 	const containers = await browser.$$('.modal-container').getElements()
 	return containers[containers.length - 1]!.$('.modal')
+}
+
+async function closeSettings(mainWindow: string) {
+	await browser.switchToWindow(mainWindow)
+	await browser.executeObsidian(({ app }) => {
+		const setting = Reflect.get(app, 'setting') as { close(): void }
+		setting.close()
+	})
+	await browser.waitUntil(
+		async () => (await browser.getWindowHandles()).length === 1
+	)
 }
 
 const weekly = `Run · distance (${week})`
@@ -174,6 +186,37 @@ describe('period goals', function () {
 				'button[aria-label="🎯 distance · 10 / 5 km · 100% · this week 22 / 30 km"]'
 			)
 		).toBeDisplayed()
+	})
+
+	it('regroups the week when its first day changes in the settings', async function () {
+		// Sunday the 16th belongs to the week of Monday the 10th, or starts the week of Wednesday the 19th.
+		await writeNote('2026-08-16.md', [
+			'- [x] Run',
+			'      [goal::distance 5/30 km @week]',
+		])
+		await openWednesday(['- [x] Run', '      [goal::distance 10/30 km @week]'])
+		await expect(card(weekly).$('.period-total')).toHaveText('· week 22')
+
+		const mainWindow = await browser.getWindowHandle()
+		await openSettings()
+		const firstDay = settingItem('First day of the week').$('select')
+		await expect(firstDay).toHaveValue('monday')
+		await firstDay.selectByVisibleText('Sunday')
+		await expect(firstDay).toHaveValue('sunday')
+		await closeSettings(mainWindow)
+
+		const sundayWeek = `Run · distance (week of ${new Date(2026, 7, 16).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })})`
+		// 5 on Sunday, 12 on Monday and 10 today.
+		await expect(card(sundayWeek).$('.period-total')).toHaveText('· week 27')
+
+		await openSettings()
+		await settingItem('First day of the week')
+			.$('select')
+			.selectByVisibleText('Monday')
+		await expect(settingItem('First day of the week').$('select')).toHaveValue(
+			'monday'
+		)
+		await closeSettings(mainWindow)
 	})
 
 	it('groups the goals by period, each heading counting those reached', async function () {

@@ -62,7 +62,7 @@ To add one, type its name in **Add goal** or **Set goal…** and pick **New yes/
 
 ### Weekly, monthly and yearly goals
 
-A goal can count over a week, a month or a year: "run 30 km a week", "10h of piano a month", "read 20 books a year". You still record a result each day; the goal adds the days up. Weeks start on Monday.
+A goal can count over a week, a month or a year: "run 30 km a week", "10h of piano a month", "read 20 books a year". You still record a result each day; the goal adds the days up. Weeks start on Monday, or on the day set in **First day of the week** in the settings.
 
 - **Adding one:** in **Add goal**, **Set goal…** and **Set tag goal…**, choose the period in **Per** under the target: Day, Week, Month or Year. It starts on the period the goal had last time.
 - **The card** shows the period so far, up to the note's day: `[8] · week 22 / 30 km`. The field is that day's result, which − / + and typing change; `week 22` is the total of the week. A metric that averages says so: `week avg 7.1`. On a past note, the card shows the week as it stood that day, never later days.

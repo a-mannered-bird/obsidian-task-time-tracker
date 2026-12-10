@@ -1,4 +1,10 @@
-import { DEFAULT_WEEK_START, type WeekStart } from 'core/notes/periods'
+import {
+	DEFAULT_WEEK_START,
+	isWeekStart,
+	WEEK_START_NAMES,
+	WEEK_STARTS,
+	type WeekStart,
+} from 'core/notes/periods'
 import { App, PluginSettingTab, Setting } from 'obsidian'
 import type { NoteViews } from 'core/tracking/timeline'
 import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
@@ -219,6 +225,22 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 	private displayGoalsSection(containerEl: HTMLElement) {
 		const { settings } = this.plugin
 		new Setting(containerEl).setName('Goals').setHeading()
+
+		new Setting(containerEl)
+			.setName('First day of the week')
+			.setDesc(
+				'Where weekly goals start counting, and the weeks of the statistics. Changing it regroups the weeks already past.'
+			)
+			.addDropdown((dropdown) => {
+				for (const start of WEEK_STARTS) {
+					dropdown.addOption(start, WEEK_START_NAMES[start])
+				}
+				dropdown.setValue(settings.firstDayOfWeek).onChange(async (value) => {
+					if (!isWeekStart(value)) return
+					settings.firstDayOfWeek = value
+					await this.plugin.saveSettings()
+				})
+			})
 
 		new Setting(containerEl)
 			.setName('Done badge')
