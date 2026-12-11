@@ -1,0 +1,187 @@
+name: Flake hunt (temporary)
+
+on:
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    e2e-stress:
+        runs-on: ubuntu-24.04
+        strategy:
+            fail-fast: false
+            matrix:
+                run: [1, 2, 3, 4, 5, 6, 7, 8]
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+              with:
+                  # No git command of this job needs the token.
+                  persist-credentials: false
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+              with:
+                  node-version: 22.x
+                  cache: "npm"
+            - run: npm ci
+            # Saved under a key made from the downloads, so a new "latest"
+            # Obsidian or its chromedriver is kept once fetched. A fixed key
+            # is never overwritten: the cache stayed at the 2026-11-10
+            # versions and every job fetched the rest from GitHub releases,
+            # failing when they answered 618 (2026-12-01).
+            - name: Restore Obsidian downloads
+              uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+              with:
+                  path: .obsidian-cache
+                  key: obsidian-cache-${{ runner.os }}-
+                  restore-keys: obsidian-cache-${{ runner.os }}-
+            # Obsidian needs a display server and a window manager on Linux.
+            # Xvfb is preinstalled on the runner image; only the window
+            # manager is missing, so a container image would cost more in
+            # pull time than this install saves.
+            # Through apt, the install took 20 to 60 s: `apt-get update`
+            # alone ~30 s and the mirror served the packages at ~70 kB/s
+            # (2026-12-01). The .deb files are kept in the cache instead and
+            # installed with dpkg, which needs no network and skips apt's
+            # needrestart hook.
+            - name: Restore window manager packages
+              id: wm-debs
+              uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+              with:
+                  path: ~/wm-debs
+                  key: wm-debs-ubuntu-24.04-herbstluftwm-xdotool-v1
+            - name: Download window manager packages
+              if: steps.wm-debs.outputs.cache-hit != 'true'
+              run: |
+                  # The Ubuntu mirrors answer 503 now and then (seen
+                  # 2026-12-01): retry each download instead of failing.
+                  sudo apt-get update -q -o Acquire::Retries=5 -o Acquire::Languages=none
+                  mkdir -p ~/wm-debs/partial
+                  # Downloads only what the image lacks, dependencies included.
+                  sudo apt-get install -q -y -d --no-install-recommends -o Acquire::Retries=5 -o Dir::Cache::archives="$HOME/wm-debs" herbstluftwm xdotool
+                  sudo rm -rf ~/wm-debs/partial ~/wm-debs/lock
+            # Saved now rather than in a post step, which actions/cache skips
+            # when the job fails: a flaky test would keep the cache empty.
+            - name: Save window manager packages
+              if: steps.wm-debs.outputs.cache-hit != 'true'
+              uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+              with:
+                  path: ~/wm-debs
+                  key: ${{ steps.wm-debs.outputs.cache-primary-key }}
+            - name: Set up virtual graphics
+              run: |
+                  # A newer runner image may lack a dependency the cached
+                  # packages relied on: apt then fetches it.
+                  sudo dpkg -i ~/wm-debs/*.deb || {
+                      sudo apt-get update -q -o Acquire::Retries=5 -o Acquire::Languages=none
+                      sudo apt-get install -q -y -f --no-install-recommends -o Acquire::Retries=5
+                  }
+                  export DISPLAY=:99
+                  echo "DISPLAY=$DISPLAY" >> "$GITHUB_ENV"
+                  Xvfb $DISPLAY -screen 0 1280x1024x24 +extension GLX -noreset &
+                  sleep 1
+                  # Floating windows keep the size the tests give them
+                  # (wdio.conf.mts); tiled ones would be resized to share
+                  # the screen. This also replaces the default autostart,
+                  # whose panel fails on Xvfb.
+                  printf '#!/bin/sh\nherbstclient rule floating=on\n' > "$RUNNER_TEMP/hlwm-autostart"
+                  chmod +x "$RUNNER_TEMP/hlwm-autostart"
+                  herbstluftwm --autostart "$RUNNER_TEMP/hlwm-autostart" &
+                  sleep 1
+                  # The real pointer starts in the middle of the screen, inside
+                  # every (centred) Obsidian window: whenever X reports it,
+                  # Chromium moves the page's pointer there, off the button
+                  # WebDriver hovered, and its tooltip closes (2026-12-01).
+                  # This corner is outside every window.
+                  xdotool mousemove 1279 1023
+            - run: npm run test:e2e
+              env:
+                  WDIO_MAX_INSTANCES: 2
+
+    screenshots:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+              with:
+                  # No git command of this job needs the token.
+                  persist-credentials: false
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+              with:
+                  node-version: 22.x
+                  cache: "npm"
+            - run: npm ci
+            # Saved under a key made from the downloads, so a new "latest"
+            # Obsidian or its chromedriver is kept once fetched. A fixed key
+            # is never overwritten: the cache stayed at the 2026-11-10
+            # versions and every job fetched the rest from GitHub releases,
+            # failing when they answered 618 (2026-12-01).
+            - name: Restore Obsidian downloads
+              uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+              with:
+                  path: .obsidian-cache
+                  key: obsidian-cache-${{ runner.os }}-
+                  restore-keys: obsidian-cache-${{ runner.os }}-
+            # Obsidian needs a display server and a window manager on Linux.
+            # Xvfb is preinstalled on the runner image; only the window
+            # manager is missing, so a container image would cost more in
+            # pull time than this install saves.
+            # Through apt, the install took 20 to 60 s: `apt-get update`
+            # alone ~30 s and the mirror served the packages at ~70 kB/s
+            # (2026-12-01). The .deb files are kept in the cache instead and
+            # installed with dpkg, which needs no network and skips apt's
+            # needrestart hook.
+            - name: Restore window manager packages
+              id: wm-debs
+              uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+              with:
+                  path: ~/wm-debs
+                  key: wm-debs-ubuntu-24.04-herbstluftwm-xdotool-v1
+            - name: Download window manager packages
+              if: steps.wm-debs.outputs.cache-hit != 'true'
+              run: |
+                  # The Ubuntu mirrors answer 503 now and then (seen
+                  # 2026-12-01): retry each download instead of failing.
+                  sudo apt-get update -q -o Acquire::Retries=5 -o Acquire::Languages=none
+                  mkdir -p ~/wm-debs/partial
+                  # Downloads only what the image lacks, dependencies included.
+                  sudo apt-get install -q -y -d --no-install-recommends -o Acquire::Retries=5 -o Dir::Cache::archives="$HOME/wm-debs" herbstluftwm xdotool
+                  sudo rm -rf ~/wm-debs/partial ~/wm-debs/lock
+            # Saved now rather than in a post step, which actions/cache skips
+            # when the job fails: a flaky test would keep the cache empty.
+            - name: Save window manager packages
+              if: steps.wm-debs.outputs.cache-hit != 'true'
+              uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+              with:
+                  path: ~/wm-debs
+                  key: ${{ steps.wm-debs.outputs.cache-primary-key }}
+            - name: Set up virtual graphics
+              run: |
+                  # A newer runner image may lack a dependency the cached
+                  # packages relied on: apt then fetches it.
+                  sudo dpkg -i ~/wm-debs/*.deb || {
+                      sudo apt-get update -q -o Acquire::Retries=5 -o Acquire::Languages=none
+                      sudo apt-get install -q -y -f --no-install-recommends -o Acquire::Retries=5
+                  }
+                  export DISPLAY=:99
+                  echo "DISPLAY=$DISPLAY" >> "$GITHUB_ENV"
+                  Xvfb $DISPLAY -screen 0 1280x1024x24 +extension GLX -noreset &
+                  sleep 1
+                  # Floating windows keep the size the tests give them
+                  # (wdio.conf.mts); tiled ones would be resized to share
+                  # the screen. This also replaces the default autostart,
+                  # whose panel fails on Xvfb.
+                  printf '#!/bin/sh\nherbstclient rule floating=on\n' > "$RUNNER_TEMP/hlwm-autostart"
+                  chmod +x "$RUNNER_TEMP/hlwm-autostart"
+                  herbstluftwm --autostart "$RUNNER_TEMP/hlwm-autostart" &
+                  sleep 1
+                  # The real pointer starts in the middle of the screen, inside
+                  # every (centred) Obsidian window: whenever X reports it,
+                  # Chromium moves the page's pointer there, off the button
+                  # WebDriver hovered, and its tooltip closes (2026-12-01).
+                  # This corner is outside every window.
+                  xdotool mousemove 1279 1023
+            - run: npm run docs:screenshots
+            - if: always()
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                  name: docs-assets
+                  path: docs/assets
