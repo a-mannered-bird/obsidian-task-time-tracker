@@ -61,6 +61,12 @@ function noticeTexts(): Promise<string[]> {
 
 /** Type into a card field and commit it with Enter. */
 async function typeInto(input: ChainablePromiseElement, value: string) {
+	// Through the DOM: WebDriver scrolls a field only to the window's bottom
+	// edge, under the status bar, which then takes the click (CI, 2026-12-04).
+	await browser.execute(
+		(el) => el.scrollIntoView({ block: 'center' }),
+		await input.getElement()
+	)
 	await input.click()
 	// One chord only: on Linux, Meta+A types an "a" over the selection that
 	// Control+A made. Obsidian runs on this machine, so its platform is ours.
