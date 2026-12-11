@@ -206,9 +206,24 @@ export function defaultMetricIcon(metric: string): string {
 	return metric === TIME_GOAL_LABEL ? TIME_GOAL_ICON : METRIC_GOAL_ICON
 }
 
+export const FIXED_ICON_HELP = "Time goals' icon cannot be changed"
+export const FIXED_CARD_ICON_HELP = `${FIXED_ICON_HELP} for task goals`
+
+/** Time goals keep their icon; every other metric can be given one. */
+export function hasFixedIcon(metric: string): boolean {
+	return metric === TIME_GOAL_LABEL
+}
+
+/** Whether a card's icon can be changed: a tag goal's is its tag's. */
+export function canChangeCardIcon(
+	card: Pick<GoalCard, 'goal' | 'tag'>
+): boolean {
+	return card.tag !== null || !hasFixedIcon(goalLabel(card.goal))
+}
+
 /**
- * A metric's icon (`time` for time goals): its own when this device has
- * it, its default otherwise.
+ * A metric's icon (`time` for time goals): its own when it can have one
+ * and this device has it, its default otherwise.
  */
 export function metricIcon(
 	metric: string,
@@ -216,7 +231,9 @@ export function metricIcon(
 	available: IconAvailable
 ): string {
 	const own = settings[metric]?.icon
-	return own && available(own) ? own : defaultMetricIcon(metric)
+	return own && !hasFixedIcon(metric) && available(own)
+		? own
+		: defaultMetricIcon(metric)
 }
 
 /**
@@ -249,7 +266,9 @@ export function usedIcons(
 			icon ? [shown(icon, color)] : []
 		),
 		...Object.entries(settings).flatMap(([metric, { icon }]) =>
-			icon ? [shown(icon, metricColor(metric, settings))] : []
+			icon && !hasFixedIcon(metric)
+				? [shown(icon, metricColor(metric, settings))]
+				: []
 		),
 		shown(TIME_GOAL_ICON, metricColor(TIME_GOAL_LABEL, settings)),
 		shown(METRIC_GOAL_ICON),

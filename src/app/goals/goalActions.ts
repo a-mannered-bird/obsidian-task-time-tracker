@@ -502,8 +502,7 @@ export async function toggleGoalBar(
 
 /**
  * Ask for the icon a goal card shows, kept where it comes from: the tag
- * mapping for a tag goal, the metric's settings otherwise (`time` for time
- * goals). None goes back to the default.
+ * mapping for a tag goal, the metric's settings otherwise. None goes back to the default.
  */
 export async function chooseGoalIcon(
 	plugin: TaskTimeTracker,

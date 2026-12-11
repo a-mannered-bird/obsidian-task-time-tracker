@@ -89,6 +89,8 @@
 	import {
 		cardColor,
 		cardIcon,
+		canChangeCardIcon,
+		FIXED_CARD_ICON_HELP,
 		doneBadgeOf,
 		goalStreak,
 		latestTarget,
@@ -963,13 +965,23 @@
 						></span>
 					{/if}
 				{/if}
-				<button
-					class="ring-icon"
-					aria-label="Icon of {cardName(card, periodLabel(card.goal.period))}"
-					use:instantTooltip={() => ['Click to change it']}
-					use:icon={cardIconOf(card)}
-					onclick={() => void chooseGoalIcon(plugin, card)}
-				></button>
+				{#if canChangeCardIcon(card)}
+					<button
+						class="ring-icon"
+						aria-label="Icon of {cardName(card, periodLabel(card.goal.period))}"
+						use:instantTooltip={() => ['Click to change it']}
+						use:icon={cardIconOf(card)}
+						onclick={() => void chooseGoalIcon(plugin, card)}
+					></button>
+				{:else}
+					<span
+						class="ring-icon"
+						role="img"
+						aria-label={FIXED_CARD_ICON_HELP}
+						use:instantTooltip
+						use:icon={cardIconOf(card)}
+					></span>
+				{/if}
 			</div>
 			{#if check}
 				{@render answerButton(card, true, labels.met)}
@@ -1631,7 +1643,7 @@
 	}
 
 	/* Pinned against theme button styles, as the step buttons below are. */
-	.goal-card .ring-stack button.ring-icon {
+	.goal-card .ring-stack .ring-icon {
 		display: grid;
 		place-items: center;
 		box-sizing: border-box;
@@ -1648,10 +1660,13 @@
 		box-shadow: none;
 		background: var(--background-primary);
 		color: var(--goal-color);
+	}
+
+	.goal-card .ring-stack button.ring-icon {
 		cursor: pointer;
 	}
 
-	.goal-card .ring-stack button.ring-icon :global(svg) {
+	.goal-card .ring-stack .ring-icon :global(svg) {
 		width: 22px;
 		height: 22px;
 	}
@@ -1668,7 +1683,7 @@
 		);
 	}
 
-	.goal-card.is-done .ring-stack button.ring-icon:not(:hover) {
+	.goal-card.is-done .ring-stack .ring-icon:not(button:hover) {
 		background: color-mix(
 			in srgb,
 			var(--color-green) 9%,

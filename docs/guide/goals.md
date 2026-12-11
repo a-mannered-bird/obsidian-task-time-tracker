@@ -46,7 +46,7 @@ Each card's ⋯ menu has two parts: what all the goals of the metric share, then
 
 On a time or tag goal, **Goal warnings…** follows **Goal sound…**: [its own warnings](#warnings-before-the-limit), on every day. On a tag goal, the first part holds the tag's color.
 
-The icon inside the ring is a button that changes the [icon](task-management.md#icons) of every goal of that metric. A warning triangle means the metric has several units or a name close to another's; click it to see it in [Manage goals](task-management.md#warnings).
+The icon inside the ring is a button that changes the [icon](task-management.md#icons) of every goal of that metric; a task's time goals always keep theirs. A warning triangle means the metric has several units or a name close to another's; click it to see it in [Manage goals](task-management.md#warnings).
 
 ### Yes/no goals
 
@@ -194,7 +194,7 @@ A tag goal counts the time covered by every task carrying the tag that day; two 
 
 ## Metric settings
 
-Each metric has settings shared by all its goals: a color, an icon, and [how its results combine](#how-results-combine). They are edited in **Manage goals** ([Task management](task-management.md#goals); the color, icon and unit also from a goal's card), where a metric can also be renamed, merged with another one or deleted across all notes.
+Each metric has settings shared by all its goals: a color, an icon (except time, whose icon is fixed for tasks), and [how its results combine](#how-results-combine). They are edited in **Manage goals** ([Task management](task-management.md#goals); the color, icon and unit also from a goal's card), where a metric can also be renamed, merged with another one or deleted across all notes.
 
 ## How results combine
 

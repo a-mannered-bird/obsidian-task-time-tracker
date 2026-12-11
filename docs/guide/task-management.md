@@ -31,7 +31,7 @@ One row per tag used on a task line or given an icon or a color: its color, icon
 
 ## Goals
 
-One row per goal metric (`distance`, `pages`…), plus a row for all time goals: its color, icon, unit, what its total shows (the sum, the average, the latest…; see [How results combine](goals.md#how-results-combine)), the tasks using it and the total of every recorded result.
+One row per goal metric (`distance`, `pages`…), plus a row for all time goals (whose icon cannot be changed for tasks): its color, icon, unit, what its total shows (the sum, the average, the latest…; see [How results combine](goals.md#how-results-combine)), the tasks using it and the total of every recorded result.
 
 - **Rename** a metric in every goal line, or **Merge** several into one (goals that meet on a task [combine](goals.md#how-results-combine) as the surviving metric's **Total shows** says).
 - **Change unit…** rewrites the unit of its goal lines. Values are never converted.

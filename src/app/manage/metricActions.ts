@@ -328,8 +328,8 @@ async function run(
 }
 
 /**
- * Ask for the icon of every goal of the metric (`time` for time goals) on
- * the goal cards and tracker bars; None goes back to the default.
+ * Ask for the icon of every goal of the metric on the goal cards and
+ * tracker bars; None goes back to the default.
  * Resolves true when it changed.
  */
 export async function chooseMetricIcon(
@@ -337,12 +337,9 @@ export async function chooseMetricIcon(
 	metric: string
 ): Promise<boolean> {
 	const { metricSettings, tagMappings } = plugin.settings
-	const isTime = metric === TIME_GOAL_LABEL
 	const choice = await pickIcon(plugin.app, {
 		title: `Icon of ${metric}`,
-		description: isTime
-			? 'Shown on every time goal.'
-			: `Shown on every ${metric} goal and its tracker bars.`,
+		description: `Shown on every ${metric} goal and its tracker bars.`,
 		current: metricSettings[metric]?.icon ?? null,
 		used: usedIcons(tagMappings, metricSettings),
 		color: metricColor(metric, metricSettings),

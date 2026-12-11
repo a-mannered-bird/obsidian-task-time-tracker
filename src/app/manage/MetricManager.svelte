@@ -16,6 +16,8 @@
 		metricColorOrigin,
 		metricColor,
 		metricIcon,
+		hasFixedIcon,
+		FIXED_ICON_HELP,
 		metricRuleOf,
 		type MetricSettings,
 	} from 'core/goals/goalStyle'
@@ -102,7 +104,7 @@
 	type Header = { key: MetricSortKey; label: string; numeric?: boolean }
 	const TIME_GOALS_HELP = [
 		'All the goals on time spent, like 2h of reading or less than 1h of email, whatever the task.',
-		'They are built in: you can change their color and icon, but not rename, merge or delete them.',
+		'They are built in: you can change their color, but not their icon for tasks, and not rename, merge or delete them.',
 	]
 	const YES_NO_TOTAL_HELP =
 		'A yes/no goal counts its yes answers out of its goal lines. Two answers on one day combine as yes if either says yes.'
@@ -448,20 +450,35 @@
 							/>
 						</td>
 						<td class="icon-cell">
-							<button
-								class="item-icon"
-								style:--icon-color={metricColor(info.metric, settings)}
-								aria-label="Icon of {label}"
-								use:instantTooltip={() => [`Icon of ${label}`]}
-								disabled={busy}
-								onclick={() =>
-									void runAction(() => chooseMetricIcon(plugin, info.metric))}
-							>
+							{#if hasFixedIcon(info.metric)}
 								<span
-									class="item-icon-glyph"
-									use:icon={metricIcon(info.metric, settings, iconAvailable)}
-								></span>
-							</button>
+									class="item-icon"
+									style:--icon-color={metricColor(info.metric, settings)}
+									role="img"
+									aria-label={FIXED_ICON_HELP}
+									use:instantTooltip
+								>
+									<span
+										class="item-icon-glyph"
+										use:icon={metricIcon(info.metric, settings, iconAvailable)}
+									></span>
+								</span>
+							{:else}
+								<button
+									class="item-icon"
+									style:--icon-color={metricColor(info.metric, settings)}
+									aria-label="Icon of {label}"
+									use:instantTooltip={() => [`Icon of ${label}`]}
+									disabled={busy}
+									onclick={() =>
+										void runAction(() => chooseMetricIcon(plugin, info.metric))}
+								>
+									<span
+										class="item-icon-glyph"
+										use:icon={metricIcon(info.metric, settings, iconAvailable)}
+									></span>
+								</button>
+							{/if}
 						</td>
 						<td class="nowrap">
 							{#if info.kind === 'time'}

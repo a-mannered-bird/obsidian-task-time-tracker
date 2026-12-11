@@ -1080,7 +1080,11 @@ body.is-phone
 	height: 16px;
 }
 
-.task-time-tracker-manager-modal .item-icon:hover:not(:disabled) {
+.task-time-tracker-manager-modal span.item-icon {
+	cursor: default;
+}
+
+.task-time-tracker-manager-modal button.item-icon:hover:not(:disabled) {
 	background: var(--background-modifier-hover);
 }
 

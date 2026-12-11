@@ -21,6 +21,8 @@ import {
 	stampText,
 	tagGoalStreak,
 	trackerGoals,
+	canChangeCardIcon,
+	metricIcon,
 	usedIcons,
 	withMetricSetting,
 	withTagStyle,
@@ -155,7 +157,7 @@ describe('usedIcons', () => {
 		]
 		const settings = {
 			pages: { icon: 'lucide-book', color: 'red' },
-			time: { color: 'purple' },
+			time: { icon: 'lucide-hourglass', color: 'purple' },
 		}
 		expect(usedIcons(mappings, settings)).toEqual([
 			{ id: 'lucide-briefcase', color: 'blue' },
@@ -164,6 +166,20 @@ describe('usedIcons', () => {
 			{ id: 'lucide-timer', color: 'purple' },
 			{ id: 'lucide-target' },
 		])
+	})
+})
+
+describe('the time icon', () => {
+	it('is the default one, whatever the settings hold', () => {
+		const settings = { time: { icon: 'lucide-hourglass' } }
+		expect(metricIcon('time', settings, () => true)).toBe('lucide-timer')
+	})
+
+	it("can be changed on every card but a task's time goal", () => {
+		const [time, distance] = run!.goals
+		expect(canChangeCardIcon({ goal: time!, tag: null })).toBe(false)
+		expect(canChangeCardIcon({ goal: time!, tag: '#work' })).toBe(true)
+		expect(canChangeCardIcon({ goal: distance!, tag: null })).toBe(true)
 	})
 })
 
