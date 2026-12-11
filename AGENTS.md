@@ -10,6 +10,14 @@ Tracks time on the tasks of daily notes (`- [ ] Task #tag` lines with `[clock::s
 - CI (`.github/workflows/lint.yml`) runs build, lint, `lint:deps`, the graph check, the link check, unit tests with their coverage thresholds and the E2E suite, and on `master` publishes the coverage badge to the `badges` branch (Linux needs Xvfb + a window manager, already set up there).
 - Release artifacts: `main.js`, `manifest.json`, `styles.css`. Bump with `npm version` (runs `version-bump.mjs`); the release tag equals `manifest.json`'s version, without a leading `v`. Never change the plugin `id` or a command id once released.
 
+### Before handing work back
+
+CI runs every check below; run the ones your change touches, and **always** the two easy to forget:
+
+- **`npm run docs:graph`** after any change to an import in `src/` (added, removed or moved), even inside one feature: the graphs draw the edges between folders, so removing the last import from one folder to another changes them as much as adding one. Commit the regenerated `ARCHITECTURE.md`. `npm run docs:graph -- --check` is what CI runs.
+- **`npm run docs:links`** after editing any Markdown file.
+- Then `npm run lint`, `npm run lint:deps`, `npm run svelte-check`, `npm test`, `npm run build`, and `npm run test:e2e` when the UI or a bulk operation changed.
+
 ## Layout
 
 `ARCHITECTURE.md` is the map (what each folder owns, how data flows, the graphs). The rules:

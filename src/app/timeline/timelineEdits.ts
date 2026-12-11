@@ -6,10 +6,6 @@ import {
 	type NoteWrite,
 } from 'core/notes/noteRewrite'
 import {
-	dayStartTakingIn,
-	describeMarkChanges,
-} from 'core/tracking/dayBoundaries'
-import {
 	addClock,
 	describeClockAdded,
 	describeClockDeleted,
@@ -46,10 +42,7 @@ export function retimeClockLine(
 	return writeClockLine(
 		plugin,
 		file,
-		(content) => {
-			const after = retimeClock(content, key, times)
-			return after === null ? null : dayStartTakingIn(after, times.start)
-		},
+		(content) => retimeClock(content, key, times),
 		({ after }) =>
 			describeRetime(key, times, stopContext(plugin, file.path, after))
 	)
@@ -75,8 +68,8 @@ export function finishClockLine(
 }
 
 /**
- * Rewrite the note, then offer to take it back, saying what the write did
- * to the start and end of day as well. True when the note holds the change.
+ * Rewrite the note, then offer to take it back. True when the note holds
+ * the change.
  */
 async function writeClockLine(
 	plugin: TaskTimeTracker,
@@ -89,11 +82,7 @@ async function writeClockLine(
 	const outcome = await rewriteNote(recorder.io, transform)
 	const write = recorder.written()
 	if (!wrote(outcome) || !write) return outcome === 'unchanged'
-	const lines = [
-		describe(write),
-		...describeMarkChanges(write.before, write.after, new Date()),
-	]
-	showUndoNotice(plugin, edit, lines.join('\n'))
+	showUndoNotice(plugin, edit, describe(write))
 	return true
 }
 
@@ -175,8 +164,7 @@ function writeNewClock(
 	return writeClockLine(
 		plugin,
 		file,
-		(content) =>
-			dayStartTakingIn(addClock(content, target, times), times.start),
+		(content) => addClock(content, target, times),
 		() => message
 	)
 }

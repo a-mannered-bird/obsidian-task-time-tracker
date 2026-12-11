@@ -15,7 +15,7 @@ The Timeline tab shows the day as a calendar: one block per clock line, from mid
 - A **warning triangle** marks a clock that overlaps an earlier one of its task or falls outside the start and end of day. Click it to see the fix in [Task management](task-management.md#warnings). On a block too small for it, hover the block to read the warning.
 - Picking a long session, a clock ending before it starts, a clock left running or a clock outside the day in [Manage tasks](task-management.md#warnings) brings you here, with that clock outlined and in view.
 - A **running clock** grows with the time and has a dashed bottom edge.
-- The **start and end of day** are drawn as lines, with the day between them shaded. Drag them, or click them to type a time.
+- The **start and end of day** are drawn as lines, with the day between them shaded. Drag them, click them to type a time, or right-click empty space to set one there.
 - The axis stretches past midnight when a clock or the end of day goes there.
 - The **grid** gets finer as you zoom in: hours, then half hours, quarters and 5 minutes. The time of the line above the view stays pinned at the top, so a zoomed-in view always shows where it is in the day.
 - A view with no clock in it says how to add one.
@@ -29,6 +29,7 @@ The Timeline tab shows the day as a calendar: one block per clock line, from mid
 | Change its start or end | Drag the top or bottom edge.                                                                      |
 | Add a clock             | Drag over empty space to draw it, or click empty space for a 30-minute clock, then pick the task. |
 | Open its menu           | Click the block, right-click it, or use its ⋯ button.                                             |
+| Start or end the day    | Right-click empty space: **Start the day at** or **End the day at** the time pointed at.          |
 
 The block menu offers:
 
@@ -43,7 +44,7 @@ The block menu offers:
 
 Every edit is saved when you let go, and its notice has an **Undo** button (see [Undo and redo](undo-redo.md)).
 
-A clock you add, copy or move before the start of day moves the start of day back to it. On a day with no start yet, the day starts at its first clock. The notice says so, and its **Undo** takes both back.
+Moving or adding a clock never moves the start or end of day: a clock left before the start or after the end gets the warning outline. The first clock added to a note works as the first task started from the [Tracker tab](tracking.md#start-and-end-of-day): on today's note, when your last day with clocks has no end of day, you are asked when it ended; then, on a day without a start of day, when the day started.
 
 ### Snapping
 

@@ -3,7 +3,6 @@ import { parseTasks } from 'core/model/parser'
 import { plainNoticeText } from 'core/model/noticeText'
 import {
 	pastDayMarkDefault,
-	dayStartTakingIn,
 	describeMarkChanges,
 	describeMarkSet,
 	dayMarkQuestion,
@@ -139,35 +138,6 @@ describe('keepDayStartOnFirstClock', () => {
 			'[clock::2026-11-17T07:50:00]'
 		)
 		expect(keepDayStartOnFirstClock(own, after)).toBe(after)
-	})
-})
-
-describe('dayStartTakingIn', () => {
-	const note = (...head: string[]) =>
-		lines(
-			...head,
-			'- [ ] Chores',
-			'      [clock::2026-11-17T09:00:00--2026-11-17T10:00:00]',
-			'      [clock::2026-11-17T07:30:00--2026-11-17T08:00:00]'
-		)
-
-	it('moves a later start of day back to the clock', () => {
-		const content = note('---', 'day_start: 2026-11-17T08:30:00', '---')
-		expect(
-			dayStartTakingIn(content, new Date(2026, 10, 17, 7, 30)).split('\n')[1]
-		).toBe('day_start: 2026-11-17T07:30:00')
-	})
-
-	it('starts a day without a start at its earliest clock', () => {
-		const content = note()
-		expect(
-			dayStartTakingIn(content, new Date(2026, 10, 17, 9)).split('\n')[1]
-		).toBe('day_start: 2026-11-17T07:30:00')
-	})
-
-	it('leaves a start of day the clock comes after alone', () => {
-		const content = note('---', 'day_start: 2026-11-17T07:00:00', '---')
-		expect(dayStartTakingIn(content, new Date(2026, 10, 17, 9))).toBe(content)
 	})
 })
 

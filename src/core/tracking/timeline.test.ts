@@ -41,6 +41,7 @@ import {
 	ZOOM_MIN,
 	type SnapOptions,
 	clocksEdge,
+	emptySpaceActions,
 } from './timeline'
 import { plainNoticeText } from 'core/model/noticeText'
 
@@ -1150,5 +1151,48 @@ describe('clocksEdge', () => {
 		expect(clocksEdge(blocks, 'start')).toEqual(at(7))
 		expect(clocksEdge(blocks, 'end')).toEqual(at(22))
 		expect(clocksEdge([], 'end')).toBeNull()
+	})
+})
+
+describe('emptySpaceActions', () => {
+	const open = { min: null, max: null }
+	const labels = (actions: ReturnType<typeof emptySpaceActions>) =>
+		actions.map((action) => action.label)
+
+	it('offers a clock, the start and the end of day at the time clicked', () => {
+		const actions = emptySpaceActions(at(9, 14), grid, until, {
+			start: { recorded: null, bounds: open },
+			end: { recorded: null, bounds: open },
+		})
+		expect(labels(actions)).toEqual([
+			'Add a clock at 09:00',
+			'Start the day at 09:00',
+			'End the day at 09:00',
+		])
+		expect(actions[0]).toMatchObject({
+			kind: 'clock',
+			times: { start: at(9), end: at(9, 30) },
+		})
+	})
+
+	it('leaves out a start after the end of day, an end before its floor, and a mark already there', () => {
+		// The start may not pass the end of day at 08:00; the end may not
+		// come before the last clock, ending at 10:00.
+		expect(
+			labels(
+				emptySpaceActions(at(9, 14), grid, until, {
+					start: { recorded: null, bounds: { min: null, max: at(8) } },
+					end: { recorded: at(8), bounds: { min: at(10), max: null } },
+				})
+			)
+		).toEqual(['Add a clock at 09:00'])
+		expect(
+			labels(
+				emptySpaceActions(at(9, 14), grid, until, {
+					start: { recorded: at(9), bounds: open },
+					end: { recorded: null, bounds: open },
+				})
+			)
+		).toEqual(['Add a clock at 09:00', 'End the day at 09:00'])
 	})
 })

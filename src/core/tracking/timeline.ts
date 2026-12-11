@@ -792,12 +792,62 @@ export function clickedTimes(
 	until: Date
 ): FinishedClockTimes | null {
 	const minimum = (options.free ? 1 : options.stepMinutes) * MINUTE
-	const start = options.free
-		? Math.floor(at.valueOf() / MINUTE) * MINUTE
-		: (magnetFor(at, options) ?? gridFloor(at, options.stepMinutes)).valueOf()
+	const start = clickedTime(at, options).valueOf()
 	const end = Math.min(start + CLICKED_CLOCK_MINUTES * MINUTE, until.valueOf())
 	if (end - start < minimum) return null
 	return { start: new Date(start), end: new Date(end) }
+}
+
+/**
+ * The time a click on empty space points at: the grid line above the
+ * pointer, or a magnet within reach (a whole minute, Alt held).
+ */
+function clickedTime(at: Date, options: SnapOptions): Date {
+	return options.free
+		? new Date(Math.floor(at.valueOf() / MINUTE) * MINUTE)
+		: (magnetFor(at, options) ?? gridFloor(at, options.stepMinutes))
+}
+
+/** An entry of the menu of empty timeline space. */
+export type EmptySpaceAction =
+	| { kind: 'clock'; label: string; times: FinishedClockTimes }
+	| { kind: 'mark'; label: string; mark: 'start' | 'end'; at: Date }
+
+/**
+ * What a right-click on empty timeline space offers, at the time a click
+ * there points at: adding a clock (as a click does), starting or ending the
+ * day there. A start or end is offered only within its `bounds` (those of
+ * dragging its line) and when it moves it.
+ */
+export function emptySpaceActions(
+	at: Date,
+	options: SnapOptions,
+	until: Date,
+	marks: {
+		start: { recorded: Date | null; bounds: MarkBounds }
+		end: { recorded: Date | null; bounds: MarkBounds }
+	}
+): EmptySpaceAction[] {
+	const time = clickedTime(at, options)
+	const shown = formatTimeOfDay(time)
+	const actions: EmptySpaceAction[] = []
+	const times = clickedTimes(at, options, until)
+	if (times) {
+		actions.push({ kind: 'clock', label: `Add a clock at ${shown}`, times })
+	}
+	for (const mark of ['start', 'end'] as const) {
+		const { recorded, bounds } = marks[mark]
+		if (recorded?.valueOf() === time.valueOf()) continue
+		if (bounds.min && time < bounds.min) continue
+		if (bounds.max && time > bounds.max) continue
+		actions.push({
+			kind: 'mark',
+			label: `${mark === 'start' ? 'Start' : 'End'} the day at ${shown}`,
+			mark,
+			at: time,
+		})
+	}
+	return actions
 }
 
 /**

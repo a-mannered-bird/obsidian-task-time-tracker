@@ -199,7 +199,7 @@ export async function runTrackingSteps(
 		prompts,
 		now: () => new Date(),
 		day: target.date,
-		endPreviousDay: () => askPreviousDayEnd(plugin, target.date),
+		endPreviousDay: () => askPreviousDayEnd(plugin, target),
 	})
 	const write = recorder.written()
 	reportRun(plugin, target, edit, notices, write, steps.length === 1)

@@ -116,16 +116,18 @@ const DAY_MARK_ICON: Record<DayMark, IconName> = {
 }
 
 /**
- * Before the first clock of `today` asks when the day started, ask the
- * latest earlier note with clocks for the end of day it lacks, if it does
- * (`previousDayToEnd`).
+ * Once the first clock of `target` starts its day, ask the latest earlier
+ * note with clocks for the end of day it lacks, if it does
+ * (`previousDayToEnd`). Not for a day that is over: its clocks are added
+ * after the fact, when the evening before is no fresher.
  */
 export async function askPreviousDayEnd(
 	plugin: TaskTimeTracker,
-	today: Date
+	target: DailyTarget
 ): Promise<void> {
+	if (markPrompt(plugin, target).past) return
 	await plugin.vaultTasks.ensureBuilt()
-	const note = previousDayToEnd(plugin.vaultTasks.notes(), today)
+	const note = previousDayToEnd(plugin.vaultTasks.notes(), target.date)
 	const file = note && plugin.app.vault.getFileByPath(note.path)
 	if (!note || !file) return
 	await promptDayMark(

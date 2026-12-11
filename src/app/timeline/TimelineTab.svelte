@@ -13,6 +13,8 @@
 	import {
 		DAY_END_COMMAND,
 		DAY_START_COMMAND,
+		askPreviousDayEnd,
+		promptFirstDayStart,
 		runTimeCommand,
 		writeDayTime,
 	} from 'app/tracking/frontmatterTime'
@@ -56,6 +58,7 @@
 		outsideDayBlocks,
 		rememberView,
 		clocksEdge,
+		emptySpaceActions,
 		revealPlacement,
 		sameTaskOverlaps,
 		sameTimes,
@@ -495,7 +498,7 @@
 	}
 
 	function snapOptions(
-		event: PointerEvent,
+		event: Pick<MouseEvent, 'altKey'>,
 		draggedId: string,
 		marks: (Date | null)[] = [log?.dayStart ?? null, log?.dayEnd ?? null]
 	): SnapOptions {
@@ -625,15 +628,27 @@
 		}
 	}
 
+	/**
+	 * Add a clock at `times`. The note's first clock starts its day as the
+	 * tracker's does: it asks for the day before's missing end, then, on a
+	 * day without a start, when the day started.
+	 */
 	async function pickTaskFor(times: FinishedClockTimes) {
 		if (!log) return
+		const { date, file, tasks, dayStart } = log
+		const first = tasks.every((task) => task.clocks.length === 0)
 		picking = true
+		let added = false
 		try {
-			await addClockLine(plugin, log.file, times)
+			added = await addClockLine(plugin, file, times)
 		} finally {
 			picking = false
 			drawn = null
 		}
+		if (!added || !first) return
+		const target = { date, path: file.path, file }
+		await askPreviousDayEnd(plugin, target)
+		if (!dayStart) await promptFirstDayStart(plugin, target, times.start)
 	}
 
 	async function pickTaskForCopy(
@@ -830,6 +845,43 @@
 				? belowBlock(event.currentTarget)
 				: { x: event.clientX, y: event.clientY }
 		)
+	}
+
+	/**
+	 * Right-click on empty space: add a clock, start or end the day there.
+	 * On a touch screen a long press draws a clock instead, as it did.
+	 */
+	function onLanesContextMenu(event: MouseEvent) {
+		if (event.target !== event.currentTarget) return
+		event.preventDefault()
+		if (press || !log || !axis || picking) return
+		const actions = emptySpaceActions(
+			timeAt(event.clientY),
+			snapOptions(event, ''),
+			axis.end,
+			{
+				start: { recorded: log.dayStart, bounds: markBounds('start') },
+				end: { recorded: log.dayEnd, bounds: markBounds('end') },
+			}
+		)
+		if (actions.length === 0) return
+		const menu = new Menu()
+		for (const action of actions) {
+			menu.addItem((item) => {
+				item.setTitle(action.label)
+				if (action.kind === 'clock') {
+					item.setIcon('plus').onClick(() => {
+						drawn = action.times
+						void pickTaskFor(action.times)
+					})
+				} else {
+					item
+						.setIcon(action.mark === 'start' ? 'sunrise' : 'sunset')
+						.onClick(() => void writeMark(action.mark, action.at))
+				}
+			})
+		}
+		menu.showAtMouseEvent(event)
 	}
 
 	// ----- zoom and scroll -----
@@ -1301,7 +1353,9 @@
 		<!-- svelte-ignore a11y_no_static_element_interactions -- drawing a clock is pointer-only; the clock can be added from the tracker tab -->
 		<div
 			class="lanes"
+			data-testid={TEST_IDS.timelineLanes}
 			onpointerdown={onLanesPointerDown}
+			oncontextmenu={onLanesContextMenu}
 			onpointermove={onLanesPointerMove}
 			onpointerleave={onLanesPointerLeave}
 		>

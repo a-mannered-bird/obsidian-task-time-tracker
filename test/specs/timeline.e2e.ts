@@ -7,6 +7,7 @@ import { openDailyView } from './support/dailyView'
 import { dayNote, isoDateTime } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
 import { resetVault } from './support/vault'
+import { answerStartOfDay, typeTime } from './support/timePrompt'
 
 /**
  * The timeline tab rewrites clock lines when blocks are moved or resized,
@@ -22,6 +23,54 @@ const HOUR_MS = 60 * 60 * 1000
 const timeOfDay = (date: Date) => isoDateTime(date).slice(11, 16)
 
 const block = (label: string) => browser.$(`[aria-label="${label}"]`)
+
+/** The top modal once its title ends so (a day's name in it depends on the date). */
+async function modalEndingWith(suffix: string) {
+	const top = async () => {
+		const containers = await browser.$$('.modal-container').getElements()
+		return containers[containers.length - 1]?.$('.modal')
+	}
+	await browser.waitUntil(
+		async () =>
+			((await (await top())?.$('.modal-title').getText()) ?? '').endsWith(
+				suffix
+			),
+		{ timeoutMsg: `no modal ending with "${suffix}" opened` }
+	)
+	const modal = await top()
+	assert.ok(modal)
+	await expect(modal.$('.modal-title')).toHaveText(
+		expect.stringContaining(suffix)
+	)
+	return modal
+}
+
+/**
+ * Click the timeline's empty space in the middle of the view, in the strip
+ * kept free on the right, clear of the hint an empty view shows.
+ */
+async function clickEmptySpace() {
+	const lanes = browser.$(`[data-testid="${TEST_IDS.timelineLanes}"]`)
+	await expect(lanes).toBeDisplayed()
+	const spot = await browser.execute(
+		(el) => {
+			const rect = el.getBoundingClientRect()
+			const top = Math.max(rect.top, 0)
+			const bottom = Math.min(rect.bottom, window.innerHeight)
+			return {
+				x: Math.round(rect.right - 6),
+				y: Math.round((top + bottom) / 2),
+			}
+		},
+		await lanes.getElement()
+	)
+	await browser
+		.action('pointer', { parameters: { pointerType: 'mouse' } })
+		.move(spot)
+		.down()
+		.up()
+		.perform()
+}
 
 async function openTimeline() {
 	await obsidianPage.openFile(NOTE)
@@ -512,51 +561,59 @@ describe('timeline tab', function () {
 		assert.strictEqual(await waitForChange(added), before)
 	})
 
-	it('moves the start of day back to a clock drawn before it', async function () {
+	it('leaves the start of day where it is when a clock is drawn before it', async function () {
 		await openTimeline()
 		const before = await obsidianPage.read(NOTE)
 
-		// 90 px above 09:15 is 07:45, before the 08:00 start of day.
-		const picker = await draw(-90, 15, '07:45–08:00')
+		// 120 px above 09:15 is 07:15: the half hour drawn ends before the
+		// 08:00 start of day, and a block that tall shows its warning button.
+		const picker = await draw(-120, 30, '07:15–07:45')
 		await browser.keys([...'Task A'])
 		const taskA = picker.$('.suggestion-item*=Task A')
 		await expect(taskA).toBeDisplayed()
 		await taskA.click()
 
-		await expect(block('Task A, 07:45 to 08:00')).toBeDisplayed()
-		await expect(noticeWith('Start of day set to')).toBeDisplayed()
+		// The clock is flagged as outside the day instead.
+		await expect(block('Task A, 07:15 to 07:45')).toBeDisplayed()
+		await expect(
+			browser.$('button[aria-label="Issues with Task A, 07:15 to 07:45"]')
+		).toBeDisplayed()
 		assert.strictEqual(
 			await waitForChange(before),
-			before
-				.replace(
-					'day_start: 2026-08-03T08:00:00',
-					'day_start: 2026-08-03T07:45:00'
-				)
-				.replace(
-					'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
-					'      [clock::2026-08-03T07:45:00--2026-08-03T08:00:00]\n' +
-						'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]'
-				)
+			before.replace(
+				'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
+				'      [clock::2026-08-03T07:15:00--2026-08-03T07:45:00]\n' +
+					'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]'
+			)
 		)
 	})
 
-	it('starts a day without a start at its first clock when a block moves', async function () {
-		const fixture = await obsidianPage.read(NOTE)
-		const unstarted = fixture.replace(/^---\n[\s\S]*?\n---\n/, '')
-		await obsidianPage.write(NOTE, unstarted)
-		await openTimeline()
+	it('asks when the day started for the first clock added to a day without one', async function () {
+		await obsidianPage.write(NOTE, '- [ ] Task A\n')
+		await obsidianPage.openFile(NOTE)
+		await openDailyView('Timeline')
+		await clickEmptySpace()
+		const picker = browser.$('.prompt')
+		await expect(picker).toBeDisplayed()
+		const placeholder = await picker.$('input').getAttribute('placeholder')
+		const [, from = '', to = ''] =
+			/^Task for (\d\d:\d\d)–(\d\d:\d\d)$/.exec(placeholder ?? '') ?? []
+		await browser.keys([...'Task A'])
+		const row = picker.$('.suggestion-item*=Task A')
+		await expect(row).toBeDisplayed()
+		await row.click()
+		await expect(block(`Task A, ${from} to ${to}`)).toBeDisplayed()
 
-		await focus('Task A, 09:00 to 09:30')
-		await browser.keys('ArrowUp')
-		await expect(block('Task A, 08:45 to 09:15')).toBeDisplayed()
+		// As the tracker's first task does, on the clock's start at the latest.
+		await answerStartOfDay('00:00')
 		await expect(noticeWith('Start of day set to')).toBeDisplayed()
+		await browser.waitUntil(
+			async () => (await obsidianPage.read(NOTE)).includes('day_start'),
+			{ timeoutMsg: 'the start of day was not written' }
+		)
 		assert.strictEqual(
-			await waitForChange(unstarted),
-			'---\nday_start: 2026-08-03T08:45:00\n---\n' +
-				unstarted.replace(
-					'[clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
-					'[clock::2026-08-03T08:45:00--2026-08-03T09:15:00]'
-				)
+			await obsidianPage.read(NOTE),
+			`---\nday_start: 2026-08-03T00:00:00\n---\n- [ ] Task A\n      [clock::2026-08-03T${from}:00--2026-08-03T${to}:00]\n`
 		)
 	})
 
@@ -662,6 +719,45 @@ describe('timeline tab', function () {
 		await expect(block(`Chores, ${from} to ${to}`)).toBeDisplayed()
 		return { from, to }
 	}
+
+	it("asks for yesterday's missing end once a first clock is added today", async function () {
+		const yesterday = dayNote(-1)
+		const yesterdayBefore = `- [ ] Chores\n      [clock::${yesterday.date}T20:00:00--${yesterday.date}T21:00:00]\n`
+		await obsidianPage.write(yesterday.path, yesterdayBefore)
+		const today = dayNote(0)
+		await obsidianPage.write(today.path, '- [ ] Chores\n')
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Timeline')
+		await clickEmptySpace()
+		await pickChores()
+
+		const end = await modalEndingWith('has no end of day')
+		await expect(end.$('p*=The last task')).toHaveText(
+			'The last task, "Chores", ended at 21:00.'
+		)
+		await typeTime(end, '22:30')
+		await end.$('button=OK').click()
+		await expect(noticeWith('End of day set to')).toBeDisplayed()
+		await browser.waitUntil(
+			async () => (await obsidianPage.read(yesterday.path)).includes('day_end'),
+			{ timeoutMsg: "yesterday's end of day was not written" }
+		)
+		assert.strictEqual(
+			await obsidianPage.read(yesterday.path),
+			`---\nday_end: ${yesterday.date}T22:30:00\n---\n${yesterdayBefore}`
+		)
+
+		// Then when today started, as the first task of the tracker asks.
+		await answerStartOfDay('00:00')
+		await browser.waitUntil(
+			async () => (await obsidianPage.read(today.path)).includes('day_start'),
+			{ timeoutMsg: "today's start of day was not written" }
+		)
+		assert.match(
+			await obsidianPage.read(today.path),
+			new RegExp(`^---\\nday_start: ${today.date}T00:00:00\\n---\\n`)
+		)
+	})
 
 	const clockLine = (date: string, from: string, to: string) =>
 		`      [clock::${date}T${from}:00--${date}T${to}:00]\n`
@@ -1158,6 +1254,73 @@ describe('timeline tab', function () {
 			moved.replace(
 				'[clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
 				'[clock::2026-08-03T09:15:00--2026-08-03T10:00:00]'
+			)
+		)
+	})
+
+	/** Right-click `y` px from the middle of a block, on empty space. */
+	async function rightClickBeside(label: string, y: number) {
+		await browser
+			.action('pointer', { parameters: { pointerType: 'mouse' } })
+			.move({ origin: block(label), y })
+			.down({ button: 2 })
+			.up({ button: 2 })
+			.perform()
+	}
+
+	it('starts or ends the day where empty space is right-clicked', async function () {
+		await openTimeline()
+		let content = await obsidianPage.read(NOTE)
+
+		// 40 px above 09:15 is 08:35, in the step starting at 08:30. The day
+		// cannot end there, before its last clock (09:45).
+		await rightClickBeside('Task A, 09:00 to 09:30', -40)
+		await chooseFromOpenMenu(
+			[['Add a clock at 08:30', 'Start the day at 08:30']],
+			'Start the day at 08:30'
+		)
+		content = await waitForChange(content)
+		assert.match(content, /^---\nday_start: 2026-08-03T08:30:00\n---\n/)
+
+		// 80 px below 09:30 is 10:50, in the step starting at 10:45, after
+		// every clock: the end is offered.
+		await rightClickBeside('Task B, 09:15 to 09:45', 80)
+		await chooseFromOpenMenu(
+			[
+				[
+					'Add a clock at 10:45',
+					'Start the day at 10:45',
+					'End the day at 10:45',
+				],
+			],
+			'End the day at 10:45'
+		)
+		content = await waitForChange(content)
+		assert.match(content, /\nday_end: 2026-08-03T10:45:00\n/)
+		await expect(
+			browser.$(
+				'button[aria-label^="End of day"][aria-label$="drag or click to change"]'
+			)
+		).toHaveText('End 10:45')
+	})
+
+	it('adds a clock from the menu of empty space', async function () {
+		await openTimeline()
+		const before = await obsidianPage.read(NOTE)
+
+		await rightClickBeside('Task A, 09:00 to 09:30', -40)
+		await chooseFromOpenMenu(
+			[['Add a clock at 08:30', 'Start the day at 08:30']],
+			'Add a clock at 08:30'
+		)
+		await pickTask('Task for 08:30–09:00', 'Task B', 'Task B')
+		await expect(block('Task B, 08:30 to 09:00')).toBeDisplayed()
+		assert.strictEqual(
+			await waitForChange(before),
+			before.replace(
+				'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
+				'      [clock::2026-08-03T08:30:00--2026-08-03T09:00:00]\n' +
+					'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]'
 			)
 		)
 	})

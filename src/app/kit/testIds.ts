@@ -2,6 +2,8 @@
 export const TEST_IDS = {
 	/** The outline of the clock a click on the timeline's empty space adds. */
 	timelineClickSlot: 'timeline-click-slot',
+	/** The timeline's empty space, where clocks are drawn. */
+	timelineLanes: 'timeline-lanes',
 	/** The canvas drawing confetti once all goals are reached. */
 	confetti: 'confetti',
 } as const
