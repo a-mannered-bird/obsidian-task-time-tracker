@@ -150,6 +150,13 @@ describe('timeline tab', function () {
 	beforeEach(async function () {
 		await setNoteViews(DEFAULT_ZOOM)
 		await resetVault()
+		// A start of day before every clock, which edits after it leave alone;
+		// the tests of the start of day itself write their own.
+		const fixture = await obsidianPage.read(NOTE)
+		await obsidianPage.write(
+			NOTE,
+			`---\nday_start: 2026-08-03T08:00:00\n---\n${fixture}`
+		)
 	})
 
 	after(async function () {
@@ -505,6 +512,54 @@ describe('timeline tab', function () {
 		assert.strictEqual(await waitForChange(added), before)
 	})
 
+	it('moves the start of day back to a clock drawn before it', async function () {
+		await openTimeline()
+		const before = await obsidianPage.read(NOTE)
+
+		// 90 px above 09:15 is 07:45, before the 08:00 start of day.
+		const picker = await draw(-90, 15, '07:45–08:00')
+		await browser.keys([...'Task A'])
+		const taskA = picker.$('.suggestion-item*=Task A')
+		await expect(taskA).toBeDisplayed()
+		await taskA.click()
+
+		await expect(block('Task A, 07:45 to 08:00')).toBeDisplayed()
+		await expect(noticeWith('Start of day set to')).toBeDisplayed()
+		assert.strictEqual(
+			await waitForChange(before),
+			before
+				.replace(
+					'day_start: 2026-08-03T08:00:00',
+					'day_start: 2026-08-03T07:45:00'
+				)
+				.replace(
+					'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
+					'      [clock::2026-08-03T07:45:00--2026-08-03T08:00:00]\n' +
+						'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]'
+				)
+		)
+	})
+
+	it('starts a day without a start at its first clock when a block moves', async function () {
+		const fixture = await obsidianPage.read(NOTE)
+		const unstarted = fixture.replace(/^---\n[\s\S]*?\n---\n/, '')
+		await obsidianPage.write(NOTE, unstarted)
+		await openTimeline()
+
+		await focus('Task A, 09:00 to 09:30')
+		await browser.keys('ArrowUp')
+		await expect(block('Task A, 08:45 to 09:15')).toBeDisplayed()
+		await expect(noticeWith('Start of day set to')).toBeDisplayed()
+		assert.strictEqual(
+			await waitForChange(unstarted),
+			'---\nday_start: 2026-08-03T08:45:00\n---\n' +
+				unstarted.replace(
+					'[clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
+					'[clock::2026-08-03T08:45:00--2026-08-03T09:15:00]'
+				)
+		)
+	})
+
 	it('outlines the clock a click would add on hovering empty space', async function () {
 		await openTimeline()
 
@@ -571,7 +626,8 @@ describe('timeline tab', function () {
 		const started = new Date(
 			Math.max(now.valueOf() - HOUR_MS, midnight.valueOf())
 		)
-		const content = `- [ ] Chores\n      [clock::${isoDateTime(started)}]\n`
+		// Started with its clock, so a clock planned ahead leaves it alone.
+		const content = `---\nday_start: ${isoDateTime(started)}\n---\n- [ ] Chores\n      [clock::${isoDateTime(started)}]\n`
 		await obsidianPage.write(today.path, content)
 		await setNoteViews({ [today.path]: { zoom: 60 } })
 		await obsidianPage.openFile(today.path)

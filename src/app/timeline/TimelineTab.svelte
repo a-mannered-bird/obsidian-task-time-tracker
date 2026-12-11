@@ -1421,6 +1421,16 @@
 		--timeline-background: var(--background-primary);
 	}
 
+	/* Dark themes darken their main background: the sheet would sink below
+	   the page, so it is lifted a shade above it instead. */
+	:global(.theme-dark) :is(.timeline-toolbar, .timeline) {
+		--timeline-background: color-mix(
+			in srgb,
+			var(--timeline-page),
+			var(--text-normal) 4%
+		);
+	}
+
 	.timeline-toolbar {
 		position: sticky;
 		top: 0;

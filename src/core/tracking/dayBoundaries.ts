@@ -124,6 +124,19 @@ export function keepDayStartOnFirstClock(
 	return withMark(after, 'start', moved).content
 }
 
+/**
+ * The day takes in a clock written at `start`: when the note has no start
+ * of day, or one after `start`, it moves to the earliest clock's start, so
+ * no clock is left before it.
+ */
+export function dayStartTakingIn(content: string, start: Date): string {
+	const dayStart = markOf(content, 'start')
+	if (dayStart && dayStart <= start) return content
+	const first = firstClockStart(content)
+	if (!first) return content
+	return withMark(content, 'start', first).content
+}
+
 /** What a write did to the start and end of day, one sentence each. */
 export function describeMarkChanges(
 	before: string,

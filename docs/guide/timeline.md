@@ -41,6 +41,8 @@ The block menu offers:
 
 Every edit is saved when you let go, and its notice has an **Undo** button (see [Undo and redo](undo-redo.md)).
 
+A clock you add, copy or move before the start of day moves the start of day back to it. On a day with no start yet, the day starts at its first clock. The notice says so, and its **Undo** takes both back.
+
 ### Snapping
 
 Dragged edges snap to a step that follows the zoom: 15, 5 or 1 minute. Within a few pixels they also stick to the edge of another block, to now, and to the start and end of day, so tasks follow each other without gaps. Hold **Alt** to move freely, minute by minute; for a whole block, press it once the drag has started, since Alt held from the start copies the block. A block is never shorter than one step.
