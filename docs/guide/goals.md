@@ -76,7 +76,7 @@ A goal can count over a week, a month or a year: "run 30 km a week", "10h of pia
 - **Streaks** count weeks (months, years) in a row; the week still running counts once it is met and never breaks a streak.
 - **All goals reached** is about the day, so weekly, monthly and yearly goals are left out of it.
 
-A **yes/no goal** can count days instead: after **Do it** or **Avoid it**, **How often?** offers **Every day**, **Times per week…**, **Times per month…** and **Times per year…**. "Stretch 3 times a week" is done on the third day answered **Done**; its ring has one segment per day and its title counts them, `stretched · 2 of 3 this week`. A goal to avoid takes the slips allowed: "no snacks, 2 slips a week" turns red on the third slip. A day left unanswered counts neither way.
+A **yes/no goal** can count days instead: after **Do it** or **Avoid it**, **How often** offers **Every day**, **Days per week**, **Days per month** and **Days per year**. "Stretch 3 times a week" is done on the third day answered **Done**; its ring has one segment per day and its title counts them, `stretched · 2 of 3 this week`. A goal to avoid takes the slips allowed: "no snacks, 2 slips a week" turns red on the third slip. A day left unanswered counts neither way.
 
 ### In the tracker
 

@@ -103,38 +103,59 @@ export function newGoalFrom(form: NewGoalForm, known: string[]): NewGoal {
 	}
 }
 
+/** What each rule suits, shown beside it in the form's menu only. */
+const RULE_EXAMPLES: Record<AggregationRule, string> = {
+	sum: 'distance, pages, glasses of water',
+	average: 'pace, speed, a mood score',
+	last: 'body weight, the page you are on',
+	min: 'best time, resting heart rate',
+	max: 'heaviest lift, longest run',
+}
+
 /**
  * The "Total shows" choices of the form, the default first, named after
- * the rule the unit typed so far gets (`Default (average)` for `min/km`).
+ * the rule the unit typed so far gets (`Default (average)` for `min/km`),
+ * each rule with examples of what it suits.
  */
 export function newGoalRuleChoices(
 	targetUnit: string
-): { rule: AggregationRule | null; label: string }[] {
+): { rule: AggregationRule | null; label: string; example: string | null }[] {
 	const parsed = parseTypedTargetUnit(typedPeriod(targetUnit, 'day').text)
 	const unit = 'error' in parsed ? '' : parsed.unit
 	return [
-		{ rule: null, label: `Default (${defaultAggregation(unit)})` },
+		{
+			rule: null,
+			label: `Default (${defaultAggregation(unit)})`,
+			example: null,
+		},
 		...AGGREGATION_RULES.map((rule) => ({
 			rule,
 			label: AGGREGATION_RULE_NAMES[rule],
+			example: RULE_EXAMPLES[rule],
 		})),
 	]
 }
 
-/** The help of "Total shows", in the new goal form and Manage goals. */
+const TOTAL_SHOWS_DEFAULT =
+	'By default, units with a "/" (like min/km) are averaged and others are summed.'
+
+/** The help of Manage goals' "Total shows" column. */
 export const TOTAL_SHOWS_HELP = [
 	'How several results become one number: in the Total column, in statistics and when goals merge.',
-	'By default, units with a "/" (like min/km) are averaged and others are summed.',
+	TOTAL_SHOWS_DEFAULT,
 ]
+
+/** The description of "Total shows" in the new goal form. */
+export const NEW_GOAL_TOTAL_SHOWS_HINT = `How several results become one number in statistics. ${TOTAL_SHOWS_DEFAULT}`
 
 /** The periods with their words in a "How often?" choice and its count. */
 export const HOW_OFTEN: Record<
 	Exclude<GoalPeriod, 'day'>,
 	{ choice: string; unit: string }
 > = {
-	week: { choice: 'Times per week', unit: 'a week' },
-	month: { choice: 'Times per month', unit: 'a month' },
-	year: { choice: 'Times per year', unit: 'a year' },
+	week: { choice: 'Days per week', unit: 'a week' },
+	month: { choice: 'Days per month', unit: 'a month' },
+	year: { choice: 'Days per year', unit: 'a year' },
 }
 
 /** The label and question of a yes/no period goal's count. */

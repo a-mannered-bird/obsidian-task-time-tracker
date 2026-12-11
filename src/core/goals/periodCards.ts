@@ -143,6 +143,10 @@ export function streakSkipLabel(period: GoalPeriod): string {
 }
 
 /** The periods a goal can be set for, as the Per choice offers them. */
+/** The help under a target's "Per" choice. */
+export const PER_PERIOD_HINT =
+	'The period the target covers. Over a week or longer, the results of its days combine into one total.'
+
 export const PERIOD_CHOICES: { value: GoalPeriod; label: string }[] = [
 	{ value: 'day', label: 'Day' },
 	{ value: 'week', label: 'Week' },

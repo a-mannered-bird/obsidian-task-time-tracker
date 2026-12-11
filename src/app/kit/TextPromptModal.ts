@@ -39,6 +39,8 @@ export type PromptField = {
 /** A dropdown under the fields, reported as soon as it changes. */
 export type PromptDropdown = {
 	label: string
+	/** What the choice means, under its label. */
+	hint?: string
 	options: { value: string; label: string }[]
 	value: string
 	onChange: (value: string) => void
@@ -122,7 +124,9 @@ class TextPromptModal extends Modal {
 		})
 		const { dropdown } = this.options
 		if (dropdown) {
-			new Setting(this.contentEl).setName(dropdown.label).addDropdown((menu) =>
+			const setting = new Setting(this.contentEl).setName(dropdown.label)
+			if (dropdown.hint) setting.setDesc(dropdown.hint)
+			setting.addDropdown((menu) =>
 				menu
 					.addOptions(
 						Object.fromEntries(

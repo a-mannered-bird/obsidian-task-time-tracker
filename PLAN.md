@@ -507,7 +507,7 @@ Decisions: [New goal form](docs/decisions/2026-12-11-new-goal-form.md).
 
 - [x] Core: the form's reading (name refused when taken or unwritable, number or yes/no, target and unit with its period, the count of a yes/no period goal, every field's error at once), the "Total shows" choices named after the unit typed; unit tests. (2026-12-11: `core/goals/newGoal.ts`; `TOTAL_SHOWS_HELP` and the How often wording moved there, shared with Manage goals and the yes/no steps.)
 - [x] Picker: "New goal…" first, even with nothing typed (`createFirst` on `pickOption`), left out on a known metric's exact name.
-- [x] The form (`app/goals/NewGoalModal.ts`): Name, Type, then Target and unit, Per and Total shows (its help as an instant tooltip), or Goal, How often and the count; the rule saved in the metric settings once the goal is written.
+- [x] The form (`app/goals/NewGoalModal.ts`): Name, Type, then Target and unit, Per and Total shows (changed 2026-12-11: both with a description, Total shows a menu with examples per rule), or Goal, How often and the count; the rule saved in the metric settings once the goal is written.
 - [x] E2E: a number goal with its Total shows (exact markdown and the setting), a yes/no goal to avoid twice a week; specs picking Time type its name. Guide (goals).
 
 ## Later

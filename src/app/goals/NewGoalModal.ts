@@ -1,25 +1,25 @@
 import {
 	ButtonComponent,
 	DropdownComponent,
+	Menu,
 	Modal,
 	Setting,
 	TextComponent,
 	type App,
 } from 'obsidian'
-import type { AggregationRule, GoalPeriod } from 'core/model/types/goals'
-import { PERIOD_CHOICES } from 'core/goals/periodCards'
+import type { GoalPeriod } from 'core/model/types/goals'
+import { PER_PERIOD_HINT, PERIOD_CHOICES } from 'core/goals/periodCards'
 import {
 	HOW_OFTEN,
 	howOftenCount,
 	newGoalFrom,
 	newGoalRuleChoices,
-	TOTAL_SHOWS_HELP,
+	NEW_GOAL_TOTAL_SHOWS_HINT,
 	type NewGoal,
 	type NewGoalField,
 	type NewGoalForm,
 } from 'core/goals/newGoal'
 import { focusInput } from 'app/kit/focusInput'
-import { instantTooltip } from 'app/kit/tooltip'
 
 type Created = Extract<NewGoal, { goal: unknown }>
 
@@ -67,7 +67,6 @@ class NewGoalModal extends Modal {
 	private created: Created | null = null
 	private form: NewGoalForm
 	private errorEls = new Map<NewGoalField, HTMLElement>()
-	private cleanups: (() => void)[] = []
 
 	constructor(
 		app: App,
@@ -87,11 +86,14 @@ class NewGoalModal extends Modal {
 	}
 
 	onOpen(): void {
-		this.modalEl.addClass('task-time-tracker-text-prompt')
+		this.modalEl.addClass(
+			'task-time-tracker-text-prompt',
+			'task-time-tracker-new-goal'
+		)
 		this.setTitle(this.options.title)
 		const { contentEl, form } = this
 
-		const name = this.textField(contentEl, 'name', 'Name', 'distance')
+		const name = this.textField(contentEl, 'name', 'Goal name', 'distance')
 		new Setting(contentEl).setName('Type').addDropdown((menu) =>
 			labelled(menu, 'Type')
 				.addOptions(KIND_CHOICES)
@@ -102,20 +104,27 @@ class NewGoalModal extends Modal {
 				})
 		)
 
-		const numberEl = contentEl.createDiv()
+		// Rows sit directly in the modal, toggled one by one: Obsidian spaces
+		// and separates settings by their place among their siblings.
+		const rowsFrom = (start: number) =>
+			Array.from(contentEl.children)
+				.slice(start)
+				.filter((el) => el instanceof HTMLElement)
+		const numberStart = contentEl.childElementCount
 		const target = this.textField(
-			numberEl,
+			contentEl,
 			'targetUnit',
 			'Target and unit',
 			'10 km',
 			'Or only the unit, for no target. Put < in front for at most, like <3 cups.'
 		)
-		this.periodDropdown(numberEl, 'Per', PERIOD_CHOICES)
-		const rule = this.ruleDropdown(numberEl)
+		this.periodDropdown(contentEl, 'Per', PERIOD_CHOICES, PER_PERIOD_HINT)
+		const rule = this.ruleDropdown(contentEl)
 		target.text.inputEl.addEventListener('input', () => rule.refresh())
+		const numberRows = rowsFrom(numberStart)
 
-		const checkEl = contentEl.createDiv()
-		new Setting(checkEl).setName('Goal').addDropdown((menu) =>
+		const checkStart = contentEl.childElementCount
+		new Setting(contentEl).setName('Goal').addDropdown((menu) =>
 			labelled(menu, 'Goal')
 				.addOptions({ do: 'Do it', avoid: 'Avoid it' })
 				.setValue('do')
@@ -124,31 +133,36 @@ class NewGoalModal extends Modal {
 					this.showCount()
 				})
 		)
-		this.periodDropdown(checkEl, 'How often', [
+		this.periodDropdown(contentEl, 'How often', [
 			{ value: 'day', label: 'Every day' },
 			...(['week', 'month', 'year'] as const).map((value) => ({
 				value,
 				label: HOW_OFTEN[value].choice,
 			})),
 		])
-		const countEl = checkEl.createDiv()
-		const count = this.textField(countEl, 'times', 'Days', '3')
+		const countStart = contentEl.childElementCount
+		const count = this.textField(contentEl, 'times', 'Days', '3')
 		count.text.inputEl.inputMode = 'numeric'
+		const countRows = rowsFrom(countStart)
+		const checkRows = rowsFrom(checkStart).filter(
+			(row) => !countRows.includes(row)
+		)
 
 		this.showKind = () => {
-			numberEl.toggle(form.kind === 'metric')
-			checkEl.toggle(form.kind === 'check')
+			for (const row of numberRows) row.toggle(form.kind === 'metric')
+			for (const row of checkRows) row.toggle(form.kind === 'check')
+			this.showCount()
 		}
 		this.showCount = () => {
-			countEl.toggle(form.period !== 'day')
-			if (form.period === 'day') return
+			const shown = form.kind === 'check' && form.period !== 'day'
+			for (const row of countRows) row.toggle(shown)
+			if (!shown || form.period === 'day') return
 			const { label, description } = howOftenCount(form.period, form.avoid)
 			count.setting.setName(label).setDesc(description)
 			count.text.inputEl.setAttribute('aria-label', label)
 			count.text.setPlaceholder(form.avoid ? '0' : '3')
 		}
 		this.showKind()
-		this.showCount()
 
 		const buttons = contentEl.createDiv({ cls: 'modal-button-container' })
 		new ButtonComponent(buttons)
@@ -166,7 +180,6 @@ class NewGoalModal extends Modal {
 	}
 
 	onClose(): void {
-		for (const cleanup of this.cleanups) cleanup()
 		this.contentEl.empty()
 		this.resolve(this.created)
 	}
@@ -207,10 +220,13 @@ class NewGoalModal extends Modal {
 	private periodDropdown(
 		parent: HTMLElement,
 		label: string,
-		choices: { value: GoalPeriod; label: string }[]
+		choices: { value: GoalPeriod; label: string }[],
+		hint?: string
 	): void {
 		const { form } = this
-		new Setting(parent).setName(label).addDropdown((menu) => {
+		const setting = new Setting(parent).setName(label)
+		if (hint) setting.setDesc(hint)
+		setting.addDropdown((menu) => {
 			this.periodMenus.push(menu)
 			labelled(menu, label)
 				.addOptions(Object.fromEntries(choices.map((c) => [c.value, c.label])))
@@ -227,35 +243,49 @@ class NewGoalModal extends Modal {
 
 	private periodMenus: DropdownComponent[] = []
 
-	/** "Total shows", its default named after the unit typed so far. */
+	/**
+	 * "Total shows", its default named after the unit typed so far. A menu,
+	 * not a select: its rows carry examples that the closed button leaves
+	 * out, where a select repeats its option's text.
+	 */
 	private ruleDropdown(parent: HTMLElement): { refresh: () => void } {
 		const { form } = this
 		const setting = new Setting(parent)
-		const nameEl = setting.nameEl.createSpan({
-			cls: 'task-time-tracker-has-tooltip',
-			text: 'Total shows',
+			.setName('Total shows')
+			.setDesc(NEW_GOAL_TOTAL_SHOWS_HINT)
+		const button = setting.controlEl.createEl('button', {
+			cls: 'dropdown',
+			attr: { 'aria-haspopup': 'menu', 'aria-label': 'Total shows' },
 		})
-		const tooltip = instantTooltip(nameEl, () => TOTAL_SHOWS_HELP)
-		this.cleanups.push(() => tooltip.destroy())
-		let menu: DropdownComponent | null = null
-		const valueOf = (rule: AggregationRule | null) => rule ?? 'default'
+		const choices = () => newGoalRuleChoices(form.targetUnit)
 		const refresh = () => {
-			if (!menu) return
-			menu.selectEl.empty()
-			for (const choice of newGoalRuleChoices(form.targetUnit)) {
-				menu.addOption(valueOf(choice.rule), choice.label)
-			}
-			menu.setValue(valueOf(form.rule))
+			const shown = choices().find((choice) => choice.rule === form.rule)
+			button.setText(shown?.label ?? '')
 		}
-		setting.addDropdown((dropdown) => {
-			menu = labelled(dropdown, 'Total shows')
-			refresh()
-			dropdown.onChange((value) => {
-				form.rule =
-					newGoalRuleChoices('').find((c) => valueOf(c.rule) === value)?.rule ??
-					null
-			})
+		button.addEventListener('click', () => {
+			const menu = new Menu()
+			for (const choice of choices()) {
+				// Plain text: native menus drop any styling of a fragment.
+				const title = choice.example
+					? `${choice.label} · ${choice.example}`
+					: choice.label
+				menu.addItem((item) =>
+					item
+						.setTitle(title)
+						.setChecked(choice.rule === form.rule)
+						.onClick(() => {
+							form.rule = choice.rule
+							refresh()
+						})
+				)
+			}
+			const rect = button.getBoundingClientRect()
+			menu.showAtPosition(
+				{ x: rect.left, y: rect.bottom },
+				button.ownerDocument
+			)
 		})
+		refresh()
 		return { refresh }
 	}
 

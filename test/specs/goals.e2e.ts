@@ -638,15 +638,22 @@ describe('goals tab', function () {
 
 		const form = await topModal()
 		await expect(form.$('.modal-title')).toHaveText('New goal for Read')
-		await expect(form.$('input[aria-label="Name"]')).toHaveValue('pages')
+		await expect(form.$('input[aria-label="Goal name"]')).toHaveValue('pages')
 		await expect(form.$('select[aria-label="Type"]')).toHaveValue('metric')
 		const targetUnit = form.$('input[aria-label="Target and unit"]')
 		await targetUnit.setValue('20 pages')
 		await expect(targetUnit).toHaveValue('20 pages')
-		const totalShows = form.$('select[aria-label="Total shows"]')
-		await expect(totalShows).toHaveValue('default')
-		await totalShows.selectByAttribute('value', 'last')
-		await expect(totalShows).toHaveValue('last')
+		// The default is named after the unit typed so far.
+		const totalShows = form.$('button[aria-label="Total shows"]')
+		await expect(totalShows).toHaveText('Default (sum)')
+		await totalShows.click()
+		// The menu's rows carry examples; the button shows the label alone.
+		const latest = browser.$('.menu-item-title*=Latest result')
+		await expect(latest).toHaveText(
+			expect.stringContaining('body weight, the page you are on')
+		)
+		await latest.click()
+		await expect(totalShows).toHaveText('Latest result')
 		await form.$('button=Add goal').click()
 
 		try {

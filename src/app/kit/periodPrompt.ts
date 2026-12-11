@@ -1,7 +1,7 @@
 import type { App } from 'obsidian'
 import type { GoalPeriod } from 'core/model/types/goals'
 import { typedPeriod } from 'core/goals/goalEdits'
-import { PERIOD_CHOICES } from 'core/goals/periodCards'
+import { PER_PERIOD_HINT, PERIOD_CHOICES } from 'core/goals/periodCards'
 import { promptText } from './TextPromptModal'
 
 /**
@@ -20,6 +20,7 @@ export async function promptPerPeriod(
 		validate: validate && ((text) => validate(typedPeriod(text, chosen).text)),
 		dropdown: {
 			label: 'Per',
+			hint: PER_PERIOD_HINT,
 			options: PERIOD_CHOICES,
 			value: period,
 			onChange: (value) => {

@@ -188,7 +188,7 @@ describe('yes/no goals', function () {
 
 		const form = await topModal()
 		await expect(form.$('.modal-title')).toHaveText('New goal for Evening')
-		await expect(form.$('input[aria-label="Name"]')).toHaveValue('snacks')
+		await expect(form.$('input[aria-label="Goal name"]')).toHaveValue('snacks')
 		const type = form.$('select[aria-label="Type"]')
 		await type.selectByAttribute('value', 'check')
 		await expect(type).toHaveValue('check')

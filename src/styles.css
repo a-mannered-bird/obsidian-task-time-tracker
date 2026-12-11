@@ -116,6 +116,24 @@ body.is-phone .task-time-tracker-text-prompt .modal-button-container {
 	margin-bottom: 0;
 }
 
+/* Obsidian's modals align a control with the top of its label and description. */
+body:not(.is-phone) .modal.task-time-tracker-text-prompt .setting-item {
+	align-items: center;
+}
+
+/* The new goal form is a long one: tighter rows than Obsidian's settings. */
+.modal.task-time-tracker-new-goal .modal-content > .setting-item {
+	padding-block: var(--size-4-3);
+}
+
+.modal.task-time-tracker-new-goal .modal-content > .setting-item:first-child {
+	padding-top: 0;
+}
+
+.task-time-tracker-new-goal .modal-button-container {
+	margin-top: var(--size-4-3);
+}
+
 /*
  * A phone stacks each setting's control under its label; a stepper is
  * narrow enough to stay beside it. Text fields keep the full width.
