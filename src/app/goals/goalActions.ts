@@ -36,7 +36,6 @@ import {
 	findGoal,
 	goalKeyId,
 	formatTargetField,
-	hasGoalKey,
 	applyChange,
 	parseTypedCount,
 	parseTypedChange,
@@ -63,6 +62,7 @@ import {
 	metricColor,
 	metricIcon,
 	ownGoalBadge,
+	toggleGoalBarChoice,
 	lastPeriod,
 	withMetricSetting,
 	type DoneBadgeChoice,
@@ -485,18 +485,17 @@ export async function toggleAllGoalsLeftOut(
 	await plugin.saveSettings()
 }
 
-/** Whether the goal's bar is hidden under its tracker row. */
-export function goalBarHidden(plugin: TaskTimeTracker, key: GoalKey): boolean {
-	return hasGoalKey(plugin.settings.hiddenGoalBars, key)
-}
-
 /** Switch whether the goal's bar shows under its tracker row. */
 export async function toggleGoalBar(
 	plugin: TaskTimeTracker,
-	key: GoalKey
+	card: Pick<GoalCard, 'key' | 'goal'>
 ): Promise<void> {
 	const { settings } = plugin
-	settings.hiddenGoalBars = toggleGoalKey(settings.hiddenGoalBars, key)
+	settings.goalBarChoices = toggleGoalBarChoice(
+		card,
+		settings.goalBarChoices,
+		settings.metricSettings
+	)
 	await plugin.saveSettings()
 }
 

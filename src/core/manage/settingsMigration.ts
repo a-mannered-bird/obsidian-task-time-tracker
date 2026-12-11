@@ -5,6 +5,7 @@ import type { GoalOwnWarnings } from 'core/goals/goalWarnings'
 import {
 	tagMapping,
 	type GoalBadge,
+	type GoalBarChoice,
 	type MetricSetting,
 	type MetricSettings,
 } from 'core/goals/goalStyle'
@@ -29,8 +30,8 @@ type GoalKeyedSettings = {
 	dismissedGoalSuggestions: GoalSuggestionDismissal[]
 	/** Goals whose streak skips missing days; they follow their task. */
 	streakSkipsMissingDays: GoalKey[]
-	/** Goals whose tracker bar is hidden; they follow their task. */
-	hiddenGoalBars: GoalKey[]
+	/** Tracker bars hidden or shown by hand; they follow their task. */
+	goalBarChoices: GoalBarChoice[]
 	/** Goals left out of "All goals reached"; they follow their task. */
 	allGoalsLeftOut: GoalKey[]
 	/** Goals with a badge of their own; they follow their task. */
@@ -227,11 +228,11 @@ function remapGoalKeys(
 			goalKeyId,
 			remap
 		),
-		hiddenGoalBars: remapEntries(
-			settings.hiddenGoalBars,
-			(key) => key,
-			byKey,
-			goalKeyId,
+		goalBarChoices: remapEntries(
+			settings.goalBarChoices,
+			(entry) => entry.key,
+			(entry, key) => ({ ...entry, key }),
+			(entry) => goalKeyId(entry.key),
 			remap
 		),
 		allGoalsLeftOut: remapEntries(

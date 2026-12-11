@@ -14,7 +14,6 @@
 		dismissGoalSuggestions,
 		flipCheckGoal,
 		removeGoalTarget,
-		goalBarHidden,
 		rejectGoalSuggestions,
 		resetGoalSuggestions,
 		setGoalAchieved,
@@ -92,6 +91,7 @@
 		canChangeCardIcon,
 		FIXED_CARD_ICON_HELP,
 		doneBadgeOf,
+		goalBarHidden,
 		goalStreak,
 		latestTarget,
 		metricColorOrigin,
@@ -631,13 +631,19 @@
 					.onClick(() => void toggleAllGoalsLeftOut(plugin, card.key))
 			)
 		}
-		if (tag === null) {
+		if (tag === null && card.goal.kind !== 'check') {
 			menu.addItem((item) =>
 				item
 					.setTitle('Hide goal bar in tracker')
 					.setIcon('eye-off')
-					.setChecked(goalBarHidden(plugin, card.key))
-					.onClick(() => void toggleGoalBar(plugin, card.key))
+					.setChecked(
+						goalBarHidden(
+							card,
+							plugin.settings.goalBarChoices,
+							plugin.settings.metricSettings
+						)
+					)
+					.onClick(() => void toggleGoalBar(plugin, card))
 			)
 		}
 		if (card.goal.kind === 'check') {

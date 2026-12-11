@@ -71,7 +71,9 @@ When other notes hold the task with other tags, saving asks where the change goe
 
 ### Goals in the tracker
 
-A task with [goals](goals.md) shows one thin bar per goal under its row, side by side (they wrap to a second line when the sidebar is narrow), filling up as you go. Hover it for the numbers; click it to record a result. A goal without a target that day shows as a dotted line instead. A yes/no goal shows as its icon at the end of the bars' line: faint until you answer, in its color once done, red when missed. Click it to answer. A task with only yes/no goals shows no badge; ticking it asks for the answers.
+A task with [goals](goals.md) shows one thin bar per goal under its row, one above the other, filling up as you go. Hover it for the numbers; click it to record a result. A goal without a target that day shows as a dotted line instead. Yes/no goals don't show in the tracker: ticking the task asks for their answers.
+
+A number goal whose total is the latest, lowest or highest result (see [How results combine](goals.md#how-results-combine)) has its bar hidden to begin with. Uncheck **Hide goal bar in tracker** in its card's ⋯ menu to show it.
 
 A metric with a goal for the day and one for the week shows a single bar, the day's; hover it for the week too. A weekly, monthly or yearly goal's bar fills with the period so far, and a thin mark shows where an even pace would be by that day. Hiding the day's bar shows the week's instead.
 

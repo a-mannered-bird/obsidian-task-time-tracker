@@ -27,9 +27,9 @@ const settings: NameKeyedSettings = {
 		{ taskName: 'Deep wok', metric: 'pages', unit: '' },
 		{ taskName: 'Task A', metric: 'pages', unit: '' },
 	],
-	hiddenGoalBars: [
-		{ taskName: 'Deep wok', metric: null, unit: '' },
-		{ taskName: 'Task A', metric: null, unit: '' },
+	goalBarChoices: [
+		{ key: { taskName: 'Deep wok', metric: null, unit: '' }, hidden: true },
+		{ key: { taskName: 'Task A', metric: null, unit: '' }, hidden: true },
 	],
 	allGoalsLeftOut: [{ taskName: 'Deep wok', metric: 'pages', unit: '' }],
 	goalBadges: [
@@ -94,9 +94,9 @@ describe('migrateTaskNames', () => {
 		expect(migrated.goalWarningSounds).toEqual([
 			{ key: { taskName: 'Deep work', metric: null, unit: '' }, sound: 'coin' },
 		])
-		expect(migrated.hiddenGoalBars).toEqual([
-			{ taskName: 'Deep work', metric: null, unit: '' },
-			{ taskName: 'Task A', metric: null, unit: '' },
+		expect(migrated.goalBarChoices).toEqual([
+			{ key: { taskName: 'Deep work', metric: null, unit: '' }, hidden: true },
+			{ key: { taskName: 'Task A', metric: null, unit: '' }, hidden: true },
 		])
 		expect(migrated.allGoalsLeftOut).toEqual([
 			{ taskName: 'Deep work', metric: 'pages', unit: '' },
@@ -187,8 +187,8 @@ describe('migrateTaskNames', () => {
 		expect(migrated.streakSkipsMissingDays).toEqual([
 			{ taskName: 'Task A', metric: 'pages', unit: '' },
 		])
-		expect(migrated.hiddenGoalBars).toEqual([
-			{ taskName: 'Task A', metric: null, unit: '' },
+		expect(migrated.goalBarChoices).toEqual([
+			{ key: { taskName: 'Task A', metric: null, unit: '' }, hidden: true },
 		])
 		// The target's own badge for pages wins; the time goal's moves over.
 		expect(migrated.goalBadges).toEqual([
@@ -238,8 +238,8 @@ describe('forgetTaskName', () => {
 		expect(forgotten.streakSkipsMissingDays).toEqual([
 			{ taskName: 'Task A', metric: 'pages', unit: '' },
 		])
-		expect(forgotten.hiddenGoalBars).toEqual([
-			{ taskName: 'Task A', metric: null, unit: '' },
+		expect(forgotten.goalBarChoices).toEqual([
+			{ key: { taskName: 'Task A', metric: null, unit: '' }, hidden: true },
 		])
 		expect(forgotten.goalBadges).toEqual([
 			{
@@ -259,7 +259,7 @@ const tagSettings: TagKeyedSettings = {
 	dismissedIssues: ['["similar-tag","#job","#jobs"]'],
 	dismissedGoalSuggestions: [],
 	streakSkipsMissingDays: [{ taskName: '#job', metric: null, unit: '' }],
-	hiddenGoalBars: [],
+	goalBarChoices: [],
 	allGoalsLeftOut: [{ taskName: '#job', metric: null, unit: '' }],
 	goalBadges: [
 		{ key: { taskName: '#job', metric: null, unit: '' }, badge: 'star' },
@@ -282,7 +282,7 @@ describe('migrateTags', () => {
 			dismissedIssues: ['["similar-tag","#jobs","#work"]'],
 			dismissedGoalSuggestions: [],
 			streakSkipsMissingDays: [{ taskName: '#work', metric: null, unit: '' }],
-			hiddenGoalBars: [],
+			goalBarChoices: [],
 			allGoalsLeftOut: [{ taskName: '#work', metric: null, unit: '' }],
 			goalBadges: [
 				{ key: { taskName: '#work', metric: null, unit: '' }, badge: 'flame' },
@@ -333,7 +333,7 @@ describe('forgetTag', () => {
 			dismissedIssues: [],
 			dismissedGoalSuggestions: [],
 			streakSkipsMissingDays: [],
-			hiddenGoalBars: [],
+			goalBarChoices: [],
 			allGoalsLeftOut: [],
 			goalBadges: [
 				{ key: { taskName: '#work', metric: null, unit: '' }, badge: 'flame' },
@@ -362,9 +362,9 @@ const metricSettings: MetricKeyedSettings = {
 	],
 	streakSkipsMissingDays: [{ taskName: 'Run', metric: 'km', unit: 'mi' }],
 	allGoalsLeftOut: [{ taskName: 'Run', metric: 'km', unit: 'km' }],
-	hiddenGoalBars: [
-		{ taskName: 'Run', metric: 'km', unit: 'km' },
-		{ taskName: 'Run', metric: 'distance', unit: 'km' },
+	goalBarChoices: [
+		{ key: { taskName: 'Run', metric: 'km', unit: 'km' }, hidden: true },
+		{ key: { taskName: 'Run', metric: 'distance', unit: 'km' }, hidden: true },
 	],
 	goalBadges: [
 		{ key: { taskName: 'Run', metric: 'km', unit: 'km' }, badge: 'tick' },
@@ -394,8 +394,11 @@ describe('migrateMetrics', () => {
 				badge: 'flame',
 			},
 		])
-		expect(migrated.hiddenGoalBars).toEqual([
-			{ taskName: 'Run', metric: 'distance', unit: 'km' },
+		expect(migrated.goalBarChoices).toEqual([
+			{
+				key: { taskName: 'Run', metric: 'distance', unit: 'km' },
+				hidden: true,
+			},
 		])
 		expect(migrated.streakSkipsMissingDays).toEqual([
 			{ taskName: 'Run', metric: 'distance', unit: 'mi' },

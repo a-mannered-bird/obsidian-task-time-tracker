@@ -27,6 +27,7 @@ import {
 	usesStamps,
 	type DoneBadgeChoice,
 	type GoalBadge,
+	type GoalBarChoice,
 	type MetricSettings,
 } from 'core/goals/goalStyle'
 import { type GoalSuggestionDismissal } from 'core/goals/goalCards'
@@ -89,8 +90,8 @@ export interface TaskTimeTrackerSettings {
 	stampTexts: string[]
 	/** Goals whose streak skips the days without them (see goalStreak). */
 	streakSkipsMissingDays: GoalKey[]
-	/** Goals whose bar is hidden under their tracker row. */
-	hiddenGoalBars: GoalKey[]
+	/** Tracker bars hidden or shown against their default. */
+	goalBarChoices: GoalBarChoice[]
 	/** Goals left out of "All goals reached" (see countedInAllGoals). */
 	allGoalsLeftOut: GoalKey[]
 	/** Goal suggestions dismissed for a day (see pruneDismissals). */
@@ -145,7 +146,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	dismissedGoalSuggestions: [],
 	metricSettings: {},
 	streakSkipsMissingDays: [],
-	hiddenGoalBars: [],
+	goalBarChoices: [],
 	allGoalsLeftOut: [],
 	doneBadge: 'tick',
 	goalBadges: [],

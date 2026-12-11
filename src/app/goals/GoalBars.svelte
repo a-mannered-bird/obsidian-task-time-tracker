@@ -1,13 +1,13 @@
 <script lang="ts">
 	import type { GoalCard } from 'core/goals/goalCards'
-	import type { GoalKey } from 'core/goals/goalEdits'
 	import { isLimit } from 'core/model/goals'
-	import type { CheckGoal, MetricGoal } from 'core/model/types/goals'
+	import type { MetricGoal } from 'core/model/types/goals'
 	import {
 		describeGoalBar,
 		goalColor,
 		goalIcon,
 		trackerGoals,
+		type GoalBarChoice,
 		type MetricSettings,
 	} from 'core/goals/goalStyle'
 	import { icon, iconAvailable } from 'app/kit/icon'
@@ -17,117 +17,77 @@
 		/** The task's goals, in note order. */
 		cards: GoalCard[]
 		metricSettings: MetricSettings
-		/** Goals whose bar the user hid from the tracker. */
-		hidden: GoalKey[]
-		/** A metric bar or a yes/no badge records its result. */
-		onrecord: (taskName: string, goal: MetricGoal | CheckGoal) => void
+		/** The bars the user hid or showed against their default. */
+		choices: GoalBarChoice[]
+		/** A metric bar records its result. */
+		onrecord: (taskName: string, goal: MetricGoal) => void
 		/** A bar's icon, and a time goal's bar, open the Goals tab. */
 		onedit: (goalId: string) => void
 	}
 
-	const { cards, metricSettings, hidden, onrecord, onedit }: Props = $props()
+	const { cards, metricSettings, choices, onrecord, onedit }: Props = $props()
 
-	const shown = $derived(trackerGoals(cards, hidden))
-	const bars = $derived(shown.bars)
-	const badges = $derived(shown.badges)
+	const bars = $derived(trackerGoals(cards, choices, metricSettings))
 </script>
 
 {#if bars.length > 0}
-	<div class="goal-row">
-		<ul class="goal-bars" aria-label="Goals">
-			{#each bars as { card, longer } (card.id)}
-				{@const description = describeGoalBar(card, longer)}
-				<li
-					style:--goal-color={goalColor(card.goal, metricSettings)}
-					style:--progress={card.progress}
+	<ul class="goal-bars" aria-label="Goals">
+		{#each bars as { card, longer } (card.id)}
+			{@const description = describeGoalBar(card, longer)}
+			<li
+				style:--goal-color={goalColor(card.goal, metricSettings)}
+				style:--progress={card.progress}
+			>
+				<button
+					class="goal-bar"
+					class:is-done={card.state === 'done'}
+					class:is-over={card.state === 'over'}
+					class:is-at-most={isLimit(card.goal)}
+					class:is-untargeted={card.target === null}
+					aria-label={description}
+					use:instantTooltip={() => [
+						description,
+						card.goal.kind === 'time'
+							? 'Click to open it in the Goals tab'
+							: 'Click to record the result',
+					]}
+					onclick={() =>
+						card.goal.kind === 'time'
+							? onedit(card.id)
+							: onrecord(card.key.taskName, card.goal)}
 				>
-					<button
-						class="goal-bar"
-						class:is-done={card.state === 'done'}
-						class:is-over={card.state === 'over'}
-						class:is-at-most={isLimit(card.goal)}
-						class:is-untargeted={card.target === null}
-						aria-label={description}
-						use:instantTooltip={() => [
-							description,
-							card.goal.kind === 'time'
-								? 'Click to open it in the Goals tab'
-								: 'Click to record the result',
-						]}
-						onclick={() =>
-							card.goal.kind === 'time'
-								? onedit(card.id)
-								: onrecord(card.key.taskName, card.goal)}
+					<span class="track"
+						><span class="fill"></span>{#if card.pace !== null}<span
+								class="pace"
+								style:--pace={card.pace}
+							></span>{/if}</span
 					>
-						<span class="track"
-							><span class="fill"></span>{#if card.pace !== null}<span
-									class="pace"
-									style:--pace={card.pace}
-								></span>{/if}</span
-						>
-					</button>
-					<button
-						class="goal-icon"
-						aria-label="Open {card.title} in the Goals tab"
-						use:instantTooltip
-						use:icon={goalIcon(card.goal, metricSettings, iconAvailable)}
-						onclick={() => onedit(card.id)}
-					></button>
-				</li>
-			{/each}
-		</ul>
-		{#if badges.length > 0}
-			<ul class="goal-badges" aria-label="Yes/no goals">
-				{#each badges as { card, longer } (card.id)}
-					{@const description = describeGoalBar(card, longer)}
-					<li style:--goal-color={goalColor(card.goal, metricSettings)}>
-						<button
-							class="goal-badge"
-							class:is-done={card.state === 'done'}
-							class:is-over={card.state === 'over'}
-							aria-label={description}
-							use:instantTooltip={() => [description, 'Click to answer']}
-							use:icon={goalIcon(card.goal, metricSettings, iconAvailable)}
-							onclick={() => {
-								if (card.goal.kind === 'check') {
-									onrecord(card.key.taskName, card.goal)
-								}
-							}}
-						></button>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</div>
+				</button>
+				<button
+					class="goal-icon"
+					aria-label="Open {card.title} in the Goals tab"
+					use:instantTooltip
+					use:icon={goalIcon(card.goal, metricSettings, iconAvailable)}
+					onclick={() => onedit(card.id)}
+				></button>
+			</li>
+		{/each}
+	</ul>
 {/if}
 
 <style>
-	/*
-	 * Under the whole row, the checkbox included. Bars and badges share a
-	 * line: bars take the space left, down to a minimum width before they
-	 * wrap; badges keep together, at the end.
-	 */
-	.goal-row {
+	/* Under the whole row, the checkbox included, one bar per line. */
+	.goal-bars {
 		flex-basis: 100%;
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 3px 12px;
+		flex-direction: column;
+		gap: 3px;
 		margin: -4px 0 6px;
-	}
-
-	.goal-bars {
-		flex: 1 1 7em;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 3px 12px;
-		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	.goal-bars > li {
-		flex: 1 1 7em;
 		display: grid;
 		grid-template-columns: 1fr 1.4em;
 		align-items: center;
@@ -230,59 +190,12 @@
 		color: var(--goal-color);
 	}
 
-	.goal-icon :global(svg),
-	.goal-badge :global(svg) {
+	.goal-icon :global(svg) {
 		width: 14px;
 		height: 14px;
 	}
 
 	.goal-icon:hover {
 		transform: scale(1.25);
-	}
-
-	.goal-badges {
-		flex: none;
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		margin: 0 0 0 auto;
-		padding: 0;
-		list-style: none;
-	}
-
-	/* Centered like the bars' icons, rather than on an inline text line. */
-	.goal-badges > li {
-		display: grid;
-		align-items: center;
-	}
-
-	/* Faint while unanswered, in its color once done, red once missed. */
-	.goal-badge {
-		all: unset;
-		box-sizing: border-box;
-		display: flex;
-		cursor: pointer;
-		color: var(--text-faint);
-		transition:
-			color 700ms,
-			transform 150ms;
-	}
-
-	.goal-badge:hover {
-		transform: scale(1.25);
-	}
-
-	.goal-badge:focus-visible {
-		outline: 2px solid var(--interactive-accent);
-		outline-offset: 2px;
-		border-radius: var(--radius-s);
-	}
-
-	.goal-badge.is-done {
-		color: var(--goal-color);
-	}
-
-	.goal-badge.is-over {
-		color: var(--color-red);
 	}
 </style>

@@ -21,6 +21,8 @@ import {
 	stampText,
 	tagGoalStreak,
 	trackerGoals,
+	toggleGoalBarChoice,
+	type GoalBarChoice,
 	canChangeCardIcon,
 	metricIcon,
 	usedIcons,
@@ -335,6 +337,8 @@ describe('latestTarget', () => {
 })
 
 describe('tracker bars', () => {
+	const hide = (key: GoalKey) => ({ key, hidden: true })
+
 	it('shows a bar for every goal but those hidden from the tracker', () => {
 		const hidden = [
 			{ taskName: 'Run', metric: 'speed', unit: 'km/h' },
@@ -342,40 +346,59 @@ describe('tracker bars', () => {
 			{ taskName: 'Run', metric: 'distance', unit: 'mi' },
 		]
 		expect(
-			trackerGoals(cards, hidden).bars.map(({ card }) => card.title)
+			trackerGoals(cards, hidden.map(hide), {}).map(({ card }) => card.title)
 		).toEqual(['Run · time', 'Run · distance', 'Run · weight'])
 	})
 
-	it('shows yes/no goals as badges rather than bars', () => {
+	it('keeps yes/no goals out of the tracker', () => {
 		const cards = goalCards(
 			parseTasks([
 				'- [ ] Evening',
 				'      [goal::pages 10/30]',
 				'      [goal::snacks /no]',
-				'      [goal::stretched /yes]',
 			]),
 			now,
 			false,
 			{ ...NO_OTHER_NOTES, date: now }
 		)
-		const hidden = [{ taskName: 'Evening', metric: 'stretched', unit: '' }]
-		const { bars, badges } = trackerGoals(cards, hidden)
-		expect(bars.map(({ card }) => card.title)).toEqual(['Evening · pages'])
-		expect(badges.map(({ card }) => card.title)).toEqual(['Evening · snacks'])
+		expect(trackerGoals(cards, [], {}).map(({ card }) => card.title)).toEqual([
+			'Evening · pages',
+		])
 	})
 
-	it('shows no badge on a row without a bar', () => {
+	it('hides by default the bars of totals that are one result, until shown', () => {
 		const cards = goalCards(
-			parseTasks(['- [ ] Evening', '      [goal::snacks /no]']),
+			parseTasks([
+				'- [ ] Gym',
+				'      [goal::pages 10/30]',
+				'      [goal::weight 80/<78 kg]',
+				'      [goal::sprint 12/10 s]',
+				'      [goal::lift 90/100 kg]',
+			]),
 			now,
 			false,
 			{ ...NO_OTHER_NOTES, date: now }
 		)
-		expect(trackerGoals(cards, [])).toEqual({ bars: [], badges: [] })
+		const metricSettings = {
+			weight: { rule: 'last' as const },
+			sprint: { rule: 'min' as const },
+			lift: { rule: 'max' as const },
+		}
+		const shown = (choices: GoalBarChoice[]) =>
+			trackerGoals(cards, choices, metricSettings).map(({ card }) => card.title)
+		expect(shown([])).toEqual(['Gym · pages'])
+
+		const weight = cards[1]!
+		const choices = toggleGoalBarChoice(weight, [], metricSettings)
+		expect(shown(choices)).toEqual(['Gym · pages', 'Gym · weight'])
+		// Back to the default, nothing is left to remember.
+		expect(toggleGoalBarChoice(weight, choices, metricSettings)).toEqual([])
 	})
 
 	it('describes each bar with its numbers', () => {
-		expect(cards.map((card) => describeGoalBar(card, []))).toEqual([
+		expect(
+			trackerGoals(cards, [], {}).map(({ card }) => describeGoalBar(card, []))
+		).toEqual([
 			'time · 50m / 1h · 83%',
 			'distance · 8 / 10 km · 80%',
 			'speed · 0 / 12 km/h · 0%',
@@ -383,31 +406,15 @@ describe('tracker bars', () => {
 		])
 	})
 
-	it('describes a yes/no bar by its answer', () => {
-		const cards = goalCards(
-			parseTasks([
-				'- [ ] Evening',
-				'      [goal::snacks yes/no]',
-				'      [goal::stretched /yes]',
-			]),
-			now,
-			false,
-			{ ...NO_OTHER_NOTES, date: now }
-		)
-		expect(cards.map((card) => describeGoalBar(card, []))).toEqual([
-			'snacks · Slipped',
-			'stretched · Not yet',
-		])
-	})
-
 	it('describes a bar without a target by its result alone', () => {
-		const [card] = goalCards(
+		const cards = goalCards(
 			parseTasks(['- [ ] Run', '      [goal::distance 8 km]']),
 			now,
 			false,
 			{ ...NO_OTHER_NOTES, date: now }
 		)
-		expect(describeGoalBar(card!, [])).toBe('distance · 8 km · no target')
+		const { card } = trackerGoals(cards, [], {})[0]!
+		expect(describeGoalBar(card, [])).toBe('distance · 8 km · no target')
 	})
 	describe('of period goals', () => {
 		// Wednesday 19 August; Monday's run of 12 km is in the week.
@@ -433,7 +440,7 @@ describe('tracker bars', () => {
 				'  [goal::5h @week]',
 			])
 			const shown = (hidden: GoalKey[]) =>
-				trackerGoals(cards, hidden).bars.map(({ card, longer }) => [
+				trackerGoals(cards, hidden.map(hide), {}).map(({ card, longer }) => [
 					card.title,
 					card.goal.period,
 					longer.map((other) => other.goal.period),
@@ -455,20 +462,17 @@ describe('tracker bars', () => {
 				'  [goal::distance 10/5 km]',
 				'  [goal::distance /30 km @week]',
 			])
-			const { card, longer } = trackerGoals(cards, []).bars[0]!
+			const { card, longer } = trackerGoals(cards, [], {})[0]!
 			expect(describeGoalBar(card, longer)).toBe(
 				'distance · 10 / 5 km · 100% · this week 22 / 30 km'
 			)
 		})
 
 		it("starts a period's bar with the day", () => {
-			const [week] = runCards(['  [goal::distance 10/30 km @week]'])
-			expect(describeGoalBar(week!, [])).toBe(
+			const cards = runCards(['  [goal::distance 10/30 km @week]'])
+			const { card } = trackerGoals(cards, [], {})[0]!
+			expect(describeGoalBar(card, [])).toBe(
 				'distance · today 10 km · this week 22 / 30 km · 73%'
-			)
-			const [stretched] = runCards(['  [goal::stretched yes/yes 3x @week]'])
-			expect(describeGoalBar(stretched!, [])).toBe(
-				'stretched · today Done · this week 1 of 3 days'
 			)
 		})
 	})

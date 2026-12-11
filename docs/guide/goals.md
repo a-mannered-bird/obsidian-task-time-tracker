@@ -40,7 +40,7 @@ Each card's ⋯ menu has two parts: what all the goals of the metric share, then
 | **Goal sound…**                       | This task's distance goal, on every day                                                               |
 | **Skip days without goal in streaks** | This task's distance goal, on every day; a weekly goal skips weeks                                    |
 | **Leave out of perfect days**         | This task's distance goal, on every day; not on a weekly, monthly or yearly goal, never part of a day |
-| **Hide goal bar in tracker**          | This task's distance goal, on every day                                                               |
+| **Hide goal bar in tracker**          | This task's distance goal, on every day; not on a yes/no goal, which has no bar                       |
 | **Remove target**                     | The goal of this note keeps its result, without a target                                              |
 | **Delete goal (this note only)**      | The goal of this note; other days keep theirs                                                         |
 
@@ -80,7 +80,7 @@ A **yes/no goal** can count days instead: after **Do it** or **Avoid it**, **How
 
 ### In the tracker
 
-Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its icon to open the card on the Goals tab. A yes/no goal shows as its icon beside the bars, faint until answered, in its color once done, red when missed; click it to answer. A task with only yes/no goals has no badge in the tracker. A metric with goals for several periods shows one bar, the shortest period's, whose tooltip adds the others: `distance · 10 / 5 km · 100% · this week 22 / 30 km`; a period's bar has the pace mark of its card. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one. A goal without a target that day shows as a dotted line, which records a result all the same.
+Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its icon to open the card on the Goals tab. Yes/no goals don't show in the tracker. A number goal whose total is the latest, lowest or highest result starts with its bar hidden: uncheck **Hide goal bar in tracker** in its ⋯ menu to show it. A metric with goals for several periods shows one bar, the shortest period's, whose tooltip adds the others: `distance · 10 / 5 km · 100% · this week 22 / 30 km`; a period's bar has the pace mark of its card. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one. A goal without a target that day shows as a dotted line, which records a result all the same.
 
 ### Results asked when you tick
 

@@ -987,14 +987,23 @@ describe('goals tab', function () {
 	})
 
 	it("hides a goal's bar from the tracker through its menu", async function () {
-		const saved = await browser.executeObsidian(
-			({ plugins }) => plugins.obsidianTaskTimeTracker.settings.hiddenGoalBars
-		)
+		const saved = await browser.executeObsidian(({ plugins }) => {
+			const { goalBarChoices, metricSettings } =
+				plugins.obsidianTaskTimeTracker.settings
+			return { goalBarChoices, metricSettings }
+		})
+		// A latest result fills nothing up: its bar starts hidden.
+		await browser.executeObsidian(async ({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.metricSettings = { weight: { rule: 'last' } }
+			await plugin.refreshViews()
+		})
 		try {
 			await writeNote(today.path, [
 				'- [ ] Run #sport',
 				'      [goal::distance 8/10 km]',
 				'      [goal::speed /12 km/h]',
+				'      [goal::weight 80/<78 kg]',
 			])
 			await openGoals()
 			await card('Run · speed')
@@ -1010,10 +1019,20 @@ describe('goals tab', function () {
 			await expect(
 				bars.$('button[aria-label="distance · 8 / 10 km · 80%"]')
 			).toBeDisplayed()
+
+			// Unchecking the entry brings the bar back.
+			await openDailyView('Goals')
+			await card('Run · weight')
+				.$('button[aria-label="Actions for Run · weight"]')
+				.click()
+			await expect(hide).toBeDisplayed()
+			await hide.click()
+			await openDailyView('Tracker')
+			await expect(bars).toHaveChildren(2)
 		} finally {
-			await browser.executeObsidian(async ({ plugins }, hidden) => {
+			await browser.executeObsidian(async ({ plugins }, settings) => {
 				const plugin = plugins.obsidianTaskTimeTracker
-				plugin.settings.hiddenGoalBars = hidden
+				Object.assign(plugin.settings, settings)
 				await plugin.saveSettings()
 				await plugin.refreshViews()
 			}, saved)

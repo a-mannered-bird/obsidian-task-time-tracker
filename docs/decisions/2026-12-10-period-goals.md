@@ -51,6 +51,8 @@ A goal can be judged over a week, a month or a year instead of a day: "30 km a w
 - Changed 2026-12-10, while building it: no issue for a unit ending with a period token. Such a line now reads as a period goal, which is all a note says: nothing tells an old unit `km @week` from a weekly goal in `km`. Units typed in the plugin are refused (`unitProblem`), so only a hand-written line can do it.
 - Changed 2026-12-10, while building it: the Goals table keeps one column for days and periods met, renamed **Met** from Days met, a period row naming its period in the cell (`3 / 4 weeks`). One table holds daily and period rows, so a "Weeks met" header would be wrong for the daily ones.
 
+- Changed 2026-12-11: a number goal whose "Total shows" is the latest, lowest or highest result has its tracker bar hidden by default, its total being one result rather than something filling up. "Hide goal bar in tracker" unchecked shows it; only a choice differing from the default is stored, so a goal never touched follows a change of "Total shows".
+
 ## Later
 
 - **Number goals with a frequency** ("sleep at least 7h on 5 nights a week"): consistency rather than volume, which sum and average cannot say. When it comes, a weekly line counts the days the daily goal was met, so each line keeps one meaning: `[goal::sleep 7.5/7 h]` and `[goal::sleep 5x @week]`. Yes/no frequency could then be written the same way. Left for now: two meanings for a weekly number goal (total or count) would have to be told apart on every card, bar and row, and a daily goal's "Days met" in the stats already shows it.

@@ -1,5 +1,6 @@
 import type {
 	AggregationRule,
+	CheckGoal,
 	Goal,
 	GoalPeriod,
 	MetricGoal,
@@ -12,7 +13,6 @@ import { readIcon, type IconAvailable, type ShownIcon } from 'core/model/icons'
 import { addDays, startOfDay } from 'core/notes/dailyNotes'
 import {
 	defaultMetricColor,
-	describeAnswer,
 	goalCards,
 	goalLabel,
 	METRIC_GOAL_ICON,
@@ -28,7 +28,6 @@ import {
 	formatGoalNumber,
 	formatTargetField,
 	goalKeyId,
-	hasGoalKey,
 	keyPeriod,
 	type GoalKey,
 } from './goalEdits'
@@ -47,7 +46,6 @@ import {
 	goalUnit,
 	type AggregationRuleOf,
 } from 'core/model/goals'
-import { describeDayAnswer } from './periodCards'
 
 /** What the user set for one metric; unset fields keep their default. */
 export type MetricSetting = {
@@ -619,32 +617,80 @@ function countStreak(
 	}
 }
 
-/** A goal shown in the tracker, with the longer periods of its metric. */
-export type TrackerGoal = { card: GoalCard; longer: GoalCard[] }
+/** Whether the user hid or showed a goal's tracker bar, against its default. */
+export type GoalBarChoice = { key: GoalKey; hidden: boolean }
 
 /**
- * What a tracker row shows of its goals, but those hidden from it: a bar per
- * metric with an amount (time included), a badge per yes/no metric, which
- * has no progress to fill a bar with, each for its shortest period shown,
- * the longer ones told in its tooltip. Badges only ride along bars: on
- * their own they would cost the row a line for little, ticking the task
- * asks them anyway.
+ * A metric whose total is one of its results (the latest, the lowest, the
+ * highest) has nothing filling up over the day: its bar starts hidden.
+ */
+function goalBarHiddenByDefault(
+	goal: Goal,
+	metricSettings: MetricSettings
+): boolean {
+	if (goal.kind !== 'metric') return false
+	const rule = metricSettings[goal.metric]?.rule
+	return rule === 'last' || rule === 'min' || rule === 'max'
+}
+
+export function goalBarHidden(
+	{ key, goal }: Pick<GoalCard, 'key' | 'goal'>,
+	choices: GoalBarChoice[],
+	metricSettings: MetricSettings
+): boolean {
+	const id = goalKeyId(key)
+	const own = choices.find((choice) => goalKeyId(choice.key) === id)
+	return own?.hidden ?? goalBarHiddenByDefault(goal, metricSettings)
+}
+
+/**
+ * The choices with the goal's bar switched. Going back to the default drops
+ * the entry, so the bar follows a later change of "Total shows".
+ */
+export function toggleGoalBarChoice(
+	card: Pick<GoalCard, 'key' | 'goal'>,
+	choices: GoalBarChoice[],
+	metricSettings: MetricSettings
+): GoalBarChoice[] {
+	const id = goalKeyId(card.key)
+	const others = choices.filter((choice) => goalKeyId(choice.key) !== id)
+	const hidden = !goalBarHidden(card, choices, metricSettings)
+	return hidden === goalBarHiddenByDefault(card.goal, metricSettings)
+		? others
+		: [...others, { key: card.key, hidden }]
+}
+
+/** A goal shown in the tracker, with the longer periods of its metric. */
+export type TrackerGoal = { card: BarCard; longer: BarCard[] }
+
+/** A card with an amount, which a bar can fill with. */
+type BarCard = GoalCard & { goal: Exclude<Goal, CheckGoal> }
+
+function isBarCard(card: GoalCard): card is BarCard {
+	return card.goal.kind !== 'check'
+}
+
+/**
+ * The bars of a tracker row: one per metric with an amount (time included),
+ * for its shortest period shown, the longer ones told in its tooltip. Yes/no
+ * goals have no progress to fill a bar with and stay out of the tracker.
  */
 export function trackerGoals(
 	cards: GoalCard[],
-	hidden: GoalKey[]
-): { bars: TrackerGoal[]; badges: TrackerGoal[] } {
-	const byMetric = new Map<string, GoalCard[]>()
-	for (const card of cards) {
-		if (hasGoalKey(hidden, card.key)) continue
+	choices: GoalBarChoice[],
+	metricSettings: MetricSettings
+): TrackerGoal[] {
+	const byMetric = new Map<string, BarCard[]>()
+	for (const card of cards.filter(isBarCard)) {
 		const { goal } = card
+		if (goalBarHidden(card, choices, metricSettings)) continue
 		const id =
 			goal.kind === 'time'
 				? 'time'
-				: JSON.stringify([goal.kind, goal.metric, goalUnit(goal)])
+				: JSON.stringify([goal.metric, goalUnit(goal)])
 		byMetric.set(id, [...(byMetric.get(id) ?? []), card])
 	}
-	const shown = [...byMetric.values()].map((same): TrackerGoal => {
+	return [...byMetric.values()].map((same): TrackerGoal => {
 		const [card, ...longer] = [...same].sort(
 			(a, b) =>
 				GOAL_PERIODS.indexOf(a.goal.period) -
@@ -652,14 +698,6 @@ export function trackerGoals(
 		)
 		return { card: card!, longer }
 	})
-	const bars = shown.filter(({ card }) => card.goal.kind !== 'check')
-	return {
-		bars,
-		badges:
-			bars.length > 0
-				? shown.filter(({ card }) => card.goal.kind === 'check')
-				: [],
-	}
 }
 
 /**
@@ -667,7 +705,7 @@ export function trackerGoals(
  * a period's bar starts with the day, `… · today 8 km · this week 22 / 30 km
  * · 73%`; the metric's longer periods follow, `· this month 80 / 120 km`.
  */
-export function describeGoalBar(card: GoalCard, longer: GoalCard[]): string {
+export function describeGoalBar(card: BarCard, longer: BarCard[]): string {
 	return [
 		goalLabel(card.goal),
 		...describeOwnPeriod(card),
@@ -675,13 +713,9 @@ export function describeGoalBar(card: GoalCard, longer: GoalCard[]): string {
 	].join(' · ')
 }
 
-function describeOwnPeriod(card: GoalCard): string[] {
+function describeOwnPeriod(card: BarCard): string[] {
 	const { goal } = card
 	const period = periodPhrase(goal.period)
-	if (goal.kind === 'check') {
-		if (goal.period === 'day') return [describeAnswer(card)]
-		return [`today ${describeDayAnswer(card)}`, describeLongerPeriod(card)]
-	}
 	const unit = goal.kind === 'metric' && goal.unit ? ` ${goal.unit}` : ''
 	const amount = (value: number | null) => barAmount(card, value ?? 0)
 	const status =
@@ -706,13 +740,10 @@ function describeOwnPeriod(card: GoalCard): string[] {
 	return [...today, describeLongerPeriod(card), status]
 }
 
-/** A period's standing in a tooltip: `this week 22 / 30 km`, `this week 2 of 3 days`. */
-function describeLongerPeriod(card: GoalCard): string {
+/** A period's standing in a tooltip: `this week 22 / 30 km`. */
+function describeLongerPeriod(card: BarCard): string {
 	const { goal } = card
 	const period = periodPhrase(goal.period)
-	if (goal.kind === 'check') {
-		return `${period} ${card.achieved ?? 0} of ${card.target ?? 0} days`
-	}
 	const unit = goal.kind === 'metric' && goal.unit ? ` ${goal.unit}` : ''
 	const done = barAmount(card, card.achieved ?? 0)
 	return card.target === null
@@ -720,7 +751,7 @@ function describeLongerPeriod(card: GoalCard): string {
 		: `${period} ${done} / ${formatTargetField(goal)}${unit}`
 }
 
-function barAmount(card: GoalCard, value: number): string {
+function barAmount(card: BarCard, value: number): string {
 	return card.goal.kind === 'metric'
 		? formatGoalNumber(value, card.goal.decimalComma)
 		: formatGoalMinutes(Math.round(value))

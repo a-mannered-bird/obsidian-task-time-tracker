@@ -116,8 +116,7 @@ describe('yes/no goals', function () {
 	})
 
 	it('asks every unanswered yes/no goal when its task is ticked, avoidances included', async function () {
-		// A goal with a result, already recorded so the tick asks nothing of
-		// it: yes/no badges only show next to a bar.
+		// A goal with a result, already recorded so the tick asks nothing of it.
 		await writeNote(today.path, [
 			'- [ ] Evening',
 			'      [goal::pages 30/30]',
@@ -126,12 +125,9 @@ describe('yes/no goals', function () {
 		])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Tracker')
-		// Badges, not bars: a yes/no goal has nothing to fill.
-		const badges = browser.$('ul[aria-label="Yes/no goals"]')
-		await expect(badges).toHaveChildren(2)
-		await expect(
-			badges.$('button[aria-label="snacks · On track"]')
-		).toBeDisplayed()
+		// Only the amount has a bar: yes/no goals stay out of the tracker.
+		const bars = browser.$('ul[aria-label="Goals"]')
+		await expect(bars).toHaveChildren(1)
 		await browser.$('input[aria-label="Mark Evening done"]').click()
 
 		const first = await topModal()
@@ -156,7 +152,6 @@ describe('yes/no goals', function () {
 			'      [goal::snacks no/no]',
 			'',
 		])
-		await expect(badges.$('button[aria-label="snacks · Kept"]')).toBeDisplayed()
 	})
 
 	it('adds a goal to avoid, two slips a week allowed, from the Add goal card', async function () {

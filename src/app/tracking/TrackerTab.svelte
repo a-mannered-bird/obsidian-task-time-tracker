@@ -141,7 +141,7 @@
 			void plugin.vaultTasks.ensureBuilt().then(() => notesVersion++)
 		}
 	})
-	const hiddenGoalBars = $derived(plugin.liveSettings.current.hiddenGoalBars)
+	const goalBarChoices = $derived(plugin.liveSettings.current.goalBarChoices)
 
 	const tasks = $derived(log?.tasks ?? [])
 	const duplicate = $derived(findDuplicateTask(tasks))
@@ -685,7 +685,7 @@
 				date: log.date,
 			})}
 			{metricSettings}
-			hidden={hiddenGoalBars}
+			choices={goalBarChoices}
 			onrecord={(taskName, goal) =>
 				void recordGoalResult(plugin, log.file, taskName, goal, {
 					notice: false,
