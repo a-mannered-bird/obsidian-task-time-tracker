@@ -20,7 +20,9 @@ import {
 	pickIconBySearch,
 } from './support/icons'
 import { hoverForTooltip, lastHoverLog } from './support/tooltip'
+import { closeSettings, settingItem } from './support/settings'
 import { resetVault } from './support/vault'
+import { hideObsidian } from './support/window'
 
 /**
  * The tracker tab drives the engine from its bar, rows and cards. Clocks
@@ -2215,15 +2217,15 @@ describe('tracker tab', function () {
 			await item.click()
 			// Obsidian 1.15 opens Settings in a window of its own.
 			await browser.switchWindow(/^Settings/)
-			const entry = browser.$('.vertical-tab-nav-item.is-active')
-			await expect(entry).toHaveText('Task Time Tracker')
-			await expect(entry).toBeDisplayedInViewport()
+			await hideObsidian()
+			// The tab's own first row, not the active entry of Obsidian's tab
+			// list: a Settings window that opens hidden may leave that entry
+			// scrolled out of sight, read as empty text (seen 2026-12-11).
+			await expect(
+				settingItem('Manage tracking data')
+			).toBeDisplayedInViewport()
 		} finally {
-			await browser.switchToWindow(mainWindow)
-			await browser.executeObsidian(({ app }) => {
-				const setting = Reflect.get(app, 'setting') as { close(): void }
-				setting.close()
-			})
+			await closeSettings(mainWindow)
 		}
 	})
 })

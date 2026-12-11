@@ -4,7 +4,7 @@ import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
 import { noticeWith } from './support/notices'
-import { openSettings, settingItem } from './support/settings'
+import { closeSettings, openSettings, settingItem } from './support/settings'
 import { resetVault, writeOnDevice } from './support/vault'
 
 /**
@@ -43,17 +43,6 @@ async function topModal() {
 	)
 	const containers = await browser.$$('.modal-container').getElements()
 	return containers[containers.length - 1]!.$('.modal')
-}
-
-async function closeSettings(mainWindow: string) {
-	await browser.switchToWindow(mainWindow)
-	await browser.executeObsidian(({ app }) => {
-		const setting = Reflect.get(app, 'setting') as { close(): void }
-		setting.close()
-	})
-	await browser.waitUntil(
-		async () => (await browser.getWindowHandles()).length === 1
-	)
 }
 
 async function setFirstDayOfWeek(weekStart: 'monday' | 'sunday') {

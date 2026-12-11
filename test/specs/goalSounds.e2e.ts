@@ -6,6 +6,7 @@ import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
 import {
+	closeSettings,
 	openSettings,
 	resetPluginSettings,
 	settingItem,
@@ -24,17 +25,6 @@ async function expectModal(title: string) {
 	const modal = await topModal()
 	await expect(modal.$('.modal-title')).toHaveText(title)
 	return modal
-}
-
-async function closeSettings(mainWindow: string) {
-	await browser.switchToWindow(mainWindow)
-	await browser.executeObsidian(({ app }) => {
-		const setting = Reflect.get(app, 'setting') as { close(): void }
-		setting.close()
-	})
-	await browser.waitUntil(
-		async () => (await browser.getWindowHandles()).length === 1
-	)
 }
 
 function savedGoalSounds() {
