@@ -186,6 +186,58 @@ describe('computeRangeStats', () => {
 	})
 })
 
+describe('computeRangeStats on days over without an end of day', () => {
+	const range = { start: d(16), end: d(18) }
+
+	it('leaves them out of unlogged time, and counts those with clocks', () => {
+		const stats = computeRangeStats(
+			[
+				log(16, ['- [ ] Write', clock(16, '09:00', '11:00')], {
+					start: d(16, 7, 0),
+				}),
+				// No clock: left out too, but not counted.
+				log(17, ['- [ ] Write'], { start: d(17, 8, 0) }),
+				log(18, ['- [ ] Write', clock(18, '14:00', '15:00')], {
+					start: d(18, 8, 0),
+				}),
+			],
+			{ weekStart: 'monday', range, groupBy: 'task', now, latestNote: d(18) }
+		)
+		// Today's day is not over: it still counts up to now, 8:00 to 20:00
+		// minus the logged hour.
+		expect(stats.perDay.map((p) => p.unlogged)).toEqual([null, null, 660])
+		expect(stats.timeOfDay.unlogged).toBe(660)
+		expect(stats.timeOfDay.dayStart).toBe((420 + 480 + 480) / 3)
+		expect(stats.daysWithoutEnd).toBe(1)
+	})
+
+	it("ends yesterday's day with today's note, or a whole day after", () => {
+		const yesterday = [
+			log(17, ['- [ ] Write', clock(17, '09:00', '10:00')], {
+				start: d(17, 8, 0),
+			}),
+		]
+		const day17 = { start: d(17), end: d(17) }
+		const options = {
+			weekStart: 'monday' as const,
+			range: day17,
+			groupBy: 'task' as const,
+			now: d(18, 1, 0),
+		}
+		// Still up at 1:00 without today's note: the day goes on, 8:00 to
+		// 1:00 minus the logged hour.
+		expect(computeRangeStats(yesterday, options).timeOfDay.unlogged).toBe(960)
+		expect(
+			computeRangeStats(yesterday, { ...options, latestNote: d(18) })
+				.daysWithoutEnd
+		).toBe(1)
+		expect(
+			computeRangeStats(yesterday, { ...options, now: d(19, 0, 0) })
+				.daysWithoutEnd
+		).toBe(1)
+	})
+})
+
 describe('computeRangeStats with tasks running at the same time', () => {
 	const overlapping = [
 		log(16, [

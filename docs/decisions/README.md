@@ -40,3 +40,4 @@ Why the plugin is the way it is: one file per decision, named after the day it w
 - 2026-12-10: [Icons instead of emojis](2026-12-10-icons-instead-of-emojis.md)
 - 2026-12-11: [New goal form](2026-12-11-new-goal-form.md)
 - 2026-12-11: [Timeline grid](2026-12-11-timeline-grid.md)
+- 2026-12-11: [Days without a start or end](2026-12-11-days-without-start-or-end.md)

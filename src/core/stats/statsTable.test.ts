@@ -10,6 +10,7 @@ import {
 	chartDay,
 	foldPartners,
 	type StatsTable,
+	unloggedHint,
 } from './statsTable'
 
 const d = (day: number, h = 0, m = 0) => new Date(2026, 7, day, h, m, 0)
@@ -166,5 +167,12 @@ describe('chartDay', () => {
 		expect(
 			chartDay(stats.perDay[0]!, new Set(['Deep work']), false).shared
 		).toEqual({})
+	})
+})
+
+describe('unloggedHint', () => {
+	it('names the days left out, and nothing without any', () => {
+		expect(unloggedHint(0)).toBeNull()
+		expect(unloggedHint(2)).toBe('Leaves out 2 days without an end of day')
 	})
 })

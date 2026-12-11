@@ -510,6 +510,16 @@ Decisions: [New goal form](docs/decisions/2026-12-11-new-goal-form.md).
 - [x] The form (`app/goals/NewGoalModal.ts`): Name, Type, then Target and unit, Per and Total shows (changed 2026-12-11: both with a description, Total shows a menu with examples per rule), or Goal, How often and the count; the rule saved in the metric settings once the goal is written.
 - [x] E2E: a number goal with its Total shows (exact markdown and the setting), a yes/no goal to avoid twice a week; specs picking Time type its name. Guide (goals).
 
+## Phase 39: Days without a start or end
+
+Decisions: [Days without a start or end](docs/decisions/2026-12-11-days-without-start-or-end.md).
+
+- [x] Stats: a past day without an end of day gets no unlogged time (today's note still counts up to now), and the `time-of-day` section counts the days left out, in a tooltip on the unlogged figure; unit tests, guide (stats). (2026-12-11: the past-note rule moved to `core/notes/dailyNotes.ts`, `isPastNote`, shared with the stale-clock warning; the latest note comes from `DailyLogSource.latestDate`.)
+- [ ] Core: the days warning (past notes with a clock and no start or end of day, the `isPastNote` rule), a kind raised on days rather than tasks, tags or goals, keyed by the note; unit tests.
+- [ ] Gear menu: the line counting those days, its submenu of dates, each opening the day in the daily view and asking for the missing start, then end; the kind in Settings → Warnings. E2E (exact frontmatter after answering), guide (task management, daily view).
+- [ ] The next day asks: core decides when (the first clock of a note, the latest earlier note with clocks has no end and no running clock), the end prompt first, with its warning accent and the day in its title, then today's start; cancelling skips the end only. Unit tests, E2E, guide (tracking).
+- [ ] Timeline: right-click on empty space offers starting the day, ending the day or adding a clock at the snapped time, start and end left out when they would cross each other; core for what the menu offers, unit tests, E2E, guide (timeline). Check that a long press opens it on touch screens.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.

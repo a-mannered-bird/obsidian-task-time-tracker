@@ -132,26 +132,44 @@ export class DailyLogStore implements DailyLogSource {
 		return logs
 	}
 
-	/**
-	 * Date of the oldest daily note, or null when there is none. Only the
-	 * daily notes folder is walked (recursively, as the format may contain
-	 * sub folders); with the vault root as folder that is the whole vault.
-	 */
+	/** Date of the oldest daily note, or null when there is none. */
 	earliestDate(): Date | null {
+		let earliest: Date | null = null
+		for (const date of this.noteDates()) {
+			if (!earliest || date < earliest) earliest = date
+		}
+		return earliest
+	}
+
+	/** Date of the latest daily note up to `now`, or null when there is none. */
+	latestDate(now: Date): Date | null {
+		let latest: Date | null = null
+		for (const date of this.noteDates()) {
+			if (date <= now && (!latest || date > latest)) latest = date
+		}
+		return latest
+	}
+
+	/**
+	 * The dates of the daily notes. Only the daily notes folder is walked
+	 * (recursively, as the format may contain sub folders); with the vault
+	 * root as folder that is the whole vault.
+	 */
+	private noteDates(): Date[] {
 		const config = this.getConfig()
-		if (!config) return null
+		if (!config) return []
 		const folder = config.folder
 			? this.app.vault.getFolderByPath(config.folder)
 			: this.app.vault.getRoot()
-		if (!folder) return null
+		if (!folder) return []
 
-		let earliest: Date | null = null
+		const dates: Date[] = []
 		Vault.recurseChildren(folder, (file) => {
 			if (!(file instanceof TFile)) return
 			const date = getDailyNoteDate(config, file.path)
-			if (date && (!earliest || date < earliest)) earliest = date
+			if (date) dates.push(date)
 		})
-		return earliest
+		return dates
 	}
 
 	async loadFile(file: TFile): Promise<DailyLog | null> {

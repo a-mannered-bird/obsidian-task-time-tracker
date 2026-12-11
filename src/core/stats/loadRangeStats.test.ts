@@ -37,6 +37,7 @@ describe('loadRangeStats', () => {
 				loadRange: async (from, to) =>
 					logs.filter((l) => l.date >= from && l.date <= to),
 				earliestDate: () => logs[0]!.date,
+				latestDate: () => logs[2]!.date,
 			},
 			{ ...DEFAULT_STATS_OPTIONS, range: 'this-week' },
 			0,

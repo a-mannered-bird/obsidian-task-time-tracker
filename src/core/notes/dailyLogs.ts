@@ -43,6 +43,8 @@ export interface DailyLogSource {
 	loadRange(from: Date, to: Date): Promise<DailyLog[]>
 	/** Date of the oldest daily note, or null when there is none. */
 	earliestDate(): Date | null
+	/** Date of the latest daily note up to `now`, or null when there is none. */
+	latestDate(now: Date): Date | null
 }
 
 /** The daily log of a note from its content and frontmatter. */

@@ -1,6 +1,6 @@
 import type { MinutesByKey, Task } from 'core/model/types/tasks'
 import { sortByMinutes } from 'core/model/aggregate'
-import { addDays } from 'core/notes/dailyNotes'
+import { addDays, isPastNote } from 'core/notes/dailyNotes'
 import type { DailyLog } from 'core/notes/dailyLogs'
 import type { GoalKey } from 'core/goals/goalEdits'
 import {
@@ -39,6 +39,11 @@ export type StatsOptions = {
 	/** Keep only tasks whose name or one of whose tags is listed. */
 	filter?: string[]
 	now: Date
+	/**
+	 * The latest daily note up to now, which ends the days before it (see
+	 * isPastNote); without it, a day is over a whole day after it ended.
+	 */
+	latestNote?: Date | null
 	/** How each metric's goal values add up (see goalStats). */
 	ruleOf?: AggregationRuleOf
 	/** The goals the "Perfect days" row leaves out (see computePerfectDays). */
@@ -61,9 +66,14 @@ export type DayPoint = {
 	/** Minutes counted more than once because tasks ran at the same time. */
 	concurrent: number
 	byTask: Record<string, TaskOverlap>
-	/** Null when the note is missing or the frontmatter times are not set. */
+	/**
+	 * Null when the note is missing or the frontmatter times are not set;
+	 * unlogged also when the day is over without an end of day.
+	 */
 	offTime: number | null
 	unlogged: number | null
+	/** The day is over, has clocks and no end of day. */
+	withoutDayEnd: boolean
 	/** Minutes since the day's midnight; day ends past midnight exceed 1440. */
 	dayStart: number | null
 	dayEnd: number | null
@@ -83,6 +93,8 @@ export type RangeStats = {
 	perDay: DayPoint[]
 	averagePerDay: number
 	averagePerLoggedDay: number
+	/** Days of the range left out of unlogged time for lack of an end of day. */
+	daysWithoutEnd: number
 	timeOfDay: {
 		offTime: number | null
 		unlogged: number | null
@@ -126,7 +138,7 @@ export function computeRangeStats(
 			byTask: overlap.byTask,
 			// Time-of-day facts describe the whole day, so the filter does not
 			// apply: "unlogged" stays "no clock at all", not "not on <filter>".
-			...timeOfDay(log, previous, log?.tasks ?? [], now),
+			...timeOfDay(log, previous, options),
 		})
 	}
 
@@ -160,6 +172,7 @@ export function computeRangeStats(
 		perDay,
 		averagePerDay: days ? totals.covered / days : 0,
 		averagePerLoggedDay: loggedDays ? totals.covered / loggedDays : 0,
+		daysWithoutEnd: perDay.filter((point) => point.withoutDayEnd).length,
 		timeOfDay: {
 			offTime: average(perDay.map((p) => p.offTime)),
 			unlogged: average(perDay.map((p) => p.unlogged)),
@@ -239,9 +252,12 @@ export function average(values: (number | null)[]): number | null {
 function timeOfDay(
 	log: DailyLog | undefined,
 	previous: DailyLog | undefined,
-	tasks: Task[],
-	now: Date
-): Pick<DayPoint, 'offTime' | 'unlogged' | 'dayStart' | 'dayEnd'> {
+	{ now, latestNote = null }: StatsOptions
+): Pick<
+	DayPoint,
+	'offTime' | 'unlogged' | 'withoutDayEnd' | 'dayStart' | 'dayEnd'
+> {
+	const tasks = log?.tasks ?? []
 	const dayStart = log?.dayStart ?? null
 	const dayEnd = log?.dayEnd ?? null
 	const previousDayEnd = previous?.dayEnd ?? null
@@ -252,8 +268,13 @@ function timeOfDay(
 			? getMinutesBetween(previousDayEnd, dayStart)
 			: null
 
+	const over = log ? isPastNote(log.date, latestNote, now) : false
+	// Counting a forgotten end of day up to now would pass for data, and
+	// grow with every later report.
+	const endMissing = over && !dayEnd
+
 	let unlogged: number | null = null
-	if (dayStart) {
+	if (dayStart && !endMissing) {
 		const end = dayEnd && dayEnd < now ? dayEnd : now
 		unlogged =
 			end > dayStart
@@ -267,6 +288,7 @@ function timeOfDay(
 	return {
 		offTime,
 		unlogged,
+		withoutDayEnd: endMissing && tasks.some((task) => task.clocks.length > 0),
 		dayStart:
 			dayStart && midnight ? getMinutesBetween(midnight, dayStart) : null,
 		dayEnd: dayEnd && midnight ? getMinutesBetween(midnight, dayEnd) : null,

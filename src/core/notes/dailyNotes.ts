@@ -200,6 +200,23 @@ export function isPastDay(
 	)
 }
 
+/**
+ * Whether the note of `date` is over: a later note exists, or a whole day
+ * has passed since its own ended. Until then it is where the user still
+ * tracks, the next day's note not being created yet, and a clock running
+ * past midnight in it is ongoing, not forgotten. `latestNote` is the latest
+ * note up to now: one made ahead for a later day ends none.
+ */
+export function isPastNote(
+	date: Date,
+	latestNote: Date | null,
+	now: Date
+): boolean {
+	const day = startOfDay(date)
+	if (latestNote && day < startOfDay(latestNote)) return true
+	return now >= addDays(day, 2)
+}
+
 export function startOfDay(date: Date): Date {
 	return new Date(date.getFullYear(), date.getMonth(), date.getDate())
 }

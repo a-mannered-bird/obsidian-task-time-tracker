@@ -24,11 +24,13 @@
 		chartDay,
 		OTHER,
 		showsOverlap,
+		unloggedHint,
 	} from 'core/stats/statsTable'
 	import { formatClockMinutes, formatHoursMinutes } from 'core/model/time'
 	import { buildGoalsTable } from 'core/stats/goalsTable'
 	import { cardColor, metricRuleOf } from 'core/goals/goalStyle'
 	import { icon } from 'app/kit/icon'
+	import { instantTooltip } from 'app/kit/tooltip'
 	import KeyValueTable from './KeyValueTable.svelte'
 	import StackedBarChart, {
 		type ChartPoint,
@@ -59,6 +61,9 @@
 	let generation = 0
 
 	const stats = $derived(loaded?.stats ?? null)
+	const unloggedLeftOut = $derived(
+		stats ? unloggedHint(stats.daysWithoutEnd) : null
+	)
 	const show = (metric: StatsBlockOptions['metrics'][number]) =>
 		options.metrics.includes(metric)
 
@@ -310,7 +315,15 @@
 			</div>
 			<div>
 				<b>{@render lead('leaf')}Unlogged</b>
-				<span>{duration(stats.timeOfDay.unlogged)}</span>
+				{#if unloggedLeftOut}
+					<span
+						class="task-time-tracker-has-tooltip"
+						use:instantTooltip={() => [unloggedLeftOut]}
+						>{duration(stats.timeOfDay.unlogged)}</span
+					>
+				{:else}
+					<span>{duration(stats.timeOfDay.unlogged)}</span>
+				{/if}
 				{@render change(delta(stats.timeOfDay.unlogged, (v) => v.unlogged))}
 			</div>
 			<div>

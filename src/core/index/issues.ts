@@ -6,8 +6,7 @@ import type {
 import type { GoalLine, NamedGoal } from 'core/model/types/goals'
 import { goalUnit } from 'core/model/goals'
 import { isReversed } from 'core/model/intervals'
-import { addDays } from 'core/notes/dailyNotes'
-import { startOfDay } from 'core/stats/ranges'
+import { isPastNote } from 'core/notes/dailyNotes'
 import {
 	formatHoursMinutes,
 	formatLocalDateTime,
@@ -727,18 +726,6 @@ function latestNoteDate(index: VaultTaskIndex, now: Date): Date | null {
 		if (!latest || date > latest) latest = date
 	}
 	return latest
-}
-
-/**
- * Whether the note of `date` is over: a later note exists, or a whole day
- * has passed since its own ended. Until then it is where the user still
- * tracks, the next day's note not being created yet, and a clock running
- * past midnight in it is ongoing, not forgotten.
- */
-function isPastNote(date: Date, latestNote: Date | null, now: Date): boolean {
-	const day = startOfDay(date)
-	if (latestNote && day < startOfDay(latestNote)) return true
-	return now >= addDays(day, 2)
 }
 
 function staleClocks(

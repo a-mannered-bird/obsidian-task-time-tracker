@@ -238,6 +238,12 @@ export function plural(count: number, noun: string): string {
 	return `${count} ${noun}${count === 1 ? '' : 's'}`
 }
 
+/** What the unlogged figure leaves out; null when it leaves out nothing. */
+export function unloggedHint(daysWithoutEnd: number): string | null {
+	if (daysWithoutEnd === 0) return null
+	return `Leaves out ${plural(daysWithoutEnd, 'day')} without an end of day`
+}
+
 function trendColumn(comparison: ReadyComparison): TableColumn {
 	const against = comparison.usual
 		? `the usual level, the ${comparison.usual.label} with logged time`
