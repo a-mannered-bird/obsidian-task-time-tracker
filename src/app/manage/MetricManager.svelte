@@ -11,6 +11,7 @@
 		updateMetricSettings,
 	} from './metricActions'
 	import { TIME_GOAL_LABEL } from 'core/goals/goalCards'
+	import { TOTAL_SHOWS_HELP } from 'core/goals/newGoal'
 	import {
 		metricColorOrigin,
 		metricColor,
@@ -102,10 +103,6 @@
 	const TIME_GOALS_HELP = [
 		'All the goals on time spent, like 2h of reading or less than 1h of email, whatever the task.',
 		'They are built in: you can change their color and icon, but not rename, merge or delete them.',
-	]
-	const TOTAL_SHOWS_HELP = [
-		'How several results become one number: in the Total column, in statistics and when goals merge.',
-		'By default, units with a "/" (like min/km) are averaged and others are summed.',
 	]
 	const YES_NO_TOTAL_HELP =
 		'A yes/no goal counts its yes answers out of its goal lines. Two answers on one day combine as yes if either says yes.'

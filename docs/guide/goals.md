@@ -19,7 +19,8 @@ A target starting with `<` is a maximum; anything else is a minimum. An "at leas
 
 The Goals tab of the daily view shows one card per goal of the day, grouped by task. Each card has a ring filling up in the goal's color, its result and target as fields you can type in, and − / + buttons to step the result. Typing `+2` or `-1` adds to or takes from the value already there. A goal that is done closes its ring and gets a green tint and a badge.
 
-- **Add goal**, the first card, adds a goal: pick a task or a tag, then a metric (or a new one, or time), then the target. A goal of your own can start without one: leave the target empty, or type only the unit for a new metric.
+- **Add goal**, the first card, adds a goal: pick a task or a tag, then a metric (or time), then the target. A goal of your own can start without one: leave the target empty, or type only the unit for a new metric.
+- **New goal…**, the first choice of the metric list, opens a form for a metric you have not used yet: its **Name** (what you typed in the list), its **Type**, **Number** or **Yes/no**, then a number goal's **Target and unit**, **Per** and **Total shows** ([How results combine](#how-results-combine)), or a yes/no goal's direction and how often.
 - **Suggestions:** for every task of the day, the goals of the last day it had some are offered as faded cards. Nothing is written until you accept a card; ✕ dismisses it for the day. The toolbar above the cards accepts or rejects them all at once, or brings back those you rejected.
 - **Group by** shows the cards by task (the default), by first tag, side by side, or by period: Today, This week, This month, This year, each heading saying how many of its goals are reached.
 - **Tags**, the last group, holds the tag goals, with its own Add tag goal card. Grouped by period, tag goals join their period instead, and Add tag goal sits beside Add goal.
@@ -58,7 +59,7 @@ A yes/no goal's card keeps the ring, but its − and + buttons become a cross an
 
 The answer shows under the ring, and its button stays highlighted; click it again to clear the answer. **Done** and **Kept** stamp the badge and play the chime at once. **Slipped** turns the card red and plays the "over the limit" sound, like a limit going over. Since a goal to avoid counts as kept when the day ends without an answer, you only need to record the slip, and it never holds back **All goals reached** unless it slipped.
 
-To add one, type its name in **Add goal** or **Set goal…** and pick **New yes/no goal "…"**, then **Do it** or **Avoid it**. Picking a yes/no goal you already have skips straight to that choice, with its last direction selected. **Change to avoid …** or **Change to do …** in the card's ⋯ menu turns it into its opposite, its answer cleared. A yes/no goal has no unit, and its ⋯ menu has no **Remove target**.
+To add one, pick **New goal…** in **Add goal** or **Set goal…**, set **Type** to **Yes/no**, then **Goal** to **Do it** or **Avoid it**. Picking a yes/no goal you already have asks **Do it** or **Avoid it** straight away, with its last direction selected. **Change to avoid …** or **Change to do …** in the card's ⋯ menu turns it into its opposite, its answer cleared. A yes/no goal has no unit, and its ⋯ menu has no **Remove target**.
 
 ### Weekly, monthly and yearly goals
 
@@ -66,7 +67,7 @@ A goal can count over a week, a month or a year: "run 30 km a week", "10h of pia
 
 ![A weekly distance goal: 10 km recorded today, 32 km this week for a target of 30, its ring full](../assets/period-goal.png)
 
-- **Adding one:** in **Add goal**, **Set goal…** and **Set tag goal…**, choose the period in **Per** under the target: Day, Week, Month or Year. It starts on the period the goal had last time.
+- **Adding one:** in **Add goal**, **Set goal…** and **Set tag goal…**, choose the period in **Per** under the target: Day, Week, Month or Year (for a new yes/no goal, in **How often**). It starts on the period the goal had last time.
 - **The card** shows the period so far, up to the note's day: `[8] · week 22 / 30 km`. The field is that day's result, which − / + and typing change; `week 22` is the total of the week. A metric that averages says so: `week avg 7.1`. On a past note, the card shows the week as it stood that day, never later days.
 - **The pace mark**, a small tick on the ring, shows where an even pace would be by that day: Wednesday is three sevenths of the week. Hover the ring for `22 km of 30 km · on pace (expected 13 km)` or `behind pace by 4 km`. Averages have no pace.
 - **Reached:** the goal stamps its badge and chimes the moment the period's total crosses its target, and stays done on the following days. A time or tag goal crossed by its clocks also gets a notice, `Goal reached this week`, as a daily one does. A limit turns red as soon as the period goes over it, and counts as kept once the period ends.
@@ -197,7 +198,7 @@ Each metric has settings shared by all its goals: a color, an icon, and [how its
 
 ## How results combine
 
-You run 5, 8 and 6 km this week: your distance is the sum, 19 km. But paces of 5.6, 5.4 and 5.2 min/km do not add up to 16.2: there you want the average, 5.4 min/km. **Total shows**, in **Manage goals**, sets this for each metric. Its menu shows the total each option would give:
+You run 5, 8 and 6 km this week: your distance is the sum, 19 km. But paces of 5.6, 5.4 and 5.2 min/km do not add up to 16.2: there you want the average, 5.4 min/km. **Total shows**, in **Manage goals**, sets this for each metric; a new goal's form asks it too. Its menu in **Manage goals** shows the total each option would give:
 
 | Total shows    | What you get                               | Good for                          |
 | -------------- | ------------------------------------------ | --------------------------------- |
@@ -235,7 +236,7 @@ Once the table has two goals or more, its first row, **All goals**, takes them t
 
 | Command                         | What it does                                                        |
 | ------------------------------- | ------------------------------------------------------------------- |
-| Set goal…                       | Pick a task, a metric (or a new one) and a target.                  |
+| Set goal…                       | Pick a task, a metric (or **New goal…**) and a target.              |
 | Record goal result…             | Pick a task and one of its goals, and type the result or answer it. |
 | Set tag goal…                   | Pick a tag and type its time target.                                |
 | Accept all goal suggestions     | Add every suggested goal of the day.                                |

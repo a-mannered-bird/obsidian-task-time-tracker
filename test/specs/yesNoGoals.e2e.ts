@@ -182,30 +182,32 @@ describe('yes/no goals', function () {
 		await expect(metricInput).toBeDisplayed()
 		await browser.keys([...'snacks'])
 		await expect(browser.$('.prompt .suggestion-item.is-selected')).toHaveText(
-			'New metric "snacks"'
-		)
-		await browser.keys('ArrowDown')
-		await expect(browser.$('.prompt .suggestion-item.is-selected')).toHaveText(
-			'New yes/no goal "snacks"…'
+			'New goal "snacks"…'
 		)
 		await browser.keys('Enter')
 
-		const step = await topModal()
-		await expect(step.$('.modal-title')).toHaveText('snacks for Evening')
-		await expect(step.$('button.mod-cta')).toHaveText('Do it')
-		await step.$('button=Avoid it').click()
+		const form = await topModal()
+		await expect(form.$('.modal-title')).toHaveText('New goal for Evening')
+		await expect(form.$('input[aria-label="Name"]')).toHaveValue('snacks')
+		const type = form.$('select[aria-label="Type"]')
+		await type.selectByAttribute('value', 'check')
+		await expect(type).toHaveValue('check')
+		const direction = form.$('select[aria-label="Goal"]')
+		await expect(direction).toHaveValue('do')
+		await direction.selectByAttribute('value', 'avoid')
+		await expect(direction).toHaveValue('avoid')
 
 		// A new goal starts on every day.
-		const often = await topModal()
-		await expect(often.$('p')).toHaveText('How often?')
-		await expect(often.$('button.mod-cta')).toHaveText('Every day')
-		await often.$('button=Times per week…').click()
+		const often = form.$('select[aria-label="How often"]')
+		await expect(often).toHaveValue('day')
+		await often.selectByAttribute('value', 'week')
+		await expect(often).toHaveValue('week')
 
-		const count = await topModal()
-		await expect(count.$('.modal-title')).toHaveText('snacks for Evening')
-		await count.$('input[type="text"]').setValue('2')
-		await expect(count.$('input[type="text"]')).toHaveValue('2')
-		await count.$('button=OK').click()
+		const count = form.$('input[aria-label="Slips allowed"]')
+		await expect(count).toBeDisplayed()
+		await count.setValue('2')
+		await expect(count).toHaveValue('2')
+		await form.$('button=Add goal').click()
 
 		const written = await waitForChange(today.path, content)
 		assert.deepStrictEqual(written.split('\n'), [

@@ -37,14 +37,11 @@ import {
 	goalKeyId,
 	formatTargetField,
 	hasGoalKey,
-	metricNameProblem,
 	applyChange,
-	parseTypedAnswer,
 	parseTypedCount,
 	parseTypedChange,
 	parseTypedTarget,
 	parseTypedTargetEdit,
-	parseTypedTargetUnit,
 	metricTargetAfter,
 	parseTypedTimeTarget,
 	parseTypedTimeTargetEdit,
@@ -67,9 +64,12 @@ import {
 	metricIcon,
 	ownGoalBadge,
 	lastPeriod,
+	withMetricSetting,
 	type DoneBadgeChoice,
 } from 'core/goals/goalStyle'
 import { CREATE_ICON } from 'core/model/icons'
+import { HOW_OFTEN, howOftenCount } from 'core/goals/newGoal'
+import { promptNewGoal } from './NewGoalModal'
 import { iconAvailable } from 'app/kit/icon'
 import { TaskNote } from 'core/model/note'
 import { noteGoalCards } from 'core/goals/goalCrossings'
@@ -609,13 +609,15 @@ export async function chooseGoalSound(
 }
 
 /**
- * What the metric picker returns: the time goal, a known metric or a new
- * one, a yes/no goal with the target of its latest line (null: new).
+ * What the metric picker returns: the time goal, a known metric, a known
+ * yes/no goal with the target of its latest line, or a new goal with the
+ * name typed so far.
  */
 type MetricChoice =
 	| { kind: 'time' }
-	| { kind: 'metric'; metric: string; unit: string | null }
+	| { kind: 'metric'; metric: string; unit: string }
 	| { kind: 'check'; metric: string; target: boolean | null }
+	| { kind: 'new'; name: string }
 
 /**
  * Set goal…: pick a task (of the note, another note's, or a new one), a
@@ -643,22 +645,41 @@ export async function setGoalFlow(
 	if (!task) return
 	const metric = await pickMetric(plugin, task.name)
 	if (!metric) return
-	const goal = await promptGoal(
-		plugin,
-		task.name,
-		metric,
-		lastPeriod(
-			plugin.vaultTasks.occurrences(task.name),
-			metric.kind === 'time' ? null : metric.metric
-		)
-	)
-	if (!goal) return
+	const occurrences = plugin.vaultTasks.occurrences(task.name)
+	const created =
+		metric.kind === 'new'
+			? await promptNewGoal(plugin.app, {
+					title: `New goal for ${task.name}`,
+					name: metric.name,
+					period: lastPeriod(occurrences, metric.name),
+					known: [
+						TIME_GOAL_LABEL,
+						...plugin.vaultTasks.metrics().map((m) => m.metric),
+					],
+				})
+			: await promptGoal(
+					plugin,
+					task.name,
+					metric,
+					lastPeriod(occurrences, metric.kind === 'time' ? null : metric.metric)
+				).then((goal) => goal && { goal, rule: null })
+	if (!created) return
+	const { goal, rule } = created
 
 	const edit = plugin.history.begin()
 	const outcome = await rewriteNote(targetIo(plugin, target, edit), (content) =>
 		setGoals(content, task, [goal])
 	)
 	if (!wrote(outcome)) return
+	if (rule !== null) {
+		const { settings } = plugin
+		settings.metricSettings = withMetricSetting(
+			settings.metricSettings,
+			goal.metric,
+			{ rule }
+		)
+		await plugin.saveSettings()
+	}
 	showUndoNotice(plugin, edit, describeGoalSet(task.name, goal))
 }
 
@@ -699,32 +720,15 @@ async function pickMetric(
 	return pickOption(plugin.app, {
 		placeholder: `Which goal for ${taskName}? Type a name for a new one`,
 		options,
-		create: (query): PickerOption<MetricChoice>[] =>
-			metricNameProblem(query)
-				? []
-				: [
-						{
-							label: `New metric "${query}"`,
-							icon: CREATE_ICON,
-							value: { kind: 'metric', metric: query, unit: null },
-						},
-						{
-							label: `New yes/no goal "${query}"…`,
-							icon: CREATE_ICON,
-							value: { kind: 'check', metric: query, target: null },
-						},
-					],
+		createFirst: true,
+		create: (query) => [
+			{
+				label: query ? `New goal "${query}"…` : 'New goal…',
+				icon: CREATE_ICON,
+				value: { kind: 'new', name: query },
+			},
+		],
 	})
-}
-
-/** The periods with their words in a "How often?" step and its count prompt. */
-const HOW_OFTEN: Record<
-	Exclude<GoalPeriod, 'day'>,
-	{ choice: string; unit: string }
-> = {
-	week: { choice: 'Times per week…', unit: 'a week' },
-	month: { choice: 'Times per month…', unit: 'a month' },
-	year: { choice: 'Times per year…', unit: 'a year' },
 }
 
 /**
@@ -742,7 +746,7 @@ async function promptHowOften(
 		title,
 		description: 'How often?',
 		choices: periods.map((value) => ({
-			label: value === 'day' ? 'Every day' : HOW_OFTEN[value].choice,
+			label: value === 'day' ? 'Every day' : `${HOW_OFTEN[value].choice}…`,
 			icon: value === 'day' ? 'calendar-days' : 'calendar-range',
 			value,
 		})),
@@ -750,13 +754,9 @@ async function promptHowOften(
 	})
 	if (chosen === null) return null
 	if (chosen === 'day') return { period: 'day', times: null }
-	const { unit } = HOW_OFTEN[chosen]
 	const typed = await promptText(app, {
 		title,
-		description: avoid
-			? `How many slips are allowed ${unit}? 0 for none.`
-			: `How many days ${unit}?`,
-		label: avoid ? 'Slips allowed' : 'Days',
+		...howOftenCount(chosen, avoid),
 		inputType: 'number',
 		placeholder: avoid ? '0' : '3',
 		validate: (text) => errorOf(parseTypedCount(text, avoid)),
@@ -770,7 +770,7 @@ async function promptHowOften(
 async function promptGoal(
 	plugin: TaskTimeTracker,
 	taskName: string,
-	metric: MetricChoice,
+	metric: Exclude<MetricChoice, { kind: 'new' }>,
 	period: GoalPeriod
 ): Promise<Goal | null> {
 	const { app } = plugin
@@ -813,43 +813,6 @@ async function promptGoal(
 		return typed && time && 'minutes' in time
 			? { kind: 'time', ...time, period: typed.period }
 			: null
-	}
-	if (metric.unit === null) {
-		const typed = await promptPerPeriod(
-			app,
-			{
-				title: `${metric.metric} goal for ${taskName}`,
-				description:
-					'Type the target and its unit, or only the unit for no target. Put < in front for at most, like <3 cups.',
-				label: 'Target and unit',
-				placeholder: '10 km',
-				validate: (text) =>
-					parseTypedAnswer(text) === null
-						? errorOf(parseTypedTargetUnit(text))
-						: null,
-			},
-			period
-		)
-		if (typed === null) return null
-		// Not advertised: yes or no makes it a yes/no goal.
-		const answer = parseTypedAnswer(typed.text)
-		if (answer !== null) {
-			return {
-				kind: 'check',
-				metric: metric.metric,
-				achieved: null,
-				target: answer,
-				period: typed.period,
-				times: null,
-			}
-		}
-		const parsed = parseTypedTargetUnit(typed.text)
-		return 'error' in parsed
-			? null
-			: metricGoal(metric.metric, typed.period, {
-					...parsed,
-					decimalComma: typed.text.includes(','),
-				})
 	}
 	const unit = metric.unit
 	const typed = await promptPerPeriod(

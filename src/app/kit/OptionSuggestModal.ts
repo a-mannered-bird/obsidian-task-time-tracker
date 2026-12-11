@@ -19,6 +19,11 @@ type Options<T> = {
 	 * no option exactly; empty for none.
 	 */
 	create?: (query: string) => PickerOption<T>[]
+	/**
+	 * Show the created rows first, and ask for them with nothing typed too
+	 * (`create('')`), so creating is always the first choice.
+	 */
+	createFirst?: boolean
 }
 
 /**
@@ -54,9 +59,10 @@ class OptionSuggestModal<T> extends SuggestModal<PickerOption<T>> {
 		const exact = matching.some(
 			(option) => option.label.toLowerCase() === needle
 		)
+		const { create, createFirst = false } = this.options
 		const created =
-			needle && !exact ? (this.options.create?.(query.trim()) ?? []) : []
-		return [...matching, ...created]
+			(needle || createFirst) && !exact ? (create?.(query.trim()) ?? []) : []
+		return createFirst ? [...created, ...matching] : [...matching, ...created]
 	}
 
 	renderSuggestion(option: PickerOption<T>, el: HTMLElement): void {

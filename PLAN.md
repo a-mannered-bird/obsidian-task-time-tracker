@@ -501,6 +501,15 @@ Decisions: [Timeline grid](docs/decisions/2026-12-11-timeline-grid.md).
 - [x] The warning outline on blocks starting before the start of day or ending after its end (changed 2026-12-11 for the warning too: it used to need the whole clock outside the day), from the marks as drawn (`outsideDayBlocks`, sharing `outsideDaySide` with the outside-day warning); unit tests, guide.
 - [x] The note's day (`Friday 11th`, `formatTimelineDay`) at the left of the sticky toolbar; unit test, guide, screenshot.
 
+## Phase 38: New goal form
+
+Decisions: [New goal form](docs/decisions/2026-12-11-new-goal-form.md).
+
+- [x] Core: the form's reading (name refused when taken or unwritable, number or yes/no, target and unit with its period, the count of a yes/no period goal, every field's error at once), the "Total shows" choices named after the unit typed; unit tests. (2026-12-11: `core/goals/newGoal.ts`; `TOTAL_SHOWS_HELP` and the How often wording moved there, shared with Manage goals and the yes/no steps.)
+- [x] Picker: "New goal…" first, even with nothing typed (`createFirst` on `pickOption`), left out on a known metric's exact name.
+- [x] The form (`app/goals/NewGoalModal.ts`): Name, Type, then Target and unit, Per and Total shows (its help as an instant tooltip), or Goal, How often and the count; the rule saved in the metric settings once the goal is written.
+- [x] E2E: a number goal with its Total shows (exact markdown and the setting), a yes/no goal to avoid twice a week; specs picking Time type its name. Guide (goals).
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
