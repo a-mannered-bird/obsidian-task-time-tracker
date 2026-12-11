@@ -1,15 +1,18 @@
 import type { TagMapping } from 'core/model/types/tags'
 import type { Task } from 'core/model/types/tasks'
 import { parseTasks } from 'core/model/parser'
-import { tagIcon, type IconAvailable, type ShownIcon } from 'core/model/icons'
+import { mainTag, tagColor } from 'core/model/chartColors'
+import { tagIcon, type IconAvailable } from 'core/model/icons'
 import { diffTags, retagTaskLines } from 'core/manage/taskEdits'
 
 /**
  * What the tag slot before a tracker row's name shows: one icon, that of
- * the first tag having one, or a hash icon when none has.
+ * the first tag having one, or a hash icon when none has, in the color of
+ * the first tag having one.
  */
 export type TagSlot = {
-	icon: ShownIcon | null
+	icon: string | null
+	color?: string
 	/**
 	 * The other tags, counted in a badge over the icon; 0 without an icon,
 	 * as the hash icon then stands for every tag.
@@ -26,9 +29,11 @@ export function tagSlot(
 	available: IconAvailable
 ): TagSlot {
 	const unique = [...new Set(tags)]
-	const icon = tagIcon(unique, mappings, available)
+	const icon = tagIcon(unique, mappings, available)?.id ?? null
+	const main = mainTag(unique, mappings)
 	return {
 		icon,
+		color: main === undefined ? undefined : tagColor(main, mappings),
 		badge: icon ? unique.length - 1 : 0,
 		tagged: unique.length > 0,
 		label: unique.length > 0 ? unique.join(' ') : 'Add tags',

@@ -15,16 +15,24 @@ describe('tagSlot', () => {
 		expect(
 			tagSlot(['#admin', '#health', '#project'], mappings, available)
 		).toEqual({
-			icon: { id: 'lucide-footprints', color: 'var(--color-green)' },
+			icon: 'lucide-footprints',
+			color: 'var(--color-green)',
 			badge: 2,
 			tagged: true,
 			label: '#admin #health #project',
 		})
 	})
 
+	it("colors the icon from the first tag with a color, not the icon's", () => {
+		expect(
+			tagSlot(['#project', '#later', '#health'], mappings, available)
+		).toMatchObject({ icon: 'lucide-star', color: 'var(--color-red)' })
+	})
+
 	it('has no badge when no tag has an icon: the hash icon stands for them', () => {
 		expect(tagSlot(['#later', '#admin'], mappings, available)).toMatchObject({
 			icon: null,
+			color: 'var(--color-red)',
 			badge: 0,
 			tagged: true,
 		})

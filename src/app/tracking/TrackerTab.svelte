@@ -657,6 +657,7 @@
 		class="tag-slot"
 		class:is-untagged={!slot.tagged}
 		class:is-open={open}
+		style:--tag-color={slot.color}
 		use:instantTooltip
 		aria-label={slot.label}
 		aria-expanded={open}
@@ -666,12 +667,8 @@
 		{#if slot.icon === null}
 			<span class="tag-hash" aria-hidden="true" use:icon={'hash'}></span>
 		{:else}
-			<span
-				class="tag-icon"
-				style:--icon-color={slot.icon.color ?? 'var(--text-muted)'}
-			>
-				<span class="tag-glyph" aria-hidden="true" use:icon={slot.icon.id}
-				></span>
+			<span class="tag-icon">
+				<span class="tag-glyph" aria-hidden="true" use:icon={slot.icon}></span>
 				{#if slot.badge > 0}
 					<span class="tag-badge" aria-hidden="true">+{slot.badge}</span>
 				{/if}
@@ -1452,6 +1449,7 @@
 
 	.tag-hash {
 		display: inline-flex;
+		color: var(--tag-color, inherit);
 	}
 
 	.tag-hash :global(svg) {
@@ -1471,7 +1469,7 @@
 		position: relative;
 		display: inline-flex;
 		line-height: 1;
-		color: var(--icon-color);
+		color: var(--tag-color, var(--text-muted));
 	}
 
 	.tag-glyph {
