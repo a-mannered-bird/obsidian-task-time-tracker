@@ -344,6 +344,67 @@ export function snapStepMinutes(pxPerHour: number): number {
 	return 1
 }
 
+// ----- grid -----
+
+/** How strong a line of the grid is drawn: by the time it falls on. */
+export type GridLevel = 'hour' | 'half' | 'quarter' | 'minor'
+
+export type GridLine = { at: Date; level: GridLevel; labeled: boolean }
+
+/** Minutes between lines, finest first; each divides the next ones and the hour. */
+const GRID_STEPS = [5, 15, 30, 60]
+const LABEL_STEPS = [15, 30, 60]
+/** Closer lines would read as a texture rather than as times. */
+const GRID_LINE_MIN_PX = 20
+/** Room for a label and the gap after it. */
+const GRID_LABEL_MIN_PX = 48
+
+/** The finest of `steps` at least `minPx` apart, else an hour. */
+function finestFitting(steps: number[], pxPerHour: number, minPx: number) {
+	return steps.find((step) => (step / 60) * pxPerHour >= minPx) ?? 60
+}
+
+function gridLevel(at: Date): GridLevel {
+	const minutes = at.getMinutes()
+	if (minutes === 0) return 'hour'
+	if (minutes === 30) return 'half'
+	if (minutes % 15 === 0) return 'quarter'
+	return 'minor'
+}
+
+/**
+ * The lines of the timeline's grid: as fine as the zoom leaves room for,
+ * so a zoomed-in view still shows where it is in the day, and labeled
+ * where a label fits.
+ */
+export function gridLines(axis: TimelineAxis, pxPerHour: number): GridLine[] {
+	const step = finestFitting(GRID_STEPS, pxPerHour, GRID_LINE_MIN_PX)
+	const labelStep = finestFitting(LABEL_STEPS, pxPerHour, GRID_LABEL_MIN_PX)
+	const lines: GridLine[] = []
+	for (
+		let t = axis.start.valueOf();
+		t <= axis.end.valueOf();
+		t += step * MINUTE
+	) {
+		const at = new Date(t)
+		lines.push({
+			at,
+			level: gridLevel(at),
+			labeled: at.getMinutes() % labelStep === 0,
+		})
+	}
+	return lines
+}
+
+/** Whether a block shows between `from` and `to`, to tell an empty view. */
+export function anyBlockBetween(
+	blocks: FinishedClockTimes[],
+	from: Date,
+	to: Date
+): boolean {
+	return blocks.some((block) => block.start < to && drawnEnd(block) >= from)
+}
+
 // ----- dragging -----
 
 /** What a drag holds: the whole block, or one of its edges. */

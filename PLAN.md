@@ -491,6 +491,13 @@ Decisions: [Icons instead of emojis](docs/decisions/2026-12-10-icons-instead-of-
 - [x] Lucide's tags and categories (changed 2026-12-11): generated data (`npm run icons:metadata`), search ranking name words, then tags and categories, then fuzzy names; the icons grouped by category under sticky titles, a menu jumping to a category; unit tests, E2E (a tag search, browsing a category), guide.
 - [x] Icons left out of the picker (2026-12-11): editor and app controls, code syntax, badge variants and duplicates under old names, 779 of 1,504 (rules in `scripts/icon-exclusions.mjs`, written into the generated data); never out of Current or Used; unit tests, guide.
 
+## Phase 38: Timeline grid
+
+Decisions: [Timeline grid](docs/decisions/2026-12-11-timeline-grid.md).
+
+- [x] Core: `gridLines` (lines and labels by zoom) and `anyBlockBetween`, tested.
+- [x] Lines by level, sticky labels, the grid as a sheet beside the label column, the empty-view hint in `TimelineTab.svelte`; guide and screenshot.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.

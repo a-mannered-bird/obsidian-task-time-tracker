@@ -15,6 +15,8 @@ The Timeline tab shows the day as a calendar: one block per clock line, from mid
 - A **running clock** grows with the time and has a dashed bottom edge.
 - The **start and end of day** are drawn as lines, with the day between them shaded. Drag them, or click them to type a time.
 - The axis stretches past midnight when a clock or the end of day goes there.
+- The **grid** gets finer as you zoom in: hours, then half hours, quarters and 5 minutes. The time of the line above the view stays pinned at the top, so a zoomed-in view always shows where it is in the day.
+- A view with no clock in it says how to add one.
 
 ## Editing clocks
 

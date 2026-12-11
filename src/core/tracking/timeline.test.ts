@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseTasks } from 'core/model/parser'
 import {
 	addClock,
+	anyBlockBetween,
 	clickedTimes,
 	clockActions,
 	describeClockDeleted,
@@ -14,6 +15,7 @@ import {
 	dragTimes,
 	drawnTimes,
 	fitRange,
+	gridLines,
 	initialScrollTime,
 	layoutBlocks,
 	locateClock,
@@ -278,6 +280,62 @@ describe('snapStepMinutes', () => {
 		expect(snapStepMinutes(60)).toBe(15)
 		expect(snapStepMinutes(200)).toBe(5)
 		expect(snapStepMinutes(600)).toBe(1)
+	})
+})
+
+describe('gridLines', () => {
+	const axis = { start: at(9), end: at(10) }
+	const shown = (pxPerHour: number) =>
+		gridLines(axis, pxPerHour).map(
+			({ at, level, labeled }) =>
+				`${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')} ${level}${labeled ? ' labeled' : ''}`
+		)
+
+	it('draws only the hours when zoomed out', () => {
+		expect(shown(30)).toEqual(['9:00 hour labeled', '10:00 hour labeled'])
+	})
+
+	it('adds half hours, then quarters, labeled once a label fits between them', () => {
+		expect(shown(60)).toEqual([
+			'9:00 hour labeled',
+			'9:30 half',
+			'10:00 hour labeled',
+		])
+		expect(shown(100)).toEqual([
+			'9:00 hour labeled',
+			'9:15 quarter',
+			'9:30 half labeled',
+			'9:45 quarter',
+			'10:00 hour labeled',
+		])
+	})
+
+	it('goes down to five minutes, labeling the quarters, at the closest zoom', () => {
+		const lines = shown(600)
+		expect(lines).toHaveLength(13)
+		expect(lines.slice(0, 4)).toEqual([
+			'9:00 hour labeled',
+			'9:05 minor',
+			'9:10 minor',
+			'9:15 quarter labeled',
+		])
+	})
+})
+
+describe('anyBlockBetween', () => {
+	const blocks = [{ start: at(9), end: at(10) }]
+
+	it('finds a block reaching into the range', () => {
+		expect(anyBlockBetween(blocks, at(9, 30), at(11))).toBe(true)
+	})
+
+	it('tells a range clear of blocks', () => {
+		expect(anyBlockBetween(blocks, at(10, 30), at(12))).toBe(false)
+	})
+
+	it('sees a clock ending before it starts at its start', () => {
+		const reversed = [{ start: at(11), end: at(10) }]
+		expect(anyBlockBetween(reversed, at(10, 30), at(12))).toBe(true)
 	})
 })
 
