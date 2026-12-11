@@ -964,11 +964,11 @@ export function describeClockAdded(name: string, times: ClockTimes): string {
 }
 
 /**
- * The note's day over its timeline, `Friday 11th`, in Obsidian's language:
- * the month is left out, the header's note name already gives it.
+ * The note's day over its timeline, `Friday 11th December 2026`, in
+ * Obsidian's language.
  */
 export function formatTimelineDay(day: Date): string {
-	return moment(day).format('dddd Do')
+	return moment(day).format('dddd Do MMMM YYYY')
 }
 
 export function formatTimeOfDay(date: Date): string {

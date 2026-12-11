@@ -173,9 +173,9 @@ describe('sameTaskOverlaps', () => {
 })
 
 describe('formatTimelineDay', () => {
-	it('names the weekday and the day of the month, without the month', () => {
-		expect(formatTimelineDay(at(9))).toBe('Monday 3rd')
-		expect(formatTimelineDay(new Date(2026, 11, 11))).toBe('Friday 11th')
+	it('names the weekday, the day, the month and the year', () => {
+		expect(formatTimelineDay(at(9))).toBe('Monday 3rd August 2026')
+		expect(formatTimelineDay(new Date(2026, 11, 11))).toBe('Friday 11th December 2026')
 	})
 })
 
