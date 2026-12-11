@@ -57,12 +57,15 @@
 	} from 'core/goals/allGoals'
 	import {
 		dayAnswer,
+		dayCounterHelp,
 		describeDayAnswer,
 		describePace,
 		cardName,
+		isOffPace,
+		periodCounter,
 		periodName,
 		periodTitle,
-		periodTotalLabel,
+		ringSplit,
 		streakSkipLabel,
 	} from 'core/goals/periodCards'
 	import type { GoalPeriod } from 'core/model/types/goals'
@@ -878,17 +881,16 @@
 </div>
 
 {#snippet goalCard(card: GoalCard)}
-	{@const achieved =
-		card.goal.kind === 'metric'
-			? achievedField({ ...card.goal, achieved: card.dayValue })
-			: null}
-	{@const total = periodTotalLabel(
+	{@const counter = periodCounter(
 		card,
 		card.goal.kind === 'metric'
 			? rules.ruleOf(card.goal.metric, card.goal.unit)
-			: null
+			: null,
+		periodLabel(card.goal.period)
 	)}
 	{@const pace = describePace(card)}
+	{@const offPace = isOffPace(card)}
+	{@const split = ringSplit(card)}
 	{@const segments =
 		card.goal.kind === 'check' &&
 		card.goal.period !== 'day' &&
@@ -896,14 +898,12 @@
 		card.target > 1
 			? card.target
 			: null}
-	{@const target = targetField(card.goal)}
 	{@const untargeted = card.goal.kind !== 'time' && card.target === null}
 	{@const check = card.goal.kind === 'check' ? card.goal : null}
 	{@const labels =
 		check && check.target !== null
 			? answerLabels(check)
 			: { met: 'Yes', missed: 'No' }}
-	{@const adding = untargeted && addingTarget === card.id}
 	{@const found = issues.get(goalLabel(card.goal)) ?? []}
 	<div
 		class="goal-card"
@@ -956,20 +956,21 @@
 				class:pops={popped.has(card.id)}
 			>
 				{#if !untargeted}
+					<!-- Labelled by its tooltip's lines, so it shows them once. -->
 					<div
 						class="ring"
 						class:is-segmented={segments !== null}
+						class:has-earlier={split !== null && 'earlier' in split}
+						class:has-spent={split !== null && 'spent' in split}
 						style:--segments={segments}
+						style:--earlier={split && 'earlier' in split ? split.earlier : null}
+						style:--spent={split && 'spent' in split ? split.spent : null}
 						role="img"
-						aria-label={pace
-							? `${describeRing(card)}. ${pace}`
-							: describeRing(card)}
-						use:instantTooltip={() => (pace ? [pace] : [])}
+						aria-label={[describeRing(card), pace]
+							.filter((line) => line !== null)
+							.join(', ')}
+						use:instantTooltip={() => [describeRing(card), pace]}
 					></div>
-					{#if card.pace !== null}
-						<span class="pace-tick" style:--pace={card.pace} aria-hidden="true"
-						></span>
-					{/if}
 				{/if}
 				{#if canChangeCardIcon(card)}
 					<button
@@ -1001,130 +1002,50 @@
 				></button>
 			{/if}
 		</div>
-		<div class="values">
-			{#if check}
-				<span
-					class="answer"
-					aria-label="Answer of {cardName(card, periodLabel(card.goal.period))}"
-					>{check.period === 'day'
-						? describeAnswer(card)
-						: describeDayAnswer(card)}</span
-				>
-			{:else if achieved}
-				<input
-					class="field"
-					aria-label="Result of {cardName(card, periodLabel(card.goal.period))}"
-					type="text"
-					inputmode="decimal"
-					value={achieved.value}
-					size={size(achieved.value)}
-					use:selectOnFocus
-					onblur={(event) =>
-						commit(event, achieved, (file, value) =>
-							setGoalAchieved(plugin, file, card.key, value)
-						)}
-					onkeydown={(event) =>
-						fieldKeys(event, achieved.value, (typed, direction) =>
-							card.goal.kind === 'metric'
-								? stepTypedValue(card.goal, 'achieved', typed, direction)
-								: typed
-						)}
-				/>
+		<div class="values" class:is-counter={counter !== null}>
+			{#if counter}
+				<span class="counter-line" class:is-off-pace={offPace}>
+					<span
+						class="counter-icon"
+						role="img"
+						aria-label={counter.help}
+						use:instantTooltip={() => [
+							pace && offPace ? { warning: pace } : pace,
+						]}
+						use:icon={'calendar-range'}
+					></span>
+					<span class="period-total">{counter.total}</span>
+					{@render targetFields(card)}
+				</span>
+				<span class="counter-line">
+					<span
+						class="counter-icon"
+						role="img"
+						aria-label={dayCounterHelp(periodLabel('day'))}
+						use:instantTooltip
+						use:icon={'calendar-1'}
+					></span>
+					{@render dayField(card)}
+					{#if card.goal.kind === 'metric' && card.goal.unit}
+						<span class="unit">{card.goal.unit}</span>
+					{/if}
+				</span>
 			{:else}
-				<span
-					class="field is-readonly"
-					aria-label="Time spent on {cardName(
-						card,
-						periodLabel(card.goal.period)
-					)}"
-					use:instantTooltip={() => ['Value collected from your trackers']}
-					>{formatGoalMinutes(card.dayValue ?? 0)}</span
-				>
-			{/if}
-			{#if total}
-				<span
-					class="period-total"
-					use:instantTooltip={() => [`So far ${periodLabel(card.goal.period)}`]}
-					>· {total}</span
-				>
-			{/if}
-			{#if adding}
-				<span aria-hidden="true">/</span>
-				<input
-					class="field"
-					aria-label="Target of {cardName(card, periodLabel(card.goal.period))}"
-					type="text"
-					inputmode="decimal"
-					value={offered(card)}
-					size={size(offered(card))}
-					use:focusAdded
-					onblur={(event) => commitAdded(event, card)}
-					onkeydown={(event) =>
-						fieldKeys(event, '', (typed, direction) =>
-							card.goal.kind === 'metric'
-								? stepTypedTarget(card.goal, typed, direction)
-								: typed
-						)}
-				/>
-			{:else if !untargeted && target.type === 'number'}
-				<span aria-hidden="true">/</span>
-				{#if target.atMost}
-					<span class="at-most" use:instantTooltip={() => ['At most']}
-						>&lt;</span
+				{#if check}
+					<span
+						class="answer"
+						aria-label="Answer of {cardName(
+							card,
+							periodLabel(card.goal.period)
+						)}"
+						>{check.period === 'day'
+							? describeAnswer(card)
+							: describeDayAnswer(card)}</span
 					>
+				{:else}
+					{@render dayField(card)}
 				{/if}
-				<input
-					class="field"
-					aria-label="Target of {cardName(card, periodLabel(card.goal.period))}"
-					type="text"
-					inputmode="decimal"
-					value={target.value}
-					size={size(target.value)}
-					use:selectOnFocus
-					onblur={(event) =>
-						commit(event, target, (file, value) =>
-							writeTarget(card, file, value)
-						)}
-					onkeydown={(event) =>
-						fieldKeys(event, target.value, (typed, direction) =>
-							card.goal.kind === 'metric'
-								? stepTypedValue(card.goal, 'target', typed, direction)
-								: typed
-						)}
-				/>
-			{:else if !untargeted && !check}
-				<span aria-hidden="true">/</span>
-				<input
-					class="field"
-					aria-label="Target of {cardName(card, periodLabel(card.goal.period))}"
-					type="text"
-					value={target.value}
-					size={size(target.value)}
-					onblur={(event) =>
-						commit(event, target, (file, value) =>
-							writeTarget(card, file, value)
-						)}
-					onkeydown={(event) =>
-						fieldKeys(event, target.value, (typed, direction) =>
-							card.goal.kind === 'time'
-								? stepTypedTimeTarget(card.goal, typed, direction)
-								: typed
-						)}
-				/>
-			{/if}
-			{#if card.goal.kind === 'metric' && card.goal.unit}
-				<span class="unit">{card.goal.unit}</span>
-			{/if}
-			{#if untargeted && !adding && !check}
-				<button
-					class="add-target"
-					aria-label="Add a target to {cardName(
-						card,
-						periodLabel(card.goal.period)
-					)}"
-					disabled={!log}
-					onclick={() => (addingTarget = card.id)}>+ Target</button
-				>
+				{@render targetFields(card)}
 			{/if}
 		</div>
 		{#if card.state === 'done'}
@@ -1155,6 +1076,120 @@
 			{/if}
 		{/if}
 	</div>
+{/snippet}
+
+{#snippet dayField(card: GoalCard)}
+	{@const achieved =
+		card.goal.kind === 'metric'
+			? achievedField({ ...card.goal, achieved: card.dayValue })
+			: null}
+	{#if achieved}
+		<input
+			class="field"
+			aria-label="Result of {cardName(card, periodLabel(card.goal.period))}"
+			type="text"
+			inputmode="decimal"
+			value={achieved.value}
+			size={size(achieved.value)}
+			use:selectOnFocus
+			onblur={(event) =>
+				commit(event, achieved, (file, value) =>
+					setGoalAchieved(plugin, file, card.key, value)
+				)}
+			onkeydown={(event) =>
+				fieldKeys(event, achieved.value, (typed, direction) =>
+					card.goal.kind === 'metric'
+						? stepTypedValue(card.goal, 'achieved', typed, direction)
+						: typed
+				)}
+		/>
+	{:else}
+		<span
+			class="field is-readonly"
+			aria-label="Time spent on {cardName(card, periodLabel(card.goal.period))}"
+			use:instantTooltip={() => ['Value collected from your trackers']}
+			>{formatGoalMinutes(card.dayValue ?? 0)}</span
+		>
+	{/if}
+{/snippet}
+
+{#snippet targetFields(card: GoalCard)}
+	{@const target = targetField(card.goal)}
+	{@const untargeted = card.goal.kind !== 'time' && card.target === null}
+	{@const check = card.goal.kind === 'check' ? card.goal : null}
+	{@const adding = untargeted && addingTarget === card.id}
+	{#if adding}
+		<span aria-hidden="true">/</span>
+		<input
+			class="field"
+			aria-label="Target of {cardName(card, periodLabel(card.goal.period))}"
+			type="text"
+			inputmode="decimal"
+			value={offered(card)}
+			size={size(offered(card))}
+			use:focusAdded
+			onblur={(event) => commitAdded(event, card)}
+			onkeydown={(event) =>
+				fieldKeys(event, '', (typed, direction) =>
+					card.goal.kind === 'metric'
+						? stepTypedTarget(card.goal, typed, direction)
+						: typed
+				)}
+		/>
+	{:else if !untargeted && target.type === 'number'}
+		<span aria-hidden="true">/</span>
+		{#if target.atMost}
+			<span class="at-most" use:instantTooltip={() => ['At most']}>&lt;</span>
+		{/if}
+		<input
+			class="field"
+			aria-label="Target of {cardName(card, periodLabel(card.goal.period))}"
+			type="text"
+			inputmode="decimal"
+			value={target.value}
+			size={size(target.value)}
+			use:selectOnFocus
+			onblur={(event) =>
+				commit(event, target, (file, value) => writeTarget(card, file, value))}
+			onkeydown={(event) =>
+				fieldKeys(event, target.value, (typed, direction) =>
+					card.goal.kind === 'metric'
+						? stepTypedValue(card.goal, 'target', typed, direction)
+						: typed
+				)}
+		/>
+	{:else if !untargeted && !check}
+		<span aria-hidden="true">/</span>
+		<input
+			class="field"
+			aria-label="Target of {cardName(card, periodLabel(card.goal.period))}"
+			type="text"
+			value={target.value}
+			size={size(target.value)}
+			onblur={(event) =>
+				commit(event, target, (file, value) => writeTarget(card, file, value))}
+			onkeydown={(event) =>
+				fieldKeys(event, target.value, (typed, direction) =>
+					card.goal.kind === 'time'
+						? stepTypedTimeTarget(card.goal, typed, direction)
+						: typed
+				)}
+		/>
+	{/if}
+	{#if card.goal.kind === 'metric' && card.goal.unit}
+		<span class="unit">{card.goal.unit}</span>
+	{/if}
+	{#if untargeted && !adding && !check}
+		<button
+			class="add-target"
+			aria-label="Add a target to {cardName(
+				card,
+				periodLabel(card.goal.period)
+			)}"
+			disabled={!log}
+			onclick={() => (addingTarget = card.id)}>+ Target</button
+		>
+	{/if}
 {/snippet}
 
 <!-- A yes/no goal's answer: `met` the outcome it wants. Pressed while it is
@@ -1608,27 +1643,58 @@
 		);
 	}
 
-	/* Where an even pace would be by the note's day, on the ring's edge. */
-	.pace-tick {
-		width: 54px;
-		height: 54px;
-		rotate: calc(var(--pace) * 1turn);
-		pointer-events: none;
+	/*
+	 * A period total's fill in two tones: the earlier days' part muted, the
+	 * note's day in the goal's color. min() keeps the muted part inside the
+	 * fill while it grows from empty.
+	 */
+	.ring.has-earlier {
+		background: conic-gradient(
+			color-mix(in srgb, var(--goal-color) 45%, var(--background-primary))
+				calc(min(var(--earlier), var(--task-time-tracker-ring)) * 1turn),
+			var(--goal-color) 0 calc(var(--task-time-tracker-ring) * 1turn),
+			var(--task-time-tracker-ring-track) 0
+		);
 	}
 
-	.pace-tick::before {
-		content: '';
-		display: block;
-		width: 2px;
-		height: 9px;
-		margin: -2px auto 0;
-		border-radius: 1px;
-		background: var(--text-normal);
+	/* A limit's ring: what the note's day used up, faint, past what is left. */
+	.ring.has-spent {
+		background: conic-gradient(
+			var(--goal-color) calc(var(--task-time-tracker-ring) * 1turn),
+			color-mix(in srgb, var(--goal-color) 35%, var(--background-primary)) 0
+				calc((var(--task-time-tracker-ring) + var(--spent)) * 1turn),
+			var(--task-time-tracker-ring-track) 0
+		);
+	}
+
+	.values.is-counter {
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.counter-line {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.counter-icon {
+		display: grid;
+		place-items: center;
+		color: var(--text-faint);
+		--icon-size: 14px;
 	}
 
 	.period-total {
-		color: var(--text-muted);
 		white-space: nowrap;
+	}
+
+	/* Behind an even pace: the period's line, its icon included, warns. */
+	.counter-line.is-off-pace,
+	.counter-line.is-off-pace .counter-icon {
+		color: var(--text-warning);
 	}
 
 	/* The icon is a button laid over the ring, which stays a plain image. */
@@ -1666,6 +1732,11 @@
 		box-shadow: none;
 		background: var(--background-primary);
 		color: var(--goal-color);
+		/*
+		 * Positioned, to paint above the ring: a segmented ring's mask makes
+		 * it a stacking context, painted over the unpositioned icon.
+		 */
+		position: relative;
 	}
 
 	.goal-card .ring-stack button.ring-icon {

@@ -84,7 +84,7 @@ describe('period goals', function () {
 		await expect(card(weekly).$('.title')).toHaveText(`distance · ${week}`)
 		// The day's 10 in the field, the week's 12 + 10 beside it.
 		await expect(field(`Result of ${weekly}`)).toHaveValue('10')
-		await expect(card(weekly).$('.period-total')).toHaveText('· week 22')
+		await expect(card(weekly).$('.period-total')).toHaveText('22')
 
 		await card(weekly).$(`button[aria-label="Increase ${weekly}"]`).click()
 		const written = await waitForChange(wednesday, content)
@@ -95,7 +95,7 @@ describe('period goals', function () {
 			'',
 		])
 		await expect(field(`Result of ${weekly}`)).toHaveValue('11')
-		await expect(card(weekly).$('.period-total')).toHaveText('· week 23')
+		await expect(card(weekly).$('.period-total')).toHaveText('23')
 		await expect(field('Result of Run · distance')).toHaveValue('11')
 	})
 
@@ -121,7 +121,7 @@ describe('period goals', function () {
 			'',
 		])
 		await expect(field(`Result of ${weekly}`)).toHaveValue('10')
-		await expect(card(weekly).$('.period-total')).toHaveText('· week 22')
+		await expect(card(weekly).$('.period-total')).toHaveText('22')
 	})
 
 	it('announces a weekly time goal reached today on top of an earlier day', async function () {
@@ -144,11 +144,11 @@ describe('period goals', function () {
 		await openDailyView('Goals')
 		const thisWeek = 'Run · time (this week)'
 		// 4h yesterday and 50m today.
-		await expect(card(thisWeek).$('.period-total')).toHaveText('· week 4h50m')
+		await expect(card(thisWeek).$('.period-total')).toHaveText('4h50m')
 
 		// The clock now ends at 08:00: 4h + 1h make the week's 5h.
 		await writeOnDevice(today.path, `${clockTo('08:00').join('\n')}\n`)
-		await expect(card(thisWeek).$('.period-total')).toHaveText('· week 5h')
+		await expect(card(thisWeek).$('.period-total')).toHaveText('5h')
 		await expect(noticeWith('Goal reached this week')).toHaveText(
 			expect.stringContaining('Goal reached this week: "Run" · 5h.')
 		)
@@ -177,7 +177,7 @@ describe('period goals', function () {
 		// Monday and Tuesday so far, one day expected by Wednesday's pace.
 		await expect(card(name).$('[role="img"]')).toHaveAttribute(
 			'aria-label',
-			'Not yet. 2 days of 3 days · on pace (expected 1 day)'
+			'Not yet, 2 days of 3 days · on pace (expected 1 day)'
 		)
 
 		await card(name).$(`button[aria-label="Done: ${name}"]`).click()
@@ -193,7 +193,7 @@ describe('period goals', function () {
 		// Monday, Tuesday and Wednesday: 3 days of the 3 asked.
 		await expect(card(name).$('[role="img"]')).toHaveAttribute(
 			'aria-label',
-			expect.stringContaining('Done. 3 days of 3 days')
+			expect.stringContaining('Done, 3 days of 3 days')
 		)
 	})
 
@@ -268,7 +268,7 @@ describe('period goals', function () {
 			'      [goal::distance 5/30 km @week]',
 		])
 		await openWednesday(['- [x] Run', '      [goal::distance 10/30 km @week]'])
-		await expect(card(weekly).$('.period-total')).toHaveText('· week 22')
+		await expect(card(weekly).$('.period-total')).toHaveText('22')
 
 		const mainWindow = await browser.getWindowHandle()
 		await openSettings()
@@ -280,7 +280,7 @@ describe('period goals', function () {
 
 		const sundayWeek = `Run · distance (week of ${new Date(2026, 7, 16).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })})`
 		// 5 on Sunday, 12 on Monday and 10 today.
-		await expect(card(sundayWeek).$('.period-total')).toHaveText('· week 27')
+		await expect(card(sundayWeek).$('.period-total')).toHaveText('27')
 
 		await openSettings()
 		await settingItem('First day of the week')

@@ -46,6 +46,12 @@ async function settle() {
 	await clearNotices()
 }
 
+async function setStatusBarShown(shown: boolean) {
+	await browser.execute((shown) => {
+		document.querySelector<HTMLElement>('.status-bar')?.toggle(shown)
+	}, shown)
+}
+
 async function setZoom(factor: number) {
 	await browser.execute((zoom) => {
 		const electron = (
@@ -158,9 +164,13 @@ describe('Documentation screenshots', () => {
 		const card = browser.$(
 			'[role="listitem"][aria-label="Run · distance (this week)"]'
 		)
+		// The status bar floats over the sidebar's bottom, where the card's
+		// second line sits.
+		await setStatusBarShown(false)
 		await card.scrollIntoView({ block: 'center' })
 		await settle()
 		await card.saveScreenshot(shot('period-goal'))
+		await setStatusBarShown(true)
 	})
 
 	it('shows the goals tab once all goals are reached', async () => {

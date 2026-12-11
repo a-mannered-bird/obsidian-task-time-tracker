@@ -213,6 +213,71 @@ describe('yes/no goals', function () {
 		await expect(card('Evening · snacks (this week)')).toBeDisplayed()
 	})
 
+	it('adds a goal on a yes/no metric in use from a form asking only how often', async function () {
+		await writeNote('2026-08-01.md', [
+			'- [ ] Morning',
+			'      [goal::stretched yes/yes]',
+		])
+		await browser.waitUntil(() =>
+			browser.executeObsidian(({ plugins }) =>
+				plugins.obsidianTaskTimeTracker.vaultTasks
+					.metrics()
+					.some((metric) => metric.metric === 'stretched')
+			)
+		)
+		const content = await writeNote(today.path, ['- [ ] Evening'])
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Goals')
+		await browser.$('button=Add goal').click()
+
+		const taskPicker = browser.$('.prompt')
+		await expect(taskPicker.$('input')).toHaveAttribute(
+			'placeholder',
+			'Set a goal for which task?'
+		)
+		await browser.keys([...'Evening'])
+		await expect(
+			taskPicker.$('.suggestion-item:nth-child(1 of .suggestion-item)')
+		).toHaveText(expect.stringContaining('Evening'))
+		await browser.keys('Enter')
+
+		const metricInput = browser.$(
+			'.prompt input[placeholder^="Which goal for Evening?"]'
+		)
+		await expect(metricInput).toBeDisplayed()
+		await browser.keys([...'stretched'])
+		const existing = browser.$('.prompt').$('.suggestion-item*=yes/no')
+		await expect(existing).toHaveText(expect.stringContaining('stretched'))
+		await existing.click()
+
+		// The metric's name and type are settled: the form has neither.
+		const form = await topModal()
+		await expect(form.$('.modal-title')).toHaveText(
+			'Goal "stretched" for Evening'
+		)
+		await expect(form.$('.setting-item-name')).toHaveText('Goal')
+		const direction = form.$('select[aria-label="Goal"]')
+		await expect(direction).toHaveValue('do')
+		const often = form.$('select[aria-label="How often"]')
+		await expect(often).toHaveValue('day')
+		await often.selectByAttribute('value', 'week')
+		await expect(often).toHaveValue('week')
+
+		const count = form.$('input[aria-label="Days"]')
+		await expect(count).toBeDisplayed()
+		await count.setValue('3')
+		await expect(count).toHaveValue('3')
+		await form.$('button=Add goal').click()
+
+		const written = await waitForChange(today.path, content)
+		assert.deepStrictEqual(written.split('\n'), [
+			'- [ ] Evening',
+			'      [goal::stretched /yes 3x @week]',
+			'',
+		])
+		await expect(card('Evening · stretched (this week)')).toBeDisplayed()
+	})
+
 	it('merges two yes/no goals in Manage goals, a slip on either line kept', async function () {
 		const path = '2026-08-02.md'
 		const before = await writeNote(path, [

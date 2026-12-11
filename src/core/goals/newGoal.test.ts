@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { newGoalFrom, newGoalRuleChoices, type NewGoalForm } from './newGoal'
+import {
+	checkGoalFrom,
+	newGoalFrom,
+	newGoalRuleChoices,
+	type NewGoalForm,
+} from './newGoal'
 
 const form = (fields: Partial<NewGoalForm>): NewGoalForm => ({
 	name: 'distance',
@@ -10,6 +15,41 @@ const form = (fields: Partial<NewGoalForm>): NewGoalForm => ({
 	avoid: false,
 	times: '',
 	...fields,
+})
+
+describe('checkGoalFrom', () => {
+	it('makes a yes/no goal on a metric in use, slips allowed to avoid it', () => {
+		expect(
+			checkGoalFrom({ avoid: true, period: 'week', times: '1' }, 'snacks')
+		).toEqual({
+			goal: {
+				kind: 'check',
+				metric: 'snacks',
+				achieved: null,
+				target: false,
+				period: 'week',
+				times: 1,
+			},
+		})
+		expect(
+			checkGoalFrom({ avoid: false, period: 'day', times: 'oops' }, 'stretch')
+		).toEqual({
+			goal: {
+				kind: 'check',
+				metric: 'stretch',
+				achieved: null,
+				target: true,
+				period: 'day',
+				times: null,
+			},
+		})
+	})
+
+	it('refuses days that are no count', () => {
+		expect(
+			checkGoalFrom({ avoid: false, period: 'week', times: 'oops' }, 'stretch')
+		).toHaveProperty('error')
+	})
 })
 
 describe('newGoalFrom', () => {

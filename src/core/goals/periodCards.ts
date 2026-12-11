@@ -52,20 +52,58 @@ export function formatCardValue(card: GoalCard, value: number): string {
 /**
  * Where a period goal stands against an even pace, for its ring's tooltip:
  * `22 km of 30 km · on pace (expected 13 km)`, `… · behind pace by 4 km`;
- * for a limit, the share an even pace would have used. Null without a pace
- * or a target.
+ * for a limit, the share an even pace would have used. Once judged, the
+ * values alone. Null without a pace or a target.
  */
 export function describePace(card: GoalCard): string | null {
-	if (card.pace === null || card.target === null) return null
+	const expected = paceExpected(card)
+	if (expected === null || card.target === null) return null
 	const value = (amount: number) => formatCardValue(card, amount)
 	const achieved = card.achieved ?? 0
-	const expected = roundLike(card.target * card.pace, card)
 	const limit = isLimit(card.goal)
 	const done = `${value(achieved)} of ${limit ? 'at most ' : ''}${value(card.target)}`
+	if (card.state !== 'open') return done
 	if (limit) return `${done} · an even pace would have used ${value(expected)}`
 	return achieved >= expected
 		? `${done} · on pace (expected ${value(expected)})`
 		: `${done} · behind pace by ${value(roundLike(expected - achieved, card))}`
+}
+
+/**
+ * An open period goal falling behind an even pace: short of it, or for a
+ * limit, past what it would have used.
+ */
+export function isOffPace(card: GoalCard): boolean {
+	const expected = paceExpected(card)
+	if (expected === null || card.state !== 'open') return false
+	const achieved = card.achieved ?? 0
+	return isLimit(card.goal) ? achieved > expected : achieved < expected
+}
+
+/** What an even pace would have reached by the note's day, rounded. */
+function paceExpected(card: GoalCard): number | null {
+	if (card.pace === null || card.target === null) return null
+	return roundLike(card.target * card.pace, card)
+}
+
+/**
+ * How a period total's ring splits at the note's day, as shares of the
+ * ring: the part of the fill brought by the earlier days, or for a limit,
+ * the part used up on the note's day, just past what is left. Null where
+ * days do not add up (averages, a day's goal) or without a target.
+ */
+export type RingSplit = { earlier: number } | { spent: number }
+
+export function ringSplit(card: GoalCard): RingSplit | null {
+	if (card.goal.period === 'day' || card.pace === null || !card.target) {
+		return null
+	}
+	const day = card.dayValue ?? 0
+	if (isLimit(card.goal)) {
+		return { spent: Math.min(1 - card.progress, day / card.target) }
+	}
+	const earlier = ((card.achieved ?? 0) - day) / card.target
+	return { earlier: Math.min(card.progress, Math.max(0, earlier)) }
 }
 
 /** Whole minutes and days; a metric's value to two decimals at most. */
@@ -96,19 +134,37 @@ export function periodTitle(
 }
 
 /**
- * The period's total beside a card's day field: `week 22`, `month 6h10m`,
- * `week avg 7.1` for a metric that averages. Null for a day's goal, and
+ * The period's line of a card's counter: its total so far, `22`,
+ * `6h10m`, `avg 7.1` for a metric that averages, and what it is, for its
+ * icon's tooltip: `Total for this week so far`. Null for a day's goal, and
  * for a yes/no goal, whose title counts its days.
  */
-export function periodTotalLabel(
+export function periodCounter(
 	card: GoalCard,
-	rule: AggregationRule | null
-): string | null {
+	rule: AggregationRule | null,
+	name: string
+): { total: string; help: string } | null {
 	const { goal } = card
 	if (goal.period === 'day' || goal.kind === 'check') return null
-	const total =
+	const value =
 		card.achieved === null ? '–' : formatCardNumber(card, card.achieved)
-	return `${goal.period}${rule === 'average' ? ' avg' : ''} ${total}`
+	return {
+		total: rule === 'average' ? `avg ${value}` : value,
+		help: `${RULE_WORDS[rule ?? 'sum']} for ${name} so far`,
+	}
+}
+
+const RULE_WORDS: Record<AggregationRule, string> = {
+	sum: 'Total',
+	average: 'Average',
+	last: 'Latest',
+	min: 'Lowest',
+	max: 'Highest',
+}
+
+/** The help of the day's line of a counter: `Today`, `That day`. */
+export function dayCounterHelp(dayName: string): string {
+	return dayName.charAt(0).toUpperCase() + dayName.slice(1)
 }
 
 function formatCardNumber(card: GoalCard, value: number): string {

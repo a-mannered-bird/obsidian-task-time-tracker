@@ -147,7 +147,7 @@
 		display: none;
 	}
 
-	/* Where an even pace would be by the note's day, as on the ring. */
+	/* Where an even pace would be by the note's day. */
 	.pace {
 		position: absolute;
 		top: 0;

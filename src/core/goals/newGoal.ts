@@ -52,23 +52,10 @@ export function newGoalFrom(form: NewGoalForm, known: string[]): NewGoal {
 	}
 
 	if (form.kind === 'check') {
-		const count =
-			form.period === 'day'
-				? { times: null }
-				: parseTypedCount(form.times, form.avoid)
-		if ('error' in count) errors.times = count.error
-		if (errors.name || 'error' in count) return { errors }
-		return {
-			goal: {
-				kind: 'check',
-				metric: name,
-				achieved: null,
-				target: !form.avoid,
-				period: form.period,
-				times: count.times,
-			},
-			rule: null,
-		}
+		const check = checkGoalFrom(form, name)
+		if ('error' in check) errors.times = check.error
+		if (errors.name || 'error' in check) return { errors }
+		return { goal: check.goal, rule: null }
 	}
 
 	const { text, period } = typedPeriod(form.targetUnit, form.period)
@@ -100,6 +87,32 @@ export function newGoalFrom(form: NewGoalForm, known: string[]): NewGoal {
 			period,
 		},
 		rule: form.rule,
+	}
+}
+
+/**
+ * The form's yes/no part: a goal on `metric` from its direction, period
+ * and days, or the error of its days. Also asked alone, for a yes/no
+ * metric already in use.
+ */
+export function checkGoalFrom(
+	form: Pick<NewGoalForm, 'avoid' | 'period' | 'times'>,
+	metric: string
+): { goal: CheckGoal } | { error: string } {
+	const count =
+		form.period === 'day'
+			? { times: null }
+			: parseTypedCount(form.times, form.avoid)
+	if ('error' in count) return { error: count.error }
+	return {
+		goal: {
+			kind: 'check',
+			metric,
+			achieved: null,
+			target: !form.avoid,
+			period: form.period,
+			times: count.times,
+		},
 	}
 }
 

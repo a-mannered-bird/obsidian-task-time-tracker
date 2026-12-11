@@ -10,6 +10,7 @@ import {
 import type { GoalPeriod } from 'core/model/types/goals'
 import { PER_PERIOD_HINT, PERIOD_CHOICES } from 'core/goals/periodCards'
 import {
+	checkGoalFrom,
 	HOW_OFTEN,
 	howOftenCount,
 	newGoalFrom,
@@ -25,18 +26,28 @@ type Created = Extract<NewGoal, { goal: unknown }>
 
 type Options = {
 	title: string
-	/** The name typed in the picker. */
-	name: string
 	period: GoalPeriod
-	/** The metric names in use, refused as a new goal's name. */
-	known: string[]
-}
+} & (
+	| {
+			/** The name typed in the picker. */
+			name: string
+			/** The metric names in use, refused as a new goal's name. */
+			known: string[]
+	  }
+	| {
+			/**
+			 * A yes/no metric already in use: the form asks only its goal and
+			 * how often, its name and type being settled.
+			 */
+			existing: { metric: string; avoid: boolean }
+	  }
+)
 
 /**
  * The new goal form: its name, number or yes/no, then a number goal's
  * target, unit, period and "Total shows", or a yes/no goal's direction and
- * how often. Resolves with the goal and the rule to save, or null when
- * dismissed.
+ * how often; for an existing yes/no metric, those two alone. Resolves with
+ * the goal and the rule to save, or null when dismissed.
  */
 export function promptNewGoal(
 	app: App,
@@ -63,6 +74,17 @@ function labelled<T extends TextComponent | DropdownComponent>(
 	return component
 }
 
+/**
+ * The rows added from `start` on. Rows sit directly in the modal, toggled
+ * one by one: Obsidian spaces and separates settings by their place among
+ * their siblings.
+ */
+function rowsFrom(parent: HTMLElement, start: number): HTMLElement[] {
+	return Array.from(parent.children)
+		.slice(start)
+		.filter((el) => el instanceof HTMLElement)
+}
+
 class NewGoalModal extends Modal {
 	private created: Created | null = null
 	private form: NewGoalForm
@@ -74,13 +96,14 @@ class NewGoalModal extends Modal {
 		private resolve: (created: Created | null) => void
 	) {
 		super(app)
+		const existing = 'existing' in options ? options.existing : null
 		this.form = {
-			name: options.name,
-			kind: 'metric',
+			name: existing?.metric ?? ('name' in options ? options.name : ''),
+			kind: existing ? 'check' : 'metric',
 			targetUnit: '',
 			period: options.period,
 			rule: null,
-			avoid: false,
+			avoid: existing?.avoid ?? false,
 			times: '',
 		}
 	}
@@ -93,41 +116,16 @@ class NewGoalModal extends Modal {
 		this.setTitle(this.options.title)
 		const { contentEl, form } = this
 
-		const name = this.textField(contentEl, 'name', 'Goal name', 'distance')
-		new Setting(contentEl).setName('Type').addDropdown((menu) =>
-			labelled(menu, 'Type')
-				.addOptions(KIND_CHOICES)
-				.setValue(form.kind)
-				.onChange((value) => {
-					form.kind = value === 'check' ? 'check' : 'metric'
-					this.showKind()
-				})
-		)
-
-		// Rows sit directly in the modal, toggled one by one: Obsidian spaces
-		// and separates settings by their place among their siblings.
-		const rowsFrom = (start: number) =>
-			Array.from(contentEl.children)
-				.slice(start)
-				.filter((el) => el instanceof HTMLElement)
-		const numberStart = contentEl.childElementCount
-		const target = this.textField(
-			contentEl,
-			'targetUnit',
-			'Target and unit',
-			'10 km',
-			'Or only the unit, for no target. Put < in front for at most, like <3 cups.'
-		)
-		this.periodDropdown(contentEl, 'Per', PERIOD_CHOICES, PER_PERIOD_HINT)
-		const rule = this.ruleDropdown(contentEl)
-		target.text.inputEl.addEventListener('input', () => rule.refresh())
-		const numberRows = rowsFrom(numberStart)
+		// An existing metric's name and type are settled: no rows for them.
+		const fields =
+			'existing' in this.options ? null : this.nameAndNumberRows(contentEl)
+		const numberRows = fields?.numberRows ?? []
 
 		const checkStart = contentEl.childElementCount
-		new Setting(contentEl).setName('Goal').addDropdown((menu) =>
+		const goal = new Setting(contentEl).setName('Goal').addDropdown((menu) =>
 			labelled(menu, 'Goal')
 				.addOptions({ do: 'Do it', avoid: 'Avoid it' })
-				.setValue('do')
+				.setValue(form.avoid ? 'avoid' : 'do')
 				.onChange((value) => {
 					form.avoid = value === 'avoid'
 					this.showCount()
@@ -143,8 +141,8 @@ class NewGoalModal extends Modal {
 		const countStart = contentEl.childElementCount
 		const count = this.textField(contentEl, 'times', 'Days', '3')
 		count.text.inputEl.inputMode = 'numeric'
-		const countRows = rowsFrom(countStart)
-		const checkRows = rowsFrom(checkStart).filter(
+		const countRows = rowsFrom(contentEl, countStart)
+		const checkRows = rowsFrom(contentEl, checkStart).filter(
 			(row) => !countRows.includes(row)
 		)
 
@@ -173,10 +171,52 @@ class NewGoalModal extends Modal {
 			.setCta()
 			.onClick(() => this.submit())
 
+		if (!fields) {
+			goal.controlEl.querySelector('select')?.focus()
+			return
+		}
 		// A name typed in the picker leaves the target to type next.
-		focusInput(form.name.trim() ? target.text.inputEl : name.text.inputEl, {
+		focusInput(form.name.trim() ? fields.target : fields.name, {
 			select: false,
 		})
+	}
+
+	/**
+	 * The name, type and number goal rows; the number rows follow the type,
+	 * shown while it is a number.
+	 */
+	private nameAndNumberRows(contentEl: HTMLElement): {
+		name: HTMLInputElement
+		target: HTMLInputElement
+		numberRows: HTMLElement[]
+	} {
+		const { form } = this
+		const name = this.textField(contentEl, 'name', 'Goal name', 'distance')
+		new Setting(contentEl).setName('Type').addDropdown((menu) =>
+			labelled(menu, 'Type')
+				.addOptions(KIND_CHOICES)
+				.setValue(form.kind)
+				.onChange((value) => {
+					form.kind = value === 'check' ? 'check' : 'metric'
+					this.showKind()
+				})
+		)
+		const numberStart = contentEl.childElementCount
+		const target = this.textField(
+			contentEl,
+			'targetUnit',
+			'Target and unit',
+			'10 km',
+			'Or only the unit, for no target. Put < in front for at most, like <3 cups.'
+		)
+		this.periodDropdown(contentEl, 'Per', PERIOD_CHOICES, PER_PERIOD_HINT)
+		const rule = this.ruleDropdown(contentEl)
+		target.text.inputEl.addEventListener('input', () => rule.refresh())
+		return {
+			name: name.text.inputEl,
+			target: target.text.inputEl,
+			numberRows: rowsFrom(contentEl, numberStart),
+		}
 	}
 
 	onClose(): void {
@@ -290,6 +330,14 @@ class NewGoalModal extends Modal {
 	}
 
 	private submit(): void {
+		if (!('known' in this.options)) {
+			const check = checkGoalFrom(this.form, this.form.name)
+			this.errorEls.get('times')?.setText('error' in check ? check.error : '')
+			if ('error' in check) return
+			this.created = { goal: check.goal, rule: null }
+			this.close()
+			return
+		}
 		const result = newGoalFrom(this.form, this.options.known)
 		const errors = 'errors' in result ? result.errors : {}
 		for (const [field, el] of this.errorEls) el.setText(errors[field] ?? '')

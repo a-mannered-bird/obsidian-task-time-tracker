@@ -1,4 +1,4 @@
-import type { App, TFile } from 'obsidian'
+import type { TFile } from 'obsidian'
 import type {
 	CheckGoal,
 	GoalPeriod,
@@ -37,7 +37,6 @@ import {
 	goalKeyId,
 	formatTargetField,
 	applyChange,
-	parseTypedCount,
 	parseTypedChange,
 	parseTypedTarget,
 	parseTypedTargetEdit,
@@ -68,7 +67,6 @@ import {
 	type DoneBadgeChoice,
 } from 'core/goals/goalStyle'
 import { CREATE_ICON } from 'core/model/icons'
-import { HOW_OFTEN, howOftenCount } from 'core/goals/newGoal'
 import { promptNewGoal } from './NewGoalModal'
 import { iconAvailable } from 'app/kit/icon'
 import { TaskNote } from 'core/model/note'
@@ -86,11 +84,7 @@ import { pickOption, type PickerOption } from 'app/kit/OptionSuggestModal'
 import { promptChoice } from 'app/kit/ChoiceModal'
 import { promptPerPeriod } from 'app/kit/periodPrompt'
 import { periodNotes } from 'app/kit/periodNotes'
-import {
-	promptFields,
-	promptText,
-	type PromptCheckbox,
-} from 'app/kit/TextPromptModal'
+import { promptFields, type PromptCheckbox } from 'app/kit/TextPromptModal'
 import { showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
 import { chooseMetricIcon } from 'app/manage/metricActions'
@@ -729,42 +723,6 @@ async function pickMetric(
 	})
 }
 
-/**
- * How often a yes/no goal is judged: every day, or a number of days a
- * week, a month or a year (slips allowed, for one to avoid).
- */
-async function promptHowOften(
-	app: App,
-	title: string,
-	avoid: boolean,
-	period: GoalPeriod
-): Promise<Pick<CheckGoal, 'period' | 'times'> | null> {
-	const periods = ['day', 'week', 'month', 'year'] as const
-	const chosen = await promptChoice(app, {
-		title,
-		description: 'How often?',
-		choices: periods.map((value) => ({
-			label: value === 'day' ? 'Every day' : `${HOW_OFTEN[value].choice}…`,
-			icon: value === 'day' ? 'calendar-days' : 'calendar-range',
-			value,
-		})),
-		preselected: periods.indexOf(period),
-	})
-	if (chosen === null) return null
-	if (chosen === 'day') return { period: 'day', times: null }
-	const typed = await promptText(app, {
-		title,
-		...howOftenCount(chosen, avoid),
-		inputType: 'number',
-		placeholder: avoid ? '0' : '3',
-		validate: (text) => errorOf(parseTypedCount(text, avoid)),
-	})
-	const count = typed === null ? null : parseTypedCount(typed, avoid)
-	return count && 'times' in count
-		? { period: chosen, times: count.times }
-		: null
-}
-
 async function promptGoal(
 	plugin: TaskTimeTracker,
 	taskName: string,
@@ -773,27 +731,12 @@ async function promptGoal(
 ): Promise<Goal | null> {
 	const { app } = plugin
 	if (metric.kind === 'check') {
-		const title = `${metric.metric} for ${taskName}`
-		const target = await promptChoice(app, {
-			title,
-			description: `Is "${metric.metric}" something to do, or to avoid?`,
-			choices: [
-				{ label: 'Do it', icon: 'check', value: true },
-				{ label: 'Avoid it', icon: 'ban', value: false },
-			],
-			preselected: metric.target === false ? 1 : 0,
+		const created = await promptNewGoal(app, {
+			title: `Goal "${metric.metric}" for ${taskName}`,
+			period,
+			existing: { metric: metric.metric, avoid: metric.target === false },
 		})
-		if (target === null) return null
-		const often = await promptHowOften(app, title, !target, period)
-		return (
-			often && {
-				kind: 'check',
-				metric: metric.metric,
-				achieved: null,
-				target,
-				...often,
-			}
-		)
+		return created && created.goal
 	}
 	if (metric.kind === 'time') {
 		const typed = await promptPerPeriod(

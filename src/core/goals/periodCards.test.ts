@@ -6,10 +6,13 @@ import {
 	cardName,
 	dayAnswer,
 	describeDayAnswer,
+	dayCounterHelp,
 	describePace,
+	isOffPace,
+	periodCounter,
 	periodName,
 	periodTitle,
-	periodTotalLabel,
+	ringSplit,
 	streakSkipLabel,
 } from './periodCards'
 
@@ -79,6 +82,83 @@ describe('describePace', () => {
 		)
 		expect(describePace(card('[goal::distance 9/30 km]'))).toBeNull()
 	})
+
+	it('drops the pace once the goal is reached', () => {
+		expect(describePace(card('[goal::distance 31/30 km @week]'))).toBe(
+			'31 km of 30 km'
+		)
+	})
+})
+
+describe('isOffPace', () => {
+	const card = (line: string) =>
+		goalCards(parseTasks(['- [ ] Run', `  ${line}`]), today, false, {
+			...MONDAY_WEEKS,
+			notes: [],
+			date: today,
+		})[0]!
+
+	it('flags a total short of an even pace, and a limit past it', () => {
+		// An even pace over Wednesday is 12.86 of 30 km, 3h of 7h.
+		expect(isOffPace(card('[goal::distance 9/30 km @week]'))).toBe(true)
+		expect(isOffPace(card('[goal::distance 13/30 km @week]'))).toBe(false)
+		expect(isOffPace(card('[goal::pages 4/7 @week]'))).toBe(false)
+		expect(isOffPace(card('[goal::snacks 4/<7 @week]'))).toBe(true)
+		expect(isOffPace(card('[goal::snacks 2/<7 @week]'))).toBe(false)
+	})
+
+	it('leaves reached goals and averages alone', () => {
+		expect(isOffPace(card('[goal::distance 31/30 km @week]'))).toBe(false)
+		expect(isOffPace(card('[goal::distance 9/30 km]'))).toBe(false)
+	})
+})
+
+describe('ringSplit', () => {
+	const card = (line: string, earlier: string) =>
+		goalCards(parseTasks(['- [ ] Run', `  ${line}`]), today, false, {
+			...MONDAY_WEEKS,
+			notes: [
+				{
+					date: d(2026, 8, 18),
+					tasks: parseTasks(['- [ ] Run', `  ${earlier}`]),
+					tagGoals: [],
+				},
+			],
+			date: today,
+		})[0]!
+
+	it("splits a total's fill between the earlier days and the note's day", () => {
+		// 6 km earlier + 9 km today = 15 of 30 km: the first fifth is earlier.
+		expect(
+			ringSplit(
+				card('[goal::distance 9/30 km @week]', '[goal::distance 6/30 km @week]')
+			)
+		).toEqual({
+			earlier: 0.2,
+		})
+	})
+
+	it("marks the part of a limit used up on the note's day", () => {
+		// 6 earlier + 2 today of at most 10: 2 left, the day used 2 tenths.
+		expect(
+			ringSplit(
+				card('[goal::snacks 2/<10 @week]', '[goal::snacks 6/<10 @week]')
+			)
+		).toEqual({
+			spent: 0.2,
+		})
+	})
+
+	it('has nothing to split on a day or where days do not add up', () => {
+		expect(
+			ringSplit(card('[goal::distance 9/30 km]', '[goal::distance 6/30 km]'))
+		).toBeNull()
+		expect(
+			ringSplit(
+				card('[goal::distance 9 km @week]', '[goal::distance 6 km @week]')
+			)
+		).toBeNull()
+	})
 })
 
 describe('period card wording', () => {
@@ -106,15 +186,20 @@ describe('period card wording', () => {
 		).toBe('pages')
 	})
 
-	it("puts the period's total beside the day's field, an average said so", () => {
+	it("counts the period's total, saying what it is", () => {
 		expect(
-			periodTotalLabel(card('[goal::distance 8/30 km @week]'), 'sum')
-		).toBe('week 8')
+			periodCounter(card('[goal::distance 8/30 km @week]'), 'sum', 'this week')
+		).toEqual({ total: '8', help: 'Total for this week so far' })
 		expect(
-			periodTotalLabel(card('[goal::sleep 7,5/7 h @month]'), 'average')
-		).toBe('month avg 7,5')
-		expect(periodTotalLabel(card('[goal::<3h @week]'), null)).toBe('week 0m')
-		expect(periodTotalLabel(card('[goal::distance 8/30 km]'), 'sum')).toBeNull()
+			periodCounter(card('[goal::sleep 7,5/7 h @month]'), 'average', 'May')
+		).toEqual({ total: 'avg 7,5', help: 'Average for May so far' })
+		expect(periodCounter(card('[goal::<3h @week]'), null, 'this week')).toEqual(
+			{ total: '0m', help: 'Total for this week so far' }
+		)
+		expect(
+			periodCounter(card('[goal::distance 8/30 km]'), 'sum', 'today')
+		).toBeNull()
+		expect(dayCounterHelp('that day')).toBe('That day')
 	})
 
 	it("words the day's answer by outcome", () => {
