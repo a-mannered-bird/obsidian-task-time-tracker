@@ -4,7 +4,7 @@ import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView, selectDailyViewTab } from './support/dailyView'
 import { dayMarkTitle, dayNote, isoDateTime, promptDay } from './support/days'
 import { noticeWith } from './support/notices'
-import { timeField, typeTime } from './support/timePrompt'
+import { skipPreviousDayEnd, timeField, typeTime } from './support/timePrompt'
 import { relaunchObsidian } from './support/settings'
 import { resetVault } from './support/vault'
 
@@ -93,6 +93,13 @@ describe('daily target', function () {
 
 		// The first task of the day asks when the day actually started,
 		// counting minutes back from the task's start.
+		await skipPreviousDayEnd()
+		await browser.waitUntil(
+			async () =>
+				(await browser.$$('.modal-title').getElements()).length === 1 &&
+				(await browser.$('.modal-title').getText()) === 'Start of day',
+			{ timeoutMsg: 'no "Start of day" modal opened' }
+		)
 		const modals = await browser.$$('.modal-container').getElements()
 		const dayStart = modals[modals.length - 1]!.$('.modal')
 		await expect(dayStart.$('.modal-title')).toHaveText('Start of day')

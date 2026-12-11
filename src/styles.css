@@ -1189,3 +1189,23 @@ body.is-mobile .task-time-tracker-manager-modal .item-icon {
 .task-time-tracker-setting-indented {
 	padding-left: var(--size-4-6);
 }
+
+/* A prompt about something left undone, set apart from the usual ones. */
+.modal.task-time-tracker-warning-prompt {
+	border: 2px solid var(--text-warning);
+}
+
+.task-time-tracker-warning-prompt .modal-title {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.task-time-tracker-warning-prompt-icon {
+	display: inline-flex;
+	color: var(--text-warning);
+}
+
+.task-time-tracker-prompt-reminder {
+	color: var(--text-muted);
+}

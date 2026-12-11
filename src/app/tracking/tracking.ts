@@ -14,6 +14,7 @@ import { reportRun } from './handOffNotice'
 import { pickNoteTask } from 'app/vault/notePicker'
 import { currentTarget, noteIo, targetIo, wrote } from 'app/vault/target'
 import { commitSilently } from 'app/vault/editHistory'
+import { askPreviousDayEnd } from './frontmatterTime'
 
 type TrackingCommand = {
 	id: string
@@ -198,6 +199,7 @@ export async function runTrackingSteps(
 		prompts,
 		now: () => new Date(),
 		day: target.date,
+		endPreviousDay: () => askPreviousDayEnd(plugin, target.date),
 	})
 	const write = recorder.written()
 	reportRun(plugin, target, edit, notices, write, steps.length === 1)

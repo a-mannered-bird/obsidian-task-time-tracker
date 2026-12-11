@@ -241,7 +241,31 @@ export function fitRange(
 export type ClockPointer = { name: string; start: Date; lineIndex: number }
 
 /** A block of a note's timeline to bring into view. */
-export type TimelineReveal = { path: string; blockId: string }
+/**
+ * What the timeline is asked to show of a note: a block (outlined), or one
+ * end of the day's clocks, for a start or end of day being asked.
+ */
+export type TimelineReveal =
+	| BlockReveal
+	| { path: string; edge: 'start' | 'end' }
+
+export type BlockReveal = { path: string; blockId: string }
+
+/**
+ * Where the day's clocks begin or finish: the first start, or the last
+ * drawn end. Null without a clock.
+ */
+export function clocksEdge(
+	blocks: Pick<TimelineBlock, 'start' | 'end'>[],
+	edge: 'start' | 'end'
+): Date | null {
+	let found: Date | null = null
+	for (const block of blocks) {
+		const at = edge === 'start' ? block.start : block.end
+		if (!found || (edge === 'start' ? at < found : at > found)) found = at
+	}
+	return found
+}
 
 /**
  * The block of the clock a warning points at, with the line it is on now:

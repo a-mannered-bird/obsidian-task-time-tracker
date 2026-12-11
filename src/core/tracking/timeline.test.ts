@@ -40,6 +40,7 @@ import {
 	ZOOM_MAX,
 	ZOOM_MIN,
 	type SnapOptions,
+	clocksEdge,
 } from './timeline'
 import { plainNoticeText } from 'core/model/noticeText'
 
@@ -1134,5 +1135,20 @@ describe('revealPlacement', () => {
 			zoom: ZOOM_DEFAULT,
 			top: at(18),
 		})
+	})
+})
+
+describe('clocksEdge', () => {
+	const at = (h: number) => new Date(2026, 7, 3, h)
+	const blocks = [
+		{ start: at(9), end: at(10) },
+		{ start: at(7), end: at(8) },
+		{ start: at(20), end: at(22) },
+	]
+
+	it("finds the day's first start and last end", () => {
+		expect(clocksEdge(blocks, 'start')).toEqual(at(7))
+		expect(clocksEdge(blocks, 'end')).toEqual(at(22))
+		expect(clocksEdge([], 'end')).toBeNull()
 	})
 })

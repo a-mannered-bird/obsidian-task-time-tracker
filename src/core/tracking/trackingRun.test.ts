@@ -64,10 +64,15 @@ function fakeNote(lines: string[]) {
 		},
 		notify: (message) => notices.push(plainNoticeText(message)),
 	})
-	const run = (prompts: Prompts, steps: ToggleOptions[] = [{}]) =>
+	const run = (
+		prompts: Prompts,
+		steps: ToggleOptions[] = [{}],
+		endPreviousDay?: () => Promise<void>
+	) =>
 		applyTrackingSteps(io, steps, {
 			prompts,
 			now: () => now,
+			endPreviousDay,
 		})
 	return {
 		io,
@@ -114,6 +119,26 @@ describe('applyTrackingSteps', () => {
 			'- [ ] Walk the dog',
 		])
 		expect(note.timeTitles).toEqual(['Start of day'])
+	})
+
+	it('asks for the previous end of day once, before the start of day, only on the first clock', async () => {
+		const asked: string[] = []
+		const endPreviousDay = () => {
+			asked.push(`end, ${note.timeTitles.length} time prompts before`)
+			return Promise.resolve()
+		}
+		const note = fakeNote(['- [ ] Emails', '- [ ] Walk the dog'])
+		await note.run(
+			note.picking('Emails', undefined, { times: ['07:30'] }),
+			[{}],
+			endPreviousDay
+		)
+		expect(asked).toEqual(['end, 0 time prompts before'])
+		expect(note.timeTitles).toEqual(['Start of day'])
+
+		// The day has started: the next clock asks neither.
+		await note.run(note.picking('Walk the dog'), [{}], endPreviousDay)
+		expect(asked).toHaveLength(1)
 	})
 
 	it('writes nothing when the start of day is dismissed', async () => {

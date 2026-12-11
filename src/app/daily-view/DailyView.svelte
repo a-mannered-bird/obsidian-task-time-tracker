@@ -304,7 +304,9 @@
 		const file = app.vault.getFileByPath(path)
 		if (!file) return
 		await openNote(file)
-		await promptMissingDayMarks(plugin, { date, path, file }, missing)
+		await promptMissingDayMarks(plugin, { date, path, file }, missing, (mark) =>
+			reveal({ path, edge: mark })
+		)
 	}
 
 	async function openToday() {

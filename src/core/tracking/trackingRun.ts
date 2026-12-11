@@ -40,16 +40,19 @@ export const GONE_NOTICE = `${NOTICE_ICON.warning} The clock changed elsewhere, 
  * the prompts not answered yet. The write is compare-and-swap, redone the
  * same way when the note changes in between. Notices are held back until
  * the run ends, so the user only reads those of the run that counted.
- * The first clock of a note asks when the day actually started.
+ * The first clock of a note asks when the day actually started, after
+ * `endPreviousDay`, asked once: that is when the previous evening is still
+ * remembered.
  */
 export async function applyTrackingSteps(
 	io: NoteIo,
 	steps: ToggleOptions[],
-	context: ToggleContext
+	context: ToggleContext & { endPreviousDay?: () => Promise<void> }
 ): Promise<void> {
 	const notify = (message: string) => context.prompts.notify(message)
 	const recorded: Answer[] = []
 	let dayStart: Date | null = null
+	let previousDayAsked = false
 	let failedWrites = 0
 	for (;;) {
 		const base = await io.read()
@@ -89,6 +92,10 @@ export async function applyTrackingSteps(
 		const firstClock = firstClockOfDay(base, after)
 		if (firstClock) {
 			if (!dayStart) {
+				if (!previousDayAsked) {
+					previousDayAsked = true
+					await context.endPreviousDay?.()
+				}
 				dayStart = await context.prompts.promptTime(
 					firstDayStartRequest(firstClock, context.day ?? firstClock)
 				)

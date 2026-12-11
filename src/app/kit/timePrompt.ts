@@ -1,4 +1,4 @@
-import { Modal, Setting, type App } from 'obsidian'
+import { Modal, setIcon, Setting, type App, type IconName } from 'obsidian'
 import type { TimeRequest } from 'core/tracking/toggle'
 import {
 	describeTypedTime,
@@ -17,6 +17,13 @@ type Request = TimeRequest & {
 	 * then names the day even when it is today.
 	 */
 	timeOnly?: Date
+	/**
+	 * Set apart from the usual prompts, in the warning color with this icon
+	 * before the title: a question about something left undone.
+	 */
+	warning?: IconName
+	/** A muted line under the description, such as what the time opens on. */
+	reminder?: string
 }
 
 /** Shift-clicking a stepper moves by this many minutes. */
@@ -59,8 +66,22 @@ class TimePromptModal extends Modal {
 	onOpen(): void {
 		const { request, contentEl } = this
 		this.setTitle(request.title)
+		if (request.warning) {
+			this.modalEl.addClass('task-time-tracker-warning-prompt')
+			const iconEl = this.titleEl.createSpan({
+				cls: 'task-time-tracker-warning-prompt-icon',
+			})
+			setIcon(iconEl, request.warning)
+			this.titleEl.prepend(iconEl)
+		}
 		if (request.description) {
 			contentEl.createEl('p', { text: request.description })
+		}
+		if (request.reminder) {
+			contentEl.createEl('p', {
+				cls: 'task-time-tracker-prompt-reminder',
+				text: request.reminder,
+			})
 		}
 
 		const choice = contentEl.createDiv({ cls: 'task-time-tracker-time-choice' })

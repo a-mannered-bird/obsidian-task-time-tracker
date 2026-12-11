@@ -92,6 +92,23 @@ async function topModal() {
 	return containers[containers.length - 1]?.$('.modal')
 }
 
+/** The top modal once its title ends so (a day's name in it depends on the date). */
+async function modalEndingWith(suffix: string) {
+	await browser.waitUntil(
+		async () =>
+			((await (await topModal())?.$('.modal-title').getText()) ?? '').endsWith(
+				suffix
+			),
+		{ timeoutMsg: `no modal ending with "${suffix}" opened` }
+	)
+	const modal = await topModal()
+	assert.ok(modal)
+	await expect(modal.$('.modal-title')).toHaveText(
+		expect.stringContaining(suffix)
+	)
+	return modal
+}
+
 /**
  * The top modal once it is the one titled so: a modal opened by a click
  * takes a moment, and the one it replaces lingers while closing.
@@ -176,6 +193,49 @@ describe('tracker tab', function () {
 		if (this.currentTest?.state === 'failed') {
 			console.warn(`Last hover: ${await lastHoverLog()}`)
 		}
+	})
+
+	it("asks for yesterday's missing end of day before today's start", async function () {
+		const yesterday = dayNote(-1)
+		const yesterdayBefore = [
+			'- [ ] Chores',
+			`      [clock::${yesterday.date}T20:00:00--${yesterday.date}T21:00:00]`,
+			'',
+		].join('\n')
+		await obsidianPage.write(yesterday.path, yesterdayBefore)
+		const content = await writeToday(['- [ ] Chores'])
+		await openTracker()
+
+		await button('Start Chores').click()
+		// Set apart from the usual prompts, and asked as a time of day.
+		const end = await modalEndingWith('has no end of day')
+		await expect(end).toHaveElementClass('task-time-tracker-warning-prompt')
+		await expect(end.$('p')).toHaveText(
+			expect.stringContaining('When did that day end?')
+		)
+		// What the time opens on.
+		await expect(end.$('p*=The last task')).toHaveText(
+			'The last task, "Chores", ended at 21:00.'
+		)
+		await typeTime(end, '22:30')
+		await end.$('button=OK').click()
+		await expect(noticeWith('End of day set to')).toBeDisplayed()
+
+		await answerStartOfDay('07:30')
+		await waitForChange(content)
+		assert.strictEqual(
+			await obsidianPage.read(yesterday.path),
+			[
+				'---',
+				`day_end: ${yesterday.date}T22:30:00`,
+				'---',
+				yesterdayBefore,
+			].join('\n')
+		)
+		assert.match(
+			await obsidianPage.read(today.path),
+			new RegExp(`^---\\nday_start: ${today.date}T07:30:00\\n---\\n`)
+		)
 	})
 
 	it('starts a task, adds one alongside, then switches to a third', async function () {

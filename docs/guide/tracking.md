@@ -81,7 +81,7 @@ A metric with a goal for the day and one for the week shows a single bar, the da
 
 ### Start and end of day
 
-The start and end of day frame your day for the statistics (see [Note format](note-format.md#day-properties)). Starting the first task of a note without a start of day asks when your day started. **End day**:
+The start and end of day frame your day for the statistics (see [Note format](note-format.md#day-properties)). Starting the first task of a note without a start of day asks when your day started. If your last day with clocks was left without an end of day (you forgot **End day**), you are first asked when that day ended, in a prompt framed in the warning color (orange in the default theme), naming that day and its last task with the time it ended, which the prompt opens on; **Cancel** leaves it for later, and the task starts either way. Days still missing a start or end are listed in the gear menu (see [Warnings](task-management.md#warnings)). **End day**:
 
 1. asks when the day ended;
 2. stops the clocks still running at that time;

@@ -17,7 +17,9 @@ import {
 	formatFullDay,
 	pastDayEndDefault,
 } from './typedTime'
-import { isSameDay } from 'core/notes/dailyNotes'
+import { addDays, isSameDay, startOfDay } from 'core/notes/dailyNotes'
+import { formatTimeOfDay } from './timeline'
+import type { IndexedNote } from 'core/index/vaultTaskIndex'
 import { NOTICE_ICON } from 'core/model/noticeText'
 
 export type DayMark = 'start' | 'end'
@@ -155,6 +157,72 @@ export function describeMarkChanges(
 export function describeMarkSet(mark: DayMark, at: Date, now: Date): string {
 	const when = atTime(at, now)
 	return `${LABEL[mark]} set to ${when.startsWith('at ') ? when.slice(3) : when}.`
+}
+
+/**
+ * The note whose end of day the first clock of `day` asks for: the latest
+ * earlier note with clocks, when it has no end of day. One with a clock
+ * still running is left to its own card, whose stop asks for the end.
+ */
+export function previousDayToEnd<
+	Note extends Pick<IndexedNote, 'date' | 'tasks' | 'dayEnd'>,
+>(notes: Note[], day: Date): Note | null {
+	const before = startOfDay(day)
+	let latest: Note | null = null
+	for (const note of notes) {
+		if (note.date >= before) continue
+		if (!note.tasks.some((task) => task.clocks.length > 0)) continue
+		if (!latest || note.date > latest.date) latest = note
+	}
+	if (!latest || latest.dayEnd || latest.tasks.some(isRunning)) return null
+	return latest
+}
+
+/** The title and text of the prompt asking for that end of day. */
+export function previousDayEndQuestion(
+	noteDay: Date,
+	today: Date
+): { title: string; description: string } {
+	return {
+		title: `${formatFullDay(noteDay, today)} has no end of day`,
+		description:
+			"When did that day end? Until it has an end, the statistics will ignore some of this day's data.",
+	}
+}
+
+/**
+ * What a past day's start or end prompt opens on, said in words: the first
+ * task and when it started, or the last one and when it ended. Null without
+ * a clock to name.
+ */
+export function dayMarkReminder(
+	tasks: Task[],
+	mark: DayMark,
+	noteDay: Date
+): string | null {
+	let found: { name: string; at: Date } | null = null
+	for (const task of tasks) {
+		for (const clock of task.clocks) {
+			const at = mark === 'start' ? clock.start : clock.end
+			if (!at) continue
+			const better =
+				mark === 'start' ? at < (found?.at ?? at) : at > (found?.at ?? at)
+			if (!found || better) found = { name: task.name, at }
+		}
+	}
+	if (!found) return null
+	const [which, verb] =
+		mark === 'start' ? ['first', 'started'] : ['last', 'ended']
+	return `The ${which} task, "${found.name}", ${verb} ${whenOnDay(found.at, noteDay)}.`
+}
+
+/** `at 21:00`, `at 02:27 the next day`, relative to the note's day. */
+function whenOnDay(at: Date, noteDay: Date): string {
+	const time = `at ${formatTimeOfDay(at)}`
+	if (isSameDay(at, noteDay)) return time
+	if (isSameDay(at, addDays(noteDay, 1))) return `${time} the next day`
+	if (isSameDay(at, addDays(noteDay, -1))) return `${time} the day before`
+	return `on ${formatFullDay(at, noteDay)} ${time}`
 }
 
 /** Where a past day starts when nothing says otherwise. */

@@ -116,7 +116,7 @@ describe('issues in the daily view', function () {
 		await gear().click()
 		const days = browser
 			.$('.menu')
-			.$('.menu-item-title=2 days without a start or end of day')
+			.$('.menu-item-title=Issues: 2 days without a start or end of day')
 		await expect(days).toBeDisplayed()
 		await days.click()
 
@@ -136,11 +136,23 @@ describe('issues in the daily view', function () {
 		await expect(start.$('.modal-title')).toHaveText(
 			expect.stringContaining('August 1')
 		)
+		// The timeline shows the day's first clocks behind it, and the prompt
+		// says which one its time opens on.
+		await expect(browser.$('button[role="tab"]=Timeline')).toHaveAttribute(
+			'aria-selected',
+			'true'
+		)
+		await expect(start.$('p*=The first task')).toHaveText(
+			'The first task, "Workout", started at 07:00.'
+		)
 		await typeTime(start, '07:30')
 		await start.$('button=OK').click()
 		await expect(noticeWith('Start of day set to')).toBeDisplayed()
 
 		const end = await promptEndingWith('end?')
+		await expect(end.$('p*=The last task')).toHaveText(
+			'The last task, "Email", ended at 11:00.'
+		)
 		await typeTime(end, '18:00')
 		await end.$('button=OK').click()
 		await expect(noticeWith('End of day set to')).toBeDisplayed()

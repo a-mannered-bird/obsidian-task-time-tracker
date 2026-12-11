@@ -13,7 +13,10 @@ import {
 	DAY_MARK_PROPERTY,
 	dayMarkQuestion,
 	describeMarkSet,
+	dayMarkReminder,
 	pastDayMarkDefault,
+	previousDayEndQuestion,
+	previousDayToEnd,
 	type DayMark,
 } from 'core/tracking/dayBoundaries'
 import { formatTimeOfDay } from 'core/tracking/timeline'
@@ -69,7 +72,14 @@ export function registerFrontmatterTimeCommands(plugin: TaskTimeTracker) {
  * (minutes before now mean nothing there), opening on `pastDayMarkDefault`;
  * `endingDay` for End day.
  */
-type MarkPrompt = { past: boolean; endingDay?: boolean }
+type MarkPrompt = {
+	past: boolean
+	endingDay?: boolean
+	/** Asked unprompted about a day left without it: set apart, in its own words. */
+	question?: { title: string; description: string }
+	/** Say which clock the time opens on (`dayMarkReminder`). */
+	remind?: boolean
+}
 
 function markPrompt(
 	plugin: TaskTimeTracker,
@@ -100,17 +110,53 @@ export async function promptEndOfDay(
 	return promptDayMark(plugin, target, 'end', markPrompt(plugin, target, true))
 }
 
+const DAY_MARK_ICON: Record<DayMark, IconName> = {
+	start: 'sunrise',
+	end: 'sunset',
+}
+
+/**
+ * Before the first clock of `today` asks when the day started, ask the
+ * latest earlier note with clocks for the end of day it lacks, if it does
+ * (`previousDayToEnd`).
+ */
+export async function askPreviousDayEnd(
+	plugin: TaskTimeTracker,
+	today: Date
+): Promise<void> {
+	await plugin.vaultTasks.ensureBuilt()
+	const note = previousDayToEnd(plugin.vaultTasks.notes(), today)
+	const file = note && plugin.app.vault.getFileByPath(note.path)
+	if (!note || !file) return
+	await promptDayMark(
+		plugin,
+		{ date: note.date, path: note.path, file },
+		'end',
+		{
+			past: true,
+			question: previousDayEndQuestion(note.date, new Date()),
+			remind: true,
+		}
+	)
+}
+
 /**
  * Ask a note for the start and end of day it lacks, start first, as the
- * daily view's controls do; dismissing one still asks the next.
+ * daily view's controls do, saying which clock each opens on; dismissing
+ * one still asks the next. `showing` is told each one before it is asked.
  */
 export async function promptMissingDayMarks(
 	plugin: TaskTimeTracker,
 	target: DailyTarget,
-	missing: DayMark[]
+	missing: DayMark[],
+	showing: (mark: DayMark) => void
 ): Promise<void> {
 	for (const mark of missing) {
-		await promptDayMark(plugin, target, mark, markPrompt(plugin, target))
+		showing(mark)
+		await promptDayMark(plugin, target, mark, {
+			...markPrompt(plugin, target),
+			remind: true,
+		})
 	}
 }
 
@@ -162,11 +208,17 @@ export async function promptDayMark(
 					how.endingDay
 				)
 			: undefined,
-		title: dayMarkQuestion(mark, target.date, new Date()),
+		title:
+			how.question?.title ?? dayMarkQuestion(mark, target.date, new Date()),
 		description:
-			mark === 'start' && dayEnd
+			how.question?.description ??
+			(mark === 'start' && dayEnd
 				? `No later than the end of day, ${formatTimeOfDay(dayEnd)}.`
-				: undefined,
+				: undefined),
+		warning: how.question ? DAY_MARK_ICON[mark] : undefined,
+		reminder: how.remind
+			? (dayMarkReminder(tasks, mark, target.date) ?? undefined)
+			: undefined,
 		verb: 'Set',
 		parse: (text, now) =>
 			mark === 'end'

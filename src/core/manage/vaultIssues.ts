@@ -119,12 +119,13 @@ export function describeVaultIssues(issues: VaultIssues): string | null {
 
 /**
  * The menu entry listing the days without a start or end of day, naming
- * only what they all lack: `3 days without an end of day`. Null without any.
+ * only what they all lack: `Issues: 3 days without an end of day`. Null
+ * without any.
  */
 export function describeDayIssues(days: DayIssue[]): string | null {
 	if (days.length === 0) return null
 	const missing = new Set(days.flatMap((day) => day.missing))
-	return `${plural(days.length, 'day')} without ${missingMarks(missing, 'a')}`
+	return `Issues: ${plural(days.length, 'day')} without ${missingMarks(missing, 'a')}`
 }
 
 /** A day's entry in that list: `Thursday, December 10: no end of day`. */

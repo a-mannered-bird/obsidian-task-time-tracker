@@ -46,17 +46,44 @@ export async function setTimeInput(
 	await expect(field).toHaveValue(time)
 }
 
+const PREVIOUS_DAY_END = 'has no end of day'
+
+async function topModalTitle(): Promise<string | null> {
+	const titles = await browser.$$('.modal-title').getElements()
+	const top = titles[titles.length - 1]
+	return top === undefined ? null : top.getText()
+}
+
+/**
+ * Cancel the question the first clock of today asks first when the latest
+ * earlier note with clocks has no end of day, as the fixture's notes do;
+ * nothing when it is not asked. Answering it is the tracking spec's job.
+ */
+export async function skipPreviousDayEnd() {
+	await browser.waitUntil(
+		async () => {
+			const title = await topModalTitle()
+			return title === 'Start of day' || !!title?.endsWith(PREVIOUS_DAY_END)
+		},
+		{ timeoutMsg: 'no start of day or previous end of day modal opened' }
+	)
+	if (!(await topModalTitle())?.endsWith(PREVIOUS_DAY_END)) return
+	const modals = await browser.$$('.modal-container').getElements()
+	const modal = modals[modals.length - 1]!.$('.modal')
+	await expect(modal.$('.modal-title')).toHaveText(
+		expect.stringContaining(PREVIOUS_DAY_END)
+	)
+	await modal.$('button=Cancel').click()
+}
+
 /**
  * Answer the prompt the first clock of a note opens: the time of day typed
  * when given, else the task's own start it opens on.
  */
 export async function answerStartOfDay(time?: string) {
+	await skipPreviousDayEnd()
 	await browser.waitUntil(
-		async () => {
-			const titles = await browser.$$('.modal-title').getElements()
-			const top = titles[titles.length - 1]
-			return top !== undefined && (await top.getText()) === 'Start of day'
-		},
+		async () => (await topModalTitle()) === 'Start of day',
 		{ timeoutMsg: 'no "Start of day" modal opened' }
 	)
 	const modals = await browser.$$('.modal-container').getElements()

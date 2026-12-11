@@ -55,6 +55,7 @@
 		nudgeTimes,
 		outsideDayBlocks,
 		rememberView,
+		clocksEdge,
 		revealPlacement,
 		sameTaskOverlaps,
 		sameTimes,
@@ -70,6 +71,7 @@
 		type NoteView,
 		type SnapOptions,
 		type TimelineBlock,
+		type BlockReveal,
 		type TimelineReveal,
 	} from 'core/tracking/timeline'
 	import type {
@@ -141,7 +143,7 @@
 	/** Block chosen by a long press on touch screens; its edges grow. */
 	let selectedId = $state<string | null>(null)
 	/** The block marked after being asked for, until the next press. */
-	let revealed = $state.raw<TimelineReveal | null>(null)
+	let revealed = $state.raw<BlockReveal | null>(null)
 
 	let canvas = $state<HTMLElement>()
 	let toolbar = $state<HTMLElement>()
@@ -1055,6 +1057,23 @@
 		})
 	}
 
+	/**
+	 * At the default zoom, the first clock a quarter down the view or the
+	 * last one's end three quarters down, for a start or end of day asked.
+	 */
+	function placeOnEdge(current: DailyLog, edge: 'start' | 'end') {
+		const at = clocksEdge(shown, edge)
+		if (!at) {
+			placeAsLeft(current)
+			return
+		}
+		void place(current.file.path, async () => {
+			zoom = ZOOM_DEFAULT
+			await tick()
+			scrollToTime(at, edge === 'start' ? 0.25 : 0.75)
+		})
+	}
+
 	function placeOnBlock(path: string, block: TimelineBlock) {
 		void place(path, async () => {
 			if (!axis || !scroller) return
@@ -1073,6 +1092,12 @@
 		if (!log || !canvas) return
 		const path = log.file.path
 		const asked = reveal?.path === path ? reveal : null
+		if (asked && 'edge' in asked) {
+			revealed = null
+			placeOnEdge(log, asked.edge)
+			onrevealed()
+			return
+		}
 		const block = asked && shown.find((other) => other.id === asked.blockId)
 		if (asked && block) {
 			revealed = asked

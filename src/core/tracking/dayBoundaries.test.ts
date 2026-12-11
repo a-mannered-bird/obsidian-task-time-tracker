@@ -9,7 +9,10 @@ import {
 	dayMarkQuestion,
 	lacksDayEnd,
 	keepDayStartOnFirstClock,
+	dayMarkReminder,
 	firstClockOfDay,
+	previousDayEndQuestion,
+	previousDayToEnd,
 	withDayStart,
 } from './dayBoundaries'
 
@@ -264,5 +267,86 @@ describe('dayMarkQuestion', () => {
 		expect(dayMarkQuestion('start', new Date(2025, 11, 31), today)).toBe(
 			'When does the tracking period of Wednesday, December 31, 2025 start?'
 		)
+	})
+})
+
+describe('previousDayToEnd', () => {
+	const note = (day: number, body: string[], dayEnd: Date | null = null) => ({
+		path: `2026-12-${day}.md`,
+		date: new Date(2026, 11, day),
+		tasks: parseTasks(body),
+		dayEnd,
+	})
+	const clocked = (day: number) => {
+		const date = `2026-12-${String(day).padStart(2, '0')}`
+		return ['- [ ] Write', `      [clock::${date}T09:00:00--${date}T10:00:00]`]
+	}
+	const today = new Date(2026, 11, 11, 8, 0)
+
+	it('picks the latest earlier note with clocks, skipping those without', () => {
+		const picked = previousDayToEnd(
+			[
+				note(8, clocked(8)),
+				note(9, clocked(9)),
+				// Goals only: no day to end.
+				note(10, ['- [ ] Read', '      [goal::pages 0/20]']),
+				note(11, []),
+			],
+			today
+		)
+		expect(picked?.path).toBe('2026-12-9.md')
+	})
+
+	it('asks nothing when that note has an end of day or a clock still running', () => {
+		expect(
+			previousDayToEnd(
+				[note(8, clocked(8)), note(9, clocked(9), new Date(2026, 11, 9, 22))],
+				today
+			)
+		).toBeNull()
+		expect(
+			previousDayToEnd(
+				[note(9, ['- [ ] Write', '      [clock::2026-12-09T22:00:00]'])],
+				today
+			)
+		).toBeNull()
+	})
+})
+
+describe('previousDayEndQuestion', () => {
+	it('names the day without an end', () => {
+		expect(
+			previousDayEndQuestion(new Date(2026, 11, 10), new Date(2026, 11, 11))
+				.title
+		).toBe('Thursday, December 10 has no end of day')
+	})
+})
+
+describe('dayMarkReminder', () => {
+	const day = new Date(2026, 11, 10)
+	const tasks = parseTasks([
+		'- [ ] Write',
+		'      [clock::2026-12-10T09:00:00--2026-12-10T11:00:00]',
+		'- [ ] Late call',
+		'      [clock::2026-12-10T23:30:00--2026-12-11T02:27:00]',
+		'- [ ] Running',
+		'      [clock::2026-12-10T08:15:00]',
+	])
+
+	it('names the first task and when it started, for a start of day', () => {
+		// A running clock still started: it counts.
+		expect(dayMarkReminder(tasks, 'start', day)).toBe(
+			'The first task, "Running", started at 08:15.'
+		)
+	})
+
+	it('names the last task and when it ended, saying when it is the next day', () => {
+		expect(dayMarkReminder(tasks, 'end', day)).toBe(
+			'The last task, "Late call", ended at 02:27 the next day.'
+		)
+	})
+
+	it('says nothing without a clock to name', () => {
+		expect(dayMarkReminder(parseTasks(['- [ ] Write']), 'end', day)).toBeNull()
 	})
 })

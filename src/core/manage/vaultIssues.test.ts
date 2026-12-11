@@ -127,13 +127,13 @@ describe('describeDayIssues', () => {
 	it('names only what all the days lack', () => {
 		expect(
 			describeDayIssues([dayIssue(3, ['end']), dayIssue(2, ['end'])])
-		).toBe('2 days without an end of day')
+		).toBe('Issues: 2 days without an end of day')
 		expect(describeDayIssues([dayIssue(3, ['start'])])).toBe(
-			'1 day without a start of day'
+			'Issues: 1 day without a start of day'
 		)
 		expect(
 			describeDayIssues([dayIssue(3, ['end']), dayIssue(2, ['start'])])
-		).toBe('2 days without a start or end of day')
+		).toBe('Issues: 2 days without a start or end of day')
 		expect(describeDayIssues([])).toBeNull()
 	})
 
