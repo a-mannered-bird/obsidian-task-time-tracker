@@ -278,6 +278,10 @@ describe('goals tab', function () {
 		await expect(
 			browser.$('.prompt input[placeholder^="Which goal for Games?"]')
 		).toBeDisplayed()
+		await browser.keys([...'Time'])
+		await expect(picker.$('.suggestion-item.is-selected')).toHaveText(
+			expect.stringContaining('Time')
+		)
 		await browser.keys('Enter')
 		const prompt = await topModal()
 		await expect(prompt.$('.modal-title')).toHaveText('Time goal for Games')
@@ -622,24 +626,52 @@ describe('goals tab', function () {
 			'.prompt input[placeholder^="Which goal for Read?"]'
 		)
 		await expect(metricInput).toBeDisplayed()
+		// Creating comes first, before anything is typed.
+		await expect(browser.$('.prompt .suggestion-item.is-selected')).toHaveText(
+			'New goal…'
+		)
 		await browser.keys([...'pages'])
 		await expect(browser.$('.prompt .suggestion-item.is-selected')).toHaveText(
-			'New metric "pages"'
+			'New goal "pages"…'
 		)
 		await browser.keys('Enter')
 
-		const prompt = await topModal()
-		await expect(prompt.$('.modal-title')).toHaveText('pages goal for Read')
-		await prompt.$('input[type="text"]').setValue('20 pages')
-		await expect(prompt.$('input[type="text"]')).toHaveValue('20 pages')
-		await prompt.$('button=OK').click()
+		const form = await topModal()
+		await expect(form.$('.modal-title')).toHaveText('New goal for Read')
+		await expect(form.$('input[aria-label="Name"]')).toHaveValue('pages')
+		await expect(form.$('select[aria-label="Type"]')).toHaveValue('metric')
+		const targetUnit = form.$('input[aria-label="Target and unit"]')
+		await targetUnit.setValue('20 pages')
+		await expect(targetUnit).toHaveValue('20 pages')
+		const totalShows = form.$('select[aria-label="Total shows"]')
+		await expect(totalShows).toHaveValue('default')
+		await totalShows.selectByAttribute('value', 'last')
+		await expect(totalShows).toHaveValue('last')
+		await form.$('button=Add goal').click()
 
-		const written = await waitForChange(content)
-		assert.deepStrictEqual(written.split('\n'), [
-			'- [ ] Read',
-			'      [goal::pages /20 pages]',
-			'',
-		])
+		try {
+			const written = await waitForChange(content)
+			assert.deepStrictEqual(written.split('\n'), [
+				'- [ ] Read',
+				'      [goal::pages /20 pages]',
+				'',
+			])
+			assert.deepStrictEqual(
+				await browser.executeObsidian(
+					({ plugins }) =>
+						plugins.obsidianTaskTimeTracker.settings.metricSettings.pages
+				),
+				{ rule: 'last' }
+			)
+		} finally {
+			await browser.executeObsidian(async ({ plugins }) => {
+				const plugin = plugins.obsidianTaskTimeTracker
+				const others = { ...plugin.settings.metricSettings }
+				delete others.pages
+				plugin.settings.metricSettings = others
+				await plugin.saveSettings()
+			})
+		}
 		await expect(field('Target of Read · pages')).toHaveValue('20')
 	})
 
