@@ -20,11 +20,17 @@
 	margin-top: var(--size-4-2);
 }
 
+/* Sticky, so the category of the icons scrolled through stays named. */
 .task-time-tracker-icon-section-title {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: var(--modal-background);
+	padding: var(--size-4-1) 0;
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
 	font-weight: var(--font-semibold);
-	margin: var(--size-4-2) 0 var(--size-4-1);
+	margin: var(--size-4-1) 0 0;
 }
 
 .task-time-tracker-icon-grid {

@@ -41,7 +41,7 @@ export function pickIcon(
 	})
 }
 
-/** All icons draw in batches as the grid scrolls: 1,500 at once is slow on phones. */
+/** The icons draw in batches as the grid scrolls: 2,500 at once is slow on phones. */
 const BATCH = 240
 
 const ARROWS: Record<string, GridMove> = {
@@ -140,44 +140,54 @@ class IconPickerModal extends Modal {
 		this.resultsEl.empty()
 		this.resultsEl.scrollTop = 0
 		this.cellEls = []
-		this.gridEls = this.sections.map((section) => {
-			const group = this.resultsEl.createDiv({
-				cls: 'task-time-tracker-icon-section',
-			})
-			if (section.title) {
-				group.createDiv({
-					cls: 'task-time-tracker-icon-section-title',
-					text: section.title,
-				})
-			}
-			const unavailable = section.cells.find(
-				(cell) => cell.kind === 'icon' && !cell.available
-			)
-			const grid = group.createDiv({
-				cls: 'task-time-tracker-icon-grid',
-				attr: { role: 'group', 'aria-label': section.title ?? 'Matches' },
-			})
-			if (unavailable?.kind === 'icon') {
-				group.createDiv({
-					cls: 'task-time-tracker-icon-unavailable',
-					text: `${iconName(unavailable.id)}: not available on this device`,
-				})
-			}
-			return grid
-		})
+		this.gridEls = []
 		const first = this.query.trim() ? 1 : 0
 		this.active = Math.min(first, this.shown.length - 1)
 		this.renderUpTo(BATCH)
 		this.highlight()
 	}
 
-	/** Draws the cells up to `count`, past those already drawn. */
+	/**
+	 * Draws the cells up to `count`, past those already drawn. A section is
+	 * created with its first cell: empty headers waiting below the drawn
+	 * cells would keep the scroll from reaching the end that draws more.
+	 */
 	private renderUpTo(count: number): void {
 		const end = Math.min(count, this.shown.length)
 		for (let index = this.cellEls.length; index < end; index++) {
 			const { cell, section } = this.shown[index]!
-			this.cellEls.push(this.renderCell(this.gridEls[section]!, cell, index))
+			const grid = (this.gridEls[section] ??= this.renderSection(
+				this.sections[section]!
+			))
+			this.cellEls.push(this.renderCell(grid, cell, index))
 		}
+	}
+
+	/** A section's title, its grid, returned, and the unavailable icon's note. */
+	private renderSection(section: IconSection): HTMLElement {
+		const group = this.resultsEl.createDiv({
+			cls: 'task-time-tracker-icon-section',
+		})
+		if (section.title) {
+			group.createDiv({
+				cls: 'task-time-tracker-icon-section-title',
+				text: section.title,
+			})
+		}
+		const grid = group.createDiv({
+			cls: 'task-time-tracker-icon-grid',
+			attr: { role: 'group', 'aria-label': section.title ?? 'Matches' },
+		})
+		const unavailable = section.cells.find(
+			(cell) => cell.kind === 'icon' && !cell.available
+		)
+		if (unavailable?.kind === 'icon') {
+			group.createDiv({
+				cls: 'task-time-tracker-icon-unavailable',
+				text: `${iconName(unavailable.id)}: not available on this device`,
+			})
+		}
+		return grid
 	}
 
 	private renderNearEnd(): void {

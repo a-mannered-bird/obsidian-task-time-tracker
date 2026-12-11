@@ -55,7 +55,7 @@ const idsOf = (cells: IconCell[]) =>
 	cells.map((cell) => (cell.kind === 'none' ? 'none' : cell.id))
 
 describe('iconSections', () => {
-	it('offers Current with None, Used, then every icon by name', () => {
+	it('offers Current with None, Used, then the icons by name', () => {
 		const sections = sectionsOf({
 			current: 'lucide-heart',
 			used: [
@@ -64,10 +64,9 @@ describe('iconSections', () => {
 				{ id: 'lucide-dumbbell', color: 'green' },
 			],
 		})
-		expect(sections.map((section) => section.title)).toEqual([
+		expect(sections.map((section) => section.title).slice(0, 2)).toEqual([
 			'Current',
 			'Used',
-			'All icons',
 		])
 		expect(idsOf(sections[0]!.cells)).toEqual(['lucide-heart', 'none'])
 		// The current icon is not repeated; a shared one keeps its first color.
@@ -80,19 +79,25 @@ describe('iconSections', () => {
 				available: true,
 			},
 		])
-		expect(idsOf(sections[2]!.cells)).toEqual([
-			'lucide-briefcase',
-			'lucide-dumbbell',
-			'lucide-heart',
-			'lucide-heart-pulse',
+	})
+
+	it('lists every icon under each of its categories, by label, then Other', () => {
+		const sections = sectionsOf({}).slice(1)
+		expect(
+			sections.map(({ title, cells }) => [title, ...idsOf(cells)])
+		).toEqual([
+			['Medical', 'lucide-heart-pulse'],
+			['Social', 'lucide-heart'],
+			['Sports', 'lucide-dumbbell', 'lucide-heart-pulse'],
+			['Other', 'lucide-briefcase'],
 		])
 	})
 
-	it('marks None current without an icon, and leaves out an empty Used', () => {
-		const sections = sectionsOf({})
+	it('marks None current without an icon, and leaves out an empty Used and Other', () => {
+		const sections = sectionsOf({ ids: ['lucide-heart'] })
 		expect(sections.map((section) => section.title)).toEqual([
 			'Current',
-			'All icons',
+			'Social',
 		])
 		expect(sections[0]!.cells).toEqual([{ kind: 'none', current: true }])
 	})
@@ -176,7 +181,7 @@ describe('iconSections', () => {
 		])
 	})
 
-	it('shows the category browsed in place of All icons, and searches in it', () => {
+	it('shows only the category browsed, and searches in it', () => {
 		const sections = sectionsOf({ category: 'sports' })
 		expect(sections.map((section) => section.title)).toEqual([
 			'Current',

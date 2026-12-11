@@ -41,8 +41,10 @@ export type IconPickerInput = {
 }
 
 /**
- * The picker's sections: Current with None, Used, then the icons of the
- * category browsed (All icons without one) by name. While searching, None
+ * The picker's sections: Current with None, Used, then the icons by name:
+ * those of the category browsed, or without one a section per category,
+ * by label, and Other for the icons Lucide gives none. An icon in several
+ * categories shows in each, as on Lucide's site. While searching, None
  * and the icons of that category matching every word typed, in three
  * tiers: names having words that start with each, best first; then, by
  * name, icons whose tags or category labels complete the words; last, the
@@ -99,14 +101,50 @@ export function iconSections({
 		seen.add(id)
 		return [cell(id, color)]
 	})
+	const uncategorized = category === null ? other(browsed, metadata) : []
+	const browsing =
+		category === null
+			? [
+					...byCategory(browsed, metadata),
+					...(uncategorized.length
+						? [{ title: 'Other', ids: uncategorized }]
+						: []),
+				]
+			: [{ title: categoryLabel(category), ids: browsed }]
 	return [
 		{ title: 'Current', cells: currentCells },
 		...(usedCells.length ? [{ title: 'Used', cells: usedCells }] : []),
-		{
-			title: category === null ? 'All icons' : categoryLabel(category),
-			cells: browsed.map((id) => cell(id)),
-		},
+		...browsing.map(({ title, ids }) => ({
+			title,
+			cells: ids.map((id) => cell(id)),
+		})),
 	]
+}
+
+/** The icons, in their order, under each of their categories, by label. */
+function byCategory(
+	ids: string[],
+	metadata: (id: string) => IconMetadata | undefined
+): { id: string; title: string; ids: string[] }[] {
+	const inCategory = new Map<string, string[]>()
+	for (const id of ids) {
+		for (const category of metadata(id)?.categories ?? []) {
+			const list = inCategory.get(category)
+			if (list) list.push(id)
+			else inCategory.set(category, [id])
+		}
+	}
+	return [...inCategory]
+		.map(([id, ids]) => ({ id, title: categoryLabel(id), ids }))
+		.sort((a, b) => a.title.localeCompare(b.title))
+}
+
+/** The icons Lucide puts in no category, such as those newer than its data. */
+function other(
+	ids: string[],
+	metadata: (id: string) => IconMetadata | undefined
+): string[] {
+	return ids.filter((id) => !metadata(id)?.categories.length)
 }
 
 type Scored = { id: string; score: number }
@@ -136,15 +174,11 @@ export function iconCategories(
 	ids: string[],
 	metadata: (id: string) => IconMetadata | undefined
 ): IconCategory[] {
-	const counts = new Map<string, number>()
-	for (const id of ids) {
-		for (const category of metadata(id)?.categories ?? []) {
-			counts.set(category, (counts.get(category) ?? 0) + 1)
-		}
-	}
-	return [...counts]
-		.map(([id, count]) => ({ id, label: categoryLabel(id), count }))
-		.sort((a, b) => a.label.localeCompare(b.label))
+	return byCategory(ids, metadata).map(({ id, title, ids }) => ({
+		id,
+		label: title,
+		count: ids.length,
+	}))
 }
 
 export type GridMove = 'left' | 'right' | 'up' | 'down'

@@ -2015,9 +2015,29 @@ describe('tracker tab', function () {
 		const manager = await modalTitled('Manage tracking data')
 		await manager.$('button[aria-label="Icon of #work"]').click()
 		const picker = await modalTitled('Icon of #work')
-		await expect(
-			picker.$('div[role="group"][aria-label="All icons"]')
-		).toExist()
+		// The icons come by category, by label, drawn as the grid scrolls.
+		const first = picker.$('div[role="group"][aria-label="Accessibility"]')
+		await expect(first).toExist()
+		const weather = picker.$('div[role="group"][aria-label="Weather"]')
+		await browser.waitUntil(
+			async () => {
+				await browser.execute(
+					(grid) => {
+						const results = grid.parentElement?.parentElement
+						if (results) results.scrollTop = results.scrollHeight
+					},
+					await first.getElement()
+				)
+				return weather.isExisting()
+			},
+			// About 2,500 cells, drawn 240 at a time.
+			{
+				timeout: 20000,
+				interval: 100,
+				timeoutMsg: 'scrolling never drew the last categories',
+			}
+		)
+		await expect(weather.$('button[aria-label="cloud rain"]')).toExist()
 
 		// "gym" is in no icon's name: Lucide tags the dumbbell with it.
 		const search = iconSearch(picker)
@@ -2028,9 +2048,7 @@ describe('tracker tab', function () {
 		// clearValue fires no input event: erase as a user would.
 		await browser.keys(['Backspace', 'Backspace', 'Backspace'])
 		await expect(search).toHaveValue('')
-		await expect(
-			picker.$('div[role="group"][aria-label="All icons"]')
-		).toExist()
+		await expect(first).toExist()
 		const category = picker.$('select[aria-label="Category"]')
 		await category.selectByAttribute('value', 'sports')
 		await expect(category).toHaveValue('sports')
