@@ -41,10 +41,10 @@ One row per goal metric (`distance`, `pages`…), plus a row for all time goals:
 
 ## Icons
 
-Tags and goal metrics take their icon from Obsidian's icon set. Clicking an icon in a manager, **Change icon…** in a tag's menu, or the icon inside a goal's ring opens the icon picker:
+Tags and goal metrics take their icon from Obsidian's icon set, without the icons that only make sense as controls of an app (text alignment, tables, cursors, arrows) or that only add a small mark to another icon (a bell with a slash). An icon you set before stays yours. Clicking an icon in a manager, **Change icon…** in a tag's menu, or the icon inside a goal's ring opens the icon picker:
 
 - **Current** shows the icon in use and **No icon** (for a tag) or **Default** (for a goal metric) to clear it. **Used** lists the icons your other tags and metrics already have, in their colors; Below them, every icon by category, such as **Sports** or **Weather**, each by name; the category's name stays at the top as you scroll. An icon in several categories shows in each, and **Other** holds those without one.
-- The menu beside the search field shows one category alone, with the number of icons in each. The search then stays inside that category; **All icons** goes back to the whole set.
+- The menu beside the search field jumps to a category, and shows the number of icons in each. As you scroll, it names the category you're in. While you search, the results are one list, so the menu waits until the search field is empty.
 - Type to search the icons by name or by the words Lucide gives them: `walk` finds the footprints and `gym` the dumbbell. Icons whose name has words starting with what you type come first, then those found through their words, a category name included, then looser matches on the name. Use the arrow keys to move through the grid, Enter to pick, Esc to leave it as it was. The name of the icon you're on shows under the grid.
 - The icons are drawn in the color of the tag or metric you're editing, so you see what you get. Several tags or metrics can share an icon.
 - An icon picked on a device with a newer Obsidian may be missing on another one. The tag then shows no icon and the metric its default, and the picker says the icon is not available on this device. The choice is kept for the devices that have it.

@@ -30,10 +30,10 @@ export type IconPickerInput = {
 	current: string | null
 	/** The icons of the other tags and metrics, in their colors. */
 	used: ShownIcon[]
+	/** Icons not offered: editor controls, badge variants, duplicates. */
+	hidden: (id: string) => boolean
 	/** Lucide's tags and categories of an icon; none for one it lacks. */
 	metadata: (id: string) => IconMetadata | undefined
-	/** The category browsed, null for all icons. */
-	category: string | null
 	/** What was typed. */
 	query: string
 	/** The fuzzy matcher of one word, run on the names. */
@@ -41,11 +41,12 @@ export type IconPickerInput = {
 }
 
 /**
- * The picker's sections: Current with None, Used, then the icons by name:
- * those of the category browsed, or without one a section per category,
- * by label, and Other for the icons Lucide gives none. An icon in several
- * categories shows in each, as on Lucide's site. While searching, None
- * and the icons of that category matching every word typed, in three
+ * The picker's sections: Current with None, Used, then a section per
+ * category, by label, and Other for the icons Lucide gives none, each by
+ * name. An icon in several categories shows in each, as on Lucide's site.
+ * Hidden icons are left out of the categories and the search, never out
+ * of Current or Used: they are already set, and stay valid.
+ * While searching, None and the icons matching every word typed, in three
  * tiers: names having words that start with each, best first; then, by
  * name, icons whose tags or category labels complete the words; last, the
  * names matching fuzzily only, best first. A fuzzy match alone is too
@@ -55,8 +56,8 @@ export function iconSections({
 	ids,
 	current,
 	used,
+	hidden,
 	metadata,
-	category,
 	query,
 	prepareWord,
 }: IconPickerInput): IconSection[] {
@@ -69,18 +70,16 @@ export function iconSections({
 		current: id === current,
 		available: has.has(id),
 	})
-	const browsed = (
-		category === null
-			? [...ids]
-			: ids.filter((id) => metadata(id)?.categories.includes(category))
-	).sort((a, b) => iconName(a).localeCompare(iconName(b)))
+	const sorted = ids
+		.filter((id) => !hidden(id))
+		.sort((a, b) => iconName(a).localeCompare(iconName(b)))
 	const words = query.toLowerCase().split(/\s+/).filter(Boolean)
 	if (words.length) {
 		const search = prepareWordSearch(query, prepareWord)
 		const byName: Scored[] = []
 		const byTag: string[] = []
 		const fuzzy: Scored[] = []
-		for (const id of browsed) {
+		for (const id of sorted) {
 			const name = iconName(id)
 			const score = search(name)?.score
 			if (score !== undefined && startsEveryWord(words, wordsOf(name))) {
@@ -101,23 +100,14 @@ export function iconSections({
 		seen.add(id)
 		return [cell(id, color)]
 	})
-	const uncategorized = category === null ? other(browsed, metadata) : []
-	const browsing =
-		category === null
-			? [
-					...byCategory(browsed, metadata),
-					...(uncategorized.length
-						? [{ title: 'Other', ids: uncategorized }]
-						: []),
-				]
-			: [{ title: categoryLabel(category), ids: browsed }]
+	const uncategorized = sorted.filter((id) => !metadata(id)?.categories.length)
 	return [
 		{ title: 'Current', cells: currentCells },
 		...(usedCells.length ? [{ title: 'Used', cells: usedCells }] : []),
-		...browsing.map(({ title, ids }) => ({
-			title,
-			cells: ids.map((id) => cell(id)),
-		})),
+		...[
+			...byCategory(sorted, metadata),
+			...(uncategorized.length ? [{ title: 'Other', ids: uncategorized }] : []),
+		].map(({ title, ids }) => ({ title, cells: ids.map((id) => cell(id)) })),
 	]
 }
 
@@ -125,7 +115,7 @@ export function iconSections({
 function byCategory(
 	ids: string[],
 	metadata: (id: string) => IconMetadata | undefined
-): { id: string; title: string; ids: string[] }[] {
+): { title: string; ids: string[] }[] {
 	const inCategory = new Map<string, string[]>()
 	for (const id of ids) {
 		for (const category of metadata(id)?.categories ?? []) {
@@ -135,16 +125,8 @@ function byCategory(
 		}
 	}
 	return [...inCategory]
-		.map(([id, ids]) => ({ id, title: categoryLabel(id), ids }))
+		.map(([category, ids]) => ({ title: categoryLabel(category), ids }))
 		.sort((a, b) => a.title.localeCompare(b.title))
-}
-
-/** The icons Lucide puts in no category, such as those newer than its data. */
-function other(
-	ids: string[],
-	metadata: (id: string) => IconMetadata | undefined
-): string[] {
-	return ids.filter((id) => !metadata(id)?.categories.length)
 }
 
 type Scored = { id: string; score: number }
@@ -165,20 +147,6 @@ function searchWords(id: string, metadata: IconMetadata | undefined): string[] {
 
 function startsEveryWord(typed: string[], words: string[]): boolean {
 	return typed.every((part) => words.some((word) => word.startsWith(part)))
-}
-
-export type IconCategory = { id: string; label: string; count: number }
-
-/** The categories having icons on this device, by label, with their counts. */
-export function iconCategories(
-	ids: string[],
-	metadata: (id: string) => IconMetadata | undefined
-): IconCategory[] {
-	return byCategory(ids, metadata).map(({ id, title, ids }) => ({
-		id,
-		label: title,
-		count: ids.length,
-	}))
 }
 
 export type GridMove = 'left' | 'right' | 'up' | 'down'
@@ -215,4 +183,34 @@ export function moveInGrid(
 	if (row < 0 || !target) return at
 	const column = at - rows[row]!.start
 	return target.start + Math.min(column, target.length - 1)
+}
+
+/** Where a drawn section lies in the scrolled list, in pixels. */
+export type SectionSpan = { top: number; bottom: number }
+
+/**
+ * The section the jump menu names as the list scrolls: the last one
+ * starting at or above the top of the view. At the end of the list, the
+ * one jumped to stays named while it is in view: a section near the end
+ * cannot scroll up to the top, so the one above would take its name.
+ */
+export function sectionInView(
+	spans: SectionSpan[],
+	view: { top: number; height: number; atEnd: boolean },
+	named: number
+): number {
+	const chosen = spans[named]
+	if (
+		view.atEnd &&
+		chosen &&
+		chosen.bottom > view.top &&
+		chosen.top < view.top + view.height
+	) {
+		return named
+	}
+	let at = 0
+	spans.forEach((span, index) => {
+		if (span.top <= view.top + 1) at = index
+	})
+	return at
 }

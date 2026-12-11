@@ -2005,7 +2005,7 @@ describe('tracker tab', function () {
 		})
 	})
 
-	it("finds icons by Lucide's tags and browses them by category", async function () {
+	it("finds icons by Lucide's tags and jumps between categories", async function () {
 		await writeToday(['- [ ] Email #work'])
 		await openTracker()
 		await button('Settings and managers').click()
@@ -2049,14 +2049,22 @@ describe('tracker tab', function () {
 		await browser.keys(['Backspace', 'Backspace', 'Backspace'])
 		await expect(search).toHaveValue('')
 		await expect(first).toExist()
-		const category = picker.$('select[aria-label="Category"]')
-		await category.selectByAttribute('value', 'sports')
-		await expect(category).toHaveValue('sports')
+		const jump = picker.$('select[aria-label="Jump to category"]')
+		await expect(jump).toBeEnabled()
+		await expect(jump).toHaveValue('0')
+		// The menu jumps: Sports comes to the top, the others stay above it.
+		const sportsValue = await jump.$('option*=Sports').getValue()
+		await jump.selectByAttribute('value', sportsValue)
 		const sports = picker.$('div[role="group"][aria-label="Sports"]')
-		await expect(sports).toExist()
-		await expect(sports.$('button[aria-label="dumbbell"]')).toExist()
-		// The search runs inside the category browsed.
+		await expect(sports).toBeDisplayedInViewport()
+		await expect(first).toExist()
+		await expect(jump).toHaveValue(sportsValue)
+		// The arrows go on from the section's first icon.
+		await expect(iconName(picker)).toHaveText('award')
+
+		// Matches are one list: the menu waits for the search to be cleared.
 		await search.setValue('shoe')
+		await expect(jump).toBeDisabled()
 		await expect(iconName(picker)).toHaveText('sport shoe')
 
 		await browser.keys('Escape')

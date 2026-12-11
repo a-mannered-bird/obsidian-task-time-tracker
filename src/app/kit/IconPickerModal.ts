@@ -5,12 +5,12 @@ import {
 	setIcon,
 	type App,
 } from 'obsidian'
-import { lucideMetadata } from 'core/model/iconMetadata'
+import { hiddenIcons, lucideMetadata } from 'core/model/iconMetadata'
 import { iconName, type ShownIcon } from 'core/model/icons'
 import {
-	iconCategories,
 	iconSections,
 	moveInGrid,
+	sectionInView,
 	type GridMove,
 	type IconCell,
 	type IconSection,
@@ -60,10 +60,10 @@ class IconPickerModal extends Modal {
 	private cellEls: HTMLElement[] = []
 	private gridEls: HTMLElement[] = []
 	private active = 0
-	private category: string | null = null
 	private query = ''
 	private resultsEl!: HTMLElement
 	private nameEl!: HTMLElement
+	private jumpMenu!: DropdownComponent
 
 	constructor(
 		app: App,
@@ -86,19 +86,10 @@ class IconPickerModal extends Modal {
 			cls: 'task-time-tracker-icon-search',
 			attr: { placeholder: 'Search icons', 'aria-label': 'Search icons' },
 		})
-		const categories = new DropdownComponent(controls)
-			.addOption('', 'All icons')
-			.onChange((value) => {
-				this.category = value || null
-				this.show()
-			})
-		categories.selectEl.setAttribute('aria-label', 'Category')
-		const metadata = lucideMetadata()
-		for (const { id, label, count } of iconCategories(lucideIcons(), (id) =>
-			metadata.get(id)
-		)) {
-			categories.addOption(id, `${label} (${count})`)
-		}
+		this.jumpMenu = new DropdownComponent(controls).onChange((value) =>
+			this.jumpTo(Number(value))
+		)
+		this.jumpMenu.selectEl.setAttribute('aria-label', 'Jump to category')
 		this.resultsEl = this.contentEl.createDiv({
 			cls: 'task-time-tracker-icon-results',
 		})
@@ -112,8 +103,17 @@ class IconPickerModal extends Modal {
 			this.show()
 		})
 		input.addEventListener('keydown', (event) => this.keydown(event))
-		this.resultsEl.addEventListener('scroll', () => this.renderNearEnd())
+		this.resultsEl.addEventListener('scroll', () => {
+			this.renderNearEnd()
+			this.followScroll()
+		})
 		this.show()
+		// The sections without a search, the same until the picker closes.
+		this.sections.forEach(({ title, cells }, index) => {
+			if (!title) return
+			const label = index === 0 ? title : `${title} (${cells.length})`
+			this.jumpMenu.addOption(String(index), label)
+		})
 		focusInput(input, { select: false })
 	}
 
@@ -125,12 +125,13 @@ class IconPickerModal extends Modal {
 	private show(): void {
 		const { current, used } = this.options
 		const metadata = lucideMetadata()
+		const hidden = hiddenIcons()
 		this.sections = iconSections({
 			ids: lucideIcons(),
 			current,
 			used,
+			hidden: (id) => hidden.has(id),
 			metadata: (id) => metadata.get(id),
-			category: this.category,
 			query: this.query,
 			prepareWord: prepareFuzzySearch,
 		})
@@ -141,10 +142,44 @@ class IconPickerModal extends Modal {
 		this.resultsEl.scrollTop = 0
 		this.cellEls = []
 		this.gridEls = []
-		const first = this.query.trim() ? 1 : 0
-		this.active = Math.min(first, this.shown.length - 1)
+		const searching = this.query.trim() !== ''
+		this.active = Math.min(searching ? 1 : 0, this.shown.length - 1)
+		// Matches are one list: there is nothing to jump to.
+		this.jumpMenu.setDisabled(searching).setValue('0')
 		this.renderUpTo(BATCH)
 		this.highlight()
+	}
+
+	/** Scrolls a section's title to the top, the arrows on its first icon. */
+	private jumpTo(section: number): void {
+		const first = this.shown.findIndex((shown) => shown.section === section)
+		if (first < 0) return
+		this.renderUpTo(first + BATCH)
+		this.active = first
+		this.highlight()
+		this.resultsEl.scrollTop = this.gridEls[section]!.parentElement!.offsetTop
+	}
+
+	private followScroll(): void {
+		if (this.jumpMenu.selectEl.disabled) return
+		const { scrollTop, clientHeight, scrollHeight } = this.resultsEl
+		const spans = this.gridEls.map((grid) => {
+			const group = grid.parentElement!
+			return {
+				top: group.offsetTop,
+				bottom: group.offsetTop + group.offsetHeight,
+			}
+		})
+		const section = sectionInView(
+			spans,
+			{
+				top: scrollTop,
+				height: clientHeight,
+				atEnd: scrollTop + clientHeight >= scrollHeight - 1,
+			},
+			Number(this.jumpMenu.getValue())
+		)
+		this.jumpMenu.setValue(String(section))
 	}
 
 	/**

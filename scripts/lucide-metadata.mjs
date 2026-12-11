@@ -9,6 +9,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
+import { excludedIcons } from './icon-exclusions.mjs'
 
 const CACHE = '.obsidian-cache/obsidian-app'
 const OUTPUT = 'src/core/model/lucideData.ts'
@@ -137,6 +138,8 @@ const encoded = names
 	})
 	.join(';')
 const renames = renamed.map(([icon, name]) => `${icon}=${name}`).join(';')
+const excluded = excludedIcons(icons, renamed)
+const hidden = [...excluded.values()].flat().sort().join(';')
 
 // Tags may hold any punctuation ("->|"): they are separated by line breaks.
 for (const value of [...tagList, ...categoryList]) {
@@ -157,12 +160,18 @@ export const LUCIDE_DATA = {
 	categories: ${JSON.stringify(categoryList.join('\n'))},
 	icons: ${JSON.stringify(encoded)},
 	renamed: ${JSON.stringify(renames)},
+	hidden: ${JSON.stringify(hidden)},
 }
 `
 )
 console.log(
 	`${OUTPUT}: ${names.length} icons, ${renamed.length} renamed, ${tagList.length} tags, ${categoryList.length} categories.`
 )
+for (const [rule, left] of excluded) {
+	console.log(
+		`Left out, ${rule.toLowerCase()} (${left.length}): ${left.sort().join(', ')}`
+	)
+}
 if (unknown.length) {
 	console.log(`Without Lucide data: ${unknown.join(', ')}`)
 }

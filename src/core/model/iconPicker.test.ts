@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { IconMetadata } from './iconMetadata'
 import {
-	iconCategories,
 	iconSections,
 	moveInGrid,
+	sectionInView,
 	type IconCell,
 	type IconPickerInput,
 } from './iconPicker'
@@ -44,8 +44,8 @@ const sectionsOf = (input: Partial<IconPickerInput>) =>
 		ids,
 		current: null,
 		used: [],
+		hidden: () => false,
 		metadata,
-		category: null,
 		query: '',
 		prepareWord,
 		...input,
@@ -181,35 +181,34 @@ describe('iconSections', () => {
 		])
 	})
 
-	it('shows only the category browsed, and searches in it', () => {
-		const sections = sectionsOf({ category: 'sports' })
-		expect(sections.map((section) => section.title)).toEqual([
-			'Current',
-			'Sports',
+	it('leaves hidden icons out of the categories and the search, not out of Current or Used', () => {
+		const hidden = (id: string) =>
+			id === 'lucide-heart' || id === 'lucide-dumbbell'
+		const sections = sectionsOf({
+			hidden,
+			current: 'lucide-heart',
+			used: [{ id: 'lucide-dumbbell' }],
+		})
+		expect(
+			sections.map(({ title, cells }) => [title, ...idsOf(cells)])
+		).toEqual([
+			['Current', 'lucide-heart', 'none'],
+			['Used', 'lucide-dumbbell'],
+			['Medical', 'lucide-heart-pulse'],
+			['Sports', 'lucide-heart-pulse'],
+			['Other', 'lucide-briefcase'],
 		])
-		expect(idsOf(sections[1]!.cells)).toEqual([
-			'lucide-dumbbell',
-			'lucide-heart-pulse',
-		])
+		// Still drawn as available: hidden is not missing.
+		expect(sections[0]!.cells[0]).toMatchObject({ available: true })
 
-		const [matches] = sectionsOf({ category: 'sports', query: 'heart' })
-		expect(idsOf(matches!.cells)).toEqual(['none', 'lucide-heart-pulse'])
+		const [hearts] = sectionsOf({ hidden, query: 'heart' })
+		expect(idsOf(hearts!.cells)).toEqual(['none', 'lucide-heart-pulse'])
 	})
 
 	it('leaves the icons it is given in their order', () => {
 		const given = [...ids]
 		sectionsOf({ ids: given })
 		expect(given).toEqual(ids)
-	})
-})
-
-describe('iconCategories', () => {
-	it('counts the icons of each category, by label', () => {
-		expect(iconCategories(ids, metadata)).toEqual([
-			{ id: 'medical', label: 'Medical', count: 1 },
-			{ id: 'social', label: 'Social', count: 1 },
-			{ id: 'sports', label: 'Sports', count: 2 },
-		])
 	})
 })
 
@@ -242,5 +241,35 @@ describe('moveInGrid', () => {
 	it('stays on the first and last rows', () => {
 		expect(moveInGrid(sizes, 3, 1, 'up')).toBe(1)
 		expect(moveInGrid(sizes, 3, 8, 'down')).toBe(8)
+	})
+})
+
+describe('sectionInView', () => {
+	// Three sections of 100, 300 and 50 pixels in a view 200 high.
+	const spans = [
+		{ top: 0, bottom: 100 },
+		{ top: 100, bottom: 400 },
+		{ top: 400, bottom: 450 },
+	]
+
+	it('names the last section starting at or above the top of the view', () => {
+		expect(sectionInView(spans, { top: 0, height: 200, atEnd: false }, 0)).toBe(
+			0
+		)
+		expect(
+			sectionInView(spans, { top: 99.5, height: 200, atEnd: false }, 0)
+		).toBe(1)
+		expect(
+			sectionInView(spans, { top: 150, height: 200, atEnd: false }, 2)
+		).toBe(1)
+	})
+
+	it('keeps the section jumped to at the end, while it is in view', () => {
+		const end = { top: 250, height: 200, atEnd: true }
+		expect(sectionInView(spans, end, 2)).toBe(2)
+		// Scrolled back up, the top of the view names it again.
+		expect(sectionInView(spans, { ...end, atEnd: false }, 2)).toBe(1)
+		// A section jumped to that is out of view no longer counts.
+		expect(sectionInView(spans, end, 0)).toBe(1)
 	})
 })

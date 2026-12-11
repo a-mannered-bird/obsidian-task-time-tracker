@@ -488,7 +488,8 @@ Decisions: [Icons instead of emojis](docs/decisions/2026-12-10-icons-instead-of-
 - [x] Every symbol drawn with `setIcon` in its color: tracker row slot, tag chips, task pickers, timeline blocks, goal bars and badges, goal card ring, all goals reached, Tags and Metrics managers; opened from the tag menu, the ring and the managers.
 - [x] E2E: picking a tag's icon from its chip (search, arrows, Enter) and seeing it on the tracker row; the specs that typed emojis.
 - [x] Guide (tracking, goals, task management, settings), README, screenshots.
-- [x] Lucide's tags and categories (changed 2026-12-11): generated data (`npm run icons:metadata`), search ranking name words, then tags and categories, then fuzzy names; the icons grouped by category under sticky titles, a category dropdown; unit tests, E2E (a tag search, browsing a category), guide.
+- [x] Lucide's tags and categories (changed 2026-12-11): generated data (`npm run icons:metadata`), search ranking name words, then tags and categories, then fuzzy names; the icons grouped by category under sticky titles, a menu jumping to a category; unit tests, E2E (a tag search, browsing a category), guide.
+- [x] Icons left out of the picker (2026-12-11): editor and app controls, code syntax, badge variants and duplicates under old names, 779 of 1,504 (rules in `scripts/icon-exclusions.mjs`, written into the generated data); never out of Current or Used; unit tests, guide.
 
 ## Later
 

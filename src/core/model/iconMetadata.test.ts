@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { categoryLabel, parseIconMetadata } from './iconMetadata'
+import {
+	categoryLabel,
+	parseHiddenIcons,
+	parseIconMetadata,
+} from './iconMetadata'
 
 describe('parseIconMetadata', () => {
 	it('decodes the tags and categories of each icon, renamed ones included', () => {
@@ -30,6 +34,15 @@ describe('parseIconMetadata', () => {
 			renamed: '',
 		})
 		expect(metadata.get('lucide-star')?.tags).toEqual(['tag11'])
+	})
+})
+
+describe('parseHiddenIcons', () => {
+	it('reads the names as Lucide ids', () => {
+		expect(parseHiddenIcons({ hidden: 'bold;table-2' })).toEqual(
+			new Set(['lucide-bold', 'lucide-table-2'])
+		)
+		expect(parseHiddenIcons({ hidden: '' })).toEqual(new Set())
 	})
 })
 

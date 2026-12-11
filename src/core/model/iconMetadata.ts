@@ -13,11 +13,13 @@ export type EncodedIconData = {
 	icons: string
 	/** `old-name=name;…`: names Lucide renamed, still in Obsidian. */
 	renamed: string
+	/** `name;…`: the icons the picker leaves out (scripts/icon-exclusions.mjs). */
+	hidden: string
 }
 
 /** The metadata by Lucide id (`lucide-heart`), renamed icons included. */
 export function parseIconMetadata(
-	data: EncodedIconData
+	data: Omit<EncodedIconData, 'hidden'>
 ): Map<string, IconMetadata> {
 	const tags = data.tags.split('\n')
 	const categories = data.categories.split('\n')
@@ -45,11 +47,29 @@ export function parseIconMetadata(
 	return byName
 }
 
+/** The Lucide ids of the icons the picker leaves out. */
+export function parseHiddenIcons(
+	data: Pick<EncodedIconData, 'hidden'>
+): Set<string> {
+	return new Set(
+		data.hidden
+			.split(';')
+			.filter(Boolean)
+			.map((name) => `lucide-${name}`)
+	)
+}
+
 let lucide: Map<string, IconMetadata> | null = null
+let hidden: Set<string> | null = null
 
 /** Lucide's metadata, decoded on first use: only the icon picker needs it. */
 export function lucideMetadata(): Map<string, IconMetadata> {
 	return (lucide ??= parseIconMetadata(LUCIDE_DATA))
+}
+
+/** The icons left out of the picker, decoded on first use. */
+export function hiddenIcons(): Set<string> {
+	return (hidden ??= parseHiddenIcons(LUCIDE_DATA))
 }
 
 /** Labels of Lucide's category ids, in sentence case. */
