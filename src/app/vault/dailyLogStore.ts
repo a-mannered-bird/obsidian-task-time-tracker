@@ -18,6 +18,7 @@ import {
 	type DailyNotesConfig,
 } from 'core/notes/dailyNotes'
 
+import { OwnWrites } from 'core/notes/ownWrites'
 import { ViewUpdates } from 'core/notes/viewUpdates'
 import type { UserEdit } from './userEdits'
 
@@ -35,8 +36,7 @@ export class DailyLogStore implements DailyLogSource {
 	/** For views showing many notes: held back during vault-wide runs. */
 	readonly viewUpdates = new ViewUpdates()
 
-	/** The content each note was last written with by the plugin. */
-	private written = new Map<string, string>()
+	private ownWrites = new OwnWrites()
 
 	constructor(
 		private app: App,
@@ -48,15 +48,12 @@ export class DailyLogStore implements DailyLogSource {
 
 	/** The plugin is about to write `content` to the note. */
 	expectWrite(path: string, content: string): void {
-		this.written.set(path, content)
+		this.ownWrites.expect(path, content)
 	}
 
 	/** The note holds what this device last wrote to it, plugin or user. */
 	private isLocal(path: string, content: string): boolean {
-		if (this.written.get(path) === content) {
-			this.written.delete(path)
-			return true
-		}
+		if (this.ownWrites.take(path, content)) return true
 		return this.userEdit(path)?.content() === content
 	}
 
@@ -202,7 +199,7 @@ export class DailyLogStore implements DailyLogSource {
 		const previous = this.cache.get(path)
 		if (!previous) return
 		this.cache.delete(path)
-		this.written.delete(path)
+		this.ownWrites.forget(path)
 		this.notifyListeners({ path, log: null, previous, local: false })
 	}
 
