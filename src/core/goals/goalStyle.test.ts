@@ -406,15 +406,14 @@ describe('tracker bars', () => {
 		])
 	})
 
-	it('describes a bar without a target by its result alone', () => {
+	it('gives a goal without a target no bar', () => {
 		const cards = goalCards(
 			parseTasks(['- [ ] Run', '      [goal::distance 8 km]']),
 			now,
 			false,
 			{ ...NO_OTHER_NOTES, date: now }
 		)
-		const { card } = trackerGoals(cards, [], {})[0]!
-		expect(describeGoalBar(card, [])).toBe('distance · 8 km · no target')
+		expect(trackerGoals(cards, [], {})).toEqual([])
 	})
 	describe('of period goals', () => {
 		// Wednesday 19 August; Monday's run of 12 km is in the week.

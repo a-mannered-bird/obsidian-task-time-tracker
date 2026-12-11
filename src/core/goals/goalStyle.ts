@@ -673,7 +673,8 @@ function isBarCard(card: GoalCard): card is BarCard {
 /**
  * The bars of a tracker row: one per metric with an amount (time included),
  * for its shortest period shown, the longer ones told in its tooltip. Yes/no
- * goals have no progress to fill a bar with and stay out of the tracker.
+ * goals and goals without a target have no progress to fill a bar with and
+ * stay out of the tracker.
  */
 export function trackerGoals(
 	cards: GoalCard[],
@@ -683,6 +684,7 @@ export function trackerGoals(
 	const byMetric = new Map<string, BarCard[]>()
 	for (const card of cards.filter(isBarCard)) {
 		const { goal } = card
+		if (card.target === null) continue
 		if (goalBarHidden(card, choices, metricSettings)) continue
 		const id =
 			goal.kind === 'time'

@@ -43,7 +43,6 @@
 					class:is-done={card.state === 'done'}
 					class:is-over={card.state === 'over'}
 					class:is-at-most={isLimit(card.goal)}
-					class:is-untargeted={card.target === null}
 					aria-label={description}
 					use:instantTooltip={() => [
 						description,
@@ -130,21 +129,6 @@
 			var(--color-red) 35%,
 			var(--background-modifier-border)
 		);
-	}
-
-	/* Without a target there is nothing to fill: a dotted line instead. */
-	.goal-bar.is-untargeted .track {
-		border-radius: 0;
-		background: radial-gradient(
-				circle,
-				var(--goal-color) 1.25px,
-				transparent 1.75px
-			)
-			0 50% / 7px 5px repeat-x;
-	}
-
-	.goal-bar.is-untargeted .fill {
-		display: none;
 	}
 
 	/* Where an even pace would be by the note's day. */
