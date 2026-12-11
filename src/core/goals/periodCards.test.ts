@@ -9,6 +9,7 @@ import {
 	dayCounterHelp,
 	describePace,
 	isOffPace,
+	paceArc,
 	periodCounter,
 	periodName,
 	periodTitle,
@@ -113,6 +114,27 @@ describe('isOffPace', () => {
 	})
 })
 
+describe('paceArc', () => {
+	const card = (line: string) =>
+		goalCards(parseTasks(['- [ ] Run', `  ${line}`]), today, false, {
+			...MONDAY_WEEKS,
+			notes: [],
+			date: today,
+		})[0]!
+
+	it('runs to where an even pace would end the fill, or leave a limit', () => {
+		// Wednesday: three of the week's seven days gone.
+		expect(paceArc(card('[goal::distance 9/30 km @week]'))).toBeCloseTo(3 / 7)
+		expect(paceArc(card('[goal::snacks 2/<7 @week]'))).toBeCloseTo(4 / 7)
+	})
+
+	it('leaves reached goals and goals without a pace alone', () => {
+		expect(paceArc(card('[goal::distance 31/30 km @week]'))).toBeNull()
+		expect(paceArc(card('[goal::distance 9/30 km]'))).toBeNull()
+		expect(paceArc(card('[goal::distance 9 km @week]'))).toBeNull()
+	})
+})
+
 describe('ringSplit', () => {
 	const card = (line: string, earlier: string) =>
 		goalCards(parseTasks(['- [ ] Run', `  ${line}`]), today, false, {
@@ -147,6 +169,18 @@ describe('ringSplit', () => {
 		).toEqual({
 			spent: 0.2,
 		})
+	})
+
+	it('draws a reached goal in one tone', () => {
+		// 25 km earlier + 9 km today: past the 30 km target.
+		expect(
+			ringSplit(
+				card(
+					'[goal::distance 9/30 km @week]',
+					'[goal::distance 25/30 km @week]'
+				)
+			)
+		).toBeNull()
 	})
 
 	it('has nothing to split on a day or where days do not add up', () => {

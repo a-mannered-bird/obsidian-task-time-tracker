@@ -680,6 +680,10 @@ describe('goals tab', function () {
 			})
 		}
 		await expect(field('Target of Read · pages')).toHaveValue('20')
+		// The new card is brought into view, marked, and its field focused.
+		const added = browser.$('[role="listitem"][aria-label="Read · pages"]')
+		await expect(added).toHaveAttribute('aria-current', 'true')
+		await expect(added.$('input')).toBeFocused()
 	})
 
 	it('records a result typed or stepped in the command prompt', async function () {

@@ -146,27 +146,6 @@ export async function answerCheckGoal(
 	)
 }
 
-/**
- * Turn a yes/no goal into its opposite: a goal to do into one to avoid, and
- * back. Its answer is dropped, meaning the opposite now.
- */
-export async function flipCheckGoal(
-	plugin: TaskTimeTracker,
-	file: TFile,
-	key: GoalKey
-): Promise<void> {
-	await editGoal(
-		plugin,
-		file,
-		key,
-		(goal) =>
-			goal.kind === 'check'
-				? { ...goal, achieved: null, target: goal.target === false }
-				: goal,
-		describeGoalSet
-	)
-}
-
 /** Set a goal's target typed in a card: `<` in front for at most. */
 export async function setGoalTarget(
 	plugin: TaskTimeTracker,
@@ -616,14 +595,15 @@ type MetricChoice =
  * metric (time, a known one, or a new one), then its target, and its unit
  * when the metric is new. A goal of that metric already there gets the new
  * target; a task not in the note yet is added. `choice` skips the task
- * picker (the Goals tab's Add goal card passes none).
+ * picker (the Goals tab's Add goal card passes none). Resolves to the id of
+ * the goal's card once written.
  */
 export async function setGoalFlow(
 	plugin: TaskTimeTracker,
 	choice?: TaskChoice
-): Promise<void> {
+): Promise<string | null> {
 	const target = await currentTarget(plugin)
-	if (!target) return
+	if (!target) return null
 	const note = target.file
 		? await readTaskNote(plugin, target.file)
 		: new TaskNote('')
@@ -634,9 +614,9 @@ export async function setGoalFlow(
 			placeholder: 'Set a goal for which task?',
 			includeVault: true,
 		}))
-	if (!task) return
+	if (!task) return null
 	const metric = await pickMetric(plugin, task.name)
-	if (!metric) return
+	if (!metric) return null
 	const occurrences = plugin.vaultTasks.occurrences(task.name)
 	const created =
 		metric.kind === 'new'
@@ -655,14 +635,14 @@ export async function setGoalFlow(
 					metric,
 					lastPeriod(occurrences, metric.kind === 'time' ? null : metric.metric)
 				).then((goal) => goal && { goal, rule: null })
-	if (!created) return
+	if (!created) return null
 	const { goal, rule } = created
 
 	const edit = plugin.history.begin()
 	const outcome = await rewriteNote(targetIo(plugin, target, edit), (content) =>
 		setGoals(content, task, [goal])
 	)
-	if (!wrote(outcome)) return
+	if (!wrote(outcome)) return null
 	if (rule !== null) {
 		const { settings } = plugin
 		settings.metricSettings = withMetricSetting(
@@ -673,6 +653,7 @@ export async function setGoalFlow(
 		await plugin.saveSettings()
 	}
 	showUndoNotice(plugin, edit, describeGoalSet(task.name, goal))
+	return goalKeyId(goalKey(task.name, goal))
 }
 
 async function pickMetric(

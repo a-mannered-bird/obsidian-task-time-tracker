@@ -80,6 +80,18 @@ export function isOffPace(card: GoalCard): boolean {
 	return isLimit(card.goal) ? achieved > expected : achieved < expected
 }
 
+/**
+ * How far an open period goal's pace arc runs, inside its ring, as a share
+ * of the ring: where the fill would end at an even pace, or for a limit,
+ * whose ring shows what is left, what an even pace would leave. Null once
+ * judged, and where the arc would have no length.
+ */
+export function paceArc(card: GoalCard): number | null {
+	if (card.pace === null || !card.target || card.state !== 'open') return null
+	const length = isLimit(card.goal) ? 1 - card.pace : card.pace
+	return length > 0 ? Math.min(1, length) : null
+}
+
 /** What an even pace would have reached by the note's day, rounded. */
 function paceExpected(card: GoalCard): number | null {
 	if (card.pace === null || card.target === null) return null
@@ -90,12 +102,18 @@ function paceExpected(card: GoalCard): number | null {
  * How a period total's ring splits at the note's day, as shares of the
  * ring: the part of the fill brought by the earlier days, or for a limit,
  * the part used up on the note's day, just past what is left. Null where
- * days do not add up (averages, a day's goal) or without a target.
+ * days do not add up (averages, a day's goal), without a target, and once
+ * reached: a reached ring stays in the goal's full color.
  */
 export type RingSplit = { earlier: number } | { spent: number }
 
 export function ringSplit(card: GoalCard): RingSplit | null {
-	if (card.goal.period === 'day' || card.pace === null || !card.target) {
+	if (
+		card.goal.period === 'day' ||
+		card.pace === null ||
+		!card.target ||
+		card.state === 'done'
+	) {
 		return null
 	}
 	const day = card.dayValue ?? 0

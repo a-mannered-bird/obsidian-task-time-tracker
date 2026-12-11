@@ -829,11 +829,14 @@ export function missingResults(tasks: Task[]): string[] {
 export const MISSING_RESULTS_MESSAGE =
 	'No results entered for the following goals:'
 
-/** A suggestion's line under the ring: `/ 50 reviews`, `1h`, `No target`. */
+/**
+ * A suggestion's line under the ring: `/ 50 reviews`, `1h`, `No target`,
+ * `Yes/no`.
+ */
 export function describeSuggestedTarget(goal: Goal): string {
 	if (goal.kind === 'time') return formatTargetField(goal)
 	if (goal.target === null) return 'No target'
-	if (goal.kind === 'check') return goal.target ? 'Do it' : 'Avoid it'
+	if (goal.kind === 'check') return 'Yes/no'
 	return `/ ${formatTargetField(goal)} ${goalUnit(goal)}`.trim()
 }
 

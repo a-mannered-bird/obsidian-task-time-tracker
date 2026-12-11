@@ -82,11 +82,13 @@ export async function deleteTagGoal(
  * Set tag goal…: pick a tag (those used in the vault, most recent first,
  * or type a new one), then its time target and period; one already set
  * for that period is replaced. Written to the note's `tag_goals`, with
- * Change and Undo.
+ * Change and Undo. Resolves to the id of the goal's card once written.
  */
-export async function setTagGoalFlow(plugin: TaskTimeTracker): Promise<void> {
+export async function setTagGoalFlow(
+	plugin: TaskTimeTracker
+): Promise<string | null> {
 	const target = await currentTarget(plugin)
-	if (!target) return
+	if (!target) return null
 	await plugin.vaultTasks.ensureBuilt()
 	const tags = plugin.vaultTasks.tagsByRecency()
 	const tag = await pickOption(plugin.app, {
@@ -99,14 +101,17 @@ export async function setTagGoalFlow(plugin: TaskTimeTracker): Promise<void> {
 				: []
 		},
 	})
-	if (tag) await promptTagGoal(plugin, tag)
+	return tag ? promptTagGoal(plugin, tag) : null
 }
 
-/** Ask for the tag's time target and write it to the command target's note. */
+/**
+ * Ask for the tag's time target and write it to the command target's note;
+ * the id of the goal's card once written.
+ */
 async function promptTagGoal(
 	plugin: TaskTimeTracker,
 	tag: string
-): Promise<void> {
+): Promise<string | null> {
 	const typed = await promptPerPeriod(
 		plugin.app,
 		{
@@ -122,21 +127,22 @@ async function promptTagGoal(
 		},
 		lastTagPeriod(plugin.vaultTasks.notes(), tag)
 	)
-	if (typed === null) return
+	if (typed === null) return null
 	const time = parseTypedTimeTarget(typed.text)
-	if ('error' in time) return
+	if ('error' in time) return null
 	const goal: TagGoal = { tag, ...time, period: typed.period }
 
 	const target = await currentTarget(plugin)
-	if (!target) return
+	if (!target) return null
 	const edit = plugin.history.begin()
 	const outcome = await rewriteNote(targetIo(plugin, target, edit), (current) =>
 		setTagGoals(current, [goal])
 	)
-	if (!wrote(outcome)) return
+	if (!wrote(outcome)) return null
 	showUndoNotice(plugin, edit, describeTagGoalSet(goal), [
 		{ label: 'Change', run: () => void promptTagGoal(plugin, tag) },
 	])
+	return goalKeyId(tagGoalKey(tag, goal.period))
 }
 
 export function registerTagGoalCommands(plugin: TaskTimeTracker) {

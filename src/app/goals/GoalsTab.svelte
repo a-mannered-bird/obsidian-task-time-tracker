@@ -12,7 +12,6 @@
 		chooseGoalIcon,
 		deleteGoal,
 		dismissGoalSuggestions,
-		flipCheckGoal,
 		removeGoalTarget,
 		rejectGoalSuggestions,
 		resetGoalSuggestions,
@@ -62,6 +61,7 @@
 		describePace,
 		cardName,
 		isOffPace,
+		paceArc,
 		periodCounter,
 		periodName,
 		periodTitle,
@@ -163,20 +163,26 @@
 	}
 
 	/**
-	 * The card opened from a tracker bar, marked until the focus leaves it, so
-	 * the eye lands on it among the others.
+	 * The card opened from a tracker bar or just added, marked until the
+	 * focus leaves it, so the eye lands on it among the others.
 	 */
 	let highlighted = $state<string | null>(null)
 
+	/** A goal just added from the tab, shown once its card renders. */
+	let added = $state<string | null>(null)
+
 	$effect(() => {
-		if (!focusGoal || loading) return
-		const card = cardElements.get(focusGoal)
+		const wanted = focusGoal ?? added
+		if (!wanted || loading) return
+		if (![...cards, ...tagCards].some((card) => card.id === wanted)) return
+		const card = cardElements.get(wanted)
 		if (!card) return
-		highlighted = focusGoal
+		highlighted = wanted
 		card.scrollIntoView({ block: 'center' })
 		// The focus would scroll again, only to bring the field to the edge.
 		card.querySelector('input')?.focus({ preventScroll: true })
-		onfocused?.()
+		if (wanted === focusGoal) onfocused?.()
+		else added = null
 	})
 
 	function unhighlight(event: FocusEvent, id: string) {
@@ -649,17 +655,6 @@
 					.onClick(() => void toggleGoalBar(plugin, card))
 			)
 		}
-		if (card.goal.kind === 'check') {
-			const avoid = card.goal.target === true
-			menu.addItem((item) =>
-				item
-					.setTitle(
-						avoid ? `Change to avoid ${metric}` : `Change to do ${metric}`
-					)
-					.setIcon(avoid ? 'ban' : 'check')
-					.onClick(() => void flipCheckGoal(plugin, file, card.key))
-			)
-		}
 		if (card.goal.kind === 'metric' && card.target !== null) {
 			menu.addItem((item) =>
 				item
@@ -810,7 +805,7 @@
 			<div class="new-slot">
 				<button
 					class="goal-card is-new"
-					onclick={() => void setGoalFlow(plugin)}
+					onclick={() => void setGoalFlow(plugin).then((id) => (added = id))}
 				>
 					<span class="plus" use:icon={'plus'}></span>
 					<span>Add goal</span>
@@ -825,7 +820,7 @@
 			<div class="new-slot">
 				<button
 					class="goal-card is-new"
-					onclick={() => void setTagGoalFlow(plugin)}
+					onclick={() => void setTagGoalFlow(plugin).then((id) => (added = id))}
 				>
 					<span class="plus" use:icon={'tags'}></span>
 					<span>Add tag goal</span>
@@ -891,6 +886,7 @@
 	{@const pace = describePace(card)}
 	{@const offPace = isOffPace(card)}
 	{@const split = ringSplit(card)}
+	{@const arc = paceArc(card)}
 	{@const segments =
 		card.goal.kind === 'check' &&
 		card.goal.period !== 'day' &&
@@ -960,6 +956,7 @@
 					<div
 						class="ring"
 						class:is-segmented={segments !== null}
+						class:is-full={card.progress >= 1}
 						class:has-earlier={split !== null && 'earlier' in split}
 						class:has-spent={split !== null && 'spent' in split}
 						style:--segments={segments}
@@ -988,6 +985,17 @@
 						use:instantTooltip
 						use:icon={cardIconOf(card)}
 					></span>
+				{/if}
+				{#if arc !== null}
+					<svg class="pace-arc" viewBox="0 0 54 54" aria-hidden="true">
+						<circle
+							cx="27"
+							cy="27"
+							r="18.75"
+							pathLength="1"
+							stroke-dasharray="{arc} 1"
+						/>
+					</svg>
 				{/if}
 			</div>
 			{#if check}
@@ -1023,7 +1031,7 @@
 						role="img"
 						aria-label={dayCounterHelp(periodLabel('day'))}
 						use:instantTooltip
-						use:icon={'calendar-1'}
+						use:icon={'sun'}
 					></span>
 					{@render dayField(card)}
 					{#if card.goal.kind === 'metric' && card.goal.unit}
@@ -1208,11 +1216,11 @@
 	<button
 		class="step answer-button"
 		class:is-met={met}
-		aria-label="{label}: {cardName(card, periodLabel(card.goal.period))}"
+		aria-label={label}
 		aria-pressed={pressed}
 		disabled={!log}
 		use:icon={met ? 'check' : 'x'}
-		use:instantTooltip={() => [pressed ? `${label} (click to clear)` : label]}
+		use:instantTooltip
 		onclick={() => log && void answerCheckGoal(plugin, log.file, card.key, met)}
 	></button>
 {/snippet}
@@ -1513,20 +1521,31 @@
 		outline-offset: 2px;
 	}
 
-	/* Opened from a tracker bar, or reached while away: a pulse draws the eye. */
+	/* Opened from a tracker bar, added, or reached while away: pulses draw the eye. */
 	.goal-card.is-highlighted,
 	.goal-card.is-returned {
-		animation: goal-card-highlight 900ms ease-out 2;
+		animation: goal-card-highlight 1s ease-out 3;
 	}
 
+	/* A solid accent ring that swells out and fades, the card bumping with it. */
 	@keyframes goal-card-highlight {
-		from {
+		0% {
 			box-shadow: 0 0 0 0
-				color-mix(in srgb, var(--interactive-accent) 45%, transparent);
+				color-mix(in srgb, var(--interactive-accent) 85%, transparent);
+			scale: 1;
 		}
 
-		to {
-			box-shadow: 0 0 0 12px transparent;
+		25% {
+			scale: 1.04;
+		}
+
+		60% {
+			scale: 1;
+		}
+
+		100% {
+			box-shadow: 0 0 0 18px transparent;
+			scale: 1;
 		}
 	}
 
@@ -1620,6 +1639,14 @@
 		);
 	}
 
+	/*
+	 * A full ring's track in its own color: at fractional zoom levels the
+	 * gradient's seam at the top shows a hairline of the track otherwise.
+	 */
+	.goal-card .ring.is-full {
+		--task-time-tracker-ring-track: var(--goal-color);
+	}
+
 	/* An "at most" ring shows the limit left: it starts full and empties. */
 	@starting-style {
 		.ring {
@@ -1641,6 +1668,26 @@
 			#000 0 calc(1turn / var(--segments) - 4deg),
 			transparent 0 calc(1turn / var(--segments))
 		);
+	}
+
+	/*
+	 * Where an even pace would be: a thin arc just inside the ring, over the
+	 * icon's disc. Clicks go through it to the icon.
+	 */
+	.pace-arc {
+		width: 54px;
+		height: 54px;
+		pointer-events: none;
+		rotate: -90deg;
+		/* Positioned, to paint above the positioned icon. */
+		position: relative;
+	}
+
+	.pace-arc circle {
+		fill: none;
+		stroke: var(--text-faint);
+		stroke-width: 1.5;
+		stroke-linecap: round;
 	}
 
 	/*
@@ -1839,6 +1886,8 @@
 	}
 
 	.values .answer {
+		/* Labelled for screen readers; on screen it says it already. */
+		--no-tooltip: true;
 		padding: 2px 0;
 		color: var(--text-muted);
 	}

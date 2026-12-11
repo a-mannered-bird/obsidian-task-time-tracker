@@ -31,7 +31,7 @@ const card = (title: string) =>
 	browser.$(`[role="listitem"][aria-label="${title}"]`)
 
 const answerButton = (label: string, title: string) =>
-	card(title).$(`button[aria-label="${label}: ${title}"]`)
+	card(title).$(`button[aria-label="${label}"]`)
 
 /** The modal on top of the stack, once it holds a picker or prompt. */
 async function topModal() {

@@ -180,7 +180,7 @@ describe('period goals', function () {
 			'Not yet, 2 days of 3 days · on pace (expected 1 day)'
 		)
 
-		await card(name).$(`button[aria-label="Done: ${name}"]`).click()
+		await card(name).$('button[aria-label="Done"]').click()
 		const written = await waitForChange(wednesday, content)
 		assert.deepStrictEqual(written.split('\n'), [
 			'- [ ] Stretch',
