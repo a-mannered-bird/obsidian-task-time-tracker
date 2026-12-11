@@ -101,6 +101,20 @@ export async function promptEndOfDay(
 }
 
 /**
+ * Ask a note for the start and end of day it lacks, start first, as the
+ * daily view's controls do; dismissing one still asks the next.
+ */
+export async function promptMissingDayMarks(
+	plugin: TaskTimeTracker,
+	target: DailyTarget,
+	missing: DayMark[]
+): Promise<void> {
+	for (const mark of missing) {
+		await promptDayMark(plugin, target, mark, markPrompt(plugin, target))
+	}
+}
+
+/**
  * After the first clock of a past day without a start of day, ask when the
  * day started, as the tracking commands do on the first task; opens on the
  * clock's start, never later. The time written, or null when dismissed.

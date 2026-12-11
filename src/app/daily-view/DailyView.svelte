@@ -11,7 +11,10 @@
 		DAY_END_COMMAND,
 		runTimeCommand,
 		DAY_START_COMMAND,
+		promptMissingDayMarks,
 	} from 'app/tracking/frontmatterTime'
+	import type { DayIssue } from 'core/index/issues'
+	import { formatFullDay } from 'core/tracking/typedTime'
 	import { onMount } from 'svelte'
 	import {
 		controlHint,
@@ -50,6 +53,8 @@
 	} from 'core/tracking/dailyViewTabs'
 	import { formatTimeOfDay, type TimelineReveal } from 'core/tracking/timeline'
 	import {
+		describeDayIssue,
+		describeDayIssues,
 		describeVaultIssues,
 		managerTitle,
 		NO_VAULT_ISSUES,
@@ -258,6 +263,16 @@
 					)
 			)
 		}
+		const days = describeDayIssues(issues.days)
+		if (days) {
+			const at = { x: event.clientX, y: event.clientY }
+			menu.addItem((item) =>
+				item
+					.setTitle(days)
+					.setIcon('calendar-clock')
+					.onClick(() => openDayIssuesMenu(at))
+			)
+		}
 		menu.addSeparator()
 		menu.addItem((item) =>
 			item
@@ -266,6 +281,30 @@
 				.onClick(() => openPluginSettings(app, plugin.manifest.id))
 		)
 		menu.showAtMouseEvent(event)
+	}
+
+	/**
+	 * The days without a start or end of day, where the gear menu was:
+	 * Obsidian offers no submenu to plugins.
+	 */
+	function openDayIssuesMenu(at: { x: number; y: number }) {
+		const menu = new Menu()
+		const today = new Date()
+		for (const issue of issues.days) {
+			menu.addItem((item) =>
+				item
+					.setTitle(describeDayIssue(issue, formatFullDay(issue.date, today)))
+					.onClick(() => void fixDay(issue))
+			)
+		}
+		menu.showAtPosition(at)
+	}
+
+	async function fixDay({ path, date, missing }: DayIssue) {
+		const file = app.vault.getFileByPath(path)
+		if (!file) return
+		await openNote(file)
+		await promptMissingDayMarks(plugin, { date, path, file }, missing)
 	}
 
 	async function openToday() {

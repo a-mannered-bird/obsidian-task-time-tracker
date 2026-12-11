@@ -10,7 +10,7 @@ import {
 	chartDay,
 	foldPartners,
 	type StatsTable,
-	unloggedHint,
+	daysLeftOutHint,
 } from './statsTable'
 
 const d = (day: number, h = 0, m = 0) => new Date(2026, 7, day, h, m, 0)
@@ -170,9 +170,14 @@ describe('chartDay', () => {
 	})
 })
 
-describe('unloggedHint', () => {
+describe('daysLeftOutHint', () => {
 	it('names the days left out, and nothing without any', () => {
-		expect(unloggedHint(0)).toBeNull()
-		expect(unloggedHint(2)).toBe('Leaves out 2 days without an end of day')
+		expect(daysLeftOutHint(0, 'end')).toBeNull()
+		expect(daysLeftOutHint(2, 'end')).toBe(
+			'Leaves out 2 days without an end of day'
+		)
+		expect(daysLeftOutHint(1, 'start')).toBe(
+			'Leaves out 1 day without a start of day'
+		)
 	})
 })

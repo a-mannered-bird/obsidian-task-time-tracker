@@ -238,10 +238,16 @@ export function plural(count: number, noun: string): string {
 	return `${count} ${noun}${count === 1 ? '' : 's'}`
 }
 
-/** What the unlogged figure leaves out; null when it leaves out nothing. */
-export function unloggedHint(daysWithoutEnd: number): string | null {
-	if (daysWithoutEnd === 0) return null
-	return `Leaves out ${plural(daysWithoutEnd, 'day')} without an end of day`
+/**
+ * What the average start or end of day leaves out: the days over without
+ * one. Null when it leaves out nothing.
+ */
+export function daysLeftOutHint(
+	count: number,
+	mark: 'start' | 'end'
+): string | null {
+	if (count === 0) return null
+	return `Leaves out ${plural(count, 'day')} without ${mark === 'start' ? 'a start' : 'an end'} of day`
 }
 
 function trendColumn(comparison: ReadyComparison): TableColumn {

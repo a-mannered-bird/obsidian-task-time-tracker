@@ -209,6 +209,22 @@ describe('computeRangeStats on days over without an end of day', () => {
 		expect(stats.timeOfDay.unlogged).toBe(660)
 		expect(stats.timeOfDay.dayStart).toBe((420 + 480 + 480) / 3)
 		expect(stats.daysWithoutEnd).toBe(1)
+		expect(stats.daysWithoutStart).toBe(0)
+	})
+
+	it('counts the days over with clocks but no start of day', () => {
+		const stats = computeRangeStats(
+			[
+				log(16, ['- [ ] Write', clock(16, '09:00', '11:00')], {
+					end: d(16, 22, 0),
+				}),
+				// Today's start may still come with its first clock.
+				log(18, ['- [ ] Write', clock(18, '14:00', '15:00')]),
+			],
+			{ weekStart: 'monday', range, groupBy: 'task', now, latestNote: d(18) }
+		)
+		expect(stats.daysWithoutStart).toBe(1)
+		expect(stats.daysWithoutEnd).toBe(0)
 	})
 
 	it("ends yesterday's day with today's note, or a whole day after", () => {

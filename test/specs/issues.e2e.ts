@@ -6,6 +6,7 @@ import { noticeWith } from './support/notices'
 import { hoverForTooltip } from './support/tooltip'
 import { openSettings, settingItem } from './support/settings'
 import { resetVault } from './support/vault'
+import { typeTime } from './support/timePrompt'
 
 /**
  * The daily view points at what the managers flag: a dot on the gear button
@@ -19,6 +20,27 @@ const button = (label: string) => browser.$(`button[aria-label="${label}"]`)
 const gear = () => button('Settings and managers')
 const modal = () => browser.$('.task-time-tracker-manager-modal')
 const selectedTab = () => modal().$('[role="tab"][aria-selected="true"]')
+
+/** The top modal, once its title ends so (the day in it depends on the year). */
+async function promptEndingWith(suffix: string) {
+	const top = async () => {
+		const containers = await browser.$$('.modal-container').getElements()
+		return containers[containers.length - 1]?.$('.modal')
+	}
+	await browser.waitUntil(
+		async () =>
+			((await (await top())?.$('.modal-title').getText()) ?? '').endsWith(
+				suffix
+			),
+		{ timeoutMsg: `no prompt ending with "${suffix}" opened` }
+	)
+	const prompt = await top()
+	assert.ok(prompt)
+	await expect(prompt.$('.modal-title')).toHaveText(
+		expect.stringContaining(suffix)
+	)
+	return prompt
+}
 
 async function closeModal() {
 	await browser.keys('Escape')
@@ -35,11 +57,12 @@ describe('issues in the daily view', function () {
 
 	it('announces the issues on the gear and opens them from its menu', async function () {
 		await openDailyView('Tracker')
-		// Deep work and Deep wok, Task A and Task B are a letter apart.
+		// Deep work and Deep wok, Task A and Task B are a letter apart; the
+		// three notes have clocks and no start or end of day.
 		await expect(gear()).toHaveAttribute('aria-describedby')
 		await hoverForTooltip(gear())
 		await expect(browser.$('.tooltip')).toHaveText(
-			expect.stringContaining('4 tasks with issues')
+			expect.stringContaining('4 tasks, 3 days with issues')
 		)
 
 		await gear().click()
@@ -56,6 +79,87 @@ describe('issues in the daily view', function () {
 		)
 		await expect(modal().$('tbody')).toHaveChildren(4)
 		await closeModal()
+	})
+
+	it('lists the days without a start or end of day and asks each for what it lacks', async function () {
+		await obsidianPage.write(
+			'2026-08-02.md',
+			[
+				'---',
+				'day_start: 2026-08-02T08:00:00',
+				'---',
+				'- [ ] Email',
+				'      [clock::2026-08-02T09:00:00--2026-08-02T10:00:00]',
+			].join('\n')
+		)
+		await obsidianPage.write(
+			'2026-08-03.md',
+			[
+				'---',
+				'day_start: 2026-08-03T08:00:00',
+				'day_end: 2026-08-03T18:00:00',
+				'---',
+				'- [ ] Email',
+				'      [clock::2026-08-03T09:00:00--2026-08-03T10:00:00]',
+			].join('\n')
+		)
+		const before = await obsidianPage.read('2026-08-01.md')
+		await openDailyView('Tracker')
+		// The issues are checked again once the notes are left alone.
+		await expect(gear()).toHaveAttribute('aria-describedby')
+		const summaryId = await gear().getAttribute('aria-describedby')
+		await expect(browser.$(`[id="${summaryId}"]`)).toHaveElementProperty(
+			'textContent',
+			expect.stringContaining('2 days with issues')
+		)
+
+		await gear().click()
+		const days = browser
+			.$('.menu')
+			.$('.menu-item-title=2 days without a start or end of day')
+		await expect(days).toBeDisplayed()
+		await days.click()
+
+		// A second menu, where the first was: each day says what it lacks.
+		await expect(
+			browser.$('.menu-item-title*=August 2: no end of day')
+		).toBeDisplayed()
+		const august1 = browser.$(
+			'.menu-item-title*=August 1: no start or end of day'
+		)
+		await expect(august1).toBeDisplayed()
+		await august1.click()
+
+		// The note opens, then its start and end are asked as times of day;
+		// the notices name the day, which depends on the year.
+		const start = await promptEndingWith('start?')
+		await expect(start.$('.modal-title')).toHaveText(
+			expect.stringContaining('August 1')
+		)
+		await typeTime(start, '07:30')
+		await start.$('button=OK').click()
+		await expect(noticeWith('Start of day set to')).toBeDisplayed()
+
+		const end = await promptEndingWith('end?')
+		await typeTime(end, '18:00')
+		await end.$('button=OK').click()
+		await expect(noticeWith('End of day set to')).toBeDisplayed()
+
+		await browser.waitUntil(
+			async () =>
+				(await obsidianPage.read('2026-08-01.md')).includes('day_end'),
+			{ timeoutMsg: 'the end of day was not written' }
+		)
+		assert.strictEqual(
+			await obsidianPage.read('2026-08-01.md'),
+			[
+				'---',
+				'day_start: 2026-08-01T07:30:00',
+				'day_end: 2026-08-01T18:00:00',
+				'---',
+				before,
+			].join('\n')
+		)
 	})
 
 	it('shows a task of the note has issues until they are dismissed', async function () {

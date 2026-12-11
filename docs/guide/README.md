@@ -40,7 +40,7 @@ Its three tabs:
 | [Timeline](timeline.md) | The day as a calendar: drag, resize and draw clocks.              |
 | [Goals](goals.md)       | Targets per task or tag, with rings filling up as the day goes.   |
 
-The top row also holds the start and end of day, [Undo and Redo](undo-redo.md), and a gear menu opening the [task, tag and goal managers](task-management.md) and the plugin's [settings](settings.md). A dot on the gear means some of your data has [warnings](task-management.md#warnings).
+The top row also holds the start and end of day, [Undo and Redo](undo-redo.md), and a gear menu opening the [task, tag and goal managers](task-management.md) and the plugin's [settings](settings.md). A dot on the gear means some of your data has [warnings](task-management.md#warnings), or some past days have no start or end of day: its menu then lists them, and picking a day opens it and asks for what it lacks.
 
 ## Pages
 

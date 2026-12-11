@@ -24,7 +24,7 @@
 		chartDay,
 		OTHER,
 		showsOverlap,
-		unloggedHint,
+		daysLeftOutHint,
 	} from 'core/stats/statsTable'
 	import { formatClockMinutes, formatHoursMinutes } from 'core/model/time'
 	import { buildGoalsTable } from 'core/stats/goalsTable'
@@ -61,8 +61,11 @@
 	let generation = 0
 
 	const stats = $derived(loaded?.stats ?? null)
-	const unloggedLeftOut = $derived(
-		stats ? unloggedHint(stats.daysWithoutEnd) : null
+	const startsLeftOut = $derived(
+		stats ? daysLeftOutHint(stats.daysWithoutStart, 'start') : null
+	)
+	const endsLeftOut = $derived(
+		stats ? daysLeftOutHint(stats.daysWithoutEnd, 'end') : null
 	)
 	const show = (metric: StatsBlockOptions['metrics'][number]) =>
 		options.metrics.includes(metric)
@@ -315,25 +318,17 @@
 			</div>
 			<div>
 				<b>{@render lead('leaf')}Unlogged</b>
-				{#if unloggedLeftOut}
-					<span
-						class="task-time-tracker-has-tooltip"
-						use:instantTooltip={() => [unloggedLeftOut]}
-						>{duration(stats.timeOfDay.unlogged)}</span
-					>
-				{:else}
-					<span>{duration(stats.timeOfDay.unlogged)}</span>
-				{/if}
+				<span>{duration(stats.timeOfDay.unlogged)}</span>
 				{@render change(delta(stats.timeOfDay.unlogged, (v) => v.unlogged))}
 			</div>
 			<div>
 				<b>{@render lead('sunrise')}Start of day</b>
-				<span>{clock(stats.timeOfDay.dayStart)}</span>
+				{@render leftOut(clock(stats.timeOfDay.dayStart), startsLeftOut)}
 				{@render change(shift(stats.timeOfDay.dayStart, (v) => v.dayStart))}
 			</div>
 			<div>
 				<b>{@render lead('sunset')}End of day</b>
-				<span>{clock(stats.timeOfDay.dayEnd)}</span>
+				{@render leftOut(clock(stats.timeOfDay.dayEnd), endsLeftOut)}
 				{@render change(shift(stats.timeOfDay.dayEnd, (v) => v.dayEnd))}
 			</div>
 		</div>
@@ -343,6 +338,17 @@
 		<StackedBarChart points={chartPoints} {series} {hatched} />
 	{/if}
 {/if}
+
+{#snippet leftOut(text: string, hint: string | null)}
+	{#if hint}
+		<span
+			class="task-time-tracker-has-tooltip"
+			use:instantTooltip={() => [hint]}>{text}</span
+		>
+	{:else}
+		<span>{text}</span>
+	{/if}
+{/snippet}
 
 {#snippet lead(name: string)}
 	<span class="task-time-tracker-inline-icon" aria-hidden="true" use:icon={name}

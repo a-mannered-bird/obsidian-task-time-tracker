@@ -72,6 +72,8 @@ export type DayPoint = {
 	 */
 	offTime: number | null
 	unlogged: number | null
+	/** The day is over, has clocks and no start of day. */
+	withoutDayStart: boolean
 	/** The day is over, has clocks and no end of day. */
 	withoutDayEnd: boolean
 	/** Minutes since the day's midnight; day ends past midnight exceed 1440. */
@@ -93,7 +95,9 @@ export type RangeStats = {
 	perDay: DayPoint[]
 	averagePerDay: number
 	averagePerLoggedDay: number
-	/** Days of the range left out of unlogged time for lack of an end of day. */
+	/** Days of the range over with clocks but no start of day. */
+	daysWithoutStart: number
+	/** Days of the range over with clocks but no end of day. */
 	daysWithoutEnd: number
 	timeOfDay: {
 		offTime: number | null
@@ -172,6 +176,7 @@ export function computeRangeStats(
 		perDay,
 		averagePerDay: days ? totals.covered / days : 0,
 		averagePerLoggedDay: loggedDays ? totals.covered / loggedDays : 0,
+		daysWithoutStart: perDay.filter((point) => point.withoutDayStart).length,
 		daysWithoutEnd: perDay.filter((point) => point.withoutDayEnd).length,
 		timeOfDay: {
 			offTime: average(perDay.map((p) => p.offTime)),
@@ -255,7 +260,12 @@ function timeOfDay(
 	{ now, latestNote = null }: StatsOptions
 ): Pick<
 	DayPoint,
-	'offTime' | 'unlogged' | 'withoutDayEnd' | 'dayStart' | 'dayEnd'
+	| 'offTime'
+	| 'unlogged'
+	| 'withoutDayStart'
+	| 'withoutDayEnd'
+	| 'dayStart'
+	| 'dayEnd'
 > {
 	const tasks = log?.tasks ?? []
 	const dayStart = log?.dayStart ?? null
@@ -272,6 +282,7 @@ function timeOfDay(
 	// Counting a forgotten end of day up to now would pass for data, and
 	// grow with every later report.
 	const endMissing = over && !dayEnd
+	const clocked = tasks.some((task) => task.clocks.length > 0)
 
 	let unlogged: number | null = null
 	if (dayStart && !endMissing) {
@@ -288,7 +299,8 @@ function timeOfDay(
 	return {
 		offTime,
 		unlogged,
-		withoutDayEnd: endMissing && tasks.some((task) => task.clocks.length > 0),
+		withoutDayStart: over && clocked && !dayStart,
+		withoutDayEnd: endMissing && clocked,
 		dayStart:
 			dayStart && midnight ? getMinutesBetween(midnight, dayStart) : null,
 		dayEnd: dayEnd && midnight ? getMinutesBetween(midnight, dayEnd) : null,

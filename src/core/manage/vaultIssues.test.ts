@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { fakeVault } from 'test/fakeVault'
 import { VaultTaskIndex } from 'core/index/vaultTaskIndex'
+import type { DayIssue } from 'core/index/issues'
 import {
 	clockIssues,
+	describeDayIssue,
+	describeDayIssues,
 	describeVaultIssues,
 	issueLines,
 	managerTitle,
@@ -61,6 +64,25 @@ describe('vaultIssues', () => {
 		expect(issues.metrics.size).toBe(0)
 	})
 
+	it('gathers the days without a start or end, unless switched off', async () => {
+		const notes = {
+			'2026-08-03.md': `- [ ] Email
+      [clock::2026-08-03T09:00:00--2026-08-03T10:00:00]`,
+		}
+
+		expect((await issuesOf(notes)).days).toEqual([
+			{
+				kind: 'day-marks',
+				path: '2026-08-03.md',
+				date: new Date(2026, 7, 3),
+				missing: ['start', 'end'],
+			},
+		])
+		expect(
+			(await issuesOf(notes, { ignoredIssueKinds: ['day-marks'] })).days
+		).toEqual([])
+	})
+
 	it('compares the tags only the settings know', async () => {
 		const issues = await issuesOf(
 			{ '2026-08-04.md': '- [ ] Reading #home' },
@@ -80,6 +102,48 @@ describe('describeVaultIssues', () => {
 
 	it('says nothing when all is well', () => {
 		expect(describeVaultIssues(NO_VAULT_ISSUES)).toBeNull()
+	})
+
+	it('counts the days too', () => {
+		expect(
+			describeVaultIssues({
+				...NO_VAULT_ISSUES,
+				days: [dayIssue(3, ['end']), dayIssue(2, ['end'])],
+			})
+		).toBe('2 days with issues')
+	})
+})
+
+function dayIssue(day: number, missing: DayIssue['missing']): DayIssue {
+	return {
+		kind: 'day-marks',
+		path: `2026-08-0${day}.md`,
+		date: new Date(2026, 7, day),
+		missing,
+	}
+}
+
+describe('describeDayIssues', () => {
+	it('names only what all the days lack', () => {
+		expect(
+			describeDayIssues([dayIssue(3, ['end']), dayIssue(2, ['end'])])
+		).toBe('2 days without an end of day')
+		expect(describeDayIssues([dayIssue(3, ['start'])])).toBe(
+			'1 day without a start of day'
+		)
+		expect(
+			describeDayIssues([dayIssue(3, ['end']), dayIssue(2, ['start'])])
+		).toBe('2 days without a start or end of day')
+		expect(describeDayIssues([])).toBeNull()
+	})
+
+	it("names each day's own lack", () => {
+		expect(
+			describeDayIssue(dayIssue(3, ['start', 'end']), 'Monday, August 3')
+		).toBe('Monday, August 3: no start or end of day')
+		expect(describeDayIssue(dayIssue(3, ['end']), 'Monday, August 3')).toBe(
+			'Monday, August 3: no end of day'
+		)
 	})
 })
 
