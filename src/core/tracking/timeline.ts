@@ -1,3 +1,4 @@
+import { moment } from 'obsidian'
 import type { Goal } from 'core/model/types/goals'
 import type {
 	ClockKey,
@@ -9,6 +10,7 @@ import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import { isRunning, TaskNote } from 'core/model/note'
 import { addDays } from 'core/notes/dailyNotes'
 import { startOfDay } from 'core/stats/ranges'
+import { outsideDaySide } from 'core/index/issues'
 import {
 	formatClockMinutes,
 	formatHoursMinutes,
@@ -142,6 +144,28 @@ export function sameTaskOverlaps(blocks: TimelineBlock[]): Set<string> {
 		}
 	}
 	return flagged
+}
+
+/**
+ * Blocks starting before the start of day or lying wholly after its end: the clocks
+ * the outside-day warning flags, from the marks as drawn, dragged ones too.
+ */
+export function outsideDayBlocks(
+	blocks: TimelineBlock[],
+	dayStart: Date | null,
+	dayEnd: Date | null
+): Set<string> {
+	return new Set(
+		blocks
+			.filter((block) =>
+				outsideDaySide(
+					{ start: block.start, end: block.running ? null : block.end },
+					dayStart,
+					dayEnd
+				)
+			)
+			.map((block) => block.id)
+	)
 }
 
 // ----- axis -----
@@ -863,6 +887,14 @@ export function describeClockDeleted(name: string, times: ClockTimes): string {
 /** `➕ Added "Deep work" 09:00–10:30`, shown with the undo button. */
 export function describeClockAdded(name: string, times: ClockTimes): string {
 	return `${NOTICE_ICON.add} Added ${noticeTask(name)} ${formatRange(times)}`
+}
+
+/**
+ * The note's day over its timeline, `Friday 11th`, in Obsidian's language:
+ * the month is left out, the header's note name already gives it.
+ */
+export function formatTimelineDay(day: Date): string {
+	return moment(day).format('dddd Do')
 }
 
 export function formatTimeOfDay(date: Date): string {

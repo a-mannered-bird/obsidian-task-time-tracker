@@ -498,6 +498,8 @@ Decisions: [Timeline grid](docs/decisions/2026-12-11-timeline-grid.md).
 - [x] Core: `gridLines` (lines and labels by zoom) and `anyBlockBetween`, tested.
 - [x] Lines by level, sticky labels, the grid as a sheet beside the label column, the empty-view hint in `TimelineTab.svelte`; guide and screenshot.
 - [x] Follow-up (2026-12-11): the sheet a shade lighter than the page in dark themes; a clock added, duplicated or retimed before the start of day, or on a day without one, moves the start of day to the earliest clock (`dayStartTakingIn`), said in the edit's notice; unit tests and E2E.
+- [x] The warning outline on blocks starting before the start of day (changed 2026-12-11 for the warning too: it used to need the whole clock before it) or lying wholly after its end, from the marks as drawn (`outsideDayBlocks`, sharing `outsideDaySide` with the outside-day warning); unit tests, guide.
+- [x] The note's day (`Friday 11th`, `formatTimelineDay`) at the left of the sticky toolbar; unit test, guide, screenshot.
 
 ## Later
 

@@ -46,12 +46,14 @@
 		dragTimes,
 		drawnTimes,
 		fitRange,
+		formatTimelineDay,
 		formatTimeOfDay,
 		gridLines,
 		initialScrollTime,
 		layoutBlocks,
 		magnetsFor,
 		nudgeTimes,
+		outsideDayBlocks,
 		rememberView,
 		revealPlacement,
 		sameTaskOverlaps,
@@ -209,6 +211,7 @@
 	)
 	const dayStart = $derived(shownMark('start', log?.dayStart ?? null))
 	const dayEnd = $derived(shownMark('end', log?.dayEnd ?? null))
+	const outsideDay = $derived(outsideDayBlocks(shown, dayStart, dayEnd))
 	const layout = $derived(layoutBlocks(shown))
 	const overlapping = $derived(sameTaskOverlaps(shown))
 	const axis = $derived(
@@ -1170,6 +1173,7 @@
 		bind:this={toolbar}
 		bind:offsetHeight={toolbarPx}
 	>
+		<span class="timeline-day">{formatTimelineDay(log.date)}</span>
 		<button
 			class="clickable-icon"
 			aria-label="Zoom out"
@@ -1288,6 +1292,7 @@
 						class:sliver={height < SLIVER_MAX_PX}
 						class:reversed={isReversed(timesOf(block))}
 						class:overlap={overlapping.has(block.id)}
+						class:outside-day={outsideDay.has(block.id)}
 						class:selected={selectedId === block.id}
 						class:revealed={marked}
 						aria-current={marked ? 'true' : undefined}
@@ -1436,10 +1441,17 @@
 		top: 0;
 		z-index: 4;
 		display: flex;
+		align-items: center;
 		justify-content: flex-end;
 		gap: 0.25em;
 		padding: 0.25em 0;
 		background: var(--timeline-page);
+	}
+
+	.timeline-day {
+		margin-right: auto;
+		color: var(--text-muted);
+		font-weight: var(--font-semibold);
 	}
 
 	.timeline {
@@ -1633,7 +1645,8 @@
 		z-index: 3;
 	}
 
-	.block.overlap {
+	.block.overlap,
+	.block.outside-day {
 		outline: 2px dashed var(--text-warning);
 		outline-offset: -2px;
 	}

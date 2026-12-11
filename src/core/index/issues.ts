@@ -1,4 +1,8 @@
-import type { Clock, FinishedClockTimes } from 'core/model/types/tasks'
+import type {
+	Clock,
+	ClockTimes,
+	FinishedClockTimes,
+} from 'core/model/types/tasks'
 import type { GoalLine, NamedGoal } from 'core/model/types/goals'
 import { goalUnit } from 'core/model/goals'
 import { isReversed } from 'core/model/intervals'
@@ -230,7 +234,7 @@ export function explainOutsideDay(
 		: `${formatDateTime(issue.start)}, still running`
 	const [relation, boundary] =
 		issue.side === 'before-start'
-			? ['ends before', 'start of day']
+			? ['starts before', 'start of day']
 			: ['starts after', 'end of day']
 	return `${NOTICE_ICON.warning} ${noticeTask(issue.name)} clocked ${clock} ${relation} the ${boundary} recorded in ${noteName(issue.path)}, ${formatDateTime(issue.boundary)}. Either the clock belongs to another note, or the ${boundary} is wrong.`
 }
@@ -764,13 +768,28 @@ function staleClocks(
 // ----- clocks outside the day's window -----
 
 /**
- * Clocks wholly before the note's start of day or wholly after its end of day:
- * by the plugin's own definition of a day they belong to another note (or
- * the times are wrong — only a human can tell, so the user is shown the
- * clock). A boundary that is not recorded is not checked; touching one
- * is inside. A running clock can only be after the end of day. A reversed
- * clock has its own warning: its times do not say where it lies.
+ * The side of the day's window a clock falls outside of, and the boundary
+ * it misses: starting before the start of day, or wholly after its end. By
+ * the plugin's own definition of a day it belongs to another note (or the
+ * times are wrong — only a human can tell, so the user is shown the clock).
+ * A boundary that is not recorded is not checked; touching one is inside.
+ * A reversed clock has its own warning: its times do not say where it lies.
  */
+export function outsideDaySide(
+	clock: ClockTimes,
+	dayStart: Date | null,
+	dayEnd: Date | null
+): { side: 'before-start' | 'after-end'; boundary: Date } | null {
+	if (isReversed(clock)) return null
+	if (dayStart && clock.start < dayStart) {
+		return { side: 'before-start', boundary: dayStart }
+	}
+	if (dayEnd && clock.start > dayEnd) {
+		return { side: 'after-end', boundary: dayEnd }
+	}
+	return null
+}
+
 function outsideDay(
 	name: string,
 	occurrences: VaultTaskOccurrence[]
@@ -778,29 +797,17 @@ function outsideDay(
 	const issues: TaskIssue[] = []
 	for (const { path, task, dayStart, dayEnd } of occurrences) {
 		for (const clock of task.clocks) {
-			if (isReversed(clock)) continue
-			const ref = {
+			const outside = outsideDaySide(clock, dayStart, dayEnd)
+			if (!outside) continue
+			issues.push({
+				kind: 'outside-day',
+				...outside,
 				name,
 				path,
 				lineIndex: clock.lineIndex,
 				start: clock.start,
 				end: clock.end,
-			}
-			if (dayStart && clock.end && clock.end < dayStart) {
-				issues.push({
-					kind: 'outside-day',
-					side: 'before-start',
-					boundary: dayStart,
-					...ref,
-				})
-			} else if (dayEnd && clock.start > dayEnd) {
-				issues.push({
-					kind: 'outside-day',
-					side: 'after-end',
-					boundary: dayEnd,
-					...ref,
-				})
-			}
+			})
 		}
 	}
 	return issues

@@ -342,7 +342,7 @@ describe('detectIssues: clocks outside the day window', () => {
 			...body,
 		].join('\n')
 
-	it('flags clocks wholly before the start or after the end of day, touching ones included in the day', async () => {
+	it('flags clocks starting before the start of day or wholly after its end, touching ones included in the day', async () => {
 		const issues = await issuesOf({
 			'2026-08-01.md': note(
 				[
@@ -359,8 +359,19 @@ describe('detectIssues: clocks outside the day window', () => {
 				'2026-08-01T23:00:00'
 			),
 		})
-		// Issues come in task order (alphabetical here: equal usage).
+		// Issues come in task order (alphabetical here: equal usage). Deep
+		// work's 06:30–07:00 ends on the start of day but starts before it.
 		expect(ofKind(issues, 'outside-day')).toEqual([
+			{
+				kind: 'outside-day',
+				name: 'Deep work',
+				path: '2026-08-01.md',
+				lineIndex: 7,
+				start: new Date(2026, 7, 1, 6, 30, 0),
+				end: new Date(2026, 7, 1, 7, 0, 0),
+				boundary: new Date(2026, 7, 1, 7, 0, 0),
+				side: 'before-start',
+			},
 			{
 				kind: 'outside-day',
 				name: 'Late call',
@@ -696,7 +707,7 @@ describe('explainOutsideDay', () => {
 				})
 			)
 		).toBe(
-			'⚠️ "Night feed" clocked 2026-08-01 03:00–03:20 ends before the start of day recorded in 2026-08-01, 2026-08-01 07:00. Either the clock belongs to another note, or the start of day is wrong.'
+			'⚠️ "Night feed" clocked 2026-08-01 03:00–03:20 starts before the start of day recorded in 2026-08-01, 2026-08-01 07:00. Either the clock belongs to another note, or the start of day is wrong.'
 		)
 		expect(
 			plainNoticeText(

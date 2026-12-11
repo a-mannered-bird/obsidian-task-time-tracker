@@ -15,6 +15,7 @@ import {
 	dragTimes,
 	drawnTimes,
 	fitRange,
+	formatTimelineDay,
 	gridLines,
 	initialScrollTime,
 	layoutBlocks,
@@ -29,6 +30,7 @@ import {
 	retimeClock,
 	revealPlacement,
 	finishClock,
+	outsideDayBlocks,
 	sameTaskOverlaps,
 	snapStepMinutes,
 	timelineAxis,
@@ -165,6 +167,32 @@ describe('sameTaskOverlaps', () => {
 		// Deep work 9:00–10:30 and 10:15–11:00 overlap; Email overlaps Deep
 		// work, which is legitimate.
 		expect([...flagged].sort()).toEqual([blocks[0]!.id, blocks[2]!.id].sort())
+	})
+})
+
+describe('formatTimelineDay', () => {
+	it('names the weekday and the day of the month, without the month', () => {
+		expect(formatTimelineDay(at(9))).toBe('Monday 3rd')
+		expect(formatTimelineDay(new Date(2026, 11, 11))).toBe('Friday 11th')
+	})
+})
+
+describe('outsideDayBlocks', () => {
+	const blocks = blocksOf(note)
+	const ids = (flagged: Set<string>) =>
+		blocks.filter((block) => flagged.has(block.id)).map((b) => b.key.start)
+
+	it('flags clocks starting before the start of day, those crossing it too', () => {
+		// Deep work 10:15–11:00 crosses 10:20; Email 13:00 starts after it.
+		expect(ids(outsideDayBlocks(blocks, at(10, 20), null))).toEqual([
+			at(9),
+			at(10),
+			at(10, 15),
+		])
+	})
+
+	it('flags a running clock started after the end of day', () => {
+		expect(ids(outsideDayBlocks(blocks, null, at(12)))).toEqual([at(13)])
 	})
 })
 
