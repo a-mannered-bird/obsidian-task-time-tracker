@@ -772,7 +772,8 @@ function staleClocks(
  * it misses: starting before the start of day, or ending after its end. By
  * the plugin's own definition of a day it belongs to another note (or the
  * times are wrong — only a human can tell, so the user is shown the clock).
- * A boundary that is not recorded is not checked; touching one is inside.
+ * A boundary that is not recorded is not checked; touching one is inside,
+ * to the minute, as times are shown.
  * A running clock, whose end is not known yet, is after the end of day once
  * it started there. A reversed clock has its own warning: its times do not say where it lies.
  */
@@ -782,10 +783,10 @@ export function outsideDaySide(
 	dayEnd: Date | null
 ): { side: 'before-start' | 'after-end'; boundary: Date } | null {
 	if (isReversed(clock)) return null
-	if (dayStart && clock.start < dayStart) {
+	if (dayStart && getMinutesBetween(clock.start, dayStart) > 0) {
 		return { side: 'before-start', boundary: dayStart }
 	}
-	if (dayEnd && (clock.end ?? clock.start) > dayEnd) {
+	if (dayEnd && getMinutesBetween(dayEnd, clock.end ?? clock.start) > 0) {
 		return { side: 'after-end', boundary: dayEnd }
 	}
 	return null

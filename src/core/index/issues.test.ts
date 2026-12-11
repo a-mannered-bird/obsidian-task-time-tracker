@@ -396,6 +396,21 @@ describe('detectIssues: clocks outside the day window', () => {
 		])
 	})
 
+	it('ignores seconds: a clock within the minute of a boundary is inside', async () => {
+		const issues = await issuesOf({
+			'2026-08-01.md': note(
+				[
+					'- [ ] Deep work',
+					'      [clock::2026-08-01T07:00:10--2026-08-01T08:00:00]',
+					'      [clock::2026-08-01T22:00:00--2026-08-01T23:00:50]',
+				],
+				'2026-08-01T07:00:40',
+				'2026-08-01T23:00:20'
+			),
+		})
+		expect(ofKind(issues, 'outside-day')).toEqual([])
+	})
+
 	it('accepts clocks past midnight when the end of day is too', async () => {
 		const issues = await issuesOf({
 			'2026-08-01.md': note(
