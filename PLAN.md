@@ -490,6 +490,13 @@ Decisions: [Icons instead of emojis](docs/decisions/2026-12-10-icons-instead-of-
 - [x] Guide (tracking, goals, task management, settings), README, screenshots.
 - [x] Lucide's tags and categories (changed 2026-12-11): generated data (`npm run icons:metadata`), search ranking name words, then tags and categories, then fuzzy names; a category dropdown; unit tests, E2E (a tag search, browsing a category), guide.
 
+## Phase 38: Timeline grid
+
+Decisions: [Timeline grid](docs/decisions/2026-12-11-timeline-grid.md).
+
+- [x] Core: `gridLines` (lines and labels by zoom) and `anyBlockBetween`, tested.
+- [x] Lines by level, sticky labels, the grid as a sheet beside the label column, the empty-view hint in `TimelineTab.svelte`; guide and screenshot.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.

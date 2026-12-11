@@ -8,7 +8,7 @@
 		taskColorOrigin,
 	} from 'core/model/chartColors'
 	import { isReversed } from 'core/model/intervals'
-	import { Menu } from 'obsidian'
+	import { Menu, Platform } from 'obsidian'
 	import { onMount, tick } from 'svelte'
 	import {
 		DAY_END_COMMAND,
@@ -35,6 +35,7 @@
 	import { dayEndFloor } from 'core/tracking/typedTime'
 	import { tagIcon } from 'core/model/icons'
 	import {
+		anyBlockBetween,
 		blockId,
 		blockLabel,
 		clampZoom,
@@ -46,6 +47,7 @@
 		drawnTimes,
 		fitRange,
 		formatTimeOfDay,
+		gridLines,
 		initialScrollTime,
 		layoutBlocks,
 		magnetsFor,
@@ -224,14 +226,23 @@
 	 * finish it.
 	 */
 	const editLimit = $derived(axis && now > axis.end ? axis.end : now)
-	const hours = $derived.by(() => {
-		if (!axis) return []
-		const list: Date[] = []
-		for (let t = axis.start.valueOf(); t <= axis.end.valueOf(); t += HOUR) {
-			list.push(new Date(t))
-		}
-		return list
+	const grid = $derived(axis ? gridLines(axis, zoom) : [])
+	const labels = $derived(grid.filter((line) => line.labeled))
+	/** The times at the top and bottom of the view, kept as it scrolls. */
+	let visible = $state<{ from: Date; to: Date } | null>(null)
+	let toolbarPx = $state(0)
+	/** Where to ask for a first clock: the middle of a view showing none. */
+	const emptyHintAt = $derived.by(() => {
+		if (!axis || !visible || drawn || clickSlot || copyGhost) return null
+		const from = Math.max(visible.from.valueOf(), axis.start.valueOf())
+		const to = Math.min(visible.to.valueOf(), axis.end.valueOf())
+		if (from >= to) return null
+		if (anyBlockBetween(shown, visible.from, visible.to)) return null
+		return new Date((from + to) / 2)
 	})
+	const EMPTY_HINT = Platform.isMobile
+		? 'Tap to add a clock, or hold and drag to draw one'
+		: 'Click to add a clock, or drag to draw one'
 
 	const taskColors = $derived(plugin.liveSettings.current.taskColors)
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
@@ -509,6 +520,7 @@
 
 	/** Scrolling moves the canvas under a still pointer; the drag follows it. */
 	function onScroll() {
+		updateVisible()
 		if (press?.armed) updateDrag(press)
 		if (hover) updateClickSlot()
 		if (!log || !scroller || placing || scrolledFor !== log.file.path) return
@@ -886,6 +898,22 @@
 		if (remember) saveViewSoon({ zoom, top: visibleTop() })
 	}
 
+	function updateVisible() {
+		if (!scroller || !canvas) return
+		const rect = scroller.getBoundingClientRect()
+		const covered = parseFloat(getComputedStyle(scroller).paddingBottom) || 0
+		visible = {
+			from: timeAt(rect.top + toolbarHeight()),
+			to: timeAt(rect.bottom - covered),
+		}
+	}
+
+	$effect(() => {
+		void zoom
+		void axis
+		void tick().then(updateVisible)
+	})
+
 	/** The time at the top of the visible timeline, under the toolbar. */
 	function visibleTop(): number {
 		const top = scroller?.getBoundingClientRect().top ?? 0
@@ -1098,7 +1126,10 @@
 		element.addEventListener('touchend', onTouchEnd, { passive: true })
 		element.addEventListener('touchcancel', onTouchEnd, { passive: true })
 		scrolling?.addEventListener('scroll', onScroll, { passive: true })
+		const resized = new ResizeObserver(updateVisible)
+		resized.observe(scrolling)
 		return () => {
+			resized.disconnect()
 			scrolling?.removeEventListener('scroll', onScroll)
 			element.removeEventListener('wheel', onWheel)
 			element.removeEventListener('touchstart', onTouchStart)
@@ -1134,7 +1165,11 @@
 {:else if !log || !axis}
 	<p class="muted">No note to show.</p>
 {:else}
-	<div class="timeline-toolbar" bind:this={toolbar}>
+	<div
+		class="timeline-toolbar"
+		bind:this={toolbar}
+		bind:offsetHeight={toolbarPx}
+	>
 		<button
 			class="clickable-icon"
 			aria-label="Zoom out"
@@ -1163,6 +1198,7 @@
 		class="timeline"
 		class:copying={copyGhost !== null}
 		style:height="{y(axis.end)}px"
+		style:--sticky-top="{toolbarPx}px"
 		bind:this={canvas}
 		onpointerdown={() => (selectedId = null)}
 		onpointerdowncapture={() => (revealed = null)}
@@ -1175,15 +1211,30 @@
 			></div>
 		{/if}
 
-		{#each hours as hour (hour.valueOf())}
+		{#each grid as line (line.at.valueOf())}
 			<div
-				class="hour"
-				class:midnight={hour.getHours() === 0}
-				style:top="{y(hour)}px"
+				class="grid-line {line.level}"
+				class:midnight={line.level === 'hour' && line.at.getHours() === 0}
+				style:top="{y(line.at)}px"
+			></div>
+		{/each}
+		<!-- Each label sticks under the toolbar until the next one pushes it
+		     away, so a view zoomed between two lines still shows its time. -->
+		{#each labels as line, index (line.at.valueOf())}
+			{@const next = labels[index + 1]?.at ?? axis.end}
+			<div
+				class="label-band"
+				style:top="{y(line.at)}px"
+				style:height="{y(next) - y(line.at)}px"
 			>
-				<span class="hour-label">{formatTimeOfDay(hour)}</span>
+				<span class="grid-label" class:sub-hour={line.level !== 'hour'}
+					>{formatTimeOfDay(line.at)}</span
+				>
 			</div>
 		{/each}
+		{#if emptyHintAt}
+			<p class="empty-hint" style:top="{y(emptyHintAt)}px">{EMPTY_HINT}</p>
+		{/if}
 
 		{#if dayStart && inAxis(dayStart)}
 			{@const at = dayStart}
@@ -1360,12 +1411,14 @@
 	 */
 	.timeline-toolbar,
 	.timeline {
-		--timeline-background: var(--background-primary);
+		--timeline-page: var(--background-primary);
+		--timeline-background: var(--background-primary-alt);
 	}
 
 	:global(:is(.mod-sidedock, .workspace-drawer))
 		:is(.timeline-toolbar, .timeline) {
-		--timeline-background: var(--background-secondary);
+		--timeline-page: var(--background-secondary);
+		--timeline-background: var(--background-primary);
 	}
 
 	.timeline-toolbar {
@@ -1376,16 +1429,26 @@
 		justify-content: flex-end;
 		gap: 0.25em;
 		padding: 0.25em 0;
-		background: var(--timeline-background);
+		background: var(--timeline-page);
 	}
 
 	.timeline {
 		--gutter: 3.4em;
+		--label-height: 1.4em;
 		position: relative;
 		margin: 0.6em 0 1em;
 		font-size: var(--font-ui-smaller);
 		/* Pinches reach the zoom instead of the browser's page zoom. */
 		touch-action: pan-y;
+	}
+
+	/* The grid is a sheet of its own, set apart from the page and the labels. */
+	.timeline::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 0 var(--gutter);
+		border-left: 1px solid var(--background-modifier-border);
+		background: var(--timeline-background);
 	}
 
 	.in-day {
@@ -1395,23 +1458,65 @@
 		background: var(--background-modifier-hover);
 	}
 
-	.hour {
+	.grid-line {
 		position: absolute;
 		left: var(--gutter);
 		right: 0;
-		border-top: 1px solid var(--background-modifier-border);
+		border-top: 1px dotted var(--background-modifier-border);
 	}
 
-	.hour.midnight {
+	.grid-line.hour {
+		left: calc(var(--gutter) - 0.35em);
+		border-top: 1px solid var(--background-modifier-border-hover);
+	}
+
+	.grid-line.half {
+		border-top-style: dashed;
+	}
+
+	.grid-line.minor {
+		opacity: 0.6;
+	}
+
+	.grid-line.midnight {
 		border-top: 2px solid var(--text-faint);
 	}
 
-	.hour-label {
+	.label-band {
 		position: absolute;
-		right: calc(100% + 0.4em);
-		transform: translateY(-50%);
-		color: var(--text-faint);
+		left: 0;
+		width: calc(var(--gutter) - 0.6em);
+		margin-top: calc(var(--label-height) / -2);
+		pointer-events: none;
+	}
+
+	.grid-label {
+		position: sticky;
+		top: var(--sticky-top);
+		z-index: 1;
+		display: block;
+		height: var(--label-height);
+		line-height: var(--label-height);
+		text-align: right;
+		background: var(--timeline-page);
+		color: var(--text-muted);
 		font-variant-numeric: tabular-nums;
+	}
+
+	.grid-label.sub-hour {
+		color: var(--text-faint);
+	}
+
+	.empty-hint {
+		position: absolute;
+		left: var(--gutter);
+		right: 0;
+		margin: 0;
+		padding: 0 1em;
+		transform: translateY(-50%);
+		text-align: center;
+		color: var(--text-faint);
+		pointer-events: none;
 	}
 
 	.mark {
