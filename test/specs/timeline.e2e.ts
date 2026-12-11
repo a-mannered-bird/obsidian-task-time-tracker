@@ -199,6 +199,14 @@ describe('timeline tab', function () {
 	beforeEach(async function () {
 		await setNoteViews(DEFAULT_ZOOM)
 		await resetVault()
+		// An open timeline keeps its scroll when the same note is opened
+		// again, so the previous test's scroll would leak into this one: after
+		// the test of a day without a start, Task A sat on the window's bottom
+		// edge, and a pointer aimed at it landed 15 minutes off (CI,
+		// 2026-12-11). A new view places the note afresh.
+		await browser.executeObsidian(({ app }) => {
+			app.workspace.detachLeavesOfType('task-time-tracker-daily-view')
+		})
 		// A start of day before every clock, which edits after it leave alone;
 		// the tests of the start of day itself write their own.
 		const fixture = await obsidianPage.read(NOTE)
