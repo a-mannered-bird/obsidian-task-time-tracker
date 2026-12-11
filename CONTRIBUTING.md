@@ -49,6 +49,14 @@ Mutation testing checks the unit tests themselves: `npm run test:mutation` makes
 
 Obsidian windows open during an E2E run. On macOS they are hidden as soon as they start; `E2E_FOREGROUND=1 npm run test:e2e` keeps them visible.
 
+CI runs two Obsidians at once on a slower Linux machine, so a test can pass at home and fail there. To get closer to it, run the suite with two instances, several times in a row:
+
+```bash
+WDIO_MAX_INSTANCES=2 npm run test:e2e
+```
+
+[AGENTS.md](AGENTS.md#hunting-flaky-tests) describes how to track down a flaky test.
+
 ```bash
 npm run test:e2e              # run the whole suite
 npm run test:e2e:trace        # run it and record a trace
