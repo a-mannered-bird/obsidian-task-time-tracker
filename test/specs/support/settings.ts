@@ -65,3 +65,17 @@ export async function openSettings() {
 	await browser.switchWindow(/^Settings/)
 	await hideObsidian()
 }
+
+/** Back to the main window, closing the Settings window left open. */
+export async function closeSettings(mainWindow: string) {
+	await browser.switchToWindow(mainWindow)
+	await browser.executeObsidian(({ app }) => {
+		const setting = Reflect.get(app, 'setting') as { close(): void }
+		setting.close()
+	})
+	// Opened again too soon, the window found would be the one closing.
+	await browser.waitUntil(
+		async () => (await browser.getWindowHandles()).length === 1,
+		{ timeoutMsg: 'The Settings window did not close' }
+	)
+}

@@ -151,6 +151,10 @@ describe('all goals reached', function () {
 		await increase('Snacks · cookies').click()
 		await expect(result('Snacks · cookies')).toHaveValue('3')
 		await expect(status()).toHaveText('')
+		// The banner's space stays a second past the last click, then closes.
+		// The view outlives the vault reset: left open, it would glide the next
+		// test's cards from under its first click (seen 2026-12-11).
+		await expect(status()).toHaveHeight(0)
 	})
 
 	it('celebrates when removing the last target not reached', async function () {

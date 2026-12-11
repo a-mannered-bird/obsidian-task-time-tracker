@@ -5,7 +5,7 @@ import { obsidianPage } from 'wdio-obsidian-service'
 import type { NoteLocation } from '../../src/core/notes/noteLocation'
 import { dayNote } from './support/days'
 import { noticeWith } from './support/notices'
-import { openSettings, settingItem } from './support/settings'
+import { closeSettings, openSettings, settingItem } from './support/settings'
 import { resetVault } from './support/vault'
 import { hideObsidian } from './support/window'
 
@@ -104,20 +104,6 @@ async function expectNote(path: string, expected: string) {
 		{ timeoutMsg: `${path} did not read as expected` }
 	)
 	assert.strictEqual(await obsidianPage.read(path), expected)
-}
-
-/** Back to the main window, closing the Settings window left open. */
-async function closeSettings(mainWindow: string) {
-	await browser.switchToWindow(mainWindow)
-	await browser.executeObsidian(({ app }) => {
-		const setting = Reflect.get(app, 'setting') as { close(): void }
-		setting.close()
-	})
-	// Opened again too soon, the window found would be the one closing.
-	await browser.waitUntil(
-		async () => (await browser.getWindowHandles()).length === 1,
-		{ timeoutMsg: 'The Settings window did not close' }
-	)
 }
 
 /** The last opened modal, i.e. the one on top of the stack. */
