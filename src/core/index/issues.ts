@@ -235,7 +235,7 @@ export function explainOutsideDay(
 	const [relation, boundary] =
 		issue.side === 'before-start'
 			? ['starts before', 'start of day']
-			: ['starts after', 'end of day']
+			: [issue.end ? 'ends after' : 'starts after', 'end of day']
 	return `${NOTICE_ICON.warning} ${noticeTask(issue.name)} clocked ${clock} ${relation} the ${boundary} recorded in ${noteName(issue.path)}, ${formatDateTime(issue.boundary)}. Either the clock belongs to another note, or the ${boundary} is wrong.`
 }
 
@@ -769,11 +769,12 @@ function staleClocks(
 
 /**
  * The side of the day's window a clock falls outside of, and the boundary
- * it misses: starting before the start of day, or wholly after its end. By
+ * it misses: starting before the start of day, or ending after its end. By
  * the plugin's own definition of a day it belongs to another note (or the
  * times are wrong — only a human can tell, so the user is shown the clock).
  * A boundary that is not recorded is not checked; touching one is inside.
- * A reversed clock has its own warning: its times do not say where it lies.
+ * A running clock, whose end is not known yet, is after the end of day once
+ * it started there. A reversed clock has its own warning: its times do not say where it lies.
  */
 export function outsideDaySide(
 	clock: ClockTimes,
@@ -784,7 +785,7 @@ export function outsideDaySide(
 	if (dayStart && clock.start < dayStart) {
 		return { side: 'before-start', boundary: dayStart }
 	}
-	if (dayEnd && clock.start > dayEnd) {
+	if (dayEnd && (clock.end ?? clock.start) > dayEnd) {
 		return { side: 'after-end', boundary: dayEnd }
 	}
 	return null

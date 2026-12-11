@@ -147,7 +147,7 @@ export function sameTaskOverlaps(blocks: TimelineBlock[]): Set<string> {
 }
 
 /**
- * Blocks starting before the start of day or lying wholly after its end: the clocks
+ * Blocks starting before the start of day or ending after its end: the clocks
  * the outside-day warning flags, from the marks as drawn, dragged ones too.
  */
 export function outsideDayBlocks(

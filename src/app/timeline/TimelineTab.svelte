@@ -1155,7 +1155,8 @@
 	{#if height >= 16}
 		{@render name(block)}
 	{/if}
-	{#if height >= 32}
+	<!-- Two lines of text and the top padding. -->
+	{#if height >= 36}
 		{@const label = blockLabel(block)}
 		<span class="block-times">
 			{label.range}{#if height >= 48}{' · '}{label.duration}{/if}
@@ -1305,6 +1306,7 @@
 						style:--block-color={blockColor(block.key.taskName)}
 						style:top="{top}px"
 						style:height="{height}px"
+						style:--block-height="{height}px"
 						style:left={lane(place.column, place.columns)}
 						style:width={lane(place.span, place.columns)}
 						onpointerdown={(event) => onPointerDown(event, block, 'move')}
@@ -1418,6 +1420,8 @@
 	.timeline {
 		--timeline-page: var(--background-primary);
 		--timeline-background: var(--background-primary-alt);
+		--grid-line: var(--background-modifier-border);
+		--grid-hour-line: var(--background-modifier-border-hover);
 	}
 
 	:global(:is(.mod-sidedock, .workspace-drawer))
@@ -1434,6 +1438,10 @@
 			var(--timeline-page),
 			var(--text-normal) 4%
 		);
+		/* The theme's borders are tuned for its darker main background and
+		   vanish on the lifted sheet. */
+		--grid-line: color-mix(in srgb, var(--text-normal) 14%, transparent);
+		--grid-hour-line: color-mix(in srgb, var(--text-normal) 26%, transparent);
 	}
 
 	.timeline-toolbar {
@@ -1484,12 +1492,12 @@
 		position: absolute;
 		left: var(--gutter);
 		right: 0;
-		border-top: 1px dotted var(--background-modifier-border);
+		border-top: 1px dotted var(--grid-line);
 	}
 
 	.grid-line.hour {
 		left: calc(var(--gutter) - 0.35em);
-		border-top: 1px solid var(--background-modifier-border-hover);
+		border-top: 1px solid var(--grid-hour-line);
 	}
 
 	.grid-line.half {
@@ -1611,7 +1619,10 @@
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		padding: 0 0.4em;
+		/* The text sits off the top edge once the block has room for it, and
+		   stays centered in a block only just tall enough for its name. */
+		padding: clamp(0px, calc((var(--block-height, 0px) - 16px) / 2), 4px) 6px 0
+			7px;
 		/*
 		 * Only the left side is a border: `overflow: hidden` keeps the edge
 		 * handles inside the padding box, so a top or bottom border would be a

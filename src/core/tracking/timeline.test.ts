@@ -191,6 +191,15 @@ describe('outsideDayBlocks', () => {
 		])
 	})
 
+	it('flags clocks ending after the end of day, not those ending on it', () => {
+		// Email 10:00–10:20 ends on 10:20; both Deep work clocks end after it.
+		expect(ids(outsideDayBlocks(blocks, null, at(10, 20)))).toEqual([
+			at(9),
+			at(10, 15),
+			at(13),
+		])
+	})
+
 	it('flags a running clock started after the end of day', () => {
 		expect(ids(outsideDayBlocks(blocks, null, at(12)))).toEqual([at(13)])
 	})

@@ -342,7 +342,7 @@ describe('detectIssues: clocks outside the day window', () => {
 			...body,
 		].join('\n')
 
-	it('flags clocks starting before the start of day or wholly after its end, touching ones included in the day', async () => {
+	it('flags clocks starting before the start of day or ending after its end, touching ones included in the day', async () => {
 		const issues = await issuesOf({
 			'2026-08-01.md': note(
 				[
@@ -353,14 +353,15 @@ describe('detectIssues: clocks outside the day window', () => {
 					'      [clock::2026-08-01T09:00:00--2026-08-01T10:00:00]',
 					'      [clock::2026-08-01T22:30:00--2026-08-01T23:00:00]',
 					'- [ ] Late call',
-					'      [clock::2026-08-01T23:30:00--2026-08-01T23:45:00]',
+					'      [clock::2026-08-01T22:50:00--2026-08-01T23:15:00]',
 				],
 				'2026-08-01T07:00:00',
 				'2026-08-01T23:00:00'
 			),
 		})
 		// Issues come in task order (alphabetical here: equal usage). Deep
-		// work's 06:30–07:00 ends on the start of day but starts before it.
+		// work's 06:30–07:00 ends on the start of day but starts before it;
+		// Late call's 22:50–23:15 starts in the day but ends after it.
 		expect(ofKind(issues, 'outside-day')).toEqual([
 			{
 				kind: 'outside-day',
@@ -377,8 +378,8 @@ describe('detectIssues: clocks outside the day window', () => {
 				name: 'Late call',
 				path: '2026-08-01.md',
 				lineIndex: 11,
-				start: new Date(2026, 7, 1, 23, 30, 0),
-				end: new Date(2026, 7, 1, 23, 45, 0),
+				start: new Date(2026, 7, 1, 22, 50, 0),
+				end: new Date(2026, 7, 1, 23, 15, 0),
 				boundary: new Date(2026, 7, 1, 23, 0, 0),
 				side: 'after-end',
 			},
