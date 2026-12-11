@@ -1,8 +1,8 @@
-// Regenerates src/core/model/lucideData.ts: the tags and categories Lucide
-// gives its icons, kept for the icons of the newest Obsidian in
-// .obsidian-cache (run `npm run test:e2e` once to download it). Obsidian
-// still ships the names Lucide has since renamed; they take the data of
-// the icon they became.
+// Regenerates src/core/model/lucideData.ts: the icons the picker leaves
+// out (icon-exclusions.mjs), and the tags and categories Lucide gives the
+// others, for the icons of the newest Obsidian in .obsidian-cache (run
+// `npm run test:e2e` once to download it). Obsidian still ships the names
+// Lucide has since renamed; they take the data of the icon they became.
 //
 // Usage: npm run icons:metadata
 
@@ -106,17 +106,26 @@ function tagsOf(name) {
 	)
 }
 
-const lucide = new Map()
+const named = []
 const renamed = []
 const unknown = []
 for (const icon of icons) {
 	const name = lucideName(icon)
 	if (!name) unknown.push(icon)
-	else if (name === icon) lucide.set(icon, icon)
+	else if (name === icon) named.push(icon)
 	else renamed.push([icon, name])
 }
-for (const [, name] of renamed) lucide.set(name, name)
-const names = [...lucide.keys()].sort()
+const excluded = excludedIcons(icons, renamed)
+const left = new Set([...excluded.values()].flat())
+// Only the icons offered need their tags and categories: the picker never
+// searches or groups the others.
+const offeredRenames = renamed.filter(([icon]) => !left.has(icon))
+const names = [
+	...new Set([
+		...named.filter((icon) => !left.has(icon)),
+		...offeredRenames.map(([, name]) => name),
+	]),
+].sort()
 
 const tagList = [...new Set(names.flatMap(tagsOf))].sort()
 const tagIndex = new Map(tagList.map((tag, index) => [tag, index]))
@@ -137,15 +146,16 @@ const encoded = names
 		return `${name}:${inCategories}:${tagged}`
 	})
 	.join(';')
-const renames = renamed.map(([icon, name]) => `${icon}=${name}`).join(';')
-const excluded = excludedIcons(icons, renamed)
-const hidden = [...excluded.values()].flat().sort().join(';')
+const renames = offeredRenames
+	.map(([icon, name]) => `${icon}=${name}`)
+	.join(';')
+const hidden = [...left].sort().join(';')
 
 // Tags may hold any punctuation ("->|"): they are separated by line breaks.
 for (const value of [...tagList, ...categoryList]) {
 	if (value.includes('\n')) throw new Error(`Line break in "${value}"`)
 }
-for (const name of [...names, ...renamed.flat()]) {
+for (const name of [...names, ...renamed.flat(), ...left]) {
 	if (!/^[a-z0-9-]+$/.test(name)) throw new Error(`Unexpected name "${name}"`)
 }
 
@@ -165,7 +175,7 @@ export const LUCIDE_DATA = {
 `
 )
 console.log(
-	`${OUTPUT}: ${names.length} icons, ${renamed.length} renamed, ${tagList.length} tags, ${categoryList.length} categories.`
+	`${OUTPUT}: ${names.length} icons with data, ${offeredRenames.length} renamed, ${left.size} left out, ${tagList.length} tags, ${categoryList.length} categories.`
 )
 for (const [rule, left] of excluded) {
 	console.log(
