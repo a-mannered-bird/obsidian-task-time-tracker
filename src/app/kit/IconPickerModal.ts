@@ -1,13 +1,20 @@
-import { Modal, prepareFuzzySearch, setIcon, type App } from 'obsidian'
+import {
+	DropdownComponent,
+	Modal,
+	prepareFuzzySearch,
+	setIcon,
+	type App,
+} from 'obsidian'
+import { lucideMetadata } from 'core/model/iconMetadata'
 import { iconName, type ShownIcon } from 'core/model/icons'
 import {
+	iconCategories,
 	iconSections,
 	moveInGrid,
 	type GridMove,
 	type IconCell,
 	type IconSection,
 } from 'core/model/iconPicker'
-import { prepareWordSearch } from 'core/model/wordSearch'
 import { focusInput } from './focusInput'
 import { lucideIcons } from './icon'
 
@@ -53,6 +60,8 @@ class IconPickerModal extends Modal {
 	private cellEls: HTMLElement[] = []
 	private gridEls: HTMLElement[] = []
 	private active = 0
+	private category: string | null = null
+	private query = ''
 	private resultsEl!: HTMLElement
 	private nameEl!: HTMLElement
 
@@ -69,11 +78,27 @@ class IconPickerModal extends Modal {
 		this.modalEl.addClass('task-time-tracker-icon-picker')
 		this.setTitle(title)
 		if (description) this.contentEl.createEl('p', { text: description })
-		const input = this.contentEl.createEl('input', {
+		const controls = this.contentEl.createDiv({
+			cls: 'task-time-tracker-icon-controls',
+		})
+		const input = controls.createEl('input', {
 			type: 'search',
 			cls: 'task-time-tracker-icon-search',
 			attr: { placeholder: 'Search icons', 'aria-label': 'Search icons' },
 		})
+		const categories = new DropdownComponent(controls)
+			.addOption('', 'All icons')
+			.onChange((value) => {
+				this.category = value || null
+				this.show()
+			})
+		categories.selectEl.setAttribute('aria-label', 'Category')
+		const metadata = lucideMetadata()
+		for (const { id, label, count } of iconCategories(lucideIcons(), (id) =>
+			metadata.get(id)
+		)) {
+			categories.addOption(id, `${label} (${count})`)
+		}
 		this.resultsEl = this.contentEl.createDiv({
 			cls: 'task-time-tracker-icon-results',
 		})
@@ -82,10 +107,13 @@ class IconPickerModal extends Modal {
 			cls: 'task-time-tracker-icon-name',
 			attr: { 'aria-live': 'polite' },
 		})
-		input.addEventListener('input', () => this.show(input.value))
+		input.addEventListener('input', () => {
+			this.query = input.value
+			this.show()
+		})
 		input.addEventListener('keydown', (event) => this.keydown(event))
 		this.resultsEl.addEventListener('scroll', () => this.renderNearEnd())
-		this.show('')
+		this.show()
 		focusInput(input, { select: false })
 	}
 
@@ -94,15 +122,17 @@ class IconPickerModal extends Modal {
 		if (!this.picked) this.resolve(null)
 	}
 
-	private show(query: string): void {
+	private show(): void {
 		const { current, used } = this.options
+		const metadata = lucideMetadata()
 		this.sections = iconSections({
 			ids: lucideIcons(),
 			current,
 			used,
-			search: query.trim()
-				? prepareWordSearch(query, prepareFuzzySearch)
-				: null,
+			metadata: (id) => metadata.get(id),
+			category: this.category,
+			query: this.query,
+			prepareWord: prepareFuzzySearch,
 		})
 		this.shown = this.sections.flatMap((section, index) =>
 			section.cells.map((cell) => ({ cell, section: index }))
@@ -135,7 +165,7 @@ class IconPickerModal extends Modal {
 			}
 			return grid
 		})
-		const first = query.trim() ? 1 : 0
+		const first = this.query.trim() ? 1 : 0
 		this.active = Math.min(first, this.shown.length - 1)
 		this.renderUpTo(BATCH)
 		this.highlight()

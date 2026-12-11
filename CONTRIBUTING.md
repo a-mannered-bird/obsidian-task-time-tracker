@@ -19,20 +19,21 @@ To work in a clone outside the vault instead, set `OBSIDIAN_VAULT` in a `.env` f
 
 ## Scripts
 
-| Script                            | What it does                                                                            |
-| --------------------------------- | --------------------------------------------------------------------------------------- |
-| `npm run dev`                     | Watch build to `main.js` and `styles.css`.                                              |
-| `npm run build`                   | Type-check and production build.                                                        |
-| `npm run lint`                    | ESLint, including the `obsidianmd` rules (sentence-case UI text, no `TFile` casts…).    |
-| `npm run lint:deps`               | dependency-cruiser: the folder layers of `src/`, no import cycles.                      |
-| `npm run svelte-check`            | Type-check the Svelte components.                                                       |
-| `npm test` / `npm run test:watch` | Unit tests (Vitest).                                                                    |
-| `npm run test:coverage`           | Coverage of `src/core/` (HTML in `coverage/`), failing under its thresholds.            |
-| `npm run test:mutation`           | Mutation testing of `src/core/` with StrykerJS (see below). Local only, not run in CI.  |
-| `npm run test:e2e`                | End-to-end tests in a real Obsidian.                                                    |
-| `npm run docs:graph`              | Regenerate the folder graphs of `ARCHITECTURE.md` (CI fails when they are stale).       |
-| `npm run docs:screenshots`        | Regenerate the screenshots of the README and the guide from the demo vault (see below). |
-| `npm run docs:links`              | Check every relative link and image of the Markdown docs.                               |
+| Script                            | What it does                                                                                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                     | Watch build to `main.js` and `styles.css`.                                                                                                                             |
+| `npm run build`                   | Type-check and production build.                                                                                                                                       |
+| `npm run lint`                    | ESLint, including the `obsidianmd` rules (sentence-case UI text, no `TFile` casts…).                                                                                   |
+| `npm run lint:deps`               | dependency-cruiser: the folder layers of `src/`, no import cycles.                                                                                                     |
+| `npm run svelte-check`            | Type-check the Svelte components.                                                                                                                                      |
+| `npm test` / `npm run test:watch` | Unit tests (Vitest).                                                                                                                                                   |
+| `npm run test:coverage`           | Coverage of `src/core/` (HTML in `coverage/`), failing under its thresholds.                                                                                           |
+| `npm run test:mutation`           | Mutation testing of `src/core/` with StrykerJS (see below). Local only, not run in CI.                                                                                 |
+| `npm run test:e2e`                | End-to-end tests in a real Obsidian.                                                                                                                                   |
+| `npm run docs:graph`              | Regenerate the folder graphs of `ARCHITECTURE.md` (CI fails when they are stale).                                                                                      |
+| `npm run docs:screenshots`        | Regenerate the screenshots of the README and the guide from the demo vault (see below).                                                                                |
+| `npm run docs:links`              | Check every relative link and image of the Markdown docs.                                                                                                              |
+| `npm run icons:metadata`          | Regenerate the icon picker's Lucide tags and categories (`src/core/model/lucideData.ts`) for the newest Obsidian in `.obsidian-cache`; rerun after an Obsidian update. |
 
 CI runs the build, lint, `lint:deps`, the graph check, the link check, the unit tests with their coverage thresholds and the E2E suite on every push and pull request. On each push to `master` it also publishes the README's coverage badge to the `badges` branch (`scripts/coverage-badge.mjs`).
 

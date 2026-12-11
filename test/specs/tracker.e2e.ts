@@ -13,7 +13,12 @@ import {
 	typeMinutes,
 	typeTime,
 } from './support/timePrompt'
-import { expectIcon, iconName, pickIconBySearch } from './support/icons'
+import {
+	expectIcon,
+	iconName,
+	iconSearch,
+	pickIconBySearch,
+} from './support/icons'
 import { hoverForTooltip, lastHoverLog } from './support/tooltip'
 import { resetVault } from './support/vault'
 
@@ -1998,6 +2003,51 @@ describe('tracker tab', function () {
 			plugin.settings.tagMappings = [{ tag: '#project', icon: 'lucide-star' }]
 			await plugin.saveSettings()
 		})
+	})
+
+	it("finds icons by Lucide's tags and browses them by category", async function () {
+		await writeToday(['- [ ] Email #work'])
+		await openTracker()
+		await button('Settings and managers').click()
+		const item = browser.$('.menu-item-title*=Manage tags')
+		await expect(item).toBeDisplayed()
+		await item.click()
+		const manager = await modalTitled('Manage tracking data')
+		await manager.$('button[aria-label="Icon of #work"]').click()
+		const picker = await modalTitled('Icon of #work')
+		await expect(
+			picker.$('div[role="group"][aria-label="All icons"]')
+		).toExist()
+
+		// "gym" is in no icon's name: Lucide tags the dumbbell with it.
+		const search = iconSearch(picker)
+		await search.setValue('gym')
+		await expect(search).toHaveValue('gym')
+		await expect(iconName(picker)).toHaveText('dumbbell')
+
+		// clearValue fires no input event: erase as a user would.
+		await browser.keys(['Backspace', 'Backspace', 'Backspace'])
+		await expect(search).toHaveValue('')
+		await expect(
+			picker.$('div[role="group"][aria-label="All icons"]')
+		).toExist()
+		const category = picker.$('select[aria-label="Category"]')
+		await category.selectByAttribute('value', 'sports')
+		await expect(category).toHaveValue('sports')
+		const sports = picker.$('div[role="group"][aria-label="Sports"]')
+		await expect(sports).toExist()
+		await expect(sports.$('button[aria-label="dumbbell"]')).toExist()
+		// The search runs inside the category browsed.
+		await search.setValue('shoe')
+		await expect(iconName(picker)).toHaveText('sport shoe')
+
+		await browser.keys('Escape')
+		await modalTitled('Manage tracking data')
+		await browser.keys('Escape')
+		await browser.waitUntil(
+			async () => !(await browser.$('.modal-container').isExisting()),
+			{ timeoutMsg: 'the tag manager stayed open' }
+		)
 	})
 
 	it('opens the tag editor where it shows whole', async function () {

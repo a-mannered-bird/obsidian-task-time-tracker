@@ -1,5 +1,6 @@
-import type { SearchResult } from 'obsidian'
+import { categoryLabel, type IconMetadata } from './iconMetadata'
 import { iconName, type ShownIcon } from './icons'
+import { prepareWordSearch, type TextSearch } from './wordSearch'
 
 /**
  * A cell of the icon picker. Only the icons of Used carry a color, that of
@@ -29,19 +30,33 @@ export type IconPickerInput = {
 	current: string | null
 	/** The icons of the other tags and metrics, in their colors. */
 	used: ShownIcon[]
-	/** The prepared search of what was typed; null while nothing is. */
-	search: ((text: string) => SearchResult | null) | null
+	/** Lucide's tags and categories of an icon; none for one it lacks. */
+	metadata: (id: string) => IconMetadata | undefined
+	/** The category browsed, null for all icons. */
+	category: string | null
+	/** What was typed. */
+	query: string
+	/** The fuzzy matcher of one word, run on the names. */
+	prepareWord: (word: string) => TextSearch
 }
 
 /**
- * The picker's sections: Current with None, Used, then All icons by name;
- * while searching, None and the matching icons, best first.
+ * The picker's sections: Current with None, Used, then the icons of the
+ * category browsed (All icons without one) by name. While searching, None
+ * and the icons of that category matching every word typed, in three
+ * tiers: names having words that start with each, best first; then, by
+ * name, icons whose tags or category labels complete the words; last, the
+ * names matching fuzzily only, best first. A fuzzy match alone is too
+ * loose to come before a tag: "gym" spells out "gallery thumbnails".
  */
 export function iconSections({
 	ids,
 	current,
 	used,
-	search,
+	metadata,
+	category,
+	query,
+	prepareWord,
 }: IconPickerInput): IconSection[] {
 	const has = new Set(ids)
 	const none: IconCell = { kind: 'none', current: current === null }
@@ -52,16 +67,30 @@ export function iconSections({
 		current: id === current,
 		available: has.has(id),
 	})
-	const byName = [...ids].sort((a, b) => iconName(a).localeCompare(iconName(b)))
-	if (search) {
-		const matches = byName.flatMap((id) => {
-			const result = search(iconName(id))
-			return result ? [{ id, score: result.score }] : []
-		})
-		matches.sort((a, b) => b.score - a.score)
-		return [
-			{ title: null, cells: [none, ...matches.map(({ id }) => cell(id))] },
-		]
+	const browsed = (
+		category === null
+			? [...ids]
+			: ids.filter((id) => metadata(id)?.categories.includes(category))
+	).sort((a, b) => iconName(a).localeCompare(iconName(b)))
+	const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+	if (words.length) {
+		const search = prepareWordSearch(query, prepareWord)
+		const byName: Scored[] = []
+		const byTag: string[] = []
+		const fuzzy: Scored[] = []
+		for (const id of browsed) {
+			const name = iconName(id)
+			const score = search(name)?.score
+			if (score !== undefined && startsEveryWord(words, wordsOf(name))) {
+				byName.push({ id, score })
+			} else if (startsEveryWord(words, searchWords(id, metadata(id)))) {
+				byTag.push(id)
+			} else if (score !== undefined) {
+				fuzzy.push({ id, score })
+			}
+		}
+		const matches = [...best(byName), ...byTag, ...best(fuzzy)]
+		return [{ title: null, cells: [none, ...matches.map((id) => cell(id))] }]
 	}
 	const currentCells = current === null ? [none] : [cell(current), none]
 	const seen = new Set(current === null ? [] : [current])
@@ -73,8 +102,49 @@ export function iconSections({
 	return [
 		{ title: 'Current', cells: currentCells },
 		...(usedCells.length ? [{ title: 'Used', cells: usedCells }] : []),
-		{ title: 'All icons', cells: byName.map((id) => cell(id)) },
+		{
+			title: category === null ? 'All icons' : categoryLabel(category),
+			cells: browsed.map((id) => cell(id)),
+		},
 	]
+}
+
+type Scored = { id: string; score: number }
+
+const best = (scored: Scored[]) =>
+	scored.sort((a, b) => b.score - a.score).map(({ id }) => id)
+
+const wordsOf = (text: string) => text.toLowerCase().split(/[\s-]+/)
+
+/** The words an icon is found by: its name's, its tags', its categories'. */
+function searchWords(id: string, metadata: IconMetadata | undefined): string[] {
+	return [
+		iconName(id),
+		...(metadata?.tags ?? []),
+		...(metadata?.categories.map(categoryLabel) ?? []),
+	].flatMap(wordsOf)
+}
+
+function startsEveryWord(typed: string[], words: string[]): boolean {
+	return typed.every((part) => words.some((word) => word.startsWith(part)))
+}
+
+export type IconCategory = { id: string; label: string; count: number }
+
+/** The categories having icons on this device, by label, with their counts. */
+export function iconCategories(
+	ids: string[],
+	metadata: (id: string) => IconMetadata | undefined
+): IconCategory[] {
+	const counts = new Map<string, number>()
+	for (const id of ids) {
+		for (const category of metadata(id)?.categories ?? []) {
+			counts.set(category, (counts.get(category) ?? 0) + 1)
+		}
+	}
+	return [...counts]
+		.map(([id, count]) => ({ id, label: categoryLabel(id), count }))
+		.sort((a, b) => a.label.localeCompare(b.label))
 }
 
 export type GridMove = 'left' | 'right' | 'up' | 'down'

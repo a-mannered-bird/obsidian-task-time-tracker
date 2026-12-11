@@ -23,7 +23,8 @@
 		"typecheck:e2e": "tsc -p test --noEmit",
 		"test:e2e:debug": "npm run build && npm run typecheck:e2e && wdio run ./wdio.debug.conf.mts",
 		"test:e2e:trace": "npm run build && npm run typecheck:e2e && WDIO_DEVTOOLS_MODE=trace wdio run ./wdio.debug.conf.mts",
-		"test:e2e:trace:open": "node open-trace.mjs"
+		"test:e2e:trace:open": "node open-trace.mjs",
+		"icons:metadata": "node scripts/lucide-metadata.mjs"
 	},
 	"keywords": [],
 	"license": "MIT",

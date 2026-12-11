@@ -1,6 +1,16 @@
 /* The icon picker (IconPickerModal): a search field over a scrolling grid. */
+.task-time-tracker-icon-controls {
+	display: flex;
+	gap: var(--size-4-2);
+}
+
 .task-time-tracker-icon-picker .task-time-tracker-icon-search {
-	width: 100%;
+	flex: 1;
+	min-width: 0;
+}
+
+.task-time-tracker-icon-controls .dropdown {
+	max-width: 45%;
 }
 
 .task-time-tracker-icon-results {
