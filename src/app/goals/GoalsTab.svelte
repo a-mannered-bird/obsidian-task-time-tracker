@@ -1656,8 +1656,17 @@
 		height: 22px;
 	}
 
+	/*
+	 * The hover color is translucent: laid over an opaque base, so neither
+	 * the filled ring nor a done card's green tints it.
+	 */
 	.goal-card .ring-stack button.ring-icon:hover {
-		background: var(--background-modifier-hover);
+		background:
+			linear-gradient(
+				var(--background-modifier-hover),
+				var(--background-modifier-hover)
+			),
+			var(--background-primary);
 	}
 
 	.goal-card.is-done .ring-stack button.ring-icon:not(:hover) {
