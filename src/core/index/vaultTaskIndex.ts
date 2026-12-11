@@ -56,6 +56,8 @@ export type IndexedNote = {
 	date: Date
 	tasks: Task[]
 	tagGoals: TagGoal[]
+	dayStart: Date | null
+	dayEnd: Date | null
 }
 
 /**
@@ -181,7 +183,7 @@ export class VaultTaskIndex {
 		return recent
 	}
 
-	/** Every note's path, date, tasks and tag goals, in no particular order. */
+	/** Every note's path, date, tasks, tag goals and day marks, in no particular order. */
 	notes(): IndexedNote[] {
 		return [...this.byPath].map(([path, entry]) => ({ path, ...entry }))
 	}

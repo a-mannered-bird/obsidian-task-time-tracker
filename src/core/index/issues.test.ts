@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fakeVault } from 'test/fakeVault'
 import {
 	describeIssue,
+	detectDayIssues,
 	detectIssues,
 	editDistance,
 	explainOutsideDay,
@@ -317,6 +318,85 @@ describe('detectIssues: stale running clocks', () => {
 			'2026-08-07.md': '- [ ] Email',
 		})
 		expect(ofKind(issues, 'stale-clock')).toEqual([])
+	})
+})
+
+describe('detectDayIssues', () => {
+	async function dayIssuesOf(notes: Record<string, string>, at = now) {
+		const { source } = fakeVault(notes)
+		const index = new VaultTaskIndex(source)
+		await index.ensureBuilt()
+		return detectDayIssues(index, at)
+	}
+
+	it('flags past notes with clocks missing their start or end, most recent first', async () => {
+		const issues = await dayIssuesOf({
+			'2026-08-01.md': [
+				'- [ ] Deep work',
+				'      [clock::2026-08-01T09:00:00--2026-08-01T10:00:00]',
+			].join('\n'),
+			'2026-08-02.md': [
+				'---',
+				'day_start: 2026-08-02T08:00:00',
+				'---',
+				'- [ ] Deep work',
+				'      [clock::2026-08-02T09:00:00--2026-08-02T10:00:00]',
+			].join('\n'),
+			'2026-08-03.md': [
+				'---',
+				'day_start: 2026-08-03T08:00:00',
+				'day_end: 2026-08-03T22:00:00',
+				'---',
+				'- [ ] Deep work',
+				'      [clock::2026-08-03T09:00:00--2026-08-03T10:00:00]',
+			].join('\n'),
+			// No clock: nothing to bound.
+			'2026-08-04.md': '- [ ] Deep work',
+			// Today's day is not over.
+			'2026-08-05.md': [
+				'- [ ] Deep work',
+				'      [clock::2026-08-05T09:00:00--2026-08-05T10:00:00]',
+			].join('\n'),
+		})
+		expect(issues).toEqual([
+			{
+				kind: 'day-marks',
+				path: '2026-08-02.md',
+				date: new Date(2026, 7, 2),
+				missing: ['end'],
+			},
+			{
+				kind: 'day-marks',
+				path: '2026-08-01.md',
+				date: new Date(2026, 7, 1),
+				missing: ['start', 'end'],
+			},
+		])
+	})
+
+	it('leaves the end of a note with a clock still running to the stale clock warning', async () => {
+		const issues = await dayIssuesOf({
+			'2026-08-03.md': [
+				'---',
+				'day_start: 2026-08-03T08:00:00',
+				'---',
+				'- [ ] Deep work',
+				'      [clock::2026-08-03T09:00:00]',
+			].join('\n'),
+			'2026-08-05.md': '- [ ] Email',
+		})
+		expect(issues).toEqual([])
+	})
+
+	it('waits for a later note, or a whole day, before flagging the latest note', async () => {
+		const notes = {
+			'2026-08-04.md': [
+				'- [ ] Deep work',
+				'      [clock::2026-08-04T22:00:00--2026-08-04T23:00:00]',
+			].join('\n'),
+		}
+		expect(await dayIssuesOf(notes)).toEqual([])
+		expect(await dayIssuesOf(notes, new Date(2026, 7, 6))).toHaveLength(1)
 	})
 })
 
@@ -637,6 +717,7 @@ describe('ignoreKindLabel', () => {
 		['similar-tag', 'tags'],
 		['similar-metric', 'goals'],
 		['metric-units', 'goals'],
+		['day-marks', 'days'],
 	] as const)('says %s is ignored across %s', (kind, subjects) => {
 		expect(ignoreKindLabel(kind)).toMatch(new RegExp(` across ${subjects}$`))
 	})

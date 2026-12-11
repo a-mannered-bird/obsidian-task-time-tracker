@@ -161,7 +161,7 @@
 		issues = taskIssues(plugin.vaultTasks, plugin.settings, new Date())
 	}
 
-	const ISSUE_ICON: Record<IssueKind, IconName> = {
+	const ISSUE_ICON: Record<TaskIssue['kind'], IconName> = {
 		'similar-name': 'spell-check',
 		'long-session': 'hourglass',
 		'tag-drift': 'tags',
@@ -184,8 +184,8 @@
 	}
 
 	/** The task's issues grouped by kind, in a stable order. */
-	function issueGroups(name: string): [IssueKind, TaskIssue[]][] {
-		const groups = new Map<IssueKind, TaskIssue[]>()
+	function issueGroups(name: string): [TaskIssue['kind'], TaskIssue[]][] {
+		const groups = new Map<TaskIssue['kind'], TaskIssue[]>()
 		for (const issue of issues.get(name) ?? []) {
 			groups.set(issue.kind, [...(groups.get(issue.kind) ?? []), issue])
 		}
@@ -212,7 +212,7 @@
 	/** One menu entry per finding, each with the action that resolves it. */
 	function openIssueMenu(
 		event: MouseEvent,
-		kind: IssueKind,
+		kind: TaskIssue['kind'],
 		list: TaskIssue[]
 	) {
 		const menu = new Menu()

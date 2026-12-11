@@ -6,6 +6,7 @@ import type {
 import type { GoalLine, NamedGoal } from 'core/model/types/goals'
 import { goalUnit } from 'core/model/goals'
 import { isReversed } from 'core/model/intervals'
+import { isRunning } from 'core/model/note'
 import { isPastNote } from 'core/notes/dailyNotes'
 import {
 	formatHoursMinutes,
@@ -94,7 +95,19 @@ export type TaskIssue =
 	 */
 	| ({ kind: 'goal-results'; name: string; metric: string } & LineRef)
 
-export type IssueKind = TaskIssue['kind']
+/**
+ * A past note with clocks and no start or end of day. Raised on the day, not
+ * on a name: no tab lists it, and it can only be ignored as a whole kind.
+ */
+export type DayIssue = {
+	kind: 'day-marks'
+	path: string
+	date: Date
+	/** What the note lacks, start first. */
+	missing: ('start' | 'end')[]
+}
+
+export type IssueKind = TaskIssue['kind'] | DayIssue['kind']
 
 /** Every kind, in the order the settings and the panel list them. */
 export const ISSUE_KINDS: IssueKind[] = [
@@ -105,6 +118,7 @@ export const ISSUE_KINDS: IssueKind[] = [
 	'reversed-clock',
 	'stale-clock',
 	'outside-day',
+	'day-marks',
 	'goal-syntax',
 	'unit-drift',
 	'goal-results',
@@ -122,6 +136,7 @@ export const ISSUE_TITLES: Record<IssueKind, string> = {
 	'reversed-clock': 'Clock ending before it starts',
 	'stale-clock': 'Clock still running in a past note',
 	'outside-day': 'Clock outside the start and end of day',
+	'day-marks': 'Day without a start or end',
 	'goal-syntax': 'Goal line not understood',
 	'unit-drift': 'Goal written with several units',
 	'goal-results': 'Goal result written twice',
@@ -132,8 +147,10 @@ export const ISSUE_TITLES: Record<IssueKind, string> = {
 }
 
 /** What a kind of warning is raised on, hence the manager tab listing it. */
-function issueSubjects(kind: IssueKind): 'tasks' | 'tags' | 'goals' {
+function issueSubjects(kind: IssueKind): 'tasks' | 'tags' | 'goals' | 'days' {
 	switch (kind) {
+		case 'day-marks':
+			return 'days'
 		case 'similar-tag':
 			return 'tags'
 		case 'similar-metric':
@@ -406,6 +423,26 @@ export function detectIssues(index: VaultTaskIndex, now: Date): TaskIssue[] {
 	}
 	issues.push(...unitDrift(occurrencesByName))
 	return issues
+}
+
+/**
+ * The past notes with clocks missing their start or end of day, most recent
+ * first. A clock still running leaves the end to the stale clock warning:
+ * stopping it asks for the end.
+ */
+export function detectDayIssues(index: VaultTaskIndex, now: Date): DayIssue[] {
+	const latestNote = latestNoteDate(index, now)
+	const issues: DayIssue[] = []
+	for (const { path, date, tasks, dayStart, dayEnd } of index.notes()) {
+		if (!isPastNote(date, latestNote, now)) continue
+		if (!tasks.some((task) => task.clocks.length > 0)) continue
+		const missing: DayIssue['missing'] = []
+		if (!dayStart) missing.push('start')
+		if (!dayEnd && !tasks.some(isRunning)) missing.push('end')
+		if (missing.length > 0)
+			issues.push({ kind: 'day-marks', path, date, missing })
+	}
+	return issues.sort((a, b) => b.date.valueOf() - a.date.valueOf())
 }
 
 /** One line per issue for tooltips and menus; the note is named by its path. */
