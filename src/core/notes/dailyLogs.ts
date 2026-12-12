@@ -47,6 +47,18 @@ export interface DailyLogSource {
 	latestDate(now: Date): Date | null
 }
 
+/**
+ * Whether the day may still go on in the note: it holds a clock or a goal,
+ * and no end of day closed it.
+ */
+export function isDayGoingOn(log: DailyLog): boolean {
+	if (log.dayEnd) return false
+	return (
+		log.tagGoals.length > 0 ||
+		log.tasks.some((task) => task.clocks.length > 0 || task.goals.length > 0)
+	)
+}
+
 /** The daily log of a note from its content and frontmatter. */
 export function buildDailyLog(
 	file: TFile,

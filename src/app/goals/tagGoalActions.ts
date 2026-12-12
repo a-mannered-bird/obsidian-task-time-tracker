@@ -24,6 +24,7 @@ import {
 } from 'core/model/tagGoals'
 import { typedTag } from 'core/manage/taskEdits'
 import { pickOption } from 'app/kit/OptionSuggestModal'
+import { dismissGoalSuggestions } from './goalActions'
 import { promptPerPeriod } from 'app/kit/periodPrompt'
 import { lastTagPeriod } from 'core/goals/goalStyle'
 import { showNotice } from 'app/kit/notice'
@@ -59,10 +60,11 @@ export async function setTagGoalTarget(
 	else plugin.goalWatch.dropCardTarget(file.path, cardId)
 }
 
-/** Remove the tag goal from the note's `tag_goals`, with Undo. */
+/** Remove the tag goal from the note's `tag_goals`, with Undo, dismissing its suggestion for the day. */
 export async function deleteTagGoal(
 	plugin: TaskTimeTracker,
 	file: TFile,
+	date: Date,
 	key: TagGoalKey
 ): Promise<void> {
 	const edit = plugin.history.begin()
@@ -76,6 +78,7 @@ export async function deleteTagGoal(
 	const write = recorder.written()
 	if (!wrote(outcome) || !write || !deleted) return
 	showUndoNotice(plugin, edit, describeTagGoalDeleted(deleted))
+	await dismissGoalSuggestions(plugin, date, [tagGoalKey(key.tag, key.period)])
 }
 
 /**

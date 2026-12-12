@@ -639,7 +639,8 @@ export type RecentGoals = (name: string) => { date: Date; goals: Goal[] } | null
 
 /**
  * For every task of the note, the targets of its most recent goals whose
- * metric (or time goal) none of its lines in the note has yet.
+ * metric (or time goal) none of its lines in the note has yet for that
+ * period: a daily goal leaves its weekly one to suggest.
  */
 export function goalSuggestions(
 	tasks: Task[],
@@ -652,10 +653,10 @@ export function goalSuggestions(
 		const present = new Set(
 			tasks
 				.filter((task) => task.name === name)
-				.flatMap((task) => task.goals.map(goalLabel))
+				.flatMap((task) => task.goals.map(metricInPeriod))
 		)
 		return recent.goals.flatMap((goal) => {
-			if (present.has(goalLabel(goal))) return []
+			if (present.has(metricInPeriod(goal))) return []
 			const key = goalKey(name, goal)
 			return [
 				{
@@ -668,6 +669,11 @@ export function goalSuggestions(
 			]
 		})
 	})
+}
+
+/** A goal's metric within its period, regardless of unit. */
+function metricInPeriod(goal: Goal): string {
+	return JSON.stringify([goal.period, goalLabel(goal)])
 }
 
 /** The tag goals of the latest earlier day that the note lacks, period by period. */

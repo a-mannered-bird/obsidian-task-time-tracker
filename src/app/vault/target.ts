@@ -1,10 +1,13 @@
 import { MarkdownView, type TFile } from 'obsidian'
 import {
+	carryOverCandidate,
 	createDailyNote,
 	getDailyNoteDate,
 	resolveTarget,
+	type DailyNotesConfig,
 	type DailyTarget,
 } from 'core/notes/dailyNotes'
+import { isDayGoingOn } from 'core/notes/dailyLogs'
 import type { StopContext } from 'core/tracking/handOff'
 import {
 	BLOCKED_NOTICE,
@@ -21,7 +24,26 @@ import { plainNoticeText } from 'core/model/noticeText'
 import type TaskTimeTracker from 'main'
 
 /**
- * The note commands act on (see resolveTarget), or null when there are no
+ * resolveTarget, where yesterday's note stays the target past midnight
+ * while today's is not created and its day goes on (isDayGoingOn): leaving
+ * for another note must not move the view to the next day. Once its end of
+ * day is set, or without tracking, today's takes over.
+ */
+export async function resolveCurrentTarget(
+	plugin: TaskTimeTracker,
+	config: DailyNotesConfig,
+	now = new Date()
+): Promise<DailyTarget> {
+	const candidate = carryOverCandidate(plugin.app, config, now)
+	const log = candidate?.file
+		? await plugin.dailyLogs.loadFile(candidate.file)
+		: null
+	const carriedOver = log && isDayGoingOn(log) ? candidate : null
+	return resolveTarget(plugin.app, config, now, carriedOver)
+}
+
+/**
+ * The note commands act on (see resolveCurrentTarget), or null when there are no
  * notes to track in: the location is asked first when nobody chose one,
  * and a notice says why while the chosen daily notes are off.
  */
@@ -29,7 +51,8 @@ export async function currentTarget(
 	plugin: TaskTimeTracker
 ): Promise<DailyTarget | null> {
 	const source = plugin.getNoteSource()
-	if (source.status === 'ready') return resolveTarget(plugin.app, source.config)
+	if (source.status === 'ready')
+		return resolveCurrentTarget(plugin, source.config)
 	if (source.status === 'blocked') {
 		showNotice(BLOCKED_NOTICE)
 		return null

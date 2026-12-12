@@ -21,13 +21,13 @@ The Goals tab of the daily view shows one card per goal of the day, grouped by t
 
 - **Add goal**, the first card, adds a goal: pick a task or a tag, then a metric (or time), then the target. A goal of your own can start without one: leave the target empty, or type only the unit for a new metric.
 - **New goal…**, the first choice of the metric list, opens a form for a metric you have not used yet: its **Name** (what you typed in the list), its **Type**, **Number** or **Yes/no**, then a number goal's **Target and unit**, **Per** and **Total shows** ([How results combine](#how-results-combine)), or a yes/no goal's direction and how often.
-- **Suggestions:** for every task of the day, the goals of the last day it had some are offered as faded cards. Nothing is written until you accept a card; ✕ dismisses it for the day. The toolbar above the cards accepts or rejects them all at once, or brings back those you rejected.
+- **Suggestions:** for every task of the day, the goals of the last day it had some are offered as faded cards, each one the note lacks for its period: a daily goal of a task does not hide its weekly one, whose card names its period (`distance · this week`). Nothing is written until you accept a card; ✕ dismisses it for the day, and so does deleting the goal. The toolbar above the cards accepts or rejects them all at once, or brings back those you rejected.
 - **Group by** shows the cards by task (the default), by first tag, side by side, or by period: Today, This week, This month, This year, each heading saying how many of its goals are reached.
 - **Tags**, the last group, holds the tag goals, with its own Add tag goal card. Grouped by period, tag goals join their period instead, and Add tag goal sits beside Add goal.
 
 ### Days without a target
 
-A goal of your own can go without a target on some days: you still record its result, but nothing judges it that day, so a rest day breaks no streak. Its card has no ring, only the icon, and shows the result alone (`8 km`) with a **+ Target** button. The button opens the target field filled with the goal's latest target: press Enter to put it back, type another one, or press Esc to stay without. To remove a target, choose **Remove target** in the card's ⋯ menu, or clear the field or type `0`. A limit of `<0` ("no snacks") stays a limit. Time and tag goals always have a target.
+A goal of your own can go without a target on some days: you still record its result, but nothing judges it that day, so a rest day breaks no streak. Its card has no ring, only the icon, and shows the result alone (`8 km`). **Add target** in its ⋯ menu opens the target field filled with the goal's latest target: press Enter to put it back, type another one, or press Esc to stay without. To remove a target, choose **Remove target** in the card's ⋯ menu, or clear the field or type `0`. A limit of `<0` ("no snacks") stays a limit. Time and tag goals always have a target.
 
 Each card's ⋯ menu has two parts: what all the goals of the metric share, then what belongs to this goal alone. On a `distance` goal:
 
@@ -41,6 +41,7 @@ Each card's ⋯ menu has two parts: what all the goals of the metric share, then
 | **Skip days without goal in streaks** | This task's distance goal, on every day; a weekly goal skips weeks                                    |
 | **Leave out of perfect days**         | This task's distance goal, on every day; not on a weekly, monthly or yearly goal, never part of a day |
 | **Hide goal bar in tracker**          | This task's distance goal, on every day; not on a yes/no goal, which has no bar                       |
+| **Add target**                        | The goal of this note gets its latest target back, or the one you type                                |
 | **Remove target**                     | The goal of this note keeps its result, without a target                                              |
 | **Delete goal (this note only)**      | The goal of this note; other days keep theirs                                                         |
 

@@ -44,6 +44,14 @@ function goalLines(content: string): string[] {
 	return content.split('\n').filter((line) => line.includes('[goal::'))
 }
 
+/** Leave the sandbox settings as found: deleting a goal dismisses its suggestion. */
+async function clearDismissals() {
+	await browser.executeObsidian(async ({ plugins }) => {
+		plugins.obsidianTaskTimeTracker.settings.dismissedGoalSuggestions = []
+		await plugins.obsidianTaskTimeTracker.saveSettings()
+	})
+}
+
 const card = (title: string) =>
 	browser.$(`[role="listitem"][aria-label="${title}"]`)
 
@@ -332,13 +340,20 @@ describe('goals tab', function () {
 		await expect(ring).toHaveAttribute('aria-label', '60% of the limit left')
 	})
 
-	it('deletes a goal from its menu, with Undo', async function () {
+	it('deletes a goal from its menu, with Undo, and suggests it no more', async function () {
+		await writeNote(yesterday.path, [
+			'- [x] Run',
+			'      [goal::1h]',
+			'      [goal::speed /12 km/h]',
+		])
 		const content = await writeNote(today.path, [
 			'- [ ] Run',
 			'      [goal::distance 8/10 km]',
 			'      [goal::speed /12 km/h]',
 		])
 		await openGoals()
+		// Two cards and yesterday's time goal, suggested.
+		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(3)
 		await card('Run · speed')
 			.$('button[aria-label="Actions for Run · speed"]')
 			.click()
@@ -352,17 +367,33 @@ describe('goals tab', function () {
 		assert.deepStrictEqual(goalLines(deleted), [
 			'      [goal::distance 8/10 km]',
 		])
-		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(1)
+		// Yesterday also had the speed goal: deleting it rejects its
+		// suggestion for the day, so only the time goal is still offered.
+		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(2)
+		await expect(
+			browser.$('[role="listitem"][aria-label="Suggested Run · time"]')
+		).toBeDisplayed()
 
 		await clickNoticeButton(noticeWith('Deleted the goal'), 'Undo')
 		await browser.waitUntil(
 			async () => (await obsidianPage.read(today.path)) === content,
 			{ timeoutMsg: 'the goal did not come back' }
 		)
-		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(2)
+		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(3)
+		await clearDismissals()
 	})
 
 	it('removes a target from its menu or its field, and adds the latest back', async function () {
+		/** Open the card's menu, holding "Add target" while it has none. */
+		async function addTargetItem() {
+			await card('Run · distance')
+				.$('button[aria-label="Actions for Run · distance"]')
+				.click()
+			const addItem = browser.$('.menu-item-title=Add target')
+			await expect(addItem).toBeDisplayed()
+			return addItem
+		}
+
 		await writeNote(yesterday.path, [
 			'- [x] Run',
 			'      [goal::distance 9/10 km]',
@@ -382,10 +413,9 @@ describe('goals tab', function () {
 		await removeItem.click()
 		const removed = await waitForChange(content)
 		assert.deepStrictEqual(goalLines(removed), ['      [goal::distance 8 km]'])
-		const addTarget = browser.$(
-			'button[aria-label="Add a target to Run · distance"]'
-		)
-		await expect(addTarget).toBeDisplayed()
+		// Without a target, the menu offers to add one.
+		await addTargetItem()
+		await browser.keys('Escape')
 
 		await clickNoticeButton(noticeWith('Removed the target'), 'Undo')
 		await browser.waitUntil(
@@ -398,19 +428,19 @@ describe('goals tab', function () {
 		await typeInto(field('Target of Run · distance'), '0')
 		const zeroed = await waitForChange(content)
 		assert.deepStrictEqual(goalLines(zeroed), ['      [goal::distance 8 km]'])
-		await expect(addTarget).toBeDisplayed()
 
-		// "+ Target" offers the latest target before today's note, 10; Esc
+		// "Add target" offers the latest target before today's note, 10; Esc
 		// leaves the goal without one.
-		await addTarget.click()
+		await (await addTargetItem()).click()
 		const offered = field('Target of Run · distance')
 		await expect(offered).toBeFocused()
 		await expect(offered).toHaveValue('10')
 		await browser.keys('Escape')
-		await expect(addTarget).toBeDisplayed()
+		await addTargetItem()
+		await browser.keys('Escape')
 		assert.strictEqual(await obsidianPage.read(today.path), zeroed)
 
-		await addTarget.click()
+		await (await addTargetItem()).click()
 		await expect(field('Target of Run · distance')).toHaveValue('10')
 		await browser.keys('Enter')
 		const added = await waitForChange(zeroed)
@@ -425,6 +455,7 @@ describe('goals tab', function () {
 			'- [x] Run',
 			'      [goal::1h]',
 			'      [goal::distance 8/10 km]',
+			'      [goal::distance 20/40 km @week]',
 		])
 		const content = await writeNote(today.path, [
 			'- [ ] Anki',
@@ -435,16 +466,22 @@ describe('goals tab', function () {
 		await openGoals()
 
 		// Suggestions sit under their task: Anki's cards alone, and Run's
-		// distance next to its time goal (only the distance is missing).
+		// daily and weekly distances next to its time goal (only they are
+		// missing), the weekly one named by its period.
 		await expect(browser.$('[role="list"][aria-label="Anki"]')).toHaveChildren(
 			1
 		)
-		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(2)
+		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(3)
 		await expect(
 			browser
 				.$('[role="list"][aria-label="Run"]')
 				.$('[role="listitem"][aria-label="Suggested Run · distance"]')
 		).toBeDisplayed()
+		await expect(
+			browser.$(
+				'[role="listitem"][aria-label="Suggested Run · distance (this week)"]'
+			)
+		).toHaveText(expect.stringContaining('distance · this week'))
 		const suggested = browser.$(
 			'[role="listitem"][aria-label="Suggested Anki · cards"]'
 		)
@@ -461,11 +498,11 @@ describe('goals tab', function () {
 			'',
 		])
 		await expect(field('Result of Anki · cards')).toHaveValue('0')
-		// Anki's suggestion became its goal card; Run still offers its distance.
+		// Anki's suggestion became its goal card; Run still offers its distances.
 		await expect(browser.$('[role="list"][aria-label="Anki"]')).toHaveChildren(
 			1
 		)
-		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(2)
+		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(3)
 	})
 
 	it('rejects, brings back and accepts all suggestions from the toolbar and the commands', async function () {
@@ -538,11 +575,7 @@ describe('goals tab', function () {
 		await expect(field('Result of Anki · cards')).toHaveValue('0')
 		await expect(field('Result of Run · distance')).toHaveValue('0')
 
-		// Leave the sandbox settings as found for the other tests.
-		await browser.executeObsidian(async ({ plugins }) => {
-			plugins.obsidianTaskTimeTracker.settings.dismissedGoalSuggestions = []
-			await plugins.obsidianTaskTimeTracker.saveSettings()
-		})
+		await clearDismissals()
 	})
 
 	it('groups the goals by task, by first tag, or not at all', async function () {
@@ -897,12 +930,10 @@ describe('goals tab', function () {
 		])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Tracker')
-		const bars = browser.$('ul[aria-label="Goals"]')
-		await expect(bars).toHaveChildren(2)
-		await expect(
-			bars.$('button[aria-label="pages · 0 pages · no target"]')
-		).toBeDisplayed()
-		await browser.$('input[aria-label="Mark Read done"]').click()
+		// Goals without a target have no bar in the tracker.
+		const checkbox = browser.$('input[aria-label="Mark Read done"]')
+		await expect(checkbox).toBeDisplayed()
+		await checkbox.click()
 
 		// Words already has a result: only pages is asked.
 		const prompt = await topModal()
@@ -920,8 +951,8 @@ describe('goals tab', function () {
 			'',
 		])
 		await expect(
-			bars.$('button[aria-label="pages · 25 pages · no target"]')
-		).toBeDisplayed()
+			browser.$('input[aria-label="Mark Read not done"]')
+		).toBeChecked()
 		const modals = await browser.$$('.modal-container').getElements()
 		assert.strictEqual(modals.length, 0)
 	})
@@ -1421,6 +1452,7 @@ describe('goals tab', function () {
 		content = await waitForChange(content)
 		assert.strictEqual(content.startsWith('---'), false)
 		await expect(noticeWith('Deleted the tag goal #work <5h')).toBeDisplayed()
+		await clearDismissals()
 	})
 
 	it("suggests the latest day's tag goals and adds them", async function () {

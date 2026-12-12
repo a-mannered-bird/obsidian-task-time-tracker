@@ -178,6 +178,9 @@ describe('daily target', function () {
 			'',
 		].join('\n')
 		await obsidianPage.write(yesterday.path, note)
+		// Without an end of day and today's note, yesterday's would still be
+		// the day (see the carry-over test below).
+		await obsidianPage.write(dayNote(0).path, '')
 		await obsidianPage.openFile(SCRATCH)
 		await openTrackerTab()
 
@@ -338,6 +341,39 @@ describe('daily target', function () {
 			)
 		})
 		assert.deepStrictEqual(types, ['datetime', 'datetime'])
+	})
+
+	it("keeps yesterday's note past midnight while its day goes on, until its end of day", async function () {
+		const yesterday = dayNote(-1)
+		await obsidianPage.write(
+			yesterday.path,
+			[
+				'- [ ] Write blog post',
+				`      [clock::${yesterday.date}T22:40:00--${yesterday.date}T23:30:00]`,
+				'',
+			].join('\n')
+		)
+		await obsidianPage.openFile(SCRATCH)
+		await openTrackerTab()
+
+		// No note for today yet and yesterday's has a clock but no end of
+		// day: the view stays there rather than moving to today.
+		const strip = browser.$('[role="status"]*=You\'re viewing')
+		await expect(strip).toHaveText(
+			expect.stringContaining("You're viewing yesterday")
+		)
+		await expect(
+			browser.$('input[aria-label="Mark Write blog post done"]')
+		).toBeDisplayed()
+
+		// Its end of day closes it: today's takes over.
+		const content = await obsidianPage.read(yesterday.path)
+		await obsidianPage.write(
+			yesterday.path,
+			`---\nday_end: ${yesterday.date}T23:45:00\n---\n${content}`
+		)
+		await expect(browser.$('p=Nothing tracked yet')).toBeDisplayed()
+		assert.strictEqual(await noteExists(dayNote(0).path), false)
 	})
 
 	it('says when the note shown is not today and goes back to today', async function () {

@@ -208,10 +208,14 @@ export async function stepGoal(
 	)
 }
 
-/** Remove the goal line from this note, with Undo. */
+/**
+ * Remove the goal line from this note, with Undo. Its suggestion is
+ * dismissed for the note's day, or it would come straight back.
+ */
 export async function deleteGoal(
 	plugin: TaskTimeTracker,
 	file: TFile,
+	date: Date,
 	key: GoalKey
 ): Promise<void> {
 	const edit = plugin.history.begin()
@@ -225,6 +229,7 @@ export async function deleteGoal(
 	const write = recorder.written()
 	if (!wrote(outcome) || !write || !deleted) return
 	showUndoNotice(plugin, edit, describeGoalDeleted(key.taskName, deleted))
+	await dismissGoalSuggestions(plugin, date, [key])
 }
 
 /** Remove a metric goal's target, keeping its result: undone from its notice. */

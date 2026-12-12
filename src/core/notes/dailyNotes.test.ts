@@ -10,6 +10,7 @@ import {
 	getDailyNotePath,
 	renderDailyNoteTemplate,
 	resolveTarget,
+	carryOverCandidate,
 } from './dailyNotes'
 
 const date = new Date(2026, 7, 16, 13, 0, 0)
@@ -154,6 +155,35 @@ describe('resolveTarget', () => {
 			path: 'Journal/2026-08-16.md',
 			file: null,
 		})
+	})
+
+	it('targets the note carried over instead of today, unless a daily note is active', () => {
+		const carried = {
+			date: new Date(2026, 7, 15),
+			path: 'Journal/2026-08-15.md',
+			file: file('Journal/2026-08-15.md'),
+		}
+		const elsewhere = appStub(file('Projects/plugin.md'), [carried.path])
+		expect(resolveTarget(elsewhere, config, date, carried)).toBe(carried)
+		const active = file('Journal/2026-08-10.md')
+		const inNote = appStub(active, ['Journal/2026-08-10.md', carried.path])
+		expect(resolveTarget(inNote, config, date, carried).file).toBe(active)
+	})
+})
+
+describe('carryOverCandidate', () => {
+	it("offers yesterday's note while today's is not created", () => {
+		const app = appStub(null, ['Journal/2026-08-15.md'])
+		expect(carryOverCandidate(app, config, date)?.path).toBe(
+			'Journal/2026-08-15.md'
+		)
+	})
+
+	it("offers none once today's note exists, or without yesterday's", () => {
+		const both = ['Journal/2026-08-15.md', 'Journal/2026-08-16.md']
+		expect(carryOverCandidate(appStub(null, both), config, date)).toBeNull()
+		const older = appStub(null, ['Journal/2026-08-14.md'])
+		expect(carryOverCandidate(older, config, date)).toBeNull()
 	})
 })
 

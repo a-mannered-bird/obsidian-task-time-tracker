@@ -4,6 +4,7 @@ import { parseTasks } from 'core/model/parser'
 import { goalCards } from './goalCards'
 import {
 	cardName,
+	suggestionTitle,
 	dayAnswer,
 	describeDayAnswer,
 	dayCounterHelp,
@@ -202,6 +203,16 @@ describe('period card wording', () => {
 			notes: [],
 			date: today,
 		})[0]!
+
+	it("names a suggestion's period as its card will, unless grouped by period", () => {
+		expect(suggestionTitle('distance', 'week', 'this week', false)).toBe(
+			'distance · this week'
+		)
+		expect(suggestionTitle('distance', 'week', 'this week', true)).toBe(
+			'distance'
+		)
+		expect(suggestionTitle('distance', 'day', 'today', false)).toBe('distance')
+	})
 
 	it('names the period in the title, a yes/no goal counting its days', () => {
 		const distance = card('[goal::distance 8/30 km @week]')

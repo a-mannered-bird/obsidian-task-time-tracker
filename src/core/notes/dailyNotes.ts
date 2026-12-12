@@ -160,24 +160,45 @@ export type DailyTarget = {
 /**
  * The daily note the daily view and the tracking commands act on: the
  * active file when it is a daily note, otherwise today's, existing or not.
- * Never an earlier note: tracking written there would land on the wrong day.
+ * Never an earlier note, tracking written there would land on the wrong
+ * day, except `carriedOver` (see carryOverCandidate), which the caller
+ * found still tracked in.
  */
 export function resolveTarget(
 	app: App,
 	config: DailyNotesConfig,
-	now = new Date()
+	now = new Date(),
+	carriedOver: DailyTarget | null = null
 ): DailyTarget {
 	const active = app.workspace.getActiveFile()
 	const activeDate = active ? getDailyNoteDate(config, active.path) : null
 	if (active && activeDate) {
 		return { date: activeDate, path: active.path, file: active }
 	}
+	if (carriedOver) return carriedOver
 	const date = startOfDay(now)
 	return {
 		date,
 		path: getDailyNotePath(config, date),
 		file: getDailyNoteFile(app, config, date),
 	}
+}
+
+/**
+ * Yesterday's note while today's is not created: the day may still go on
+ * in it past midnight (see isPastDay). Whether it does, only its content
+ * tells: the caller reads it before passing it to resolveTarget.
+ */
+export function carryOverCandidate(
+	app: App,
+	config: DailyNotesConfig,
+	now = new Date()
+): DailyTarget | null {
+	const today = startOfDay(now)
+	if (getDailyNoteFile(app, config, today)) return null
+	const date = addDays(today, -1)
+	const file = getDailyNoteFile(app, config, date)
+	return file ? { date, path: file.path, file } : null
 }
 
 /**

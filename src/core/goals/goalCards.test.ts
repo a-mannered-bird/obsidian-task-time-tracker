@@ -370,6 +370,24 @@ describe('goalSuggestions', () => {
 		])
 	})
 
+	it('offers a period goal of a metric the note sets for another period', () => {
+		const [work] = parseTasks([
+			'- [ ] Work',
+			'  [goal::4h]',
+			'  [goal::20h @week]',
+		])
+		const suggestions = goalSuggestions(
+			parseTasks(['- [ ] Work', '  [goal::5h]']),
+			(name) =>
+				name === 'Work'
+					? { date: new Date(2026, 7, 15), goals: work!.goals }
+					: null
+		)
+		expect(suggestions.map((s) => describeSuggestedTarget(s.goal))).toEqual([
+			'20h',
+		])
+	})
+
 	it("sets apart the ones rejected for the note's day", () => {
 		const dismissals = [
 			{ day: '2026-08-16', taskName: 'Anki', metric: 'cards', unit: '' },

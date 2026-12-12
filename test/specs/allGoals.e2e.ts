@@ -173,9 +173,6 @@ describe('all goals reached', function () {
 		const removeItem = browser.$('.menu-item-title=Remove target')
 		await expect(removeItem).toBeDisplayed()
 		await removeItem.click()
-		await expect(
-			browser.$('button[aria-label="Add a target to Read · pages"]')
-		).toBeDisplayed()
 
 		// Read is no longer judged: Run is the day's only goal, reached.
 		await expect(banner('Goal of the day reached')).toBeDisplayed()

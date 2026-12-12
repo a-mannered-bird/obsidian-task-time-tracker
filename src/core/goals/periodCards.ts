@@ -132,6 +132,19 @@ function roundLike(value: number, card: GoalCard): number {
 }
 
 /**
+ * A suggestion's title with its period, as the card it becomes will have
+ * it (see periodTitle): `distance · this week`.
+ */
+export function suggestionTitle(
+	label: string,
+	period: GoalPeriod,
+	name: string,
+	grouped: boolean
+): string {
+	return period === 'day' || grouped ? label : `${label} · ${name}`
+}
+
+/**
  * A card's title with its period: `distance · this week`, a yes/no goal's
  * count of days in it, `stretched · 2 of 3 this week`; a day's as given.
  * Grouped by period, the group names it already.
@@ -231,8 +244,11 @@ export const PERIOD_CHOICES: { value: GoalPeriod; label: string }[] = [
 /**
  * A card's name for its controls and screen readers: its title, with the
  * period of a period goal, `Run · distance (this week)`, so a task's daily
- * and weekly goals of one metric are told apart.
+ * and weekly goals of one metric are told apart. Suggestions too.
  */
-export function cardName(card: GoalCard, name: string): string {
+export function cardName(
+	card: { title: string; goal: { period: GoalPeriod } },
+	name: string
+): string {
 	return card.goal.period === 'day' ? card.title : `${card.title} (${name})`
 }

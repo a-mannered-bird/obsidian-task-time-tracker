@@ -3,7 +3,6 @@ import {
 	getAdjacentDailyNoteFile,
 	getDailyNoteFile,
 	isSameDay,
-	resolveTarget,
 	type DailyNotesConfig,
 } from 'core/notes/dailyNotes'
 import { NO_NEXT_NOTE, NO_PREVIOUS_NOTE } from 'core/notes/noteLocation'
@@ -11,7 +10,11 @@ import { NOTICE_ICON } from 'core/model/noticeText'
 import { showNotice } from 'app/kit/notice'
 import { closeSettings } from 'app/kit/settingsTabs'
 import type TaskTimeTracker from 'main'
-import { createTrackingNote, currentTarget } from 'app/vault/target'
+import {
+	createTrackingNote,
+	currentTarget,
+	resolveCurrentTarget,
+} from 'app/vault/target'
 
 /** Today's note, created when it does not exist yet. */
 export async function todayNote(
@@ -58,7 +61,8 @@ export async function leaveOtherDay(plugin: TaskTimeTracker) {
 	const config = plugin.getDailyNotesConfig()
 	if (!config) return
 	const today = new Date()
-	if (isSameDay(resolveTarget(plugin.app, config, today).date, today)) return
+	const shown = await resolveCurrentTarget(plugin, config, today)
+	if (isSameDay(shown.date, today)) return
 	await openInWorkspace(plugin, await todayNote(plugin, config))
 }
 
@@ -67,7 +71,7 @@ export async function followNote(plugin: TaskTimeTracker, path: string) {
 	const config = plugin.getDailyNotesConfig()
 	const file = plugin.app.vault.getFileByPath(path)
 	if (!config || !file) return
-	if (resolveTarget(plugin.app, config, new Date()).path === path) return
+	if ((await resolveCurrentTarget(plugin, config)).path === path) return
 	await openInWorkspace(plugin, file)
 }
 

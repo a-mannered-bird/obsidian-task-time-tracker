@@ -66,6 +66,7 @@
 		periodName,
 		periodTitle,
 		ringSplit,
+		suggestionTitle,
 		streakSkipLabel,
 	} from 'core/goals/periodCards'
 	import type { GoalPeriod } from 'core/model/types/goals'
@@ -223,10 +224,10 @@
 				)
 	}
 
-	/** The metric card whose "+ Target" was clicked, showing its field. */
+	/** The metric card whose "Add target" was chosen, showing its field. */
 	let addingTarget = $state<string | null>(null)
 
-	/** What "+ Target" fills its field with: the goal's latest target. */
+	/** What "Add target" fills its field with: the goal's latest target. */
 	function offered(card: GoalCard): string {
 		if (card.goal.kind !== 'metric' || !log || !indexReady) return ''
 		const occurrences = plugin.vaultTasks.occurrences(card.key.taskName)
@@ -236,7 +237,7 @@
 		)
 	}
 
-	/** Leave the field "+ Target" opened: Enter writes, Esc leaves none. */
+	/** Leave the field "Add target" opened: Enter writes, Esc leaves none. */
 	function commitAdded(
 		event: FocusEvent & { currentTarget: HTMLInputElement },
 		card: GoalCard
@@ -569,7 +570,7 @@
 
 	function openMenu(event: MouseEvent, card: GoalCard) {
 		if (!log) return
-		const file = log.file
+		const { file, date } = log
 		const position = clickPoint(event)
 		const menu = new Menu()
 		const { tag } = card
@@ -662,6 +663,13 @@
 					.setIcon('target')
 					.onClick(() => void removeGoalTarget(plugin, file, card.key))
 			)
+		} else if (card.goal.kind === 'metric') {
+			menu.addItem((item) =>
+				item
+					.setTitle('Add target')
+					.setIcon('target')
+					.onClick(() => (addingTarget = card.id))
+			)
 		}
 		menu.addItem((item) =>
 			item
@@ -670,8 +678,8 @@
 				.setWarning(true)
 				.onClick(() =>
 					tag === null
-						? void deleteGoal(plugin, file, card.key)
-						: void deleteTagGoal(plugin, file, {
+						? void deleteGoal(plugin, file, date, card.key)
+						: void deleteTagGoal(plugin, file, date, {
 								tag,
 								period: card.goal.period,
 							})
@@ -1187,17 +1195,6 @@
 	{#if card.goal.kind === 'metric' && card.goal.unit}
 		<span class="unit">{card.goal.unit}</span>
 	{/if}
-	{#if untargeted && !adding && !check}
-		<button
-			class="add-target"
-			aria-label="Add a target to {cardName(
-				card,
-				periodLabel(card.goal.period)
-			)}"
-			disabled={!log}
-			onclick={() => (addingTarget = card.id)}>+ Target</button
-		>
-	{/if}
 {/snippet}
 
 <!-- A yes/no goal's answer: `met` the outcome it wants. Pressed while it is
@@ -1226,22 +1223,31 @@
 {/snippet}
 
 {#snippet suggestionCard(suggestion: GoalSuggestion)}
+	{@const period = periodLabel(suggestion.goal.period)}
+	{@const name = cardName(suggestion, period)}
 	<div
 		class="goal-card is-suggested"
 		role="listitem"
-		aria-label="Suggested {suggestion.title}"
+		aria-label="Suggested {name}"
 		use:flight.suggestion={suggestion.id}
 	>
-		<span class="title">{suggestion.tag ?? cardLabel(suggestion)}</span>
+		<span class="title"
+			>{suggestionTitle(
+				suggestion.tag ?? cardLabel(suggestion),
+				suggestion.goal.period,
+				period,
+				grouping === 'period'
+			)}</span
+		>
 		<button
 			class="menu-button"
-			aria-label="Dismiss {suggestion.title} for this day"
+			aria-label="Dismiss {name} for this day"
 			use:icon={'x'}
 			onclick={() => dismiss(suggestion)}
 		></button>
 		<button
 			class="add-suggestion"
-			aria-label="Add {suggestion.title} to {isToday ? 'today' : 'this day'}"
+			aria-label="Add {name} to {isToday ? 'today' : 'this day'}"
 			use:icon={'plus'}
 			onclick={() => addSuggestions([suggestion])}
 		></button>
@@ -1938,25 +1944,6 @@
 	.unit,
 	.at-most {
 		color: var(--text-muted);
-	}
-
-	/* Unset: a text link in the values row, not one of Obsidian's buttons. */
-	.goal-card .values button.add-target {
-		all: unset;
-		padding: 0 4px;
-		border-radius: 5px;
-		color: var(--text-accent);
-		font-size: var(--font-ui-small);
-		line-height: 1.5;
-		cursor: pointer;
-	}
-
-	.goal-card .values button.add-target:hover:enabled {
-		background: var(--background-modifier-hover);
-	}
-
-	.goal-card .values button.add-target:focus-visible {
-		box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
 	}
 
 	.goal-card.is-suggested {

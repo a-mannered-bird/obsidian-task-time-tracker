@@ -22,7 +22,7 @@
 		titleWithShortcut,
 	} from 'app/kit/shortcuts'
 	import { todayNote } from 'app/notes/noteNavigation'
-	import { noteDay } from 'app/vault/target'
+	import { noteDay, resolveCurrentTarget } from 'app/vault/target'
 	import { redoLatest, undoLatest } from 'app/vault/editHistory'
 	import {
 		getAdjacentDailyNoteFile,
@@ -30,7 +30,6 @@
 		isDailyNote,
 		isPastDay,
 		isSameDay,
-		resolveTarget,
 		type DailyNotesConfig,
 		type DailyTarget,
 	} from 'core/notes/dailyNotes'
@@ -170,7 +169,7 @@
 		// last would show the note that was active when it started.
 		const reloadId = ++latestReload
 		const now = new Date()
-		const next = resolveTarget(app, dailyNotes(), now)
+		const next = await resolveCurrentTarget(plugin, dailyNotes(), now)
 		const nextLog = next.file
 			? await plugin.dailyLogs.loadFile(next.file)
 			: null
@@ -538,6 +537,8 @@
 	 * The view's bottom padding moves in here too (see styles.css), so the
 	 * content scrolls down to the view's edge and the padding only shows
 	 * at the end of the list, as in a view that scrolls as a whole.
+	 * It reaches up into the tabs' margin as well, or the focus ring of a
+	 * control at the top (the goals' Group by, taller on mobile) is clipped.
 	 */
 	.tab-panel {
 		flex: 1;
@@ -545,6 +546,8 @@
 		overflow-y: auto;
 		margin-inline: calc(-1 * var(--size-4-3));
 		padding-inline: var(--size-4-3);
+		margin-top: calc(-1 * var(--size-4-2));
+		padding-top: var(--size-4-2);
 		padding-bottom: max(var(--safe-area-inset-bottom), var(--size-4-8));
 	}
 
