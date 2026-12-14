@@ -39,20 +39,36 @@ async function waitForStillPage() {
  * layout. Goal cards first hit it when Add tag goal joined Add goal in the
  * top row and pushed them down (goals, period goals, all goals reached,
  * 2026-12-14).
+ *
+ * The reference goes to `execute` as is, which the driver turns into the
+ * element. It needs the legacy `ELEMENT` key next to the W3C one: with the
+ * W3C key alone the page got the plain object. `browser.$(reference)` is
+ * no way round it: it builds an element without a selector, and
+ * WebdriverIO then searched with selector "undefined" before every click,
+ * failing the hook (CI, 2026-12-14).
  */
 async function bringIntoView(elementId: string) {
-	const target = await browser
-		.$({ 'element-6066-11e4-a52f-4f735466cecf': elementId })
-		.getElement()
-	await browser.execute((el) => {
-		const rect = el.getBoundingClientRect()
-		const bottom =
-			document.querySelector('.status-bar')?.getBoundingClientRect().top ??
-			window.innerHeight
-		if (rect.top < 0 || rect.bottom > bottom) {
-			el.scrollIntoView({ block: 'center' })
-		}
-	}, target)
+	await browser.execute(
+		(el: unknown) => {
+			// Not `instanceof Element`: in the Settings window, nodes keep the
+			// prototypes of the main window that built them.
+			const isElement = (v: unknown): v is Element =>
+				typeof v === 'object' &&
+				v !== null &&
+				Reflect.get(v, 'nodeType') === Node.ELEMENT_NODE
+			if (!isElement(el)) {
+				throw new Error('the click target reached the page as no element')
+			}
+			const rect = el.getBoundingClientRect()
+			const bottom =
+				document.querySelector('.status-bar')?.getBoundingClientRect().top ??
+				window.innerHeight
+			if (rect.top < 0 || rect.bottom > bottom) {
+				el.scrollIntoView({ block: 'center' })
+			}
+		},
+		{ 'element-6066-11e4-a52f-4f735466cecf': elementId, ELEMENT: elementId }
+	)
 }
 
 export const config: WebdriverIO.Config = {
