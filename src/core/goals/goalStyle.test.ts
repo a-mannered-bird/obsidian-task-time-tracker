@@ -616,3 +616,10 @@ describe('tag goal cards', () => {
 		).toBe('red')
 	})
 })
+
+describe('defaultMetricColor', () => {
+	it('never picks red, which reads as over the limit', () => {
+		const names = Array.from({ length: 100 }, (_, i) => `metric ${i}`)
+		expect(names.map(defaultMetricColor)).not.toContain('var(--color-red)')
+	})
+})

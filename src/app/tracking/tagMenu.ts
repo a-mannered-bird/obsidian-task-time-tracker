@@ -3,7 +3,7 @@ import { clickPoint } from 'app/kit/clickPoint'
 import { openColorMenu } from 'app/kit/colorMenu'
 import { chooseTagIcon, knownTags, setTagColors } from 'app/manage/tagActions'
 import { openTagManager } from 'app/manage/TaskManagerModal'
-import { colorChoices, tagColor } from 'core/model/chartColors'
+import { colorChoices, forGoals, tagColor } from 'core/model/chartColors'
 import type TaskTimeTracker from 'main'
 
 /**
@@ -43,7 +43,7 @@ export async function openTagMenu(
 				onopen(
 					openColorMenu(
 						event,
-						colorChoices({ own: color }),
+						forGoals(colorChoices({ own: color })),
 						(next) => void setTagColors(plugin, [tag], next)
 					)
 				)

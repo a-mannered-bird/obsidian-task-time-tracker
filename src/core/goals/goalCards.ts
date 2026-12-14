@@ -11,7 +11,7 @@ import type { Task } from 'core/model/types/tasks'
 import { taskMinutes } from 'core/model/aggregate'
 import { isRunning } from 'core/model/note'
 import { addDays, startOfDay } from 'core/notes/dailyNotes'
-import { CHART_COLORS } from 'core/model/chartColors'
+import { CHART_COLORS, GOAL_COLOR_PRESETS } from 'core/model/chartColors'
 import {
 	answerValue,
 	formatGoal,
@@ -620,7 +620,11 @@ export function placeTagGoals(
 export function defaultMetricColor(name: string): string {
 	let hash = 0
 	for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-	return CHART_COLORS[hash % CHART_COLORS.length]!
+	const color = CHART_COLORS[hash % CHART_COLORS.length]!
+	// Only the names landing on red are moved: the others keep their color.
+	return GOAL_COLOR_PRESETS.some((preset) => preset.value === color)
+		? color
+		: GOAL_COLOR_PRESETS[hash % GOAL_COLOR_PRESETS.length]!.value
 }
 
 /** A goal offered for a task of the note, or a tag, that has none yet. */

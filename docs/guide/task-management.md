@@ -57,7 +57,7 @@ Tags color tasks, and metrics color task goals:
 - A **task goal** shows its metric's color, whatever its task's, so that several goals of one task stay apart. A metric without a color gets one picked from its name.
 - A **tag goal** shows its tag's color, else the color of time goals.
 
-The swatch at the start of each row tells where the color comes from: filled for a color of its own, a ring for one from a tag or by default, dashed for none. Hover it for the details, such as "Blue, from #work". Click it to pick a color; the first entry of the menu goes back to what shows without one, such as **Use #work's color**.
+The swatch at the start of each row tells where the color comes from: filled for a color of its own, a ring for one from a tag or by default, dashed for none. Hover it for the details, such as "Blue, from #work". Click it to pick a color; the first entry of the menu goes back to what shows without one, such as **Use #work's color**. Tags and metrics offer no red, which on a goal's progress reads as over the limit; you can still choose it with **Custom color…**.
 
 ## Safety
 

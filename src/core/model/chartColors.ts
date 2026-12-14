@@ -28,6 +28,15 @@ export const CHART_COLOR_PRESETS = [
 ]
 
 /**
+ * Without red, which on a goal's ring or bar reads as over the limit. Goals
+ * and tags (a tag goal takes its tag's color) offer these; red stays possible
+ * as a custom color.
+ */
+export const GOAL_COLOR_PRESETS = CHART_COLOR_PRESETS.filter(
+	(preset) => preset.value !== 'var(--color-red)'
+)
+
+/**
  * Beyond the theme colors, cycle the same hue order through deterministic
  * variants: paler (mixed with the surface), then deeper (mixed with the
  * ink), mixing harder on each round. Adapts to light and dark themes.
@@ -128,6 +137,8 @@ export function describeColorOrigin({ own, fallback }: ColorOrigin): string {
 /** What a color menu starts from. */
 export type ColorChoices = {
 	current?: string
+	/** The palette offered, when not the whole of it. */
+	presets?: typeof CHART_COLOR_PRESETS
 	/** The entry going back to no own color; null when there is none to clear. */
 	clear: { title: string; checked: boolean } | null
 }
@@ -148,6 +159,11 @@ export function bulkColorChoices(own: (string | undefined)[]): ColorChoices {
 			? { title: 'Remove own colors', checked: false }
 			: null,
 	}
+}
+
+/** The choices for a color showing on goals: a metric's or a tag's. */
+export function forGoals(choices: ColorChoices): ColorChoices {
+	return { ...choices, presets: GOAL_COLOR_PRESETS }
 }
 
 /** The menu entry for a tag's color, saying how far it reaches. */

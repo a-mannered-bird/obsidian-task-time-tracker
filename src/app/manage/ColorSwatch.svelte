@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {
 		colorChoices,
+		forGoals,
 		describeColorOrigin,
 		type ColorOrigin,
 	} from 'core/model/chartColors'
@@ -12,9 +13,11 @@
 		name: string
 		origin: ColorOrigin
 		onpick: (color: string | null) => void
+		/** It shows on goals too: offer their palette. */
+		forGoal?: boolean
 	}
 
-	const { name, origin, onpick }: Props = $props()
+	const { name, origin, onpick, forGoal = false }: Props = $props()
 </script>
 
 <!-- Filled with an own color, a ring of an inherited one, dashed without any. -->
@@ -25,5 +28,8 @@
 	style:--swatch-color={origin.own ?? origin.fallback?.color}
 	aria-label="Set color of {name}"
 	use:instantTooltip={() => [{ aside: describeColorOrigin(origin) }]}
-	onclick={(event) => openColorMenu(event, colorChoices(origin), onpick)}
+	onclick={(event) => {
+		const choices = colorChoices(origin)
+		openColorMenu(event, forGoal ? forGoals(choices) : choices, onpick)
+	}}
 ></button>

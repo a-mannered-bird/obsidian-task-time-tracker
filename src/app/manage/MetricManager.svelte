@@ -43,7 +43,7 @@
 	} from 'core/manage/metricManager'
 	import { issueLines, metricIssues } from 'core/manage/vaultIssues'
 	import { metricQuery } from 'core/manage/goalQuery'
-	import { bulkColorChoices } from 'core/model/chartColors'
+	import { bulkColorChoices, forGoals } from 'core/model/chartColors'
 	import ColorSwatch from './ColorSwatch.svelte'
 	import EmptyTable from './EmptyTable.svelte'
 	import { openColorMenu } from 'app/kit/colorMenu'
@@ -346,7 +346,11 @@
 				onclick={(event) =>
 					openColorMenu(
 						event,
-						bulkColorChoices(selected.map((metric) => settings[metric]?.color)),
+						forGoals(
+							bulkColorChoices(
+								selected.map((metric) => settings[metric]?.color)
+							)
+						),
 						(color) => setColor(selected, color)
 					)}
 			>
@@ -444,6 +448,7 @@
 						</td>
 						<td class="swatch-cell">
 							<ColorSwatch
+								forGoal
 								name={label}
 								origin={metricColorOrigin(info.metric, settings)}
 								onpick={(color) => setColor([info.metric], color)}

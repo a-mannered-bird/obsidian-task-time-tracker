@@ -1263,10 +1263,10 @@ describe('goals tab', function () {
 			}
 
 			// The color is the metric's: the other task's goal follows.
-			await pick('Red')
+			await pick('Pink')
 			await expect(card('Write · pages')).toHaveAttribute(
 				'style',
-				expect.stringContaining('--goal-color: var(--color-red)')
+				expect.stringContaining('--goal-color: var(--color-pink)')
 			)
 			await pick('Use default color')
 			await browser.waitUntil(() =>

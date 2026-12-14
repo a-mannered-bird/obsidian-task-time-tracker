@@ -24,7 +24,7 @@
 	import { metricColor, metricIcon } from 'core/goals/goalStyle'
 	import { tagIcon } from 'core/model/icons'
 	import type { TagMapping } from 'core/model/types/tags'
-	import { bulkColorChoices, tagColor } from 'core/model/chartColors'
+	import { bulkColorChoices, forGoals, tagColor } from 'core/model/chartColors'
 	import ColorSwatch from './ColorSwatch.svelte'
 	import EmptyTable from './EmptyTable.svelte'
 	import { openColorMenu } from 'app/kit/colorMenu'
@@ -254,7 +254,9 @@
 				onclick={(event) =>
 					openColorMenu(
 						event,
-						bulkColorChoices(selected.map((tag) => tagColor(tag, mappings))),
+						forGoals(
+							bulkColorChoices(selected.map((tag) => tagColor(tag, mappings)))
+						),
 						(color) => setColor(selected, color)
 					)}
 			>
@@ -343,6 +345,7 @@
 						</td>
 						<td class="swatch-cell">
 							<ColorSwatch
+								forGoal
 								name={info.tag}
 								origin={{ own: tagColor(info.tag, mappings) }}
 								onpick={(color) => setColor([info.tag], color)}

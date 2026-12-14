@@ -10,7 +10,7 @@ import { clickPoint } from './clickPoint'
 export function openColorMenu(
 	/** The click opening it, or where to open it without one. */
 	anchor: MouseEvent | Point,
-	{ current, clear }: ColorChoices,
+	{ current, clear, presets = CHART_COLOR_PRESETS }: ColorChoices,
 	onPick: (color: string | null) => void
 ): Menu {
 	// Created ahead of the click so the browser has laid the input out by the
@@ -28,7 +28,7 @@ export function openColorMenu(
 		)
 		menu.addSeparator()
 	}
-	for (const preset of CHART_COLOR_PRESETS) {
+	for (const preset of presets) {
 		menu.addItem((item) =>
 			item
 				.setTitle(preset.name)

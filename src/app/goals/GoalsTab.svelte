@@ -105,7 +105,12 @@
 	} from 'core/goals/goalStyle'
 	import type { IssuesByName } from 'core/manage/vaultIssues'
 	import { formatLocalDate } from 'core/model/time'
-	import { colorChoices, tagColor, tagColorTitle } from 'core/model/chartColors'
+	import {
+		colorChoices,
+		forGoals,
+		tagColor,
+		tagColorTitle,
+	} from 'core/model/chartColors'
 	import { clickPoint } from 'app/kit/clickPoint'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon, iconAvailable } from 'app/kit/icon'
@@ -553,7 +558,7 @@
 		if (tag === null) {
 			openColorMenu(
 				position,
-				colorChoices(metricColorOrigin(metric, metricSettings)),
+				forGoals(colorChoices(metricColorOrigin(metric, metricSettings))),
 				(color) =>
 					void updateMetricSettings(plugin, [metric], {
 						color: color ?? undefined,
@@ -562,7 +567,7 @@
 		} else {
 			openColorMenu(
 				position,
-				colorChoices({ own: tagColor(tag, tagMappings) }),
+				forGoals(colorChoices({ own: tagColor(tag, tagMappings) })),
 				(color) => void setTagColors(plugin, [tag], color)
 			)
 		}

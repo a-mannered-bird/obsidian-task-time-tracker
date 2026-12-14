@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {
 		colorChoices,
+		forGoals,
 		mainTag,
 		tagColor,
 		tagColorTitle,
@@ -784,7 +785,7 @@
 				.onClick(() =>
 					openColorMenu(
 						position,
-						colorChoices({ own: tagColor(tag, tagMappings) }),
+						forGoals(colorChoices({ own: tagColor(tag, tagMappings) })),
 						(color) => void setTagColors(plugin, [tag], color)
 					)
 				)

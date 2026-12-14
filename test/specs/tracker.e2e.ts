@@ -2005,8 +2005,8 @@ describe('tracker tab', function () {
 		await chips.$('button=#focus').click()
 		await expect(menuItem('Change color…')).toBeDisplayed()
 		await menuItem('Change color…').click()
-		await expect(menuItem('Red')).toBeDisplayed()
-		await menuItem('Red').click()
+		await expect(menuItem('Pink')).toBeDisplayed()
+		await menuItem('Pink').click()
 		await expect(chip(2)).toHaveElementClass('has-color')
 		await menuClosed()
 
