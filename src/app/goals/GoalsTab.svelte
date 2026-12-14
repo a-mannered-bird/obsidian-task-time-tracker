@@ -754,27 +754,28 @@
 			{@const date = log.date}
 			<div class="goals-toolbar" role="toolbar" aria-label="Goal suggestions">
 				<span class="toolbar-label">Suggestions:</span>
-				<button
-					class:mod-cta={suggestions.length > 0}
-					disabled={suggestions.length === 0}
-					use:instantTooltip={() => [
-						"Add every suggested goal to this day's note, targets only",
-						controlHint(plugin, 'acceptSuggestions'),
-					]}
-					onclick={() => addSuggestions(suggestions)}
-				>
-					Accept all
-				</button>
-				<button
-					disabled={suggestions.length === 0}
-					use:instantTooltip={() => [
-						'Hide every suggestion for this day; Reset brings them back',
-						controlHint(plugin, 'rejectSuggestions'),
-					]}
-					onclick={() => void rejectGoalSuggestions(plugin, date, suggestions)}
-				>
-					Reject all
-				</button>
+				{#if suggestions.length}
+					<button
+						class="mod-cta"
+						use:instantTooltip={() => [
+							"Add every suggested goal to this day's note, targets only",
+							controlHint(plugin, 'acceptSuggestions'),
+						]}
+						onclick={() => addSuggestions(suggestions)}
+					>
+						Accept all
+					</button>
+					<button
+						use:instantTooltip={() => [
+							'Hide every suggestion for this day; Reset brings them back',
+							controlHint(plugin, 'rejectSuggestions'),
+						]}
+						onclick={() =>
+							void rejectGoalSuggestions(plugin, date, suggestions)}
+					>
+						Reject all
+					</button>
+				{/if}
 				<button
 					disabled={daySuggestions.rejected.length === 0}
 					use:instantTooltip={() => [

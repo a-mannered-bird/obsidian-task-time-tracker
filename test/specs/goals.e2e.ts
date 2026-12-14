@@ -548,8 +548,8 @@ describe('goals tab', function () {
 		// Only the Add goal card and the Tags group are left, and the note is
 		// untouched.
 		await expect(goals).toHaveChildren(4)
-		await expect(accept).toBeDisabled()
-		await expect(reject).toBeDisabled()
+		// Nothing left to accept or reject: only the label and Reset remain.
+		await expect(toolbar).toHaveChildren(2)
 		await expect(reset).toBeEnabled()
 		assert.strictEqual(await obsidianPage.read(today.path), content)
 
@@ -559,6 +559,7 @@ describe('goals tab', function () {
 		)
 		await expect(noticeWith('2 goal suggestions brought back')).toBeDisplayed()
 		await expect(goals).toHaveChildren(8)
+		await expect(accept).toBeEnabled()
 		await expect(reset).toBeDisabled()
 
 		await browser.executeObsidianCommand(
