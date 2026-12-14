@@ -520,6 +520,19 @@ Decisions: [Days without a start or end](docs/decisions/2026-12-11-days-without-
 - [x] The next day asks: core decides when (the first clock of a note, the latest earlier note with clocks has no end and no running clock), the end prompt first, with its warning accent and the day in its title, then today's start; cancelling skips the end only. Unit tests, E2E, guide (tracking). (2026-12-11: `previousDayToEnd` and `previousDayEndQuestion` in `core/tracking/dayBoundaries.ts`, asked through `applyTrackingSteps`' `endPreviousDay`, once, before the start prompt; only the tracking commands and tab ask it, not a clock added to a past day. The prompt's `warning` option in `app/kit/timePrompt.ts`. The E2E helper `answerStartOfDay` cancels the question, since the fixture notes have no end of day. Follow-up: a first clock added on the timeline asks too (`askPreviousDayEnd` after `addClockLine`), never on a day that is over. Then, on a day without a start of day, it asks when the day started (`promptFirstDayStart`), replacing the rule that moved the start of day to clocks written before it (`dayStartTakingIn`, removed). Follow-up: the gear line starts with "Issues:"; a day picked there opens on the Timeline at its first or last clocks (`TimelineReveal` with an `edge`, `clocksEdge`); both kinds of prompts name the first or last task and its time (`dayMarkReminder`).)
 - [x] Timeline: right-click on empty space offers starting the day, ending the day or adding a clock at the snapped time, start and end left out when they would cross each other; core for what the menu offers, unit tests, E2E, guide (timeline). Check that a long press opens it on touch screens. (2026-12-11: `emptySpaceActions` in `core/tracking/timeline.ts`, at the time a click points at, the bounds of dragging the lines, so the end is never offered before the last clock; on touch screens a long press still draws a clock, the menu being for a mouse or trackpad.)
 
+## Phase 40: Task notes
+
+Decisions: [Task notes](docs/decisions/2026-12-14-task-notes.md).
+
+- [ ] Syntax: `[note::…]` line kind in the parser, placed after goal lines and before clocks by every `TaskNote` edit, `<br>` to and from line breaks, the field read up to its last `]` (wikilinks); the text rules (empty removes, outer blank lines trimmed); unit tests with note lines in every edit's fixtures. Recheck the Live Preview rendering of a link closing next to the field's `]`.
+- [ ] Core edits: merge and rename join notes (target first, identical kept once, idempotent); planning from another note never copies the note; End day and Complete journal keep unclocked tasks with a note; unit tests.
+- [ ] Settings: the "always ask" task list, migrated on rename, merge and delete; `askGoalResultsOnEndDay` renamed for results and notes, with its migration.
+- [ ] The note modal (multi-line field, `[[` completion through `AbstractInputSuggest` once checked against the installed `obsidian.d.ts`, Delete, Always ask when completing), from the row ⋯ menu (Add note / Edit note) and a command; undoable, no notice in the Tracker tab.
+- [ ] Row note icon with the note in its tooltip, click to edit; "Add note" / "Edit note" action on the tick notices.
+- [ ] Ticks: the note modal as the last step of the goal result round for "always ask" tasks, End day included, its skip checkbox covering both.
+- [ ] Tip in `core/manage/tips.ts`; guide (note-format, tracking; the command in its table); screenshots.
+- [ ] E2E: a note added, edited with a link and deleted from the row (exact markdown), a tick asking for it, a merge joining two notes, End day keeping an unclocked task with a note.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
@@ -543,4 +556,5 @@ Decisions: [Days without a start or end](docs/decisions/2026-12-11-days-without-
 - [ ] Reading view and Live Preview rendering of clock and goal lines as chips.
 - [ ] Rethink the note syntax for clocks and goals, free of any Dataview compatibility constraint (vault-wide migration).
 - [ ] A documentation link in the merge preview explaining how goals combine. The page exists since Phase 22: `docs/guide/goals.md`, "How results combine" (the preview already names the rule in one line).
+- [ ] Task notes on the Timeline (a task's blocks) and in the statistics on hover ([Task notes](docs/decisions/2026-12-14-task-notes.md)).
 - [ ] Split the three large daily view tabs (`TimelineTab`, `TrackerTab`, `GoalsTab`, 1,300 to 1,500 lines each) into subcomponents (left out of Phase 21).
