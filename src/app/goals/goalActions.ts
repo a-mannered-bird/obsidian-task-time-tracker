@@ -927,6 +927,7 @@ export async function recordGoalResult(
 			{
 				label: goal.unit ? `Target (${goal.unit})` : 'Target',
 				hint: 'Put < in front for at most, like <80.',
+				placeholder: 'No target',
 				initialValue: shownTarget,
 				inputType: 'number',
 				step: (text, direction) => stepTypedTarget(goal, text, direction),
