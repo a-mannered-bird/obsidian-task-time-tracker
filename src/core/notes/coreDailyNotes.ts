@@ -1,4 +1,5 @@
 import type { App } from 'obsidian'
+import { isRecord } from 'core/model/records'
 import type { DailyNotesConfig } from './dailyNotes'
 
 /** Also the core plugin's own defaults for unset options. */
@@ -12,10 +13,6 @@ export const DEFAULT_DAILY_NOTES: DailyNotesConfig = {
 export type CoreDailyNotes =
 	| { enabled: false }
 	| { enabled: true; config: DailyNotesConfig }
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null
-}
 
 function readString(value: unknown): string {
 	return typeof value === 'string' ? value.trim() : ''

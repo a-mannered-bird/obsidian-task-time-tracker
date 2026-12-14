@@ -1,0 +1,133 @@
+# Templates
+
+A template is the note each new day starts from. With your usual tasks and their goals in it, every morning opens on a plan: the Tracker tab lists the tasks ready to start, and the Goals tab shows the rings to fill.
+
+## Setting your template
+
+Write the template as an ordinary note (a `Templates` folder is a common place), then choose it where your tracking goes:
+
+- **Daily notes:** in Settings → Daily notes → **Template file location**.
+- **Separate notes:** in Settings → Task Time Tracker → Notes → **Template**.
+
+The plugin uses it whenever it creates a day's note: when you start the first task of the day, open today's note from the daily view, or plan a task.
+
+## From the daily view
+
+While today's note does not exist yet or is still empty, the daily view shows a strip above its tabs:
+
+- with a template set, **Apply template** creates the note from it, or fills the empty note. Filling an empty note can be undone;
+- without one, the strip points to the setting above, with **Open settings**. Close it with its × button if you don't want a template; it does not come back;
+- when the template you set cannot be found (moved or renamed), the strip says so.
+
+## What goes in a template
+
+Anything you like: headings, a journal section, links. The plugin reads only the task lines, the goal lines under them and the `tag_goals` property, and leaves the rest alone. The [note format](note-format.md) describes these lines, and [goals](goals.md#goal-lines-in-the-note) their syntax. In a template:
+
+- write each task as an unticked `- [ ]` line with its tags, and its goal lines right below it, indented, with no blank line in between: a blank line ends the task;
+- give goals a **target but no result**: `[goal::distance /5 km]`, not `[goal::distance 0/5 km]`. You record the result during the day, and a time goal (`[goal::2h]`) takes its result from the clocks;
+- add `@week`, `@month` or `@year` for a goal counted over a period: repeat the line in every day's note, and each day adds to the period's total;
+- put **tag goals** in the frontmatter, under `tag_goals`. They count the time of every task carrying the tag;
+- leave out clock lines and the `day_start` and `day_end` properties: they record what happened.
+
+A task line in the template wins over the plugin's own suggestions: when you add a task that is not in the template, the plugin brings the targets of its most recent goals; a task from the template keeps the goals written there.
+
+## A simple template
+
+<!-- prettier-ignore -->
+```markdown
+---
+tag_goals:
+  - '#work 6h'
+  - '#work 30h @week'
+  - '#screen <2h'
+---
+
+# {{date:dddd D MMMM}}
+
+- [ ] Deep work #work
+      [goal::3h]
+- [ ] Email #work
+      [goal::<30m]
+- [ ] Run #sport
+      [goal::distance /5 km]
+      [goal::distance /20 km @week]
+- [ ] Reading #leisure
+      [goal::pages /20]
+      [goal::pages /500 @month]
+- [ ] Stretching #health
+      [goal::stretched /yes 4x @week]
+- [ ] Social media #screen
+      [goal::<30m]
+```
+
+This plans six hours of work a day and thirty a week, keeps screens under two hours, and sets:
+
+- a time goal, at least 3 hours of deep work, and a limit, at most 30 minutes of email;
+- number goals with a target and no result: 5 km a run and 20 km a week, 20 pages a day and 500 a month;
+- a yes/no goal counted in days: stretching on 4 days a week.
+
+`{{date:dddd D MMMM}}` becomes the note's day, `Monday 14 December`. Templates can use `{{title}}`, `{{date}}` and `{{time}}`, with an optional [Moment format](https://momentjs.com/docs/#/displaying/format/), as with Obsidian's core Templates plugin.
+
+## With Templater
+
+The [Templater](https://github.com/SilentVoid13/Templater) community plugin lets a template run JavaScript: the same template can then plan a weekday and a weekend differently, or add a class on the days it takes place. When Templater is enabled, Task Time Tracker runs its commands in your template each time it creates a note or applies the template, whether or not Templater's **Trigger Templater on new file creation** setting is on. A note created by Obsidian itself, such as with the **Open today's daily note** command, runs them only with that setting on.
+
+Base the day on the note's name, `tp.file.title`, rather than on today's date (`tp.date.now()`): a note created ahead of time, or for a day you missed, then gets that day's plan. Change `"YYYY-MM-DD"` below to your notes' date format.
+
+<!-- prettier-ignore -->
+```markdown
+<%*
+// 1 is Monday, 7 is Sunday
+const day = moment(tp.file.title, "YYYY-MM-DD").isoWeekday()
+const weekend = day >= 6
+-%>
+---
+tag_goals:
+<%* if (weekend) { -%>
+  - '#work <1h'
+<%* } else { -%>
+  - '#work 7h'
+  - '#work 35h @week'
+<%* } -%>
+  - '#screen <2h'
+---
+
+# <% moment(tp.file.title, "YYYY-MM-DD").format("dddd D MMMM") %>
+
+<%* if (!weekend) { -%>
+- [ ] Deep work #work
+      [goal::3h]
+- [ ] Email #work
+      [goal::<30m]
+<%* } -%>
+- [ ] Run #sport
+      [goal::distance /5 km]
+      [goal::distance /20 km @week]
+<%* if (day === 2 || day === 4) { -%>
+- [ ] Climbing #sport
+      [goal::2h]
+<%* } -%>
+<%* if (day === 6) { -%>
+- [ ] Pottery class #hobby
+      [goal::2h30m]
+- [ ] Groceries #home
+<%* } -%>
+<%* if (day === 7) { -%>
+- [ ] Meal prep #home
+      [goal::1h30m]
+- [ ] Call the family
+<%* } -%>
+- [ ] Reading #leisure
+      [goal::pages /<% weekend ? 50 : 20 %>]
+      [goal::pages /500 @month]
+```
+
+On weekdays this plans seven hours of work; on weekends, work is a limit of one hour. Climbing comes on Tuesdays and Thursdays, the pottery class and groceries on Saturdays, meal prep and a call to the family on Sundays. Every day has its run and its reading, with a bigger reading goal at the weekend.
+
+A few things to know:
+
+- **`-%>` at the end of a tag** removes the line break after it. Without it, every `<%* … %>` line would leave a blank line, and a blank line between a task and its goal lines ends the task. See Templater's [whitespace control](https://silentvoid13.github.io/Templater/commands/whitespace-control.html).
+- **The first tag can come before the frontmatter:** with `-%>`, it leaves nothing, and `---` stays the note's first line.
+- **`moment`** is available in Templater commands, as in the example; `tp.date.now("dddd", 0, tp.file.title, "YYYY-MM-DD")` does the same through Templater's own functions.
+- **A template error** shows a notice, and the template's commands are not run.
+- **With Templater off**, its commands stay in the note as written, and a notice says so.

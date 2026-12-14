@@ -100,6 +100,8 @@ export default tseslint.config(
 		// npm run test:mutation: its report, and its sandbox, a copy of the repository.
 		'reports',
 		'.stryker-tmp',
+		// The E2E downloads: Obsidian, and Templater's built main.js.
+		'.obsidian-cache',
 		'esbuild.config.mjs',
 		'eslint.config.js',
 		'version-bump.mjs',

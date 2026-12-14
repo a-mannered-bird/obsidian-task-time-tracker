@@ -533,6 +533,18 @@ Decisions: [Task notes](docs/decisions/2026-12-14-task-notes.md).
 - [ ] Tip in `core/manage/tips.ts`; guide (note-format, tracking; the command in its table); screenshots.
 - [ ] E2E: a note added, edited with a link and deleted from the row (exact markdown), a tick asking for it, a merge joining two notes, End day keeping an unclocked task with a note.
 
+## Phase 41: Note templates
+
+Decisions: [Note templates](docs/decisions/2026-12-14-note-templates.md).
+
+- [x] Templater: the commands of a new note's template run when the plugin creates it (`overwrite_file_commands`, awaited before the first write), and when the template is applied to an empty note (`parse_template`, written as one undoable write); notices for Templater off and template errors.
+- [x] Daily view strip while today's note is missing or blank: Apply template, or a dismissible hint pointing to the Daily notes or the plugin's template setting, or a template set but not found; texts and the offer in `core/notes/noteTemplate.ts`, unit tests.
+- [x] Guide: `templates.md` (simple template, Templater template planning by weekday), linked from the strip, the guide index, settings and tracking.
+- [x] E2E (`templates.e2e.ts`): Apply template on an empty today's note (exact markdown, Undo) and on a missing one, the no-template hint dismissed.
+- [x] Check the Templater runs by hand in a vault with Templater 2.27 (not in the fixture vault): the weekday template of the guide on creation and on Apply template, its trigger on new files on and off, a prompt answered, a template error. (2026-12-14, a throwaway spec installing Templater: all as designed; the prompt is asked once and the first clock lands after it. With the trigger on, a template that fails on creation shows Templater's error notice twice, its trigger running the still raw note again: harmless, left. The guide's Templater example sits behind `<!-- prettier-ignore -->`: Prettier reformats Markdown code blocks and broke its tags.)
+- [x] E2E with Templater (`templater.e2e.ts`, Templater pinned to 2.27.0 and installed disabled for the other specs): creation and Apply template with its trigger off and on, a prompt asked once before the first clock, both errors, and the guide's example rendered for a Monday, Tuesday, Saturday and Sunday.
+- [ ] Screenshot of the strip in `docs/assets/` once its look settles.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.

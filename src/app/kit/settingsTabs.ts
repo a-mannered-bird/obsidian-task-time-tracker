@@ -1,8 +1,5 @@
 import type { App } from 'obsidian'
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null
-}
+import { isRecord } from 'core/model/records'
 
 /**
  * Opens Settings on a tab and returns it. `app.setting` is private

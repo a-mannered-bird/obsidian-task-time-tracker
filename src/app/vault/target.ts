@@ -19,6 +19,7 @@ import type { Edit, HistoryNotes } from 'core/history/history'
 import type { NoteIo, RewriteOutcome } from 'core/notes/noteRewrite'
 import { BUSY_NOTICE, GONE_NOTICE } from 'core/tracking/trackingRun'
 import { chooseNoteLocation } from './noteLocationPrompts'
+import { runTemplaterOnNewNote } from './templater'
 import { NOTICE_DURATION, showNotice } from 'app/kit/notice'
 import { plainNoticeText } from 'core/model/noticeText'
 import type TaskTimeTracker from 'main'
@@ -67,8 +68,9 @@ export async function currentTarget(
 }
 
 /**
- * Creates the note of a day in the notes tracking goes to. The first one
- * settles a location nobody chose, and says where it went.
+ * Creates the note of a day in the notes tracking goes to, from the
+ * template, its Templater commands run. The first one settles a location
+ * nobody chose, and says where it went.
  */
 export async function createTrackingNote(
 	plugin: TaskTimeTracker,
@@ -80,6 +82,7 @@ export async function createTrackingNote(
 	if (source.status !== 'ready')
 		throw new Error(plainNoticeText(BLOCKED_NOTICE))
 	const file = await createDailyNote(plugin.app, source.config, date)
+	await runTemplaterOnNewNote(plugin.app, file)
 	if (!source.chosen) {
 		await plugin.setNoteLocation(source.location)
 		showNotice(describeTrackingNotesPick(file.path), NOTICE_DURATION * 2)

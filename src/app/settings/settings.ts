@@ -133,6 +133,8 @@ export interface TaskTimeTrackerSettings {
 	timelineViews: NoteViews
 	/** Tips shown while vault-wide runs go, the latest last (see nextTip). */
 	seenTips: string[]
+	/** The daily view's hint at setting a note template was closed. */
+	templateHintDismissed: boolean
 }
 
 export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
@@ -168,6 +170,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	lastDailyViewTab: 'tracker',
 	timelineViews: {},
 	seenTips: [],
+	templateHintDismissed: false,
 	tagMappings: [],
 }
 

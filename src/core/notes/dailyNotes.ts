@@ -98,12 +98,9 @@ export async function createDailyNote(
 	now = new Date()
 ): Promise<TFile> {
 	const path = getDailyNotePath(config, date)
-	const template = await readTemplate(app, config.template)
+	const content = await readDailyNoteTemplate(app, config, date, now)
 	await createParentFolders(app, path)
-	return app.vault.create(
-		path,
-		renderDailyNoteTemplate(template, config, date, now)
-	)
+	return app.vault.create(path, content)
 }
 
 /** Creates the folders above the path that do not exist yet. */
@@ -115,14 +112,23 @@ export async function createParentFolders(app: App, path: string) {
 	}
 }
 
-async function readTemplate(app: App, template: string): Promise<string> {
-	if (!template) return ''
+/** The template note the setting names, or null when unset or missing. */
+export function findTemplateFile(app: App, template: string): TFile | null {
+	if (!template) return null
 	// The setting is a link path: usually without `.md`, maybe only a name.
-	const file = app.metadataCache.getFirstLinkpathDest(
-		normalizePath(template),
-		''
-	)
-	return file ? app.vault.cachedRead(file) : ''
+	return app.metadataCache.getFirstLinkpathDest(normalizePath(template), '')
+}
+
+/** The template filled for the day (see renderDailyNoteTemplate), or '' without one. */
+export async function readDailyNoteTemplate(
+	app: App,
+	config: DailyNotesConfig,
+	date: Date,
+	now = new Date()
+): Promise<string> {
+	const file = findTemplateFile(app, config.template)
+	const template = file ? await app.vault.cachedRead(file) : ''
+	return renderDailyNoteTemplate(template, config, date, now)
 }
 
 /**

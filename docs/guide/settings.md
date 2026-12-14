@@ -19,7 +19,7 @@ The plugin asks once, the first time you use it, when you already keep daily not
 
 - **Switching** only changes where new tracking goes: what you tracked before stays where it is, and no longer shows in the stats and pickers. The setting warns you before saving.
 - **Changing the folder or date format** of separate notes offers to **move** the existing notes to the new location (links follow). The offer stays in the settings until the notes are moved. A note already present at the new place is skipped and listed, never overwritten. The window is blocked while the notes move, as for the [vault-wide operations](task-management.md#safety).
-- **Templates** can use `{{title}}`, `{{date}}` and `{{time}}`, with an optional format such as `{{date:dddd D MMMM}}`, like Obsidian's core Templates plugin.
+- **Templates** can use `{{title}}`, `{{date}}` and `{{time}}`, with an optional format such as `{{date:dddd D MMMM}}`, like Obsidian's core Templates plugin, and [Templater](templates.md#with-templater) commands. [Templates](templates.md) shows how to build one.
 - **Daily notes turned off:** when you chose daily notes and the core plugin is off, tracking stops until you turn it back on or switch to separate notes; the daily view offers both.
 
 ## Goals

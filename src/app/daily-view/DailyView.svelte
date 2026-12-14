@@ -70,6 +70,8 @@
 	import GoalsTab from 'app/goals/GoalsTab.svelte'
 	import TimelineTab from 'app/timeline/TimelineTab.svelte'
 	import TrackerTab from 'app/tracking/TrackerTab.svelte'
+	import TemplateOffer from 'app/notes/TemplateOffer.svelte'
+	import { isBlankNote } from 'core/notes/noteTemplate'
 	import type TaskTimeTracker from 'main'
 
 	type Props = {
@@ -90,6 +92,8 @@
 	let overnight = $state<OvernightNote | null>(null)
 	let loading = $state(true)
 	let todayExists = $state(true)
+	/** The target is today's note and it is missing or blank. */
+	let todayBlank = $state(false)
 	// svelte-ignore state_referenced_locally -- the history tells its changes
 	let nextUndo = $state<HistoryEntry | null>(plugin.history.nextUndo)
 	// svelte-ignore state_referenced_locally -- the history tells its changes
@@ -173,11 +177,14 @@
 		const nextLog = next.file
 			? await plugin.dailyLogs.loadFile(next.file)
 			: null
-		const nextOvernight = isSameDay(next.date, now)
-			? await findOvernight(next.date, now)
-			: null
+		const isToday = isSameDay(next.date, now)
+		const nextOvernight = isToday ? await findOvernight(next.date, now) : null
+		const nextBlank =
+			isToday &&
+			(!next.file || isBlankNote(await app.vault.cachedRead(next.file)))
 		if (reloadId !== latestReload) return
 		todayExists = getDailyNoteFile(app, dailyNotes(), now) !== null
+		todayBlank = nextBlank
 		overnight = nextOvernight
 		target = next
 		log = nextLog
@@ -465,6 +472,14 @@
 				{todayExists ? 'Back to today' : "Create today's note"}
 			</button>
 		</div>
+	{/if}
+
+	{#if target && todayBlank}
+		<TemplateOffer
+			{plugin}
+			{target}
+			oncreated={(file) => void openNote(file)}
+		/>
 	{/if}
 
 	<div class="task-time-tracker-tabs" role="tablist">

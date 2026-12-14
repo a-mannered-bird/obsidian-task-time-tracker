@@ -30,7 +30,7 @@ The plugin works on desktop and mobile; on mobile, copy the three files into the
 
 ## The daily view
 
-The daily view follows one day at a time: the note you have open when it is a tracking note, otherwise today's. Past midnight, until you create today's note, yesterday's stays the day while it holds a clock or a goal and has no end of day, so opening another note does not move you to the next day; commands write there too. Set its end of day to move on to today. The arrows at the top step to the previous or next day; on any other day, a strip offers **Back to today**.
+The daily view follows one day at a time: the note you have open when it is a tracking note, otherwise today's. Past midnight, until you create today's note, yesterday's stays the day while it holds a clock or a goal and has no end of day, so opening another note does not move you to the next day; commands write there too. Set its end of day to move on to today. The arrows at the top step to the previous or next day; on any other day, a strip offers **Back to today**. While today's note is missing or empty, a strip offers to start it from your [template](templates.md).
 
 Its three tabs:
 
@@ -44,6 +44,7 @@ The top row also holds the start and end of day, [Undo and Redo](undo-redo.md), 
 
 ## Pages
 
+- [Templates](templates.md): start each day with your tasks and goals planned, with or without Templater.
 - [Note format](note-format.md): what the plugin writes in your notes, for reference.
 - [Tracking](tracking.md): the Tracker tab and every tracking command.
 - [Timeline](timeline.md): editing clocks on a calendar.

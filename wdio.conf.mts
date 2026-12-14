@@ -84,7 +84,13 @@ export const config: WebdriverIO.Config = {
 			browserVersion: 'latest',
 			'wdio:obsidianOptions': {
 				installerVersion: 'latest',
-				plugins: ['.'],
+				plugins: [
+					'.',
+					// Off for every spec but templater.e2e.ts, which turns it on.
+					// Pinned: the plugin reaches into Templater's internals
+					// (app/vault/templater.ts), checked against this version.
+					{ id: 'templater-obsidian', version: '2.27.0', enabled: false },
+				],
 				vault: 'test/vaults/daily',
 			},
 		},

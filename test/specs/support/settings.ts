@@ -24,6 +24,9 @@ export async function resetPluginSettings() {
 		// Its notice stays until dismissed, over the view the specs click in; the
 		// specs about it turn it on.
 		plugin.settings.celebrateAllGoals = false
+		// Today's note is missing in the fixture: the hint at setting a template
+		// would push every view down. The templates spec turns it on.
+		plugin.settings.templateHintDismissed = true
 		// The specs' pickers and tracker slots show the fixture's #project icon.
 		plugin.settings.tagMappings = [{ tag: '#project', icon: 'lucide-star' }]
 		await plugin.saveSettings()
