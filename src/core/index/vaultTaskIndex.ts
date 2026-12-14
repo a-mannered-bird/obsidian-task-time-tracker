@@ -164,23 +164,17 @@ export class VaultTaskIndex {
 	}
 
 	/**
-	 * The goals of the task's most recent line holding any, in a note
-	 * before `before`, with that note's date.
+	 * The goals of the task's first line holding any, in every note before
+	 * `before`, with the note's date.
 	 */
-	recentGoals(
-		name: string,
-		before: Date
-	): { date: Date; goals: Goal[] } | null {
-		let recent: { date: Date; goals: Goal[] } | null = null
-		for (const entry of this.byPath.values()) {
-			if (entry.date >= before) continue
-			if (recent && entry.date <= recent.date) continue
+	goalDays(name: string, before: Date): { date: Date; goals: Goal[] }[] {
+		return [...this.byPath.values()].flatMap((entry) => {
+			if (entry.date >= before) return []
 			const task = entry.tasks.find(
 				(t) => t.name === name && t.goals.length > 0
 			)
-			if (task) recent = { date: entry.date, goals: task.goals }
-		}
-		return recent
+			return task ? [{ date: entry.date, goals: task.goals }] : []
+		})
 	}
 
 	/** Every note's path, date, tasks, tag goals and day marks, in no particular order. */
@@ -188,16 +182,11 @@ export class VaultTaskIndex {
 		return [...this.byPath].map(([path, entry]) => ({ path, ...entry }))
 	}
 
-	/** The tag goals of the most recent note before `before` holding any. */
-	recentTagGoals(before: Date): { date: Date; goals: TagGoal[] } | null {
-		let recent: { date: Date; goals: TagGoal[] } | null = null
-		for (const entry of this.byPath.values()) {
-			if (entry.date >= before || entry.tagGoals.length === 0) continue
-			if (!recent || entry.date > recent.date) {
-				recent = { date: entry.date, goals: entry.tagGoals }
-			}
-		}
-		return recent
+	/** The tag goals of every note before `before` holding any, with its date. */
+	tagGoalDays(before: Date): { date: Date; goals: TagGoal[] }[] {
+		return [...this.byPath.values()]
+			.filter((entry) => entry.date < before && entry.tagGoals.length > 0)
+			.map((entry) => ({ date: entry.date, goals: entry.tagGoals }))
 	}
 
 	/** Every tag used on a task line, the most recently used first. */

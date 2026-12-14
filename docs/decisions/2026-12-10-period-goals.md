@@ -53,6 +53,8 @@ A goal can be judged over a week, a month or a year instead of a day: "30 km a w
 
 - Changed 2026-12-11: a number goal whose "Total shows" is the latest, lowest or highest result has its tracker bar hidden by default, its total being one result rather than something filling up. "Hide goal bar in tracker" unchecked shows it; only a choice differing from the default is stored, so a goal never touched follows a change of "Total shows".
 
+- Changed 2026-12-14: suggestions no longer take a period goal from the latest day with goals alone. A day is offered that day's goals plus every period goal (task or tag) it lacks whose latest line falls in the note's period or the one before: a weekly line can sit on only some days of its week, and a later day holding only other goals dropped it from the next week's suggestions. A period goal deleted on purpose may be offered again until the end of the next period; rejecting it hides it for the day.
+
 ## Later
 
 - **Number goals with a frequency** ("sleep at least 7h on 5 nights a week"): consistency rather than volume, which sum and average cannot say. When it comes, a weekly line counts the days the daily goal was met, so each line keeps one meaning: `[goal::sleep 7.5/7 h]` and `[goal::sleep 5x @week]`. Yes/no frequency could then be written the same way. Left for now: two meanings for a weekly number goal (total or count) would have to be told apart on every card, bar and row, and a daily goal's "Days met" in the stats already shows it.

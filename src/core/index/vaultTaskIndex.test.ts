@@ -194,18 +194,21 @@ describe('VaultTaskIndex goals', () => {
 		'Journal/2026-08-03.md': ['- [ ] Run', '- [ ] Anki'].join('\n'),
 	}
 
-	it("finds a task's most recent goals before a day, skipping lines without", async () => {
+	it("lists a task's days with goals before a day, skipping lines without", async () => {
 		const { index } = await makeBuiltIndex(notes)
-		const recent = index.recentGoals('Run', new Date(2026, 7, 4))
-		expect(recent?.date).toEqual(new Date('2026-08-02T00:00:00'))
-		expect(recent?.goals).toMatchObject([
+		const days = index
+			.goalDays('Run', new Date(2026, 7, 4))
+			.sort((a, b) => a.date.valueOf() - b.date.valueOf())
+		expect(days.map((day) => day.date)).toEqual([
+			new Date('2026-08-01T00:00:00'),
+			new Date('2026-08-02T00:00:00'),
+		])
+		expect(days[1]?.goals).toMatchObject([
 			{ metric: 'distance', unit: 'mi' },
 			{ kind: 'time', minutes: 60 },
 		])
-		expect(index.recentGoals('Run', new Date(2026, 7, 2))?.goals).toHaveLength(
-			1
-		)
-		expect(index.recentGoals('Anki', new Date(2026, 7, 4))).toBeNull()
+		expect(index.goalDays('Run', new Date(2026, 7, 2))).toHaveLength(1)
+		expect(index.goalDays('Anki', new Date(2026, 7, 4))).toEqual([])
 	})
 
 	it('lists the metrics with their latest unit', async () => {
@@ -227,7 +230,7 @@ describe('VaultTaskIndex goals', () => {
 })
 
 describe('VaultTaskIndex tag goals', () => {
-	it('finds the latest tag goals before a day, and the tags by recency', async () => {
+	it('lists the days with tag goals before a day, and the tags by recency', async () => {
 		const { index } = await makeBuiltIndex({
 			'Journal/2026-08-01.md': [
 				'---',
@@ -245,13 +248,13 @@ describe('VaultTaskIndex tag goals', () => {
 				'- [ ] Write #work',
 			].join('\n'),
 		})
-		expect(index.recentTagGoals(new Date(2026, 7, 3))).toEqual({
-			date: new Date('2026-08-01T00:00:00'),
-			goals: [{ tag: '#work', minutes: 360, atMost: false, period: 'day' }],
-		})
-		expect(index.recentTagGoals(new Date(2026, 7, 4))?.goals).toEqual([
-			{ tag: '#leisure', minutes: 120, atMost: true, period: 'day' },
+		expect(index.tagGoalDays(new Date(2026, 7, 3))).toEqual([
+			{
+				date: new Date('2026-08-01T00:00:00'),
+				goals: [{ tag: '#work', minutes: 360, atMost: false, period: 'day' }],
+			},
 		])
+		expect(index.tagGoalDays(new Date(2026, 7, 4))).toHaveLength(2)
 		expect(index.tagsByRecency()).toEqual(['#work', '#leisure', '#focus'])
 	})
 })

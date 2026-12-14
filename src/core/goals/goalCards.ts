@@ -10,7 +10,7 @@ import type {
 import type { Task } from 'core/model/types/tasks'
 import { taskMinutes } from 'core/model/aggregate'
 import { isRunning } from 'core/model/note'
-import { startOfDay } from 'core/notes/dailyNotes'
+import { addDays, startOfDay } from 'core/notes/dailyNotes'
 import { CHART_COLORS } from 'core/model/chartColors'
 import {
 	answerValue,
@@ -634,11 +634,54 @@ export type GoalSuggestion = {
 	goal: Goal
 }
 
-/** The goals a task last had before a day, and that day. */
-export type RecentGoals = (name: string) => { date: Date; goals: Goal[] } | null
+/** The goals carried to a day for a task (see `carriedGoals`). */
+export type RecentGoals = (name: string) => Goal[]
+
+/** An earlier day's goals, of one task or of the tags. */
+export type GoalDay<G> = { date: Date; goals: G[] }
 
 /**
- * For every task of the note, the targets of its most recent goals whose
+ * The goals carried to a day from the earlier days holding some: the latest
+ * day's, and every period goal it lacks whose latest line falls in the
+ * day's period or the one before. A period goal's line may sit on only some
+ * days of its period, so the latest day alone could drop it.
+ */
+export function carriedGoals<G extends { period: GoalPeriod }>(
+	days: GoalDay<G>[],
+	date: Date,
+	weekStart: WeekStart,
+	idOf: (goal: G) => string
+): G[] {
+	const [latest, ...older] = [...days].sort(
+		(a, b) => b.date.valueOf() - a.date.valueOf()
+	)
+	if (!latest) return []
+	const carried = [...latest.goals]
+	const seen = new Set(carried.map(idOf))
+	for (const day of older) {
+		for (const goal of day.goals) {
+			const id = idOf(goal)
+			if (goal.period === 'day' || seen.has(id)) continue
+			seen.add(id)
+			if (day.date >= previousPeriodStart(date, goal.period, weekStart)) {
+				carried.push(goal)
+			}
+		}
+	}
+	return carried
+}
+
+function previousPeriodStart(
+	date: Date,
+	period: GoalPeriod,
+	weekStart: WeekStart
+): Date {
+	const current = periodOf(date, period, weekStart)
+	return periodOf(addDays(current.start, -1), period, weekStart).start
+}
+
+/**
+ * For every task of the note, the targets of its carried goals whose
  * metric (or time goal) none of its lines in the note has yet for that
  * period: a daily goal leaves its weekly one to suggest.
  */
@@ -649,13 +692,12 @@ export function goalSuggestions(
 	const names = [...new Set(tasks.map((task) => task.name))]
 	return names.flatMap((name) => {
 		const recent = recentGoals(name)
-		if (!recent) return []
 		const present = new Set(
 			tasks
 				.filter((task) => task.name === name)
 				.flatMap((task) => task.goals.map(metricInPeriod))
 		)
-		return recent.goals.flatMap((goal) => {
+		return recent.flatMap((goal) => {
 			if (present.has(metricInPeriod(goal))) return []
 			const key = goalKey(name, goal)
 			return [
@@ -706,20 +748,32 @@ export type DaySuggestions = {
 	rejected: GoalSuggestion[]
 }
 
-/** The note's tag goals and those of the latest earlier day that had any. */
-export type DayTagGoals = { note: TagGoal[]; recent: TagGoal[] }
+/** The note's tag goals and the earlier days' that had any. */
+export type DayTagGoals = { note: TagGoal[]; days: GoalDay<TagGoal>[] }
+
+/** A task's earlier days with goals. */
+export type GoalDays = (name: string) => GoalDay<Goal>[]
 
 export function daySuggestions(
 	tasks: Task[],
-	recentGoals: RecentGoals,
+	goalDays: GoalDays,
 	dismissals: GoalSuggestionDismissal[],
 	day: string,
-	tagGoals: DayTagGoals = { note: [], recent: [] }
+	tagGoals: DayTagGoals = { note: [], days: [] },
+	weekStart: WeekStart = 'monday'
 ): DaySuggestions {
 	const dismissed = dismissedOn(dismissals, day)
+	const date = new Date(`${day}T00:00:00`)
 	const all = [
-		...goalSuggestions(tasks, recentGoals),
-		...tagGoalSuggestions(tagGoals.note, tagGoals.recent),
+		...goalSuggestions(tasks, (name) =>
+			carriedGoals(goalDays(name), date, weekStart, metricInPeriod)
+		),
+		...tagGoalSuggestions(
+			tagGoals.note,
+			carriedGoals(tagGoals.days, date, weekStart, (goal) =>
+				goalKeyId(tagGoalKey(goal.tag, goal.period))
+			)
+		),
 	]
 	return {
 		offered: all.filter((s) => !dismissed.has(s.id)),

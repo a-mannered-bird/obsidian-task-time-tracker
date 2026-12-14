@@ -212,7 +212,7 @@ describe('groupGoalCards', () => {
 	])
 	const cards = goalCards(note, now, false, { ...NO_OTHER_NOTES, date: now })
 	const suggestions = goalSuggestions(note, (name) =>
-		name === 'Email' ? { date: now, goals: note[0]!.goals } : null
+		name === 'Email' ? note[0]!.goals : []
 	)
 	const shape = (grouping: GoalGrouping) =>
 		groupGoalCards(note, cards, suggestions, grouping, String).map((g) => [
@@ -323,25 +323,19 @@ describe('goalSuggestions', () => {
 	])
 	const recent = (name: string) =>
 		name === 'Anki'
-			? {
-					date: new Date(2026, 7, 14),
-					goals: parseTasks([
-						'- [ ] Anki',
-						'  [goal::cards 140/200]',
-						'  [goal::reviews 20/50]',
-					])[0]!.goals,
-				}
+			? parseTasks([
+					'- [ ] Anki',
+					'  [goal::cards 140/200]',
+					'  [goal::reviews 20/50]',
+				])[0]!.goals
 			: name === 'Run'
-				? {
-						date: new Date(2026, 7, 15),
-						goals: parseTasks([
-							'- [ ] Run',
-							'  [goal::45m]',
-							'  [goal::distance 5/10 km]',
-							'  [goal::speed /12 km/h]',
-						])[0]!.goals,
-					}
-				: null
+				? parseTasks([
+						'- [ ] Run',
+						'  [goal::45m]',
+						'  [goal::distance 5/10 km]',
+						'  [goal::speed /12 km/h]',
+					])[0]!.goals
+				: []
 
 	it("offers each task's latest goals the note lacks, targets only", () => {
 		const suggestions = goalSuggestions(note, recent)
@@ -361,9 +355,7 @@ describe('goalSuggestions', () => {
 	it('says when a suggested goal comes without a target', () => {
 		const [anki] = parseTasks(['- [ ] Anki', '  [goal::cards 120]'])
 		const suggestions = goalSuggestions(note, (name) =>
-			name === 'Anki'
-				? { date: new Date(2026, 7, 15), goals: anki!.goals }
-				: null
+			name === 'Anki' ? anki!.goals : []
 		)
 		expect(suggestions.map((s) => describeSuggestedTarget(s.goal))).toEqual([
 			'No target',
@@ -378,14 +370,81 @@ describe('goalSuggestions', () => {
 		])
 		const suggestions = goalSuggestions(
 			parseTasks(['- [ ] Work', '  [goal::5h]']),
-			(name) =>
-				name === 'Work'
-					? { date: new Date(2026, 7, 15), goals: work!.goals }
-					: null
+			(name) => (name === 'Work' ? work!.goals : [])
 		)
 		expect(suggestions.map((s) => describeSuggestedTarget(s.goal))).toEqual([
 			'20h',
 		])
+	})
+
+	// Monday 14 December 2026; the weeks start on Monday.
+	const monday = '2026-12-14'
+	const bedtime = (lines: string[]) =>
+		parseTasks(['- [ ] Getting to bed', ...lines])[0]!.goals
+
+	it('offers a period goal the latest day lacks, from the period before', () => {
+		const days = [
+			{
+				date: new Date(2026, 11, 10),
+				goals: bedtime(['  [goal::consistency no/yes 5x @week]']),
+			},
+			{ date: new Date(2026, 11, 11), goals: bedtime(['  [goal::mood /]']) },
+		]
+		const { offered } = daySuggestions(
+			parseTasks(['- [ ] Getting to bed']),
+			() => days,
+			[],
+			monday
+		)
+		expect(offered.map((s) => s.title)).toEqual([
+			'Getting to bed · mood',
+			'Getting to bed · consistency',
+		])
+		// Targets only: the last answer is left behind.
+		expect(offered[1]!.goal).toMatchObject({
+			achieved: null,
+			target: true,
+			times: 5,
+			period: 'week',
+		})
+	})
+
+	it('leaves out a period goal last written before the period before', () => {
+		const days = [
+			{
+				date: new Date(2026, 11, 4),
+				goals: bedtime(['  [goal::consistency /yes 5x @week]']),
+			},
+			{ date: new Date(2026, 11, 11), goals: bedtime(['  [goal::mood /]']) },
+		]
+		const { offered } = daySuggestions(
+			parseTasks(['- [ ] Getting to bed']),
+			() => days,
+			[],
+			monday
+		)
+		expect(offered.map((s) => s.title)).toEqual(['Getting to bed · mood'])
+	})
+
+	it("offers a weekly tag goal the latest day's tag goals lack", () => {
+		const { offered } = daySuggestions([], () => [], [], monday, {
+			note: [],
+			days: [
+				{
+					date: new Date(2026, 11, 10),
+					goals: [
+						{ tag: '#work', minutes: 2100, atMost: false, period: 'week' },
+					],
+				},
+				{
+					date: new Date(2026, 11, 11),
+					goals: [
+						{ tag: '#games', minutes: 600, atMost: true, period: 'week' },
+					],
+				},
+			],
+		})
+		expect(offered.map((s) => s.title)).toEqual(['#games', '#work'])
 	})
 
 	it("sets apart the ones rejected for the note's day", () => {
@@ -395,7 +454,7 @@ describe('goalSuggestions', () => {
 		]
 		const { offered, rejected } = daySuggestions(
 			note,
-			recent,
+			(name) => [{ date: new Date(2026, 7, 15), goals: recent(name) }],
 			dismissals,
 			'2026-08-16'
 		)
@@ -574,11 +633,16 @@ describe('tag goals', () => {
 	})
 
 	it("suggests the latest day's tag goals the note lacks", () => {
-		const { offered } = daySuggestions([], () => null, [], '2026-08-16', {
+		const { offered } = daySuggestions([], () => [], [], '2026-08-16', {
 			note: [tagGoals[0]!],
-			recent: [
-				...tagGoals,
-				{ tag: '#admin', minutes: 30, atMost: false, period: 'day' },
+			days: [
+				{
+					date: new Date(2026, 7, 15),
+					goals: [
+						...tagGoals,
+						{ tag: '#admin', minutes: 30, atMost: false, period: 'day' },
+					],
+				},
 			],
 		})
 		expect(offered.map((s) => [s.title, s.tag])).toEqual([

@@ -350,13 +350,11 @@ export function suggestionsOf(
 	const day = startOfDay(date)
 	return daySuggestions(
 		tasks,
-		(name) => plugin.vaultTasks.recentGoals(name, day),
+		(name) => plugin.vaultTasks.goalDays(name, day),
 		plugin.settings.dismissedGoalSuggestions,
 		formatLocalDate(date),
-		{
-			note: tagGoals,
-			recent: plugin.vaultTasks.recentTagGoals(day)?.goals ?? [],
-		}
+		{ note: tagGoals, days: plugin.vaultTasks.tagGoalDays(day) },
+		plugin.settings.firstDayOfWeek
 	)
 }
 
