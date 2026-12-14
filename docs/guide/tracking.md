@@ -19,7 +19,7 @@ When the note has no task yet, a line under the bar explains where to start.
 
 ### Starting, switching, running alongside
 
-Type in the bar, pick a suggestion or keep your own text, and press Enter. The buttons next to the field choose what Enter does:
+Type in the bar, pick a suggestion or keep your own text, and press Enter. Typing a tag, with or without `#` (`sport` or `#sport`), also suggests every task carrying it, below the tasks whose name matches, with the tag shown on their row; typed with `#`, it keeps to those tasks (`#sport run`). The buttons next to the field choose what Enter does:
 
 - **From last end** (shown while nothing runs, once a clock ended today): the task starts when the last task ended, not now, for when you forgot to start it.
 - **Start**, or **Switch** while something runs: the running tasks stop and the new one starts, at the same second, so no time is lost between them.
@@ -101,7 +101,7 @@ When today's note does not exist yet, the first action creates it, from your tem
 
 ## Commands
 
-All commands act on the note you are in when it is a tracking note, otherwise on today's note. Task pickers sort running tasks first, then the tasks not ticked, then the most recently worked on; below the note's tasks they list the tasks of your other notes (picking one adds it to the note), and last they offer to create the task you typed.
+All commands act on the note you are in when it is a tracking note, otherwise on today's note. Task pickers sort running tasks first, then the tasks not ticked, then the most recently worked on; below the note's tasks they list the tasks of your other notes (picking one adds it to the note), and last they offer to create the task you typed. Like the bar, they also find tasks by their tags.
 
 | Command                    | What it does                                                                                             |
 | -------------------------- | -------------------------------------------------------------------------------------------------------- |

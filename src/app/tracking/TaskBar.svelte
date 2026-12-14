@@ -15,6 +15,7 @@
 		suggestionLabel,
 		suggestionMeta,
 		suggestionRunning,
+		suggestionTags,
 		taskSuggestions,
 		type TaskSuggestion,
 		type VaultPickerEntries,
@@ -106,7 +107,7 @@
 			tasks: action === 'plan' ? [] : tasks,
 			noteNames: tasks.map((task) => task.name),
 			vault: vault ?? 'loading',
-			match: prepareWordSearch(query, prepareFuzzySearch),
+			prepareMatch: (words) => prepareWordSearch(words, prepareFuzzySearch),
 			otherLimit: OTHER_LIMIT,
 			offersCreate: true,
 		})
@@ -300,6 +301,9 @@
 									use:icon={label.icon.id}
 								></span>{/if}{label.text}</span
 						>
+						{#if suggestionTags(option)}
+							<span class="option-tags">{suggestionTags(option)}</span>
+						{/if}
 						{#if suggestionMeta(option)}
 							<span class="option-meta">{suggestionMeta(option)}</span>
 						{/if}
@@ -517,6 +521,12 @@
 
 	.option.running .option-meta {
 		color: var(--text-accent);
+	}
+
+	.option-tags {
+		flex-shrink: 0;
+		font-size: var(--font-ui-smaller);
+		color: var(--tag-color);
 	}
 
 	.option-meta {

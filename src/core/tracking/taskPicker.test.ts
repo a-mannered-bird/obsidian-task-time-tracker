@@ -8,6 +8,8 @@ import {
 	selectionAfter,
 	sortForPicker,
 	suggestionChoice,
+	suggestionTags,
+	taskQueryMatch,
 	taskSuggestions,
 	type TaskSuggestion,
 	type VaultRows,
@@ -114,11 +116,11 @@ describe('taskSuggestions', () => {
 			first: options.first,
 			noteNames,
 			vault: options.vault === undefined ? vault : options.vault,
-			match: containing(query),
+			prepareMatch: containing,
 			otherLimit: options.otherLimit ?? 10,
 			offersCreate: options.offersCreate ?? true,
 		}).map(rowText)
-	const rowText = (row: TaskSuggestion<unknown>) =>
+	const rowText = (row: TaskSuggestion<{ score: number }>) =>
 		row.kind === 'note'
 			? `note:${row.task.name}`
 			: row.kind === 'vault'
@@ -191,6 +193,55 @@ describe('taskSuggestions', () => {
 		expect(suggest('deep work', { vault: 'loading' })).toEqual(['loading'])
 	})
 
+	describe('by tag', () => {
+		const sport = {
+			visible: [
+				info('Sport drills'),
+				// Tagged on an older line only: every line's tags count.
+				{ ...info('Gym'), lineTags: ['#sport'] },
+				info('Running', ['#health', '#sport']),
+			],
+			hidden: [],
+		}
+		const tagsOf = (query: string) =>
+			taskSuggestions({
+				query,
+				tasks,
+				noteNames,
+				vault: sport,
+				prepareMatch: containing,
+				otherLimit: 10,
+				offersCreate: true,
+			}).map(suggestionTags)
+
+		it('lists the tasks a word begins a tag of, below those it names', () => {
+			expect(suggest('sport', { vault: sport })).toEqual([
+				'vault:Sport drills',
+				'vault:Gym',
+				'vault:Running',
+				'create:sport',
+			])
+			expect(suggest('pro')).toEqual(['note:Never started', 'create:pro'])
+		})
+
+		it('shows the tags a task matched by, and none on a name match', () => {
+			expect(tagsOf('sport')).toEqual([null, '#sport', '#sport', null])
+		})
+
+		it('keeps to the tagged tasks for a word typed with #', () => {
+			expect(suggest('#sport', { vault: sport })).toEqual([
+				'vault:Gym',
+				'vault:Running',
+			])
+			// "run" names no task: the create row offers it, tagged #sport.
+			expect(suggest('#sport run', { vault: sport })).toEqual([
+				'vault:Running',
+				'create:run',
+			])
+			expect(tagsOf('#sport run')).toEqual(['#sport', null])
+		})
+	})
+
 	it("caps the other notes' tasks", () => {
 		expect(suggest('', { otherLimit: 1 })).toEqual([
 			'note:Running now',
@@ -200,6 +251,34 @@ describe('taskSuggestions', () => {
 			'note:Done early',
 			'vault:Deep work',
 		])
+	})
+})
+
+describe('taskQueryMatch', () => {
+	const exact = (query: string) => (text: string) =>
+		text === query ? { score: 1 } : null
+	const match = (query: string, name: string, tags: string[]) =>
+		taskQueryMatch(query, exact(query), name, tags)
+
+	it('prefers the name, and falls back on every word beginning a tag', () => {
+		expect(match('Gym', 'Gym', ['#gymnastics'])).toEqual({
+			match: { score: 1 },
+			matchedTags: [],
+		})
+		expect(match('gym', 'Gym', ['#gymnastics'])).toEqual({
+			match: null,
+			matchedTags: ['#gymnastics'],
+		})
+		expect(match('gym fit', 'Gym', ['#gymnastics'])).toBeNull()
+	})
+
+	it('requires every word typed with # to begin a tag', () => {
+		expect(
+			taskQueryMatch('#sport Gym', exact('Gym'), 'Gym', ['#sport'])
+		).toEqual({ match: { score: 1 }, matchedTags: ['#sport'] })
+		expect(
+			taskQueryMatch('#health Gym', exact('Gym'), 'Gym', ['#sport'])
+		).toBeNull()
 	})
 })
 
@@ -309,12 +388,14 @@ describe('selectionAfter', () => {
 		kind: 'note',
 		task,
 		match: null,
+		matchedTags: [],
 	}))
 	const loading: TaskSuggestion<unknown> = { kind: 'loading' }
 	const deepWork: TaskSuggestion<unknown> = {
 		kind: 'vault',
 		info: info('Deep work'),
 		match: null,
+		matchedTags: [],
 	}
 
 	it('follows the highlighted task to its new place', () => {
@@ -333,6 +414,7 @@ describe('suggestionChoice', () => {
 			kind: 'vault',
 			info: { ...info('Run', latest!.tags), goals: latest!.goals },
 			match: null,
+			matchedTags: [],
 		})
 		expect(choice).toMatchObject({
 			name: 'Run',

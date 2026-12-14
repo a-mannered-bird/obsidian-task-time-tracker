@@ -340,6 +340,49 @@ describe('tracker tab', function () {
 		await expect(option(2)).toHaveText(expect.stringContaining('Breakfast'))
 	})
 
+	it('lists the tasks carrying a typed tag below those it names, then starts one', async function () {
+		const before = await writeToday([
+			'- [ ] Email',
+			`      [clock::${today.date}T00:00:00]`,
+			'- [ ] Running #sport',
+			'- [ ] Gym #sport',
+			'- [ ] Sport news',
+		])
+		await openTracker()
+
+		const bar = browser.$('input[aria-label="Task to start"]')
+		const list = browser.$('[role="listbox"]')
+		const option = (index: number) => browser.$$('[role="option"]')[index]!
+		await browser.execute((el) => el.focus(), await bar.getElement())
+		await expect(bar).toBeFocused()
+		await expect(browser.$('li=Other notes')).toBeDisplayed()
+
+		// The name match first; the tag-only ones in picker order, their tag
+		// shown; no other note's task carries #sport, and "sport" names no
+		// task, so it is offered for creation.
+		await browser.keys([...'sport'])
+		await expect(bar).toHaveValue('sport')
+		await expect(list).toHaveChildren(6)
+		await expect(list.$('li:nth-child(1)')).toHaveText(/^today$/i)
+		await expect(option(0)).toHaveText('Sport news')
+		await expect(option(1)).toHaveText(/^Running\s*#sport$/)
+		await expect(option(2)).toHaveText(/^Gym\s*#sport$/)
+		await expect(option(3)).toHaveText('Create "sport"')
+
+		// Typed with #, the word keeps to the tagged tasks.
+		await browser.keys(['Home', '#'])
+		await expect(bar).toHaveValue('#sport')
+		await expect(list).toHaveChildren(3)
+		await expect(option(0)).toHaveText(/^Running\s*#sport$/)
+		await expect(option(1)).toHaveText(/^Gym\s*#sport$/)
+
+		// Switch, the mode while a task runs: Email stops, Gym starts.
+		await browser.keys(['ArrowDown', 'Enter'])
+		const content = await waitForChange(before)
+		assert.deepStrictEqual(states(content, '- [ ] Email'), ['closed'])
+		assert.deepStrictEqual(states(content, '- [ ] Gym #sport'), ['running'])
+	})
+
 	it('holds the other notes’ place in the bar while the vault is scanned, offering no creation', async function () {
 		await writeToday(['- [ ] Email'])
 		// The fixture vault scans too fast to see: the scan waits for the

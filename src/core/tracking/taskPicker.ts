@@ -9,6 +9,7 @@ import {
 } from 'core/model/icons'
 import { getLastEnd, isRunning } from 'core/model/note'
 import { parseTaskInput } from 'core/model/parser'
+import { matchTags, splitTaskQuery } from 'core/model/tagSearch'
 import { taskChoice, type TaskChoice } from './toggle'
 import type { VaultTaskInfo } from 'core/index/vaultTaskIndex'
 
@@ -46,11 +47,19 @@ export function withoutNoteTasks(
 
 /**
  * A picker row: a task of the note, another note's, one to create, or the
- * placeholder of the other notes' tasks while the vault index scans.
+ * placeholder of the other notes' tasks while the vault index scans. A
+ * task's `match` is on its name, null when nothing is typed or only its
+ * tags match; `matchedTags` are the tags the query matched, shown on the
+ * row to say why it is there.
  */
 export type TaskSuggestion<Match> =
-	| { kind: 'note'; task: Task; match: Match | null }
-	| { kind: 'vault'; info: VaultTaskInfo; match: Match | null }
+	| { kind: 'note'; task: Task; match: Match | null; matchedTags: string[] }
+	| {
+			kind: 'vault'
+			info: VaultTaskInfo
+			match: Match | null
+			matchedTags: string[]
+	  }
 	| { kind: 'create'; name: string; tags: string[] }
 	| { kind: 'loading' }
 
@@ -69,20 +78,58 @@ export type SuggestionRequest<Match> = {
 	 */
 	noteNames: Iterable<string>
 	vault: VaultRows
-	/** Scores a task name against the query; null when it does not match. */
-	match: (text: string) => Match | null
+	/**
+	 * The matcher of a task name for the words of the query aimed at names
+	 * (taskQueryMatch): scores a name, null when it does not match.
+	 */
+	prepareMatch: (query: string) => (text: string) => Match | null
 	/** Other notes' tasks shown at most (resurfaced one aside). */
 	otherLimit: number
 	/** Whether a query naming no task becomes a create row. */
 	offersCreate: boolean
 }
 
+/** How a task matches a typed query (taskQueryMatch). */
+export type TaskQueryMatch<Match> = {
+	/** The match on the name; null when the task matches by its tags only. */
+	match: Match | null
+	matchedTags: string[]
+}
+
+/**
+ * Whether a task matches the typed query: the words typed with `#` must
+ * each begin one of its tags, and the other words must match its name or,
+ * failing that, each begin one of its tags too — `sport` lists the tasks
+ * tagged `#sport` as well as those named so. Null when it does not match.
+ */
+export function taskQueryMatch<Match>(
+	query: string,
+	matchName: (text: string) => Match | null,
+	name: string,
+	tags: string[]
+): TaskQueryMatch<Match> | null {
+	const { nameWords, tagWords } = splitTaskQuery(query)
+	const tagged = matchTags(tagWords, tags)
+	if (!tagged) return null
+	const match = nameWords.length > 0 ? matchName(name) : null
+	if (match !== null || nameWords.length === 0) {
+		return { match, matchedTags: tagged }
+	}
+	const byTags = matchTags(nameWords, tags)
+	if (!byTags) return null
+	return {
+		match: null,
+		matchedTags: [...new Set([...tagged, ...byTags])],
+	}
+}
+
 /**
  * The rows of both task pickers (the tracker's bar and the modal), in the
  * order shown: the note's tasks in picker order (sortForPicker), then the
- * other notes' (usage-first from the index), each group ranked by match
- * score once something is typed — today's tasks come first however well a
- * vault task scores. Last, a hidden task the query names exactly, or else
+ * other notes' (usage-first from the index). Once something is typed, each
+ * group lists the tasks whose name matches, by score, then those matching
+ * by their tags alone in that same order — today's tasks come first however
+ * well a vault task scores. Last, a hidden task the query names exactly, or else
  * an offer to create the typed task when it names none. While the vault
  * scans, a loading row stands where the other notes' tasks will be, and
  * nothing is offered for creation: the typed task may exist elsewhere.
@@ -90,19 +137,32 @@ export type SuggestionRequest<Match> = {
 export function taskSuggestions<Match extends { score: number }>(
 	request: SuggestionRequest<Match>
 ): TaskSuggestion<Match>[] {
-	const { query, match } = request
+	const { query } = request
 	const typed = query.trim() !== ''
 	const noteNames = new Set(request.noteNames)
 	const loading = request.vault === 'loading'
 	const vault = request.vault === 'loading' ? null : request.vault
-	const ranked = <T>(items: T[], name: (item: T) => string) => {
-		if (!typed) return items.map((item) => ({ item, match: null }))
-		return items
-			.map((item) => ({ item, match: match(name(item)) }))
-			.filter(
-				(entry): entry is { item: T; match: Match } => entry.match !== null
-			)
-			.sort((a, b) => b.match.score - a.match.score)
+	const matchName = request.prepareMatch(
+		splitTaskQuery(query).nameWords.join(' ')
+	)
+	const ranked = <T>(
+		items: T[],
+		task: (item: T) => { name: string; tags: string[] }
+	): ({ item: T } & TaskQueryMatch<Match>)[] => {
+		if (!typed) {
+			return items.map((item) => ({ item, match: null, matchedTags: [] }))
+		}
+		const matches = items.flatMap((item) => {
+			const { name, tags } = task(item)
+			const found = taskQueryMatch(query, matchName, name, tags)
+			return found ? [{ item, ...found }] : []
+		})
+		// Stable: the tag-only matches keep the group's order.
+		return matches.sort((a, b) =>
+			a.match && b.match
+				? b.match.score - a.match.score
+				: Number(!a.match) - Number(!b.match)
+		)
 	}
 
 	const { visible, hidden } = withoutNoteTasks(
@@ -122,18 +182,29 @@ export function taskSuggestions<Match extends { score: number }>(
 	return [
 		...ranked(
 			sortForPicker(request.tasks, typed ? undefined : request.first),
-			(task) => task.name
-		).map(({ item, match }) => ({ kind: 'note' as const, task: item, match })),
-		...ranked(visible, (info) => info.name)
+			(task) => task
+		).map(({ item, ...found }) => ({
+			kind: 'note' as const,
+			task: item,
+			...found,
+		})),
+		...ranked(visible, (info) => ({ name: info.name, tags: info.lineTags }))
 			.slice(0, request.otherLimit)
-			.map(({ item, match }) => ({
+			.map(({ item, ...found }) => ({
 				kind: 'vault' as const,
 				info: item,
-				match,
+				...found,
 			})),
 		...(loading ? [{ kind: 'loading' as const }] : []),
 		...(resurfaced
-			? [{ kind: 'vault' as const, info: resurfaced, match: null }]
+			? [
+					{
+						kind: 'vault' as const,
+						info: resurfaced,
+						match: null,
+						matchedTags: [],
+					},
+				]
 			: []),
 		...(created ? [{ kind: 'create' as const, ...created }] : []),
 	]
@@ -154,6 +225,12 @@ export function suggestionLabel(
 	if (row.kind === 'loading')
 		return { icon: null, text: 'Scanning vault tasks…' }
 	return entryLabel(row, mappings, available)
+}
+
+/** The tags a row matched the query by, as shown on it; null for none. */
+export function suggestionTags(row: TaskSuggestion<unknown>): string | null {
+	if (row.kind !== 'note' && row.kind !== 'vault') return null
+	return row.matchedTags.length > 0 ? row.matchedTags.join(' ') : null
 }
 
 /** Whether a row is a task of the note with a clock running. */

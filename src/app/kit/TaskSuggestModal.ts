@@ -15,6 +15,7 @@ import {
 	suggestionLabel,
 	suggestionMeta,
 	suggestionRunning,
+	suggestionTags,
 	taskSuggestions,
 	VAULT_DISPLAY_LIMIT,
 	type GroupBreak,
@@ -147,14 +148,14 @@ class TaskSuggestModal extends FuzzySuggestModal<ModalItem> {
 			vault: this.options.vaultEntries
 				? (this.vaultEntries ?? 'loading')
 				: null,
-			match: prepareWordSearch(query, prepareFuzzySearch),
+			prepareMatch: (words) => prepareWordSearch(words, prepareFuzzySearch),
 			otherLimit: VAULT_DISPLAY_LIMIT,
 			offersCreate: this.options.vaultEntries !== undefined,
 		})
 		return rows.map((row) => ({ item: row, match: this.highlight(row) }))
 	}
 
-	/** The match on the task name, which is the whole shown text. */
+	/** The match on the task name, the label's text; null on a tag-only match. */
 	private highlight(row: ModalItem): SearchResult {
 		if (row.kind === 'create' || row.kind === 'loading' || !row.match) {
 			return NO_MATCH
@@ -185,9 +186,14 @@ class TaskSuggestModal extends FuzzySuggestModal<ModalItem> {
 		} else if (item.kind === 'create') {
 			el.addClass('task-time-tracker-create-suggestion')
 		}
+		// Both float right, the first one created outermost.
 		const meta = suggestionMeta(item)
 		if (meta) {
 			el.createSpan({ cls: 'task-time-tracker-suggestion-meta', text: meta })
+		}
+		const tags = suggestionTags(item)
+		if (tags) {
+			el.createSpan({ cls: 'task-time-tracker-suggestion-tags', text: tags })
 		}
 		const entry = this.breaks.get(item)
 		if (entry) insertBreak(el, entry)
