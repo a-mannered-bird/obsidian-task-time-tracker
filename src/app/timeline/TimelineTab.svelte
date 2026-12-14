@@ -1533,6 +1533,9 @@
 		gap: 0.25em;
 		padding: 0.25em 0;
 		background: var(--timeline-page);
+		/* Sticks below the panel's top padding (DailyView's .tab-panel), so
+		   the grid would show through that band: the shadow covers it. */
+		box-shadow: 0 calc(-1 * var(--size-4-2)) 0 var(--timeline-page);
 	}
 
 	.timeline-day {
