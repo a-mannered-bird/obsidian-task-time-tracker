@@ -31,6 +31,30 @@ async function waitForStillPage() {
 	)
 }
 
+/**
+ * WebDriver scrolls a click target only to the window's bottom edge, under
+ * Obsidian's status bar, which then takes the click. A target the status
+ * bar covers, or outside the window, is scrolled to the middle first; one
+ * in plain view is left where it is, so tests aiming at pixels keep their
+ * layout. Goal cards first hit it when Add tag goal joined Add goal in the
+ * top row and pushed them down (goals, period goals, all goals reached,
+ * 2026-12-14).
+ */
+async function bringIntoView(elementId: string) {
+	const target = await browser
+		.$({ 'element-6066-11e4-a52f-4f735466cecf': elementId })
+		.getElement()
+	await browser.execute((el) => {
+		const rect = el.getBoundingClientRect()
+		const bottom =
+			document.querySelector('.status-bar')?.getBoundingClientRect().top ??
+			window.innerHeight
+		if (rect.top < 0 || rect.bottom > bottom) {
+			el.scrollIntoView({ block: 'center' })
+		}
+	}, target)
+}
+
 export const config: WebdriverIO.Config = {
 	runner: 'local',
 	framework: 'mocha',
@@ -55,8 +79,11 @@ export const config: WebdriverIO.Config = {
 
 	before: prepareWindow,
 
-	beforeCommand: async (commandName: string) => {
-		if (commandName === 'elementClick') await waitForStillPage()
+	beforeCommand: async (commandName: string, args: unknown[]) => {
+		if (commandName !== 'elementClick') return
+		const [elementId] = args
+		if (typeof elementId === 'string') await bringIntoView(elementId)
+		await waitForStillPage()
 	},
 
 	services: ['obsidian'],

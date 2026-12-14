@@ -515,8 +515,8 @@ describe('goals tab', function () {
 		const content = await writeNote(today.path, ['- [ ] Anki', '- [ ] Run'])
 		await openGoals()
 
-		// The Add goal card, a heading and a list per task, then the Tags
-		// heading, its list and the Add tag goal card.
+		// The Add goal and Add tag goal cards, a heading and a list per task,
+		// then the Tags heading and its list.
 		const goals = browser.$('section[aria-label="Goals"]')
 		await expect(goals).toHaveChildren(8)
 		const toolbar = browser.$('[role="toolbar"][aria-label="Goal suggestions"]')
@@ -545,7 +545,7 @@ describe('goals tab', function () {
 		await tap(reject)
 		await expect(noticeWith('2 goal suggestions rejected')).toBeDisplayed()
 		await waitForNoTooltip()
-		// Only the Add goal card and the Tags group are left, and the note is
+		// Only the two Add cards and the Tags group are left, and the note is
 		// untouched.
 		await expect(goals).toHaveChildren(4)
 		// Nothing left to accept or reject: only the label and Reset remain.

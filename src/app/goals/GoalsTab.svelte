@@ -810,37 +810,25 @@
 
 	<!-- One grid for every list, so each task's cards fill the row after the last. -->
 	<section class="cards" aria-label="Goals">
-		{#snippet addGoal()}
-			<div class="new-slot">
-				<button
-					class="goal-card is-new"
-					onclick={() => void setGoalFlow(plugin).then((id) => (added = id))}
-				>
-					<span class="plus" use:icon={'plus'}></span>
-					<span>Add goal</span>
-				</button>
-			</div>
-			{#if grouping === 'period'}
-				{@render addTagGoal()}
-			{/if}
-		{/snippet}
-
-		{#snippet addTagGoal()}
-			<div class="new-slot">
-				<button
-					class="goal-card is-new"
-					onclick={() => void setTagGoalFlow(plugin).then((id) => (added = id))}
-				>
-					<span class="plus" use:icon={'tags'}></span>
-					<span>Add tag goal</span>
-				</button>
-			</div>
-		{/snippet}
-
-		<!-- Headings would separate a trailing Add card from its group; ungrouped it can follow the goals like the tag one. -->
-		{#if grouping !== 'none'}
-			{@render addGoal()}
-		{/if}
+		<!-- First in every grouping, side by side, so adding never means scrolling past the goals. -->
+		<div class="new-slot">
+			<button
+				class="goal-card is-new"
+				onclick={() => void setGoalFlow(plugin).then((id) => (added = id))}
+			>
+				<span class="plus" use:icon={'plus'}></span>
+				<span>Add goal</span>
+			</button>
+		</div>
+		<div class="new-slot">
+			<button
+				class="goal-card is-new"
+				onclick={() => void setTagGoalFlow(plugin).then((id) => (added = id))}
+			>
+				<span class="plus" use:icon={'tags'}></span>
+				<span>Add tag goal</span>
+			</button>
+		</div>
 
 		{#each groups as group (group.label)}
 			{#if group.label !== null}
@@ -864,11 +852,7 @@
 			</div>
 		{/each}
 
-		{#if grouping === 'none'}
-			{@render addGoal()}
-		{/if}
-
-		<!-- Always there, at the end, so its Add card never shifts the tasks' cards; by period, tag goals join their period's group and the Add card sits by Add goal. -->
+		<!-- By period, tag goals join their period's group. -->
 		{#if grouping !== 'period'}
 			<h3 class="group-title">{tagGroup.label}</h3>
 			<div class="card-list" role="list" aria-label={tagGroup.label}>
@@ -879,7 +863,6 @@
 					{@render suggestionCard(suggestion)}
 				{/each}
 			</div>
-			{@render addTagGoal()}
 		{/if}
 	</section>
 </div>
