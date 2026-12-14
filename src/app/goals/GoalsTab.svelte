@@ -1669,9 +1669,15 @@
 		background: var(--color-red);
 	}
 
-	/* A count of days: one segment per day to answer, gaps between them. */
+	/*
+	 * A count of days: one segment per day to answer, gaps between them.
+	 * Each gap is centered on a segment's end, where the fill stops: a gap
+	 * starting right there left the fill's antialiased edge on the next
+	 * segment, a pixel of color on an empty one (seen on mobile).
+	 */
 	.ring.is-segmented {
 		mask: repeating-conic-gradient(
+			from 2deg,
 			#000 0 calc(1turn / var(--segments) - 4deg),
 			transparent 0 calc(1turn / var(--segments))
 		);
