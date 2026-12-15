@@ -1282,3 +1282,20 @@ body.is-mobile .task-time-tracker-manager-modal .item-icon {
 		outline-color: var(--interactive-accent);
 	}
 }
+
+/* The icon drawn for the word opening a clock, goal or note line of a note. */
+.task-time-tracker-line-icon {
+	display: inline-flex;
+	vertical-align: text-bottom;
+	margin-inline-end: var(--size-4-2);
+	color: var(--text-faint);
+}
+
+.task-time-tracker-line-icon svg {
+	width: 1em;
+	height: 1em;
+}
+
+.task-time-tracker-line-icon.is-repeated {
+	visibility: hidden;
+}

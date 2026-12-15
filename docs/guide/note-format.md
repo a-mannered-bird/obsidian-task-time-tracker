@@ -41,6 +41,8 @@ What the plugin records about a task sits below it, on **indented lines starting
 
 Everything else under a task is yours: sub-bullets, text, blank lines. The plugin reads past it and leaves it where it is, even when it adds or reorders its own lines. A task ends at the next checkbox, or at the first line that is not indented. A checkbox nested under a task is a task of its own.
 
+In Reading view and Live Preview, the plugin draws these words as small icons: a clock, a target and a feather. A note of several lines shows its feather once. Only the display changes, and only in your tracking notes: put the cursor on a line, or open Source mode, to see its text. A line that still shows its word is one the plugin cannot read.
+
 ### Clock lines
 
 - `clock: 09:00 - 10:15` is a finished clock;

@@ -92,6 +92,7 @@ import { GONE_NOTICE } from 'core/tracking/trackingRun'
 import { showNotice } from 'app/kit/notice'
 import { closeSettings } from 'app/kit/settingsTabs'
 import { DailyItemView, DAILY_VIEW } from 'app/daily-view/DailyItemView'
+import { registerLineIcons } from 'app/notes/lineIcons'
 import { registerStatsCodeBlock } from 'app/stats/statsCodeBlock'
 
 type TagReplacementListener = (replacement: TagReplacement) => void
@@ -242,6 +243,7 @@ export default class TaskTimeTracker extends Plugin {
 		registerNoteNavigationCommands(this)
 		registerHistory(this)
 		registerStatsCodeBlock(this)
+		registerLineIcons(this)
 
 		this.addSettingTab(new TaskTimeTrackerSettingTab(this.app, this))
 

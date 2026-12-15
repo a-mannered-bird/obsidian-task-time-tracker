@@ -551,7 +551,7 @@ Decisions: [Note templates](docs/decisions/2026-12-14-note-templates.md).
 
 Decisions: [Note syntax](docs/decisions/2026-12-15-note-syntax.md).
 
-- [x] Migration script, written first, while the old parser is there to check it: tracking notes and note templates, dry run by default, each note compared before and after, safe to run again. Clock dates dropped when they are the note's; a clock that was reversed keeps a dated end, so it stays reversed. Templater expressions in goal and note lines kept as they are, those in clock lines reported. (2026-12-15: `scripts/migrate-note-syntax/`, written once the new parser existed, with a copy of the old grammar to compare both readings of each note. Only the lines the old plugin read under a task are converted; the others are listed and left.)
+- [x] Migration script, written first, while the old parser is there to check it: tracking notes and note templates, dry run by default, each note compared before and after, safe to run again. Clock dates dropped when they are the note's; a clock that was reversed keeps a dated end, so it stays reversed. Templater expressions in goal and note lines kept as they are, those in clock lines reported. (2026-12-15: `scripts/migrate-note-syntax/`, since deleted, written once the new parser existed, with a copy of the old grammar to compare both readings of each note. Only the lines the old plugin read under a task are converted; the others are listed and left.)
 - [x] Parser and formatter: `clock:`, `goal:`, `note:` lines; clocks read against their note's date (every caller of `parseTasks` has to give it), `now`, dated starts and ends, the lenient separators; one `note:` per line of text. Unit tests. (2026-12-15: `core/model/clockLine.ts`; `parseTaskBlocks` reads a note without its day, `parseTasks` and `TaskNote` take it, `NoteIo.day` carries it.)
 - [x] The task's block: the user's lines skipped, the end at the first line not indented or the next checkbox. Every `TaskNote` edit leaves those lines in place, their position checked for inserted and sorted lines. Merge moves them to the surviving line; delete, and any other action removing a task line, turns that line into a plain bullet when it has some. Unit tests with user lines in every edit's fixtures, E2E for merge and delete. (2026-12-15: a first line goes right below the task line, above the user's: after a sub-bullet it would read as part of it. The delete preview says when lines stay.)
 - [x] Clocks by the minute, seconds written only for an end in its start's minute and for a start in the minute of another clock of the task (the migration script follows the same rule); the workarounds for seconds reviewed, those no longer needed removed. Unit tests. (2026-12-15: `settleSeconds`. A clock stopped keeps its start as written, seconds included, as it is found again by it.)
@@ -559,15 +559,15 @@ Decisions: [Note syntax](docs/decisions/2026-12-15-note-syntax.md).
 - [x] Metric names: lift the refusal of brackets if nothing else needs it (`metricOperations.ts`: they would end the `[goal::…]` field).
 - [x] Fixtures, unit tests, E2E specs, demo vault and screenshots in the new format.
 - [x] Guide (note format, goals, templates, task management) and `AGENTS.md`.
-- [ ] Run the script on the real vault and its templates (by Damien, after a backup), then delete it.
+- [x] Run the script on the real vault and its templates (by Damien, after a backup), then delete it. (2026-12-15: script deleted, never committed.)
 
 ## Phase 43: Light styling of the plugin's lines
 
 Decisions: [Note syntax](docs/decisions/2026-12-15-note-syntax.md).
 
-- [ ] Reading view: the words `clock:`, `goal:` and `note:` drawn as their icons in a softer color, repeated `note:` labels hidden, in tracking notes only.
-- [ ] Live Preview: the same, the line being edited showing its text.
-- [ ] E2E for both views, guide (note format), screenshots.
+- [x] Reading view: the words `clock:`, `goal:` and `note:` drawn as their icons in a softer color, repeated `note:` labels hidden, in tracking notes only. (2026-12-15: `app/notes/lineIcons.ts`, over `core/model/lineLabels.ts`. A rendered line does not say which line of the note it comes from, so they are matched by their order, and left as text when the counts differ.)
+- [x] Live Preview: the same, the line being edited showing its text.
+- [x] E2E for both views (`lineIcons.e2e.ts`), guide (note format), screenshots.
 
 ## Later
 
