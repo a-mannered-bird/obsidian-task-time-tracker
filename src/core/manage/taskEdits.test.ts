@@ -45,6 +45,8 @@ describe('deleteTaskLines', () => {
 	it('keeps what the user wrote under a task, under a plain bullet', () => {
 		const written = [
 			'- [ ] Run #sport',
+			'      plan: 08:00 - 09:00',
+			'      plan: 2h',
 			'      clock: 08:00 - 08:55',
 			'    - new shoes',
 			'      clock: 9h00',

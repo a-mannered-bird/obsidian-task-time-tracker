@@ -30,10 +30,12 @@ const NOTES: Record<string, string> = {
 	'2026-08-03.md': [
 		'- [ ] Task A #project',
 		'      goal: 1h',
+		'      plan: 14:00 - 15:00',
 		'      clock: 09:00 - 09:30',
 		'- [ ] Task B #project',
 		'      goal: 30m',
 		'      goal: calories 200 kcal',
+		'      plan: 14:30 - 15:30',
 		'      clock: 09:15 - 09:45',
 		'- [ ] Email',
 	].join('\n'),
@@ -56,6 +58,7 @@ describe('previewConsolidation', () => {
 			notes: 2,
 			removedTaskLines: 2,
 			removedClockLines: 2,
+			removedPlanLines: 1,
 			combinedGoalLines: 4,
 			notesCombiningGoals: 2,
 		})
@@ -68,6 +71,7 @@ describe('previewConsolidation', () => {
 			notes: 2,
 			removedTaskLines: 0,
 			removedClockLines: 0,
+			removedPlanLines: 0,
 			combinedGoalLines: 0,
 			notesCombiningGoals: 0,
 		})
@@ -101,6 +105,10 @@ describe('consolidateInVault', () => {
 			(sum, result) => sum + result.removedClockLines,
 			0
 		)
+		const removedPlanLines = report.results.reduce(
+			(sum, result) => sum + result.removedPlanLines,
+			0
+		)
 		const combinedGoalLines = report.results.reduce(
 			(sum, result) => sum + result.combinedGoalLines,
 			0
@@ -109,6 +117,7 @@ describe('consolidateInVault', () => {
 			notes: report.changedPaths.length,
 			removedTaskLines,
 			removedClockLines,
+			removedPlanLines,
 			combinedGoalLines,
 			notesCombiningGoals: report.results.filter(
 				(result) => result.combinedGoalLines > 0
@@ -125,6 +134,7 @@ describe('consolidateInVault', () => {
 			'- [ ] Task A #project',
 			'      goal: 1h30m',
 			'      goal: calories 200 kcal',
+			'      plan: 14:00 - 15:30',
 			'      clock: 09:00 - 09:45',
 			'- [ ] Email',
 		])
@@ -147,6 +157,7 @@ describe('previewDeletion / deleteInVault', () => {
 			notes: 2,
 			taskLines: 2,
 			clockLines: 2,
+			planLines: 1,
 			keptAsBullets: 0,
 		})
 		const report = await deleteInVault(vault, index, ['Task A'])
@@ -155,6 +166,7 @@ describe('previewDeletion / deleteInVault', () => {
 			'- [ ] Task B #project',
 			'      goal: 30m',
 			'      goal: calories 200 kcal',
+			'      plan: 14:30 - 15:30',
 			'      clock: 09:15 - 09:45',
 			'- [ ] Email',
 		])

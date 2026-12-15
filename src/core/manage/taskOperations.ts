@@ -8,6 +8,7 @@ import {
 	countCombinedGoalLines,
 	planTaskGoalMerge,
 	unionClocks,
+	unionSlots,
 	type ConsolidateResult,
 } from './consolidate'
 import {
@@ -31,6 +32,7 @@ export type DeletionPreview = {
 	notes: number
 	taskLines: number
 	clockLines: number
+	planLines: number
 	/** Task lines kept as a plain bullet, over what the user wrote there. */
 	keptAsBullets: number
 }
@@ -46,6 +48,10 @@ export function previewDeletion(
 		taskLines: occurrences.length,
 		clockLines: occurrences.reduce(
 			(sum, { task }) => sum + task.clocks.length + task.malformedClocks.length,
+			0
+		),
+		planLines: occurrences.reduce(
+			(sum, { task }) => sum + task.slots.length + task.malformedPlans.length,
 			0
 		),
 		keptAsBullets: occurrences.filter(({ task }) => task.userLines.length > 0)
@@ -104,6 +110,7 @@ export type ConsolidationPreview = {
 	notes: number
 	removedTaskLines: number
 	removedClockLines: number
+	removedPlanLines: number
 	/** Goal lines combined with another line's, and the notes holding them. */
 	combinedGoalLines: number
 	notesCombiningGoals: number
@@ -124,6 +131,7 @@ export function previewConsolidation(
 		notes: 0,
 		removedTaskLines: 0,
 		removedClockLines: 0,
+		removedPlanLines: 0,
 		combinedGoalLines: 0,
 		notesCombiningGoals: 0,
 	}
@@ -138,6 +146,9 @@ export function previewConsolidation(
 		const tasks = occurrences
 			.map(({ task }) => task)
 			.sort((a, b) => a.lineIndex - b.lineIndex)
+		const slots = tasks.flatMap((task) => task.slots)
+		preview.removedPlanLines +=
+			slots.length - unionSlots(tasks, targetName).length
 		const survivor = tasks.find((task) => task.name === targetName) ?? tasks[0]!
 		const combined = countCombinedGoalLines(
 			planTaskGoalMerge(tasks, survivor, ruleOf)

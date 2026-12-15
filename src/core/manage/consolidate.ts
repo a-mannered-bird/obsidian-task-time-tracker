@@ -1,5 +1,11 @@
 import type { Goal } from 'core/model/types/goals'
-import type { Clock, ClockTimes, Interval, Task } from 'core/model/types/tasks'
+import type {
+	Clock,
+	ClockTimes,
+	Interval,
+	PlannedSlot,
+	Task,
+} from 'core/model/types/tasks'
 import {
 	defaultAggregationRuleOf,
 	formatGoalLine,
@@ -18,6 +24,7 @@ import {
 import {
 	fieldLineIndexes,
 	formatClockLine,
+	formatPlanLine,
 	getIndent,
 	goalLineIndexes,
 	linesWithoutTask,
@@ -33,6 +40,8 @@ export type ConsolidateResult = {
 	removedTaskLines: number
 	/** Clock lines removed by the union: overlaps, touches, empty clocks. */
 	removedClockLines: number
+	/** Plan lines removed by the union: overlaps and touches. */
+	removedPlanLines: number
 	/** Goal lines combined with goal lines of another merged task line. */
 	combinedGoalLines: number
 }
@@ -46,9 +55,10 @@ export type ConsolidateResult = {
  * the first affected line rewritten in place; it keeps its position and its
  * own tags. Ticked when any merged line was. Goal lines come first below it,
  * combined as planGoalMerge says (`ruleOf` gives each metric's rule); then
- * the note, the merged lines' notes joined (see mergedNoteLines); clocks are
- * unioned (see unionClocks) and rewritten below them, oldest first. Clock
- * lines that cannot be read are kept as written. The user's own lines stay
+ * the note, the merged lines' notes joined (see mergedNoteLines); planned
+ * slots (see unionSlots) and clocks (see unionClocks) are unioned and
+ * rewritten below them, oldest first. Clock and plan lines that cannot be
+ * read are kept as written. The user's own lines stay
  * where they are under the survivor, and those of the other task lines
  * follow, so merging loses none. `day` is the note's (see parseTasks).
  */
@@ -78,20 +88,26 @@ export function consolidateTasks(
 	})
 	const clocks = affected.flatMap((task) => task.clocks)
 	const merged = unionClocks(clocks)
+	const slots = affected.flatMap((task) => task.slots)
+	const mergedSlots = unionSlots(affected, targetName)
 	const ticked = affected.some((task) => task.ticked)
 
 	const clockIndent = survivor.clocks[0]
 		? getIndent(lines[survivor.clocks[0].lineIndex]!)
 		: undefined
+	const slotIndent = survivor.slots[0]
+		? getIndent(lines[survivor.slots[0].lineIndex]!)
+		: undefined
 	const others = affected.filter((task) => task !== survivor)
 	const fieldLines = [
 		...goalLines,
 		...mergedNoteLines(lines, affected, survivor),
+		...mergedSlots.map((slot) => formatPlanLine(slot, day, slotIndent)),
 		...settleUnion(merged).map((clock) =>
 			formatClockLine(clock, day, clockIndent)
 		),
 		...others.flatMap((task) =>
-			task.malformedClocks.map(({ lineIndex }) => lines[lineIndex]!)
+			unreadTimes(task).map(({ lineIndex }) => lines[lineIndex]!)
 		),
 	]
 	const survivorBlock = [
@@ -116,14 +132,15 @@ export function consolidateTasks(
 		changed: true,
 		removedTaskLines: affected.length - 1,
 		removedClockLines: clocks.length - merged.length,
+		removedPlanLines: slots.length - mergedSlots.length,
 		combinedGoalLines: countCombinedGoalLines(goalPlan),
 	}
 }
 
 /**
  * The lines under the survivor with the plugin's replaced by `fieldLines`,
- * in the places they held, so the user's lines and the clock lines that
- * cannot be read do not move. Lines in excess follow the last place.
+ * in the places they held, so the user's lines and the clock and plan lines
+ * that cannot be read do not move. Lines in excess follow the last place.
  */
 function withFieldLines(
 	lines: readonly string[],
@@ -131,7 +148,7 @@ function withFieldLines(
 	fieldLines: readonly string[]
 ): string[] {
 	const pinned = new Set(
-		survivor.malformedClocks.map(({ lineIndex }) => lineIndex)
+		unreadTimes(survivor).map(({ lineIndex }) => lineIndex)
 	)
 	const places = fieldLineIndexes(survivor).filter(
 		(index) => !pinned.has(index)
@@ -149,6 +166,10 @@ function withFieldLines(
 		else result.push(...fieldLines.slice(place, place + 1))
 	}
 	return result
+}
+
+function unreadTimes({ malformedPlans, malformedClocks }: Task) {
+	return [...malformedPlans, ...malformedClocks]
 }
 
 /** The user's lines under a task merged away, indented as the survivor's. */
@@ -276,6 +297,22 @@ export function unionClocks(
 	return [...kept, { start: runStart, end: null }]
 }
 
+/**
+ * The planned slots left when a note's lines merge into `targetName`:
+ * overlapping or touching ones become one, as clocks do. A line neither
+ * renamed nor merged (its clocks alone are joined) keeps its plan as written.
+ */
+export function unionSlots(
+	affected: readonly Task[],
+	targetName: string
+): Interval[] {
+	const slots: PlannedSlot[] = affected.flatMap((task) => task.slots)
+	const [only, ...more] = affected
+	return more.length === 0 && only?.name === targetName
+		? slots
+		: mergeIntervals(slots.map(({ start, end }) => ({ start, end })))
+}
+
 function clockInterval(clock: Pick<Clock, 'start' | 'end'>): Interval {
 	return { start: clock.start, end: clock.end! }
 }
@@ -324,6 +361,7 @@ function unchanged(content: string): ConsolidateResult {
 		changed: false,
 		removedTaskLines: 0,
 		removedClockLines: 0,
+		removedPlanLines: 0,
 		combinedGoalLines: 0,
 	}
 }

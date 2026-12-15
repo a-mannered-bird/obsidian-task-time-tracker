@@ -4,6 +4,10 @@ import {
 	CLOCK_WITHOUT_END_PROBLEM,
 	formatClock,
 	parseClock,
+	parsePlan,
+	PLAN_LENGTH_PROBLEM,
+	PLAN_SYNTAX_PROBLEM,
+	PLAN_WITHOUT_END_PROBLEM,
 	settleEnd,
 	settleSeconds,
 } from './clockLine'
@@ -150,5 +154,31 @@ describe('settleEnd', () => {
 			start: at(16, 9, 0, 45),
 			end: at(16, 9, 0, 45),
 		})
+	})
+})
+
+describe('parsePlan', () => {
+	it('reads the times a clock would, dates and the next day included', () => {
+		expect(parsePlan('09:00-10:30', DAY)).toEqual({
+			start: at(16, 9),
+			end: at(16, 10, 30),
+		})
+		expect(parsePlan('23:30 - 00:15', DAY)).toEqual({
+			start: at(16, 23, 30),
+			end: at(17, 0, 15),
+		})
+	})
+
+	it('needs an end, after its start', () => {
+		const problem = { problem: PLAN_WITHOUT_END_PROBLEM }
+		expect(parsePlan('09:00 - now', DAY)).toEqual(problem)
+		expect(parsePlan('09:00', DAY)).toEqual(problem)
+		const length = { problem: PLAN_LENGTH_PROBLEM }
+		expect(parsePlan('09:00 - 09:00:40', DAY)).toEqual(length)
+		expect(parsePlan('09:00 - 2026-08-15 10:00', DAY)).toEqual(length)
+	})
+
+	it('takes no duration', () => {
+		expect(parsePlan('2h', DAY)).toEqual({ problem: PLAN_SYNTAX_PROBLEM })
 	})
 })

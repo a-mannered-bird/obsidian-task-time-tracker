@@ -450,3 +450,105 @@ describe('TaskNote: seconds', () => {
 		expect(note.toString()).toBe('- [ ] Run\n      clock: 09:00:45 - 09:20')
 	})
 })
+
+describe('TaskNote: planned slots', () => {
+	const day = [
+		'- [ ] Report',
+		'      clock: 09:20 - 11:15',
+		'      plan: 14:00 - 15:00',
+		'      plan: 2h',
+		'      plan: 09:00 - 10:30',
+		'    - the outline first',
+		'      note: For Monday',
+		'      goal: 3h',
+		'- [ ] Email',
+		'      plan: 11:30 - 12:00',
+	].join('\n')
+	const report = (note: TaskNote) => note.findTask('Report')!
+	const edited = (edit: (note: TaskNote) => void) => {
+		const note = new TaskNote(day, NOTE_DAY)
+		edit(note)
+		return note.toString().split('\n')
+	}
+	/** Goals, notes, slots, clocks; the line not read and the user's stay put. */
+	const ordered = [
+		'- [ ] Report',
+		'      goal: 3h',
+		'      note: For Monday',
+		'      plan: 2h',
+		'      plan: 09:00 - 10:30',
+		'    - the outline first',
+		'      plan: 14:00 - 15:00',
+		'      clock: 09:20 - 11:15',
+		'- [ ] Email',
+		'      plan: 11:30 - 12:00',
+	]
+
+	it('puts them after the notes and before the clocks on any edit', () => {
+		const edits: ((note: TaskNote) => void)[] = [
+			(note) => {
+				note.setTicked(report(note), true)
+				note.setTicked(report(note), false)
+			},
+			(note) => note.setNote(report(note), ['For Monday']),
+			(note) => {
+				const [written] = report(note).goals
+				note.setGoal(written!.lineIndex, written!)
+			},
+			(note) => {
+				note.startClock(report(note), at(16))
+				note.removeClock(report(note).clocks[1]!)
+			},
+			(note) => {
+				const [clock] = report(note).clocks
+				note.setClockTimes(clock!, clock!)
+			},
+			(note) => {
+				note.addSlot(report(note), { start: at(17), end: at(18) })
+				note.removeSlot(report(note).slots[2]!)
+			},
+			(note) => {
+				const [slot] = report(note).slots
+				note.setSlotTimes(slot!, slot!)
+			},
+		]
+		for (const edit of edits) expect(edited(edit)).toEqual(ordered)
+	})
+
+	it('moves them with their task, and removes them with it', () => {
+		const block = day.split('\n').slice(0, 8)
+		expect(
+			edited((note) =>
+				note.moveTask(report(note), note.findTask('Email')!, 'after')
+			)
+		).toEqual(['- [ ] Email', '      plan: 11:30 - 12:00', ...block])
+		expect(edited((note) => note.removeTask(report(note)))).toEqual([
+			'- Report',
+			'    - the outline first',
+			'- [ ] Email',
+			'      plan: 11:30 - 12:00',
+		])
+	})
+
+	it('leaves them when a clock moves to another task', () => {
+		const lines = edited((note) =>
+			note.moveLastClock(report(note), note.findTask('Email')!)
+		)
+		expect(lines.slice(-3)).toEqual([
+			'- [ ] Email',
+			'      plan: 11:30 - 12:00',
+			'      clock: 09:20 - 11:15',
+		])
+		expect(lines).toContain('      plan: 14:00 - 15:00')
+	})
+
+	it('are not carried over with a task from another note', () => {
+		const note = new TaskNote('', NOTE_DAY)
+		const earlier = new TaskNote(day, NOTE_DAY).findTask('Report')!
+		note.insertTask(earlier.name, earlier.tags, earlier.goals)
+		expect(note.toString().trim().split('\n')).toEqual([
+			'- [ ] Report',
+			'      goal: 3h',
+		])
+	})
+})

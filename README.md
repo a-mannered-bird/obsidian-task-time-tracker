@@ -33,9 +33,9 @@ Type what you are working on and press Start. Switching stops the previous task 
 
 ### See the day as a calendar
 
-The Timeline tab draws each work session as a block. Drag it to move it, pull its edges to change the times, or draw on empty space to log something you forgot. Every edit rewrites one line of the note.
+The Timeline tab draws each work session as a block. Drag it to move it, pull its edges to change the times, or draw on empty space to log something you forgot. Plan the day beside it: say when each task will happen, then see your plan fill up as you track. Every edit rewrites one line of the note.
 
-<img src="docs/assets/timeline-tab.png" alt="The Timeline tab: a day of work sessions, two of them side by side" width="320">
+<img src="docs/assets/timeline-tab.png" alt="The Timeline tab: the plan of a day beside its work sessions" width="320">
 
 [Timeline guide →](docs/guide/timeline.md)
 

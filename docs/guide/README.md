@@ -37,7 +37,7 @@ Its three tabs:
 | Tab                     | What it is for                                                    |
 | ----------------------- | ----------------------------------------------------------------- |
 | [Tracker](tracking.md)  | Start, stop and switch tasks, plan the day, fix times afterwards. |
-| [Timeline](timeline.md) | The day as a calendar: drag, resize and draw clocks.              |
+| [Timeline](timeline.md) | The day as a calendar: drag and draw clocks, and plan ahead.      |
 | [Goals](goals.md)       | Targets per task or tag, with rings filling up as the day goes.   |
 
 The top row also holds the start and end of day, [Undo and Redo](undo-redo.md), and a gear menu opening the [task, tag and goal managers](task-management.md) and the plugin's [settings](settings.md). A dot on the gear means some of your data has [warnings](task-management.md#warnings), or some past days have no start or end of day: its menu then lists them, and picking a day opens it and asks for what it lacks.
@@ -47,7 +47,7 @@ The top row also holds the start and end of day, [Undo and Redo](undo-redo.md), 
 - [Templates](templates.md): start each day with your tasks and goals planned, with or without Templater.
 - [Note format](note-format.md): what the plugin writes in your notes, for reference.
 - [Tracking](tracking.md): the Tracker tab and every tracking command.
-- [Timeline](timeline.md): editing clocks on a calendar.
+- [Timeline](timeline.md): editing clocks on a calendar, planning the day.
 - [Statistics](stats.md): the `task-stats` block for weekly and monthly reviews.
 - [Goals](goals.md): goals per task, per tag, and how they show in stats.
 - [Task management](task-management.md): rename, merge, retag and delete across every note; warnings.

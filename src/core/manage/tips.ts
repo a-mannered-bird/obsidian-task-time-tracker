@@ -62,6 +62,10 @@ export const TIPS: readonly Tip[] = [
 		desktopOnly: true,
 	},
 	{
+		id: 'plan-slots',
+		text: 'Plan when each task will happen: in the Timeline tab, draw slots under "Plan" and see them fill up as you track. The layout button shows the plan beside your clocks, one at a time, or not at all.',
+	},
+	{
 		id: 'duplicate-as',
 		text: 'Two tasks at the same time? In the Timeline tab, click a clock and choose "Duplicate as…" to copy its times to another task.',
 	},

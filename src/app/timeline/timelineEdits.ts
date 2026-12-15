@@ -39,7 +39,7 @@ export function retimeClockLine(
 	key: ClockKey,
 	times: ClockTimes
 ): Promise<boolean> {
-	return writeClockLine(
+	return rewriteWithUndo(
 		plugin,
 		file,
 		(content, day) => retimeClock(content, day, key, times),
@@ -58,7 +58,7 @@ export function finishClockLine(
 	key: ClockKey,
 	end: Date
 ): Promise<boolean> {
-	return writeClockLine(
+	return rewriteWithUndo(
 		plugin,
 		file,
 		(content, day) => finishClock(content, day, key, end),
@@ -71,7 +71,7 @@ export function finishClockLine(
  * Rewrite the note, then offer to take it back. True when the note holds
  * the change.
  */
-async function writeClockLine(
+export async function rewriteWithUndo(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	transform: (content: string, day: Date) => string | null,
@@ -161,7 +161,7 @@ function writeNewClock(
 	times: FinishedClockTimes,
 	message: string
 ): Promise<boolean> {
-	return writeClockLine(
+	return rewriteWithUndo(
 		plugin,
 		file,
 		(content, day) => addClock(content, day, target, times),

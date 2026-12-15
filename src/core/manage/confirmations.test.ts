@@ -117,6 +117,7 @@ describe('describeConsolidation', () => {
 				notes: 1,
 				removedTaskLines: 0,
 				removedClockLines: 0,
+				removedPlanLines: 0,
 				combinedGoalLines: 0,
 				notesCombiningGoals: 0,
 			})
@@ -129,6 +130,7 @@ describe('describeConsolidation', () => {
 				notes: 12,
 				removedTaskLines: 12,
 				removedClockLines: 3,
+				removedPlanLines: 0,
 				combinedGoalLines: 0,
 				notesCombiningGoals: 0,
 			})
@@ -136,6 +138,21 @@ describe('describeConsolidation', () => {
 			'Merge "Task A", "Task B" into the surviving name across 12 notes.',
 			'12 task lines merged into a single line per note; 3 clock lines removed by joining overlapping, touching or empty clocks.',
 		])
+	})
+
+	it('says which plan lines go', () => {
+		expect(
+			describeConsolidation(['Jog'], 'Run', {
+				notes: 1,
+				removedTaskLines: 0,
+				removedClockLines: 0,
+				removedPlanLines: 1,
+				combinedGoalLines: 0,
+				notesCombiningGoals: 0,
+			}).at(-1)
+		).toBe(
+			'1 plan line removed by joining overlapping or touching planned slots.'
+		)
 	})
 })
 
@@ -146,6 +163,7 @@ describe('describeConsolidation: goals', () => {
 				notes: 3,
 				removedTaskLines: 2,
 				removedClockLines: 0,
+				removedPlanLines: 0,
 				combinedGoalLines: 3,
 				notesCombiningGoals: 2,
 			}).at(-1)
@@ -170,10 +188,25 @@ describe('describeDeletion / describeRetag', () => {
 				notes: 3,
 				taskLines: 3,
 				clockLines: 1,
+				planLines: 0,
 				keptAsBullets: 0,
 			})
 		).toBe(
 			'Delete "Deep wok" from 3 notes: 3 task lines and 1 clock line are removed.'
+		)
+	})
+
+	it('counts the plan lines when there are some', () => {
+		expect(
+			describeDeletion(['Run'], {
+				notes: 1,
+				taskLines: 1,
+				clockLines: 1,
+				planLines: 2,
+				keptAsBullets: 0,
+			})
+		).toBe(
+			'Delete "Run" from 1 note: 1 task line, 1 clock line and 2 plan lines are removed.'
 		)
 	})
 
@@ -183,6 +216,7 @@ describe('describeDeletion / describeRetag', () => {
 				notes: 3,
 				taskLines: 3,
 				clockLines: 1,
+				planLines: 0,
 				keptAsBullets: 1,
 			})
 		).toContain('What you wrote under 1 task line stays, under a plain bullet.')

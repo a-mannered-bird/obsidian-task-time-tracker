@@ -15,6 +15,7 @@ import {
 	dragTimes,
 	drawnTimes,
 	fitRange,
+	formatShortTimelineDay,
 	formatTimelineDay,
 	gridLines,
 	initialScrollTime,
@@ -180,6 +181,12 @@ describe('formatTimelineDay', () => {
 		expect(formatTimelineDay(new Date(2026, 11, 11))).toBe(
 			'Friday 11th December 2026'
 		)
+	})
+})
+
+describe('formatShortTimelineDay', () => {
+	it('leaves the year and the long names to the tooltip', () => {
+		expect(formatShortTimelineDay(new Date(2026, 11, 11))).toBe('Fri 11th Dec')
 	})
 })
 
@@ -1185,7 +1192,7 @@ describe('emptySpaceActions', () => {
 			'End the day at 09:00',
 		])
 		expect(actions[0]).toMatchObject({
-			kind: 'clock',
+			kind: 'add',
 			times: { start: at(9), end: at(9, 30) },
 		})
 	})

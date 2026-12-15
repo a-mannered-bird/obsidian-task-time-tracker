@@ -1,12 +1,12 @@
 # Timeline
 
-The Timeline tab shows the day as a calendar: one block per clock line, from midnight to midnight. Blocks move and resize like events in a calendar app, and each change rewrites that one clock line in the note. It is the quickest way to fix a day you forgot to track as it happened.
+The Timeline tab shows the day as a calendar: one block per clock line, from midnight to midnight. Blocks move and resize like events in a calendar app, and each change rewrites that one clock line in the note. It is the quickest way to fix a day you forgot to track as it happened. Beside the clocks, you can [plan the day](#planning-the-day): say when each task will happen, then see how it went.
 
-![The Timeline tab showing a day of clocks, two of them side by side](../assets/timeline-tab.png)
+![The Timeline tab showing the planned slots of a day beside its clocks](../assets/timeline-tab.png)
 
 ## Reading the timeline
 
-- The day's **date** heads the timeline, beside the zoom buttons, and stays there as you scroll.
+- The day's **date** heads the timeline, beside the layout and zoom buttons, and stays there as you scroll. Hover it for the full date.
 - Each **block** is one clock: the task's tag icon and name, then its times and duration, shortened as the block gets smaller. Hover a block for the full text. A clock too short to draw is a thin line in its color.
 - Blocks take the **task's color** (set in [Manage tasks](task-management.md)), or the color of its first tag that has one, or the theme's accent color.
 - Clocks of **different tasks** running at the same time sit side by side. Two clocks of the **same task** overlapping get a warning outline, since the time would count twice.
@@ -58,9 +58,46 @@ Dragging the start of a running clock keeps it running. Moving the block or drag
 
 A drawn or clicked clock opens the task picker: today's tasks, then the tasks of your other notes, then a row to create the task you type. The clock goes among that task's clocks in time order, and the task line is added to the note when it is missing. A dashed outline shows where a click would add a clock before you click. Blocks leave a free strip on the right, so you can always draw beside a busy hour.
 
+## Planning the day
+
+A **planned slot** says when you mean to work on a task. A [goal](goals.md) says how much, a plan says when: planning a task never gives it a goal.
+
+Draw slots under **Plan** the way you draw clocks under **Tracked**: drag over empty space, or click it for a 30-minute slot, then pick the task. Slots move, resize, copy with **Alt** and snap like clocks do, with the pointer, the keyboard or a finger, and every change has an **Undo**. Where you draw decides what you get: past now, the Tracked side still adds a clock, which counts as tracked time at once.
+
+### The plan against your clocks
+
+- A slot **fills up** as you track its task, and gets a check mark once it is done. What counts is the task's total for the day, not when you worked: time tracked in the afternoon fills a slot of the morning. A task with several slots fills them in order.
+- **Ticking a task** completes all its slots, however long it took.
+- Hover a slot to compare: `1h 10m of 2h 00m planned`. Hover **Plan** or **Tracked** for the day's totals, with the time spent on tasks you had not planned.
+- Your clocks **never change the plan**. It stays as you wrote it, so you can compare.
+- Two slots of the **same task** overlapping get a warning outline, since the time would count twice. Slots of different tasks may overlap.
+
+### The menu of a slot
+
+- **Start now**: start the task, switching from what is running. Offered on the day being tracked, unless the task already runs.
+- **Split slot**: cut the slot in two, to move one half elsewhere.
+- **Duplicate as…**: copy the slot to another task or to its own.
+- **Migrate to…**: move the slot to another task.
+- **Delete slot**: remove the slot and keep the task.
+- **Go to line**: open the note at the slot's line.
+
+### Layouts
+
+The layout button, next to the zoom buttons, offers:
+
+| Layout            | What it shows                                                                                                           |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Side by side**  | The plan in a narrower column, left of your clocks. The default on a computer.                                          |
+| **One at a time** | A **Plan** / **Tracked** switch. The other one is faded behind and cannot be touched. The default on a phone or tablet. |
+| **Tracked only**  | Your clocks alone.                                                                                                      |
+
+Each device keeps its own choice.
+
+[End day](tracking.md#start-and-end-of-day) lists the tasks you planned and never started, and keeps them unless you tick them. Past days keep their plan, which you can still edit.
+
 ## Zoom and scroll
 
-- **Zoom** with the − and + buttons, Ctrl or ⌘ with the mouse wheel, or a pinch on a trackpad or a touch screen. **Fit the day** zooms to the start and end of day, or to the clocks when they are not set.
+- **Zoom** with the − and + buttons, Ctrl or ⌘ with the mouse wheel, or a pinch on a trackpad or a touch screen. **Fit the day** zooms to the start and end of day, or to the clocks when they are not set. When the plan shows, its slots are fitted too.
 - Each note remembers its own zoom and scroll. A note you never zoomed opens fitted to its day.
 
 ## Keyboard and touch

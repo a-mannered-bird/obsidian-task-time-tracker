@@ -286,6 +286,30 @@ describe('detectIssues: clock lines that cannot be read', () => {
 	})
 })
 
+describe('detectIssues: plan lines that cannot be read', () => {
+	it('flags each one with the fix, the others left alone', async () => {
+		const path = '2026-08-04.md'
+		const issues = await issuesOf({
+			[path]: [
+				'- [ ] Report',
+				'      plan: 09:00 - 10:30',
+				'      plan: 09:15 - 10:00',
+				'      plan: 14:00 - now',
+			].join('\n'),
+		})
+		// Two slots of a task may overlap: a plan is no record to clean up.
+		expect(issues).toMatchObject([
+			{
+				kind: 'plan-syntax',
+				name: 'Report',
+				path,
+				lineIndex: 3,
+				text: '14:00 - now',
+			},
+		])
+	})
+})
+
 describe('detectIssues: stale running clocks', () => {
 	it('flags a running clock in a past note only', async () => {
 		const issues = await issuesOf({

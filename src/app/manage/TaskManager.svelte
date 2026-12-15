@@ -170,6 +170,7 @@
 		'clock-syntax': 'clock-alert',
 		'stale-clock': 'alarm-clock',
 		'outside-day': 'calendar-x',
+		'plan-syntax': 'calendar-clock',
 		'goal-syntax': 'target',
 		'unit-drift': 'ruler',
 		'goal-results': 'copy',

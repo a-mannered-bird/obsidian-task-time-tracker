@@ -6,6 +6,9 @@ import {
 	HAS_GOALS_NOTE,
 	isEmptyPlan,
 	planCompletion,
+	PLANNED_HEADING,
+	PLANNED_NOTE,
+	plannedTaskChoices,
 	withRemovals,
 } from 'core/tracking/complete'
 import { MISSING_RESULTS_MESSAGE } from 'core/goals/goalCards'
@@ -46,7 +49,8 @@ export function registerCompleteJournalCommand(plugin: TaskTimeTracker) {
  * (a time of day only on a past day), the note has no task or every task
  * is already done,
  * then close running clocks at it, tick every clocked task and delete the
- * tasks that were never clocked, except those with goals unless picked.
+ * tasks that were never clocked, except those planned or with goals unless
+ * picked.
  */
 export async function endDay(
 	plugin: TaskTimeTracker,
@@ -78,6 +82,7 @@ export async function endDay(
 	const missing = endDayMissingResults(note, plan)
 	if (
 		plan.toRemove.length > 0 ||
+		plan.planned.length > 0 ||
 		plan.withGoals.length > 0 ||
 		missing.length > 0
 	) {
@@ -89,19 +94,26 @@ export async function endDay(
 				? { message: MISSING_RESULTS_MESSAGE, items: missing }
 				: null,
 			confirmText: 'End day',
-			choices: {
-				heading: HAS_GOALS_HEADING,
-				note: HAS_GOALS_NOTE,
-				options: goalTaskChoices(plan),
-				remember: {
-					label: 'Always delete unclocked tasks with goals',
-					checked: plugin.settings.deleteGoalTasksOnEndDay,
-					onChange: (checked) => {
-						plugin.settings.deleteGoalTasksOnEndDay = checked
-						void plugin.saveSettings()
+			choices: [
+				{
+					heading: PLANNED_HEADING,
+					note: PLANNED_NOTE,
+					options: plannedTaskChoices(plan),
+				},
+				{
+					heading: HAS_GOALS_HEADING,
+					note: HAS_GOALS_NOTE,
+					options: goalTaskChoices(plan),
+					remember: {
+						label: 'Always delete unclocked tasks with goals',
+						checked: plugin.settings.deleteGoalTasksOnEndDay,
+						onChange: (checked) => {
+							plugin.settings.deleteGoalTasksOnEndDay = checked
+							void plugin.saveSettings()
+						},
 					},
 				},
-			},
+			],
 		})
 		if (!picked) return
 		plan = withRemovals(plan, picked)

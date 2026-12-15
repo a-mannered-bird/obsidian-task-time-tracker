@@ -1,12 +1,21 @@
 import type { Goal } from 'core/model/types/goals'
-import type { Clock, ClockKey, ClockTimes, Task } from 'core/model/types/tasks'
+import type {
+	Clock,
+	ClockKey,
+	ClockTimes,
+	Interval,
+	PlannedSlot,
+	SlotKey,
+	Task,
+} from 'core/model/types/tasks'
 import { formatGoalLine, targetOnly } from './goals'
-import { settleEnd, settleSeconds } from './clockLine'
+import { settleEnd, settleSeconds, settleSlot } from './clockLine'
 import { formatNoteLine } from './noteField'
 import {
 	DEFAULT_INDENT,
 	fieldLineIndexes,
 	formatClockLine,
+	formatPlanLine,
 	getIndent,
 	goalLineIndexes,
 	linesWithoutTask,
@@ -35,13 +44,13 @@ export function getLastEnd(task: Task): Date | null {
 }
 
 /**
- * The task's clocks sorted by start. A running clock is placed by its start
- * like any other: it normally started last, so it stays at the bottom, and
- * the last line stays the latest clock, which migrating the last clock
- * relies on. Equal starts keep their order.
+ * The task's clocks or slots sorted by start. A running clock is placed by
+ * its start like any other: it normally started last, so it stays at the
+ * bottom, and the last line stays the latest clock, which migrating the last
+ * clock relies on. Equal starts keep their order.
  */
-function chronological(clocks: readonly Clock[]): Clock[] {
-	return [...clocks].sort((a, b) => a.start.valueOf() - b.start.valueOf())
+function chronological<T extends { start: Date }>(lines: readonly T[]): T[] {
+	return [...lines].sort((a, b) => a.start.valueOf() - b.start.valueOf())
 }
 
 /**
@@ -49,8 +58,9 @@ function chronological(clocks: readonly Clock[]): Clock[] {
  * parsed tasks, so callers must re-fetch a task (by name) after each change:
  * line indexes shift when lines are inserted or removed. Edits to a task
  * leave its lines in order: goal lines first, as written, then the note
- * lines, then the clocks by start. The user's own lines under the task, and
- * clock lines that cannot be read, stay where they are.
+ * lines, then the planned slots and the clocks, each by start. The user's own
+ * lines under the task, and the clock and plan lines that cannot be read,
+ * stay where they are.
  *
  * `day` is the day of the note, which its clocks do not repeat. Times are
  * written by the minute (see settleSeconds), so read them back from the note
@@ -133,6 +143,43 @@ export class TaskNote {
 	/** Remove one clock line. */
 	removeClock(clock: Clock): void {
 		this.removeField(clock.lineIndex)
+	}
+
+	/** The slot with exactly these times on a line of the named task. */
+	findSlot(key: SlotKey): PlannedSlot | undefined {
+		return this.tasks
+			.filter((task) => task.name === key.taskName)
+			.flatMap((task) => task.slots)
+			.find(
+				(slot) =>
+					slot.start.valueOf() === key.start.valueOf() &&
+					slot.end.valueOf() === key.end.valueOf()
+			)
+	}
+
+	/** Add a planned slot to the task, placed among its slots by its start. */
+	addSlot(task: Task, slot: Interval): void {
+		this.insertField(task, (indent) =>
+			formatPlanLine(settleSlot(slot), this.day, indent)
+		)
+	}
+
+	/** Rewrite a planned slot with new times, keeping its indent. */
+	setSlotTimes(slot: PlannedSlot, times: Interval): void {
+		const owner = this.ownerOfLine(slot.lineIndex)
+		const indent = getIndent(this.lines[slot.lineIndex]!)
+		this.lines[slot.lineIndex] = formatPlanLine(
+			settleSlot(times),
+			this.day,
+			indent
+		)
+		this.invalidate()
+		if (owner) this.normalizeBlock(owner.lineIndex)
+	}
+
+	/** Remove one planned slot. */
+	removeSlot(slot: PlannedSlot): void {
+		this.removeField(slot.lineIndex)
 	}
 
 	/** Close the running clock of the task at the given time. */
@@ -301,8 +348,8 @@ export class TaskNote {
 	/**
 	 * Put the plugin's lines under the task on this line in order, in the
 	 * places they hold: goal lines first, in the order written (a hand-written
-	 * one below the clocks moves up), then the note lines, then the clocks by
-	 * start.
+	 * one below the clocks moves up), then the note lines, then the planned
+	 * slots and the clocks, each by start.
 	 */
 	private normalizeBlock(taskLineIndex: number): void {
 		const task = this.tasks.find((t) => t.lineIndex === taskLineIndex)
@@ -310,6 +357,7 @@ export class TaskNote {
 		const ordered = [
 			...goalLineIndexes(task),
 			...task.noteFields.map((field) => field.lineIndex),
+			...chronological(task.slots).map((slot) => slot.lineIndex),
 			...chronological(task.clocks).map((clock) => clock.lineIndex),
 		]
 		const places = [...ordered].sort((a, b) => a - b)

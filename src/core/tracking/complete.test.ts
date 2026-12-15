@@ -5,6 +5,7 @@ import {
 	goalTaskChoices,
 	isEmptyPlan,
 	planCompletion,
+	plannedTaskChoices,
 	withRemovals,
 } from './complete'
 import { TaskNote } from 'core/model/note'
@@ -147,6 +148,56 @@ describe('applyCompletion', () => {
 			'      goal: cards 140/200',
 			'',
 			'Some notes.',
+		])
+	})
+})
+
+describe('End day: tasks planned and never started', () => {
+	const planned = [
+		'- [ ] Report',
+		'      goal: 3h',
+		'      plan: 14:00 - 15:00',
+		'      plan: 16:00 - 16:30',
+		'- [ ] Email',
+		'      plan: 09:00 - 09:30',
+		'      clock: 09:05 - 09:20',
+		'- [ ] Physio',
+		'      plan: 2h',
+		'- [ ] Walk',
+		'      note: Raining',
+		'      plan: 18:00 - 19:00',
+		'- [ ] Report',
+		'- [ ] Shopping',
+		'      plan: 17:00 - 18:00',
+	].join('\n')
+	const end = new Date(2026, 7, 16, 22)
+
+	it('lists them apart with their slots, goals or not', () => {
+		const plan = planCompletion(new TaskNote(planned, NOTE_DAY))
+		expect(plannedTaskChoices(plan)).toEqual([
+			{ value: 'Report', label: 'Report · 14:00–15:00, 16:00–16:30' },
+			{ value: 'Shopping', label: 'Shopping · 17:00–18:00' },
+		])
+		expect(plan.withGoals).toEqual([])
+	})
+
+	it('keeps them unless picked, and the lines it cannot read always', () => {
+		const note = new TaskNote(planned, NOTE_DAY)
+		applyCompletion(note, withRemovals(planCompletion(note), ['Shopping']), end)
+		// Of the two lines named Report, only the one without anything goes.
+		expect(note.toString().split('\n')).toEqual([
+			'- [ ] Report',
+			'      goal: 3h',
+			'      plan: 14:00 - 15:00',
+			'      plan: 16:00 - 16:30',
+			'- [x] Email',
+			'      plan: 09:00 - 09:30',
+			'      clock: 09:05 - 09:20',
+			'- [ ] Physio',
+			'      plan: 2h',
+			'- [ ] Walk',
+			'      note: Raining',
+			'      plan: 18:00 - 19:00',
 		])
 	})
 })

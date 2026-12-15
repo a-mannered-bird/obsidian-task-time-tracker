@@ -96,7 +96,7 @@ The start and end of day frame your day for the statistics (see [Note format](no
 1. asks when the day ended;
 2. stops the clocks still running at that time;
 3. ticks every task that has a clock;
-4. removes the tasks never clocked, after a confirmation listing them. Tasks with goals are listed apart and kept unless you tick them; tasks with a [note](#notes) are always kept;
+4. removes the tasks never clocked, after a confirmation listing them. Tasks [planned](timeline.md#planning-the-day) and never started, and tasks with goals, are listed apart and kept unless you tick them; tasks with a [note](#notes) are always kept;
 5. asks for the results of goals you have not filled in yet, and for the notes of tasks set to always ask for one (this can be turned off in [Settings](settings.md#goals)).
 
 ### Another day

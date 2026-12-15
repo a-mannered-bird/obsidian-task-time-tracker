@@ -30,19 +30,19 @@ type Choices = {
 /** Resolves true when confirmed, false when cancelled or dismissed. */
 export function confirm(app: App, options: Options): Promise<boolean> {
 	return new Promise((resolve) => {
-		new ConfirmModal(app, options, null, (chosen) =>
+		new ConfirmModal(app, options, [], (chosen) =>
 			resolve(chosen !== null)
 		).open()
 	})
 }
 
 /**
- * Like confirm, with a group of checkboxes: resolves the values ticked when
+ * Like confirm, with groups of checkboxes: resolves the values ticked when
  * confirmed, null when cancelled or dismissed.
  */
 export function confirmChoosing(
 	app: App,
-	options: Options & { choices: Choices }
+	options: Options & { choices: Choices[] }
 ): Promise<string[] | null> {
 	return new Promise((resolve) => {
 		new ConfirmModal(app, options, options.choices, resolve).open()
@@ -56,7 +56,7 @@ class ConfirmModal extends Modal {
 	constructor(
 		app: App,
 		private options: Options,
-		private choices: Choices | null,
+		private choices: Choices[],
 		private resolve: (chosen: string[] | null) => void
 	) {
 		super(app)
@@ -73,7 +73,9 @@ class ConfirmModal extends Modal {
 				list.createEl('li', { text: item })
 			}
 		}
-		if (this.choices?.options.length) this.renderChoices(this.choices)
+		for (const group of this.choices) {
+			if (group.options.length > 0) this.renderChoices(group)
+		}
 		const { warning } = this.options
 		if (warning) {
 			this.contentEl.createEl('p', {

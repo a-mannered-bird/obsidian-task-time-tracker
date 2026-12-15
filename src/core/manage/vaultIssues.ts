@@ -166,6 +166,7 @@ export function taskIssuesInNote(
 			case 'clock-overlap':
 			case 'reversed-clock':
 			case 'clock-syntax':
+			case 'plan-syntax':
 			case 'stale-clock':
 			case 'outside-day':
 			case 'goal-syntax':

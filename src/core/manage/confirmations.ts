@@ -60,6 +60,11 @@ export function describeConsolidation(
 			`${plural(preview.removedClockLines, 'clock line')} removed by joining overlapping, touching or empty clocks`
 		)
 	}
+	if (preview.removedPlanLines > 0) {
+		effects.push(
+			`${plural(preview.removedPlanLines, 'plan line')} removed by joining overlapping or touching planned slots`
+		)
+	}
 	if (effects.length > 0) paragraphs.push(`${capitalize(effects.join('; '))}.`)
 	if (preview.combinedGoalLines > 0) {
 		paragraphs.push(
@@ -74,11 +79,16 @@ export function describeDeletion(
 	names: string[],
 	preview: DeletionPreview
 ): string {
-	const { keptAsBullets } = preview
+	const { keptAsBullets, taskLines, clockLines, planLines } = preview
+	const task = plural(taskLines, 'task line')
+	const clock = plural(clockLines, 'clock line')
+	const removed = planLines
+		? `${task}, ${clock} and ${plural(planLines, 'plan line')}`
+		: `${task} and ${clock}`
 	const kept = keptAsBullets
 		? ` What you wrote under ${plural(keptAsBullets, 'task line')} stays, under a plain bullet.`
 		: ''
-	return `Delete ${listNames(names)} from ${plural(preview.notes, 'note')}: ${plural(preview.taskLines, 'task line')} and ${plural(preview.clockLines, 'clock line')} are removed.${kept}`
+	return `Delete ${listNames(names)} from ${plural(preview.notes, 'note')}: ${removed} are removed.${kept}`
 }
 
 /**

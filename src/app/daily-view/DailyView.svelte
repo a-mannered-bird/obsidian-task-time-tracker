@@ -527,6 +527,7 @@
 				{log}
 				issues={issues.tasks}
 				{loading}
+				{past}
 				{now}
 				reveal={revealing}
 				onrevealed={() => (revealing = null)}

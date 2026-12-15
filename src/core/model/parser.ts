@@ -1,12 +1,23 @@
-import type { ClockTimes, Task, TaskBlock } from 'core/model/types/tasks'
-import { CLOCK_KEY, formatClock, parseClock } from './clockLine'
+import type {
+	ClockTimes,
+	Interval,
+	Task,
+	TaskBlock,
+} from 'core/model/types/tasks'
+import {
+	CLOCK_KEY,
+	formatClock,
+	parseClock,
+	parsePlan,
+	PLAN_KEY,
+} from './clockLine'
 import { GOAL_KEY, parseGoal } from './goals'
 import { NOTE_KEY } from './noteField'
 
 const TASK_LINE = /^(\s*)- \[([ xX])\] (.*)$/
 /** One of the plugin's lines: indented, without a bullet, its word first. */
 const FIELD_LINE = new RegExp(
-	String.raw`^\s+(${CLOCK_KEY}|${GOAL_KEY}|${NOTE_KEY}):(.*)$`,
+	String.raw`^\s+(${CLOCK_KEY}|${PLAN_KEY}|${GOAL_KEY}|${NOTE_KEY}):(.*)$`,
 	'i'
 )
 /** A tag token anywhere in a line (global: reset lastIndex or use match). */
@@ -35,9 +46,9 @@ export function parseTaskInput(text: string): { name: string; tags: string[] } {
 
 /**
  * Every task of a note with the lines under it, up to the next task or the
- * first line not indented. The plugin's lines (`clock:`, `goal:`, `note:`)
- * belong to the task above them, in any order; one that cannot be read is
- * kept as such. Any other line, blank ones included, is the user's and is
+ * first line not indented. The plugin's lines (`clock:`, `plan:`, `goal:`,
+ * `note:`) belong to the task above them, in any order; one that cannot be
+ * read is kept as such. Any other line, blank ones included, is the user's and is
  * skipped; those deeper than the task line are recorded as under it. Line
  * indexes are kept so the model can be written back by the note editor.
  */
@@ -57,6 +68,7 @@ export function parseTaskBlocks(lines: readonly string[]): TaskBlock[] {
 				goals: [],
 				malformedGoals: [],
 				noteFields: [],
+				planLines: [],
 				clockLines: [],
 				userLines: [],
 			}
@@ -88,6 +100,9 @@ function addField(
 		case CLOCK_KEY:
 			block.clockLines.push({ lineIndex, text })
 			return
+		case PLAN_KEY:
+			block.planLines.push({ lineIndex, text })
+			return
 		case NOTE_KEY:
 			// Only the space after the colon is the syntax's: a note may hold
 			// indented text.
@@ -107,12 +122,26 @@ function addField(
 }
 
 /**
- * Parse every task of the note of `noteDay`, the day of the clocks that name
- * none (see parseTaskBlocks and parseClock).
+ * Parse every task of the note of `noteDay`, the day of the clocks and
+ * planned slots that name none (see parseTaskBlocks and parseClock).
  */
 export function parseTasks(lines: readonly string[], noteDay: Date): Task[] {
-	return parseTaskBlocks(lines).map(({ clockLines, ...block }) => {
-		const task: Task = { ...block, clocks: [], malformedClocks: [] }
+	return parseTaskBlocks(lines).map(({ planLines, clockLines, ...block }) => {
+		const task: Task = {
+			...block,
+			slots: [],
+			malformedPlans: [],
+			clocks: [],
+			malformedClocks: [],
+		}
+		for (const { lineIndex, text } of planLines) {
+			const slot = parsePlan(text, noteDay)
+			if ('problem' in slot) {
+				task.malformedPlans.push({ lineIndex, text, ...slot })
+			} else {
+				task.slots.push({ ...slot, lineIndex })
+			}
+		}
 		for (const { lineIndex, text } of clockLines) {
 			const clock = parseClock(text, noteDay)
 			if ('problem' in clock) {
@@ -125,17 +154,21 @@ export function parseTasks(lines: readonly string[], noteDay: Date): Task[] {
 	})
 }
 
-/** What tells the lines under a task apart, clocks read or not. */
-type AnyTask = Omit<TaskBlock, 'clockLines'> &
-	(Pick<TaskBlock, 'clockLines'> | Pick<Task, 'clocks' | 'malformedClocks'>)
+/** What tells the lines under a task apart, clocks and slots read or not. */
+type AnyTask = TaskBlock | Task
 
 /** Line indexes of the plugin's lines under the task, in order. */
 export function fieldLineIndexes(task: AnyTask): number[] {
-	const clocks =
+	const times =
 		'clockLines' in task
-			? task.clockLines
-			: [...task.clocks, ...task.malformedClocks]
-	return [...task.goals, ...task.malformedGoals, ...task.noteFields, ...clocks]
+			? [...task.planLines, ...task.clockLines]
+			: [
+					...task.slots,
+					...task.malformedPlans,
+					...task.clocks,
+					...task.malformedClocks,
+				]
+	return [...task.goals, ...task.malformedGoals, ...task.noteFields, ...times]
 		.map(({ lineIndex }) => lineIndex)
 		.sort((a, b) => a - b)
 }
@@ -180,6 +213,14 @@ export function formatClockLine(
 	indent = DEFAULT_INDENT
 ): string {
 	return `${indent}${CLOCK_KEY}: ${formatClock(clock, noteDay)}`
+}
+
+export function formatPlanLine(
+	slot: Interval,
+	noteDay: Date,
+	indent = DEFAULT_INDENT
+): string {
+	return `${indent}${PLAN_KEY}: ${formatClock(slot, noteDay)}`
 }
 
 export function getIndent(line: string): string {

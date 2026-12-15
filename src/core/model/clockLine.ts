@@ -1,4 +1,4 @@
-import type { ClockTimes } from 'core/model/types/tasks'
+import type { ClockTimes, Interval } from 'core/model/types/tasks'
 import { formatLocalDate, toEpochMinute } from './time'
 
 export const CLOCK_KEY = 'clock'
@@ -13,6 +13,12 @@ const WITHOUT_END = new RegExp(`^${TIME}(?:${SEPARATOR})?$`)
 export const CLOCK_SYNTAX_PROBLEM =
 	'Write it as 09:00 - 10:15, or 09:00 - now while it runs'
 export const CLOCK_WITHOUT_END_PROBLEM = 'Add its end, or "now" while it runs'
+
+export const PLAN_KEY = 'plan'
+
+export const PLAN_SYNTAX_PROBLEM = 'Write it as 09:00 - 10:30'
+export const PLAN_WITHOUT_END_PROBLEM = 'Add its end, as in 09:00 - 10:30'
+export const PLAN_LENGTH_PROBLEM = 'Its end is not after its start'
 
 /** A time as written: its day only when it names one. */
 type WrittenTime = { day: Date | null; seconds: number | null; at: TimeOfDay }
@@ -51,6 +57,30 @@ export function parseClock(
 		start,
 		end: inStartMinute && writtenEnd.seconds === null ? start : end,
 	}
+}
+
+/**
+ * Read what a `plan:` line holds, in a note of `noteDay`: a clock's grammar
+ * (see parseClock), with an end after its start and never "now".
+ */
+export function parsePlan(
+	text: string,
+	noteDay: Date
+): Interval | { problem: string } {
+	const times = parseClock(text, noteDay)
+	if ('problem' in times) {
+		return {
+			problem:
+				times.problem === CLOCK_WITHOUT_END_PROBLEM
+					? PLAN_WITHOUT_END_PROBLEM
+					: PLAN_SYNTAX_PROBLEM,
+		}
+	}
+	const { start, end } = times
+	if (!end) return { problem: PLAN_WITHOUT_END_PROBLEM }
+	return toEpochMinute(end) > toEpochMinute(start)
+		? { start, end }
+		: { problem: PLAN_LENGTH_PROBLEM }
 }
 
 function readTime(groups: (string | undefined)[]): WrittenTime | null {
@@ -137,6 +167,11 @@ export function settleSeconds(
 		(other) => toEpochMinute(other) === toEpochMinute(start)
 	)
 	return settleEnd(collides ? wholeSecond(start) : wholeMinute(start), end)
+}
+
+/** The times of a planned slot as a note holds them: whole minutes. */
+export function settleSlot({ start, end }: Interval): Interval {
+	return { start: wholeMinute(start), end: wholeMinute(end) }
 }
 
 /** settleSeconds for a clock whose start is in the note already, kept as is. */

@@ -2,6 +2,7 @@ import type { Task } from 'core/model/types/tasks'
 import { missingResults } from 'core/goals/goalCards'
 import { describeTaskGoals } from 'core/model/goals'
 import { isRunning, type TaskNote } from 'core/model/note'
+import { formatRange } from './timeline'
 
 /** End-of-day cleanup, computed before asking the user to confirm it. */
 export type CompletionPlan = {
@@ -9,13 +10,17 @@ export type CompletionPlan = {
 	toClose: Task[]
 	/** Clocked tasks not ticked yet. */
 	toTick: Task[]
-	/** Tasks without any clock, goal or note; they get deleted. */
+	/** Tasks without any clock, planned slot, goal or note; they get deleted. */
 	toRemove: Task[]
 	/**
-	 * Tasks without any clock or note but with goal lines: often done without
-	 * a clock, so they are kept unless the user picks them (see withRemovals).
-	 * Unclocked tasks with a note, or whose only clock lines cannot be read,
-	 * are in no list: always kept, nothing to ask.
+	 * Tasks without any clock or note but with planned slots, whatever their
+	 * goals: kept unless the user picks them (see withRemovals).
+	 */
+	planned: Task[]
+	/**
+	 * The others with goal lines: often done without a clock, so they are kept
+	 * unless picked too. Unclocked tasks with a note, or with a clock or plan
+	 * line that cannot be read, are in no list: always kept, nothing to ask.
 	 */
 	withGoals: Task[]
 }
@@ -26,13 +31,16 @@ export function planCompletion(note: TaskNote): CompletionPlan {
 		(task) =>
 			task.clocks.length === 0 &&
 			task.malformedClocks.length === 0 &&
+			task.malformedPlans.length === 0 &&
 			task.noteFields.length === 0
 	)
+	const unplanned = unclocked.filter((task) => task.slots.length === 0)
 	return {
 		toClose: tasks.filter(isRunning),
 		toTick: tasks.filter((task) => task.clocks.length > 0 && !task.ticked),
-		toRemove: unclocked.filter((task) => !hasGoalLines(task)),
-		withGoals: unclocked.filter(hasGoalLines),
+		toRemove: unplanned.filter((task) => !hasGoalLines(task)),
+		planned: unclocked.filter((task) => task.slots.length > 0),
+		withGoals: unplanned.filter(hasGoalLines),
 	}
 }
 
@@ -45,8 +53,24 @@ export function isEmptyPlan(plan: CompletionPlan): boolean {
 		plan.toClose.length === 0 &&
 		plan.toTick.length === 0 &&
 		plan.toRemove.length === 0 &&
+		plan.planned.length === 0 &&
 		plan.withGoals.length === 0
 	)
+}
+
+/** The group of End day's confirmation for planned tasks, every box off. */
+export const PLANNED_HEADING = 'Planned, never started'
+export const PLANNED_NOTE =
+	'They had a planned slot, but were never clocked. They are kept unless ticked.'
+
+/** One choice per task planned and never started, showing its slots. */
+export function plannedTaskChoices(
+	plan: CompletionPlan
+): { value: string; label: string }[] {
+	return plan.planned.map((task) => ({
+		value: task.name,
+		label: `${task.name} · ${task.slots.map(formatRange).join(', ')}`,
+	}))
 }
 
 /** The "Has goals" group of End day's confirmation, every box off. */
@@ -76,7 +100,7 @@ export function endDayMissingResults(
 	return missingResults(note.tasks.filter((task) => !listed.has(task.name)))
 }
 
-/** The plan once the user picked which tasks with goals to delete as well. */
+/** The plan once the user picked which of the tasks kept to delete as well. */
 export function withRemovals(
 	plan: CompletionPlan,
 	names: string[]
@@ -86,8 +110,10 @@ export function withRemovals(
 		...plan,
 		toRemove: [
 			...plan.toRemove,
+			...plan.planned.filter((task) => picked.has(task.name)),
 			...plan.withGoals.filter((task) => picked.has(task.name)),
 		],
+		planned: plan.planned.filter((task) => !picked.has(task.name)),
 		withGoals: plan.withGoals.filter((task) => !picked.has(task.name)),
 	}
 }
@@ -106,12 +132,12 @@ export function applyCompletion(
 		const fresh = note.tasks.find((t) => t.name === task.name && !t.ticked)
 		if (fresh) note.setTicked(fresh, true)
 	}
-	for (const task of plan.toRemove) {
+	// Nothing above moves a task line, and from the last one up removing one
+	// does not move the others: the line tells apart two of the same name.
+	const toRemove = [...plan.toRemove].sort((a, b) => b.lineIndex - a.lineIndex)
+	for (const task of toRemove) {
 		const fresh = note.tasks.find(
-			(t) =>
-				t.name === task.name &&
-				t.clocks.length === 0 &&
-				t.malformedClocks.length === 0
+			(t) => t.lineIndex === task.lineIndex && t.name === task.name
 		)
 		if (fresh) note.removeTask(fresh)
 	}

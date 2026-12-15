@@ -573,15 +573,15 @@ Decisions: [Note syntax](docs/decisions/2026-12-15-note-syntax.md).
 
 Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
 
-- [ ] Split `TimelineTab.svelte` (about 2,000 lines) into subcomponents first: lane, block, toolbar. No change in behavior, the E2E suite as the check.
-- [ ] Syntax: `plan:` lines in the parser and formatter, sharing the clocks' time grammar without `now`; placed after the notes and before the clocks by every `TaskNote` edit; "Plan line not understood" issue. Unit tests with plan lines in every edit's fixtures.
-- [ ] Every action removing, moving or copying a task line checked for its slots: rename and merge (union on the same day), delete, undo, planning from another note.
-- [ ] Core: planned against tracked per task (slots filled in order, ticking completes them), unplanned time. Unit tests.
-- [ ] Timeline: the Plan lane; draw, move, resize, copy and delete slots, with keyboard and touch; the slot menu with Start now and Split slot; the overlap outline.
-- [ ] Layouts: Side by side, One at a time, Tracked only, kept per device; the smaller date in the toolbar.
-- [ ] End day: the "Planned, never started" group, kept unless ticked.
-- [ ] `plan:` drawn as an icon in Reading view and Live Preview.
-- [ ] E2E (exact markdown), guide (timeline, note format, tracking), tip, screenshots.
+- [x] Split `TimelineTab.svelte` (about 2,000 lines) into subcomponents first: lane, block, toolbar. No change in behavior, the E2E suite as the check. (2026-12-15: `TimelineToolbar`, `TimelineLane`, `LaneBlock` with `GhostBlock` and `BlockText`, the press under way in `pressTracker.svelte.ts`. A lane does not know what it holds: a `LaneKind` says it, `clockLane.ts` for the clocks.)
+- [x] Syntax: `plan:` lines in the parser and formatter, sharing the clocks' time grammar without `now`; placed after the notes and before the clocks by every `TaskNote` edit; "Plan line not understood" issue. Unit tests with plan lines in every edit's fixtures. (2026-12-15: `parsePlan` in `core/model/clockLine.ts`; `Task.slots` and `Task.malformedPlans`. An end not after its start is not understood either, so a slot always has a length. Issue kind `plan-syntax`.)
+- [x] Every action removing, moving or copying a task line checked for its slots: rename and merge (union on the same day), delete, undo, planning from another note. (2026-12-15: the previews of merge and delete count the plan lines. Joining a task's overlapping clocks leaves its plan as written. End day finds the lines it removes by position, so a planned line is safe from an empty one of the same name.)
+- [x] Core: planned against tracked per task (slots filled in order, ticking completes them), unplanned time. Unit tests. (2026-12-15: `dayPlan` in `core/model/plannedTime.ts`, by task name; the totals show in the tooltips of Plan and Tracked.)
+- [x] Timeline: the Plan lane; draw, move, resize, copy and delete slots, with keyboard and touch; the slot menu with Start now and Split slot; the overlap outline. (2026-12-15: `core/tracking/plannedSlots.ts`, `planLane.ts`, `slotEdits.ts`. A slot fills from the top with its task's time and gets a check once done. Start now switches from what runs, the Tracker's first way of starting. Split slot cuts in the middle, on 5 minutes from 20 minutes on. Fit takes the slots in while the plan shows.)
+- [x] Layouts: Side by side, One at a time, Tracked only, kept per device; the smaller date in the toolbar. (2026-12-15: `core/tracking/timelineLayout.ts`, a menu on a toolbar button. The layer in front is kept on the device too; a warning opening the timeline on a clock brings Tracked in front. The date reads `Fri 11th Dec`, in full in its tooltip.)
+- [x] End day: the "Planned, never started" group, kept unless ticked. (2026-12-15: a planned task with goals is in this group only. No "always delete" box, unlike Has goals.)
+- [x] `plan:` drawn as an icon in Reading view and Live Preview. (2026-12-15: `lucide-calendar-clock`.)
+- [x] E2E (exact markdown), guide (timeline, note format, tracking), tip, screenshots. (2026-12-15: `test/specs/plan.e2e.ts`.)
 
 ## Phase 45: Suggested lengths
 

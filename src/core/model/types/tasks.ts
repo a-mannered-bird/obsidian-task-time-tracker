@@ -21,8 +21,14 @@ export type FinishedClockTimes = ClockTimes & { end: Date }
  */
 export type ClockKey = ClockTimes & { taskName: string }
 
-/** A `clock:` line that does not read as a clock, its text as written. */
-export type MalformedClockLine = {
+/** A stretch of the day a task is planned for, from a `plan:` line. */
+export type PlannedSlot = Interval & { lineIndex: number }
+
+/** A `plan:` line found again by content, as ClockKey. */
+export type SlotKey = Interval & { taskName: string }
+
+/** A `clock:` or `plan:` line that cannot be read, its text as written. */
+export type MalformedTimesLine = {
 	lineIndex: number
 	text: string
 	problem: string
@@ -47,17 +53,25 @@ export type TaskBlock = {
 	/** Goal lines under the task, in note order; normally above the clocks. */
 	goals: GoalLine[]
 	malformedGoals: MalformedGoalLine[]
-	/** Note lines, normally between the goal lines and the clocks. */
+	/** Note lines, normally between the goal lines and the planned slots. */
 	noteFields: NoteFieldLine[]
+	/** `plan:` lines, unread. */
+	planLines: UnreadLine[]
 	/** `clock:` lines, unread. */
-	clockLines: { lineIndex: number; text: string }[]
+	clockLines: UnreadLine[]
 	/** The other lines indented under the task, which are the user's. */
 	userLines: number[]
 }
 
-export type Task = Omit<TaskBlock, 'clockLines'> & {
+/** The text after the word of a line, read once the note's day is known. */
+type UnreadLine = { lineIndex: number; text: string }
+
+export type Task = Omit<TaskBlock, 'planLines' | 'clockLines'> & {
+	/** Planned slots, in note order; normally between the notes and the clocks. */
+	slots: PlannedSlot[]
+	malformedPlans: MalformedTimesLine[]
 	clocks: Clock[]
-	malformedClocks: MalformedClockLine[]
+	malformedClocks: MalformedTimesLine[]
 }
 
 /** A closed time span, used for all interval arithmetic. */
