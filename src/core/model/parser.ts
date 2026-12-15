@@ -1,15 +1,18 @@
-import type { Clock, Task } from 'core/model/types/tasks'
+import type { ClockTimes, Task, TaskBlock } from 'core/model/types/tasks'
+import { CLOCK_KEY, formatClock, parseClock } from './clockLine'
 import { GOAL_KEY, parseGoal } from './goals'
-import { readNoteLine } from './noteField'
-import { formatLocalDateTime, parseLocalDateTime } from './time'
+import { NOTE_KEY } from './noteField'
 
 const TASK_LINE = /^(\s*)- \[([ xX])\] (.*)$/
-const CLOCK_LINE = /^(\s*)\[clock::(.+?)(?:--(.+?))?\]\s*$/
-const GOAL_LINE = new RegExp(String.raw`^\s*\[${GOAL_KEY}::(.*)\]\s*$`)
+/** One of the plugin's lines: indented, without a bullet, its word first. */
+const FIELD_LINE = new RegExp(
+	String.raw`^\s+(${CLOCK_KEY}|${GOAL_KEY}|${NOTE_KEY}):(.*)$`,
+	'i'
+)
 /** A tag token anywhere in a line (global: reset lastIndex or use match). */
 export const TAG = /#[\p{L}\p{N}_/-]+/gu
 
-export const DEFAULT_CLOCK_INDENT = '      '
+export const DEFAULT_INDENT = '      '
 
 /** Label of a task line: no checkbox, no tags, collapsed whitespace. */
 export function getTaskLabel(line: string): string {
@@ -31,14 +34,17 @@ export function parseTaskInput(text: string): { name: string; tags: string[] } {
 }
 
 /**
- * Parse every task of a note. Clock, goal and note lines directly below a
- * task, in any order, belong to it; anywhere else they are ignored. A goal line that
- * does not read as a goal still belongs to the task, as a malformed one.
- * Line indexes are kept so the model can be written back by the note editor.
+ * Every task of a note with the lines under it, up to the next task or the
+ * first line not indented. The plugin's lines (`clock:`, `goal:`, `note:`)
+ * belong to the task above them, in any order; one that cannot be read is
+ * kept as such. Any other line, blank ones included, is the user's and is
+ * skipped; those deeper than the task line are recorded as under it. Line
+ * indexes are kept so the model can be written back by the note editor.
  */
-export function parseTasks(lines: string[]): Task[] {
-	const tasks: Task[] = []
-	let current: Task | null = null
+export function parseTaskBlocks(lines: readonly string[]): TaskBlock[] {
+	const blocks: TaskBlock[] = []
+	let current: TaskBlock | null = null
+	let taskIndent = 0
 
 	lines.forEach((line, lineIndex) => {
 		const taskMatch = TASK_LINE.exec(line)
@@ -48,87 +54,139 @@ export function parseTasks(lines: string[]): Task[] {
 				tags: getTaskTags(line),
 				ticked: taskMatch[2] !== ' ',
 				lineIndex,
-				clocks: [],
 				goals: [],
 				malformedGoals: [],
 				noteFields: [],
+				clockLines: [],
+				userLines: [],
 			}
-			tasks.push(current)
+			taskIndent = indentWidth(line)
+			blocks.push(current)
 			return
 		}
-
-		const clock = current ? parseClockLine(line, lineIndex) : null
-		if (clock && current) {
-			current.clocks.push(clock)
+		if (!current || line.trim() === '') return
+		if (indentWidth(line) === 0) {
+			current = null
 			return
 		}
-
-		const goalText = current ? GOAL_LINE.exec(line)?.[1] : undefined
-		if (goalText !== undefined && current) {
-			const parsed = parseGoal(goalText)
-			if ('goal' in parsed) current.goals.push({ ...parsed.goal, lineIndex })
-			else {
-				current.malformedGoals.push({
-					lineIndex,
-					text: goalText,
-					problem: parsed.problem,
-				})
-			}
-			return
-		}
-
-		const written = current ? readNoteLine(line) : null
-		if (written !== null && current) {
-			current.noteFields.push({ lineIndex, written })
-			return
-		}
-
-		current = null
+		const field = FIELD_LINE.exec(line)
+		if (field) addField(current, lineIndex, field[1]!, field[2]!)
+		else if (indentWidth(line) > taskIndent) current.userLines.push(lineIndex)
 	})
 
-	return tasks
+	return blocks
 }
 
-function parseClockLine(line: string, lineIndex: number): Clock | null {
-	const match = CLOCK_LINE.exec(line)
-	if (!match) return null
-	const start = parseLocalDateTime(match[2]!)
-	if (!start) return null
-	const end = match[3] === undefined ? null : parseLocalDateTime(match[3])
-	// A closing timestamp that does not parse is treated as invalid line.
-	if (match[3] !== undefined && !end) return null
-	return { start, end, lineIndex }
+function addField(
+	block: TaskBlock,
+	lineIndex: number,
+	key: string,
+	written: string
+): void {
+	const text = written.trim()
+	switch (key.toLowerCase()) {
+		case CLOCK_KEY:
+			block.clockLines.push({ lineIndex, text })
+			return
+		case NOTE_KEY:
+			// Only the space after the colon is the syntax's: a note may hold
+			// indented text.
+			block.noteFields.push({
+				lineIndex,
+				text: written.replace(/^\s/, '').trimEnd(),
+			})
+			return
+		default: {
+			const parsed = parseGoal(text)
+			if ('goal' in parsed) block.goals.push({ ...parsed.goal, lineIndex })
+			else {
+				block.malformedGoals.push({ lineIndex, text, problem: parsed.problem })
+			}
+		}
+	}
 }
 
-/** Index of the first line after the task line and its clock, goal and note lines. */
-export function taskBlockEnd(task: Task): number {
+/**
+ * Parse every task of the note of `noteDay`, the day of the clocks that name
+ * none (see parseTaskBlocks and parseClock).
+ */
+export function parseTasks(lines: readonly string[], noteDay: Date): Task[] {
+	return parseTaskBlocks(lines).map(({ clockLines, ...block }) => {
+		const task: Task = { ...block, clocks: [], malformedClocks: [] }
+		for (const { lineIndex, text } of clockLines) {
+			const clock = parseClock(text, noteDay)
+			if ('problem' in clock) {
+				task.malformedClocks.push({ lineIndex, text, ...clock })
+			} else {
+				task.clocks.push({ ...clock, lineIndex })
+			}
+		}
+		return task
+	})
+}
+
+/** What tells the lines under a task apart, clocks read or not. */
+type AnyTask = Omit<TaskBlock, 'clockLines'> &
+	(Pick<TaskBlock, 'clockLines'> | Pick<Task, 'clocks' | 'malformedClocks'>)
+
+/** Line indexes of the plugin's lines under the task, in order. */
+export function fieldLineIndexes(task: AnyTask): number[] {
+	const clocks =
+		'clockLines' in task
+			? task.clockLines
+			: [...task.clocks, ...task.malformedClocks]
+	return [...task.goals, ...task.malformedGoals, ...task.noteFields, ...clocks]
+		.map(({ lineIndex }) => lineIndex)
+		.sort((a, b) => a - b)
+}
+
+/** Index of the first line after the task line and every line under it. */
+export function taskBlockEnd(task: AnyTask): number {
 	return (
-		Math.max(
-			task.lineIndex,
-			...task.clocks.map((clock) => clock.lineIndex),
-			...task.goals.map((goal) => goal.lineIndex),
-			...task.malformedGoals.map((goal) => goal.lineIndex),
-			...task.noteFields.map((field) => field.lineIndex)
-		) + 1
+		Math.max(task.lineIndex, ...fieldLineIndexes(task), ...task.userLines) + 1
 	)
 }
 
 /** Line indexes of the task's goal lines, malformed ones included, in order. */
-export function goalLineIndexes(task: Task): number[] {
+export function goalLineIndexes(
+	task: Pick<TaskBlock, 'goals' | 'malformedGoals'>
+): number[] {
 	return [...task.goals, ...task.malformedGoals]
 		.map((goal) => goal.lineIndex)
 		.sort((a, b) => a - b)
 }
 
+/**
+ * What is left of a task's lines once the task is deleted: nothing, unless
+ * the user wrote under it. Their lines then stay, under the task line turned
+ * into a plain bullet.
+ */
+export function linesWithoutTask(
+	lines: readonly string[],
+	task: AnyTask
+): string[] {
+	if (task.userLines.length === 0) return []
+	const fields = new Set(fieldLineIndexes(task))
+	const kept = lines.filter(
+		(_, index) =>
+			index > task.lineIndex && index < taskBlockEnd(task) && !fields.has(index)
+	)
+	return [lines[task.lineIndex]!.replace(/- \[[ xX]\] /, '- '), ...kept]
+}
+
 export function formatClockLine(
-	start: Date,
-	end: Date | null,
-	indent = DEFAULT_CLOCK_INDENT
+	clock: ClockTimes,
+	noteDay: Date,
+	indent = DEFAULT_INDENT
 ): string {
-	const endPart = end ? `--${formatLocalDateTime(end)}` : ''
-	return `${indent}[clock::${formatLocalDateTime(start)}${endPart}]`
+	return `${indent}${CLOCK_KEY}: ${formatClock(clock, noteDay)}`
 }
 
 export function getIndent(line: string): string {
 	return /^\s*/.exec(line)?.[0] ?? ''
+}
+
+/** Columns before the line's text, a tab counting as four as in Obsidian. */
+function indentWidth(line: string): number {
+	return getIndent(line).replace(/\t/g, '    ').length
 }

@@ -5,7 +5,7 @@ import {
 	type BulkEditVault,
 } from './bulkEdit'
 import { readFrontmatterList, setFrontmatterList } from 'core/model/frontmatter'
-import { parseTasks, TAG } from 'core/model/parser'
+import { parseTaskBlocks, TAG } from 'core/model/parser'
 import {
 	formatTagGoal,
 	parseTagGoal,
@@ -84,7 +84,7 @@ function editNote(
 ): TagEditResult {
 	const lines = content.split('\n')
 	let changedTaskLines = 0
-	for (const task of parseTasks(lines)) {
+	for (const task of parseTaskBlocks(lines)) {
 		if (!task.tags.some((tag) => sources.has(tag))) continue
 		const line = lines[task.lineIndex]!
 		const next = rewriteLineTags(line, sources, target)

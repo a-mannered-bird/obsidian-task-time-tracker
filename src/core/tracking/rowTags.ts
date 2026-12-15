@@ -1,6 +1,6 @@
 import type { TagMapping } from 'core/model/types/tags'
 import type { Task } from 'core/model/types/tasks'
-import { parseTasks } from 'core/model/parser'
+import { parseTaskBlocks } from 'core/model/parser'
 import { mainTag, tagColor } from 'core/model/chartColors'
 import { tagIcon, type IconAvailable } from 'core/model/icons'
 import { diffTags, retagTaskLines } from 'core/manage/taskEdits'
@@ -66,7 +66,7 @@ export function setNoteTaskTags(
 	name: string,
 	tags: string[]
 ): string | null {
-	const lines = parseTasks(content.split('\n')).filter(
+	const lines = parseTaskBlocks(content.split('\n')).filter(
 		(task) => task.name === name
 	)
 	if (lines.length === 0) return null

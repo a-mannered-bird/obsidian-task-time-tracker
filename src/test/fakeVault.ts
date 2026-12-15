@@ -23,11 +23,11 @@ export function fakeVault(notes: Record<string, string>) {
 	const listeners = new Set<(change?: VaultTaskChange) => void>()
 	let loadCount = 0
 
+	const dateOf = (path: string) =>
+		new Date(`${path.replace(/^.*\//, '').replace(/\.md$/, '')}T00:00:00`)
 	const logOf = (path: string, content: string) => ({
-		date: new Date(
-			`${path.replace(/^.*\//, '').replace(/\.md$/, '')}T00:00:00`
-		),
-		tasks: parseTasks(content.split('\n')),
+		date: dateOf(path),
+		tasks: parseTasks(content.split('\n'), dateOf(path)),
 		dayStart: readFrontmatterTime(
 			frontmatterValue(content, DAY_START_PROPERTY)
 		),

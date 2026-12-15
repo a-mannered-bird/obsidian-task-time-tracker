@@ -36,24 +36,23 @@ const log = (
 ): DailyLog => ({
 	date: d(day),
 	file: { path: `2026-08-${day}.md` } as TFile,
-	tasks: parseTasks(lines),
+	tasks: parseTasks(lines, d(day)),
 	tagGoals: readTagGoals(tagGoals),
 	dayStart: null,
 	dayEnd,
 })
 
-const clock = (day: number, from: string, to: string) =>
-	`      [clock::2026-08-${day}T${from}:00--2026-08-${day}T${to}:00]`
+const clock = (from: string, to: string) => `      clock: ${from} - ${to}`
 
 const logs = [
 	log(
 		15,
 		[
 			'- [ ] Run #sport',
-			'      [goal::1h]',
-			'      [goal::distance 5/10 km]',
-			'      [goal::speed 10/12 km/h]',
-			clock(15, '07:00', '08:00'),
+			'      goal: 1h',
+			'      goal: distance 5/10 km',
+			'      goal: speed 10/12 km/h',
+			clock('07:00', '08:00'),
 		],
 		['#sport 1h']
 	),
@@ -62,20 +61,20 @@ const logs = [
 		17,
 		[
 			'- [ ] Run #sport',
-			'      [goal::1h]',
-			'      [goal::distance 12/10 km]',
-			'      [goal::speed 11/12 km/h]',
-			clock(17, '07:00', '07:30'),
+			'      goal: 1h',
+			'      goal: distance 12/10 km',
+			'      goal: speed 11/12 km/h',
+			clock('07:00', '07:30'),
 			'- [ ] Snacks',
-			'      [goal::cookies 1/<2]',
+			'      goal: cookies 1/<2',
 		],
 		['#sport 1h']
 	),
 	log(18, [
 		'- [ ] Run #sport',
-		'      [goal::distance /10 km]',
+		'      goal: distance /10 km',
 		'- [ ] Snacks',
-		'      [goal::cookies 1/<2]',
+		'      goal: cookies 1/<2',
 	]),
 ]
 const range = { start: d(15), end: d(18) }
@@ -153,10 +152,10 @@ describe('computeGoalStats', () => {
 
 describe('days without a target', () => {
 	const rest = [
-		log(15, ['- [ ] Run', '      [goal::distance 5/6 km]']),
-		log(16, ['- [ ] Run', '      [goal::distance 8 km]']),
-		log(17, ['- [ ] Run', '      [goal::distance 14/12 km]']),
-		log(18, ['- [ ] Run', '      [goal::distance / km]']),
+		log(15, ['- [ ] Run', '      goal: distance 5/6 km']),
+		log(16, ['- [ ] Run', '      goal: distance 8 km']),
+		log(17, ['- [ ] Run', '      goal: distance 14/12 km']),
+		log(18, ['- [ ] Run', '      goal: distance / km']),
 	]
 	const [distance] = computeGoalStats(rest, range, now, {
 		weekStart: 'monday',
@@ -182,8 +181,8 @@ describe('days without a target', () => {
 	it('shows the total alone when no day had a target', () => {
 		const [pace] = computeGoalStats(
 			[
-				log(15, ['- [ ] Run', '      [goal::pace 5,6 min/km]']),
-				log(16, ['- [ ] Run', '      [goal::pace 5,2 min/km]']),
+				log(15, ['- [ ] Run', '      goal: pace 5,6 min/km']),
+				log(16, ['- [ ] Run', '      goal: pace 5,2 min/km']),
 			],
 			range,
 			now,
@@ -196,8 +195,8 @@ describe('days without a target', () => {
 	it('adds nothing when the days without a target recorded no result', () => {
 		const [goal] = computeGoalStats(
 			[
-				log(15, ['- [ ] Run', '      [goal::distance 5/6 km]']),
-				log(16, ['- [ ] Run', '      [goal::distance / km]']),
+				log(15, ['- [ ] Run', '      goal: distance 5/6 km']),
+				log(16, ['- [ ] Run', '      goal: distance / km']),
 			],
 			range,
 			now,
@@ -210,10 +209,10 @@ describe('days without a target', () => {
 
 describe('yes/no goals', () => {
 	const evenings = [
-		log(15, ['- [ ] Evening', '      [goal::snacks /no]']),
-		log(16, ['- [ ] Evening', '      [goal::snacks yes/no]']),
-		log(17, ['- [ ] Evening', '      [goal::snacks no/no]']),
-		log(18, ['- [ ] Evening', '      [goal::snacks /no]']),
+		log(15, ['- [ ] Evening', '      goal: snacks /no']),
+		log(16, ['- [ ] Evening', '      goal: snacks yes/no']),
+		log(17, ['- [ ] Evening', '      goal: snacks no/no']),
+		log(18, ['- [ ] Evening', '      goal: snacks /no']),
 	]
 	const [snacks] = computeGoalStats(evenings, range, now, {
 		weekStart: 'monday',
@@ -236,9 +235,9 @@ describe('yes/no goals', () => {
 	it('counts the yes of days without a target apart', () => {
 		const [stretched] = computeGoalStats(
 			[
-				log(15, ['- [ ] Run', '      [goal::stretched yes/yes]']),
-				log(16, ['- [ ] Run', '      [goal::stretched yes]']),
-				log(17, ['- [ ] Run', '      [goal::stretched no/yes]']),
+				log(15, ['- [ ] Run', '      goal: stretched yes/yes']),
+				log(16, ['- [ ] Run', '      goal: stretched yes']),
+				log(17, ['- [ ] Run', '      goal: stretched no/yes']),
 			],
 			range,
 			now,
@@ -256,12 +255,12 @@ describe('yes/no goals', () => {
 describe('computeAllGoals', () => {
 	const reached = (pages: number) => [
 		'- [ ] Run #sport',
-		'      [goal::distance 10/10 km]',
-		'      [goal::laps 4/4]',
+		'      goal: distance 10/10 km',
+		'      goal: laps 4/4',
 		'- [ ] Read',
-		`      [goal::pages ${pages}/30]`,
+		`      goal: pages ${pages}/30`,
 		'- [ ] Snacks',
-		'      [goal::cookies 1/<2]',
+		'      goal: cookies 1/<2',
 	]
 	const days = [
 		log(15, reached(30)),

@@ -1,12 +1,15 @@
 import type { Goal } from 'core/model/types/goals'
 import type { Clock, ClockKey, ClockTimes, Task } from 'core/model/types/tasks'
 import { formatGoalLine, targetOnly } from './goals'
+import { settleEnd, settleSeconds } from './clockLine'
 import { formatNoteLine } from './noteField'
 import {
-	DEFAULT_CLOCK_INDENT,
+	DEFAULT_INDENT,
+	fieldLineIndexes,
 	formatClockLine,
 	getIndent,
 	goalLineIndexes,
+	linesWithoutTask,
 	parseTasks,
 	taskBlockEnd,
 } from './parser'
@@ -32,39 +35,40 @@ export function getLastEnd(task: Task): Date | null {
 }
 
 /**
- * The task's clock lines sorted by start, or null when they already are. A
- * running clock is placed by its start like any other: it normally started
- * last, so it stays at the bottom, and the last line stays the latest clock,
- * which migrating the last clock relies on. Equal starts keep their order.
+ * The task's clocks sorted by start. A running clock is placed by its start
+ * like any other: it normally started last, so it stays at the bottom, and
+ * the last line stays the latest clock, which migrating the last clock
+ * relies on. Equal starts keep their order.
  */
-export function chronologicalClockLines(
-	lines: readonly string[],
-	task: Task
-): string[] | null {
-	const sorted = [...task.clocks].sort(
-		(a, b) => a.start.valueOf() - b.start.valueOf()
-	)
-	if (sorted.every((clock, index) => clock === task.clocks[index])) return null
-	return sorted.map((clock) => lines[clock.lineIndex]!)
+function chronological(clocks: readonly Clock[]): Clock[] {
+	return [...clocks].sort((a, b) => a.start.valueOf() - b.start.valueOf())
 }
 
 /**
  * Editable representation of a note's lines. Every mutation invalidates the
  * parsed tasks, so callers must re-fetch a task (by name) after each change:
  * line indexes shift when lines are inserted or removed. Edits to a task
- * leave its block in order: goal lines first, as written, then the note
- * lines, then the clocks by start.
+ * leave its lines in order: goal lines first, as written, then the note
+ * lines, then the clocks by start. The user's own lines under the task, and
+ * clock lines that cannot be read, stay where they are.
+ *
+ * `day` is the day of the note, which its clocks do not repeat. Times are
+ * written by the minute (see settleSeconds), so read them back from the note
+ * rather than keeping those given.
  */
 export class TaskNote {
 	private lines: string[]
 	private parsed: Task[] | null = null
 
-	constructor(content: string) {
+	constructor(
+		content: string,
+		private readonly day: Date
+	) {
 		this.lines = content.split('\n')
 	}
 
 	get tasks(): Task[] {
-		this.parsed ??= parseTasks(this.lines)
+		this.parsed ??= parseTasks(this.lines, this.day)
 		return this.parsed
 	}
 
@@ -90,16 +94,22 @@ export class TaskNote {
 		return undefined
 	}
 
-	/** Rewrite a clock line with new timestamps, keeping its indent. */
-	setClockTimes(clock: Clock, times: ClockTimes): void {
+	/**
+	 * Rewrite a clock line with new timestamps, keeping its indent. Returns
+	 * them as written.
+	 */
+	setClockTimes(clock: Clock, times: ClockTimes): ClockTimes {
+		const owner = this.ownerOfLine(clock.lineIndex)
+		// An unchanged start keeps its seconds: they identify the clock.
+		const settled =
+			times.start.valueOf() === clock.start.valueOf()
+				? settleEnd(clock.start, times.end)
+				: settleSeconds(times, owner ? this.startsOf(owner.name, clock) : [])
 		const indent = getIndent(this.lines[clock.lineIndex]!)
-		this.lines[clock.lineIndex] = formatClockLine(
-			times.start,
-			times.end,
-			indent
-		)
+		this.lines[clock.lineIndex] = formatClockLine(settled, this.day, indent)
 		this.invalidate()
-		this.normalizeBlockOfLine(clock.lineIndex)
+		if (owner) this.normalizeBlock(owner.lineIndex)
+		return settled
 	}
 
 	getRunningTasks(): Task[] {
@@ -114,39 +124,15 @@ export class TaskNote {
 		this.addClock(task, at, null)
 	}
 
-	/** Append a clock line below the task's existing clocks. */
+	/** Add a clock line to the task, placed among its clocks by its start. */
 	addClock(task: Task, start: Date, end: Date | null): void {
-		const insertAt = taskBlockEnd(task)
-		const sibling =
-			task.clocks[task.clocks.length - 1]?.lineIndex ?? goalLineIndexes(task)[0]
-		const indent =
-			sibling === undefined
-				? DEFAULT_CLOCK_INDENT
-				: getIndent(this.lines[sibling]!)
-		this.lines.splice(insertAt, 0, formatClockLine(start, end, indent))
-		this.invalidate()
-		this.normalizeBlock(task.lineIndex)
-	}
-
-	/** Add a clock line among the task's clocks, before the first later one. */
-	insertClock(task: Task, start: Date, end: Date | null): void {
-		const later = task.clocks.find((clock) => clock.start > start)
-		if (!later) {
-			this.addClock(task, start, end)
-			return
-		}
-		const indent = getIndent(this.lines[later.lineIndex]!)
-		this.lines.splice(later.lineIndex, 0, formatClockLine(start, end, indent))
-		this.invalidate()
-		this.normalizeBlock(task.lineIndex)
+		const times = settleSeconds({ start, end }, this.startsOf(task.name))
+		this.insertField(task, (indent) => formatClockLine(times, this.day, indent))
 	}
 
 	/** Remove one clock line. */
 	removeClock(clock: Clock): void {
-		const owner = this.ownerOfClockLine(clock.lineIndex)
-		this.lines.splice(clock.lineIndex, 1)
-		this.invalidate()
-		if (owner) this.normalizeBlock(owner.lineIndex)
+		this.removeField(clock.lineIndex)
 	}
 
 	/** Close the running clock of the task at the given time. */
@@ -155,10 +141,7 @@ export class TaskNote {
 		if (!running) {
 			throw new Error(`Task "${task.name}" has no running clock`)
 		}
-		const indent = getIndent(this.lines[running.lineIndex]!)
-		this.lines[running.lineIndex] = formatClockLine(running.start, at, indent)
-		this.invalidate()
-		this.normalizeBlock(task.lineIndex)
+		this.setClockTimes(running, { start: running.start, end: at })
 	}
 
 	setTicked(task: Task, ticked: boolean): void {
@@ -171,20 +154,19 @@ export class TaskNote {
 		this.normalizeBlock(task.lineIndex)
 	}
 
-	/** Move the last clock line of `from` below the clocks of `to`. */
+	/** Move the last clock of `from` to `to`, among its clocks. */
 	moveLastClock(from: Task, to: Task): void {
 		const clock = from.clocks[from.clocks.length - 1]
 		if (!clock) {
 			throw new Error(`Task "${from.name}" has no clock to move`)
 		}
-		const [line] = this.lines.splice(clock.lineIndex, 1)
-		let insertAt = taskBlockEnd(to)
-		if (clock.lineIndex < insertAt) insertAt -= 1
-		this.lines.splice(insertAt, 0, line!)
-		this.invalidate()
-		this.normalizeBlock(
-			clock.lineIndex < to.lineIndex ? to.lineIndex - 1 : to.lineIndex
-		)
+		this.removeClock(clock)
+		const target = this.tasks.find(
+			(task) =>
+				task.lineIndex ===
+				(clock.lineIndex < to.lineIndex ? to.lineIndex - 1 : to.lineIndex)
+		)!
+		this.addClock(target, clock.start, clock.end)
 	}
 
 	/**
@@ -204,9 +186,7 @@ export class TaskNote {
 			insertAt,
 			0,
 			`- [ ] ${name}${suffix}`,
-			...goals.map((goal) =>
-				formatGoalLine(targetOnly(goal), DEFAULT_CLOCK_INDENT)
-			)
+			...goals.map((goal) => formatGoalLine(targetOnly(goal), DEFAULT_INDENT))
 		)
 		this.invalidate()
 		const task = this.findTask(name)
@@ -216,25 +196,12 @@ export class TaskNote {
 
 	/** Add a goal line below the task's other goal lines, indented like them. */
 	addGoal(task: Task, goal: Goal): void {
-		const goalLines = goalLineIndexes(task)
-		const last = goalLines[goalLines.length - 1]
-		const sibling = goalLines[0] ?? task.clocks[0]?.lineIndex
-		const indent =
-			sibling === undefined
-				? DEFAULT_CLOCK_INDENT
-				: getIndent(this.lines[sibling]!)
-		this.lines.splice(
-			(last ?? task.lineIndex) + 1,
-			0,
-			formatGoalLine(goal, indent)
-		)
-		this.invalidate()
-		this.normalizeBlock(task.lineIndex)
+		this.insertField(task, (indent) => formatGoalLine(goal, indent))
 	}
 
 	/** Rewrite the goal line at this index, keeping its indent. */
 	setGoal(lineIndex: number, goal: Goal): void {
-		const owner = this.ownerOfGoalLine(lineIndex)
+		const owner = this.ownerOfLine(lineIndex)
 		this.lines[lineIndex] = formatGoalLine(
 			goal,
 			getIndent(this.lines[lineIndex]!)
@@ -245,46 +212,40 @@ export class TaskNote {
 
 	/** Remove the goal line at this index. */
 	removeGoal(lineIndex: number): void {
-		const owner = this.ownerOfGoalLine(lineIndex)
-		this.lines.splice(lineIndex, 1)
-		this.invalidate()
-		if (owner) this.normalizeBlock(owner.lineIndex)
+		this.removeField(lineIndex)
 	}
 
-	/**
-	 * Give the task this note, written as in the field (`<br>` for breaks), or
-	 * none with null. Several hand-written note lines become this one line.
-	 */
-	setNote(task: Task, written: string | null): void {
-		const sibling =
-			task.noteFields[0]?.lineIndex ??
-			goalLineIndexes(task)[0] ??
-			task.clocks[0]?.lineIndex
-		const indent =
-			sibling === undefined
-				? DEFAULT_CLOCK_INDENT
-				: getIndent(this.lines[sibling]!)
-		const kept = this.lines.filter(
-			(_, index) => !task.noteFields.some((field) => field.lineIndex === index)
-		)
-		if (written !== null) {
-			kept.splice(task.lineIndex + 1, 0, formatNoteLine(written, indent))
-		}
-		this.lines = kept
+	/** Give the task this note, one `note:` line each, or none with null. */
+	setNote(task: Task, text: readonly string[] | null): void {
+		const indent = this.fieldIndent(task)
+		const old = new Set(task.noteFields.map((field) => field.lineIndex))
+		const insertAt = task.noteFields[0]?.lineIndex ?? this.afterLastField(task)
+		const written = (text ?? []).map((line) => formatNoteLine(line, indent))
+		this.lines = [
+			...this.lines.slice(0, insertAt),
+			...written,
+			...this.lines.filter((_, index) => index >= insertAt && !old.has(index)),
+		]
 		this.invalidate()
 		this.normalizeBlock(task.lineIndex)
 	}
 
-	/** Remove the task line and all its clock, goal and note lines. */
+	/**
+	 * Remove the task line and the plugin's lines under it. When the user
+	 * wrote under it, their lines stay, under a plain bullet.
+	 */
 	removeTask(task: Task): void {
-		const count = taskBlockEnd(task) - task.lineIndex
-		this.lines.splice(task.lineIndex, count)
+		this.lines.splice(
+			task.lineIndex,
+			taskBlockEnd(task) - task.lineIndex,
+			...linesWithoutTask(this.lines, task)
+		)
 		this.invalidate()
 	}
 
 	/**
-	 * Move the task line and its clock, goal and note lines right before or after
-	 * the block of `other`. Lines between tasks (notes, subtasks) stay put.
+	 * Move the task line and every line under it right before or after the
+	 * block of `other`. Lines between tasks (text, subtasks) stay put.
 	 */
 	moveTask(task: Task, other: Task, side: 'before' | 'after'): void {
 		if (task.name === other.name) return
@@ -298,43 +259,70 @@ export class TaskNote {
 		this.invalidate()
 	}
 
+	/** Add one of the plugin's lines to the task, then put them in order. */
+	private insertField(task: Task, format: (indent: string) => string): void {
+		const line = format(this.fieldIndent(task))
+		this.lines.splice(this.afterLastField(task), 0, line)
+		this.invalidate()
+		this.normalizeBlock(task.lineIndex)
+	}
+
 	/**
-	 * Put the block of the task on this line in order: goal lines first, in
-	 * the order written (a hand-written one below the clocks moves up), then
-	 * the note lines, then the clocks by start.
+	 * Below the plugin's lines, else right below the task line: after one of
+	 * the user's sub-bullets, a line would read as part of it.
+	 */
+	private afterLastField(task: Task): number {
+		return (fieldLineIndexes(task).pop() ?? task.lineIndex) + 1
+	}
+
+	private fieldIndent(task: Task): string {
+		const [sibling] = fieldLineIndexes(task)
+		return sibling === undefined
+			? DEFAULT_INDENT
+			: getIndent(this.lines[sibling]!)
+	}
+
+	private removeField(lineIndex: number): void {
+		const owner = this.ownerOfLine(lineIndex)
+		this.lines.splice(lineIndex, 1)
+		this.invalidate()
+		if (owner) this.normalizeBlock(owner.lineIndex)
+	}
+
+	/** Starts of the named task's clocks in the note, except one's. */
+	private startsOf(name: string, except?: Clock): Date[] {
+		return this.tasks
+			.filter((task) => task.name === name)
+			.flatMap((task) => task.clocks)
+			.filter((clock) => clock.lineIndex !== except?.lineIndex)
+			.map((clock) => clock.start)
+	}
+
+	/**
+	 * Put the plugin's lines under the task on this line in order, in the
+	 * places they hold: goal lines first, in the order written (a hand-written
+	 * one below the clocks moves up), then the note lines, then the clocks by
+	 * start.
 	 */
 	private normalizeBlock(taskLineIndex: number): void {
 		const task = this.tasks.find((t) => t.lineIndex === taskLineIndex)
 		if (!task) return
-		const start = task.lineIndex + 1
-		const current = this.lines.slice(start, taskBlockEnd(task))
 		const ordered = [
-			...goalLineIndexes(task).map((index) => this.lines[index]!),
-			...task.noteFields.map((field) => this.lines[field.lineIndex]!),
-			...(chronologicalClockLines(this.lines, task) ??
-				task.clocks.map((clock) => this.lines[clock.lineIndex]!)),
+			...goalLineIndexes(task),
+			...task.noteFields.map((field) => field.lineIndex),
+			...chronological(task.clocks).map((clock) => clock.lineIndex),
 		]
-		if (ordered.every((line, index) => line === current[index])) return
-		this.lines.splice(start, ordered.length, ...ordered)
+		const places = [...ordered].sort((a, b) => a - b)
+		if (ordered.every((index, place) => index === places[place])) return
+		const texts = ordered.map((index) => this.lines[index]!)
+		places.forEach((place, index) => {
+			this.lines[place] = texts[index]!
+		})
 		this.invalidate()
 	}
 
-	private ownerOfClockLine(clockLineIndex: number): Task | undefined {
-		return this.tasks.find((task) =>
-			task.clocks.some((clock) => clock.lineIndex === clockLineIndex)
-		)
-	}
-
-	private ownerOfGoalLine(goalLineIndex: number): Task | undefined {
-		return this.tasks.find((task) =>
-			goalLineIndexes(task).includes(goalLineIndex)
-		)
-	}
-
-	/** Put the block of the task owning this clock line in order. */
-	private normalizeBlockOfLine(clockLineIndex: number): void {
-		const owner = this.ownerOfClockLine(clockLineIndex)
-		if (owner) this.normalizeBlock(owner.lineIndex)
+	private ownerOfLine(lineIndex: number): Task | undefined {
+		return this.tasks.find((task) => fieldLineIndexes(task).includes(lineIndex))
 	}
 
 	private invalidate() {

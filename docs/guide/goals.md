@@ -168,21 +168,21 @@ The Goals tab, the tracker bars and the commands write goals for you. In the not
 
 ```markdown
 - [ ] Deep work #work
-      [goal::3h]
-      [clock::2026-11-30T09:00:00--2026-11-30T11:15:00]
+      goal: 3h
+      clock: 09:00 - 11:15
 - [x] Run #sport
-      [goal::distance 10/10 km]
+      goal: distance 10/10 km
 - [ ] Social media
-      [goal::<30m]
+      goal: <30m
 ```
 
-The format is `[goal::<metric> <result>/<target> <unit>]`:
+The format is `goal: <metric> <result>/<target> <unit>`:
 
-- the **metric** is the text before the first number; when its name contains a digit, end it with a colon: `[goal::5k pace: 5.2/<5 min/km]`;
-- the **result** and the **target** are optional numbers, with `.` or `,` as decimal separator; for a **yes/no goal**, they are `yes` or `no`, without a unit: `[goal::stretched yes/yes]` is done, `[goal::snacks /no]` is "no snacks", not answered yet, and `[goal::snacks yes/no]` slipped;
+- the **metric** is the text before the first number; when its name contains a digit, end it with a colon: `goal: 5k pace: 5.2/<5 min/km`;
+- the **result** and the **target** are optional numbers, with `.` or `,` as decimal separator; for a **yes/no goal**, they are `yes` or `no`, without a unit: `goal: stretched yes/yes` is done, `goal: snacks /no` is "no snacks", not answered yet, and `goal: snacks yes/no` slipped;
 - the **unit** is free text, kept as written and never converted;
-- a **time goal** has no metric and a duration with `h` or `m`: `[goal::1h30m]`. Its result comes from the clocks and is never written;
-- a **period** at the end judges the goal over a week, a month or a year: `[goal::distance /30 km @week]`, `[goal::10h @month]`. A yes/no goal can count days before it: `[goal::stretched /yes 3x @week]`, `[goal::snacks /no 2x @week]` for two slips allowed. When a task has a daily and a weekly goal of one metric, the day's result is written on the daily line.
+- a **time goal** has no metric and a duration with `h` or `m`: `goal: 1h30m`. Its result comes from the clocks and is never written;
+- a **period** at the end judges the goal over a week, a month or a year: `goal: distance /30 km @week`, `goal: 10h @month`. A yes/no goal can count days before it: `goal: stretched /yes 3x @week`, `goal: snacks /no 2x @week` for two slips allowed. When a task has a daily and a weekly goal of one metric, the day's result is written on the daily line.
 
 A metric name cannot end with the word `yes` or `no`, which would read as an answer.
 

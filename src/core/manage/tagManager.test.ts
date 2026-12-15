@@ -11,9 +11,9 @@ import { VaultTaskIndex } from 'core/index/vaultTaskIndex'
 const NOTES: Record<string, string> = {
 	'2026-08-01.md': [
 		'- [ ] Deep work #work',
-		'      [clock::2026-08-01T09:00:00--2026-08-01T10:00:00]',
+		'      clock: 09:00 - 10:00',
 		'- [ ] Review #work #focus',
-		'      [clock::2026-08-01T09:30:00--2026-08-01T10:30:00]',
+		'      clock: 09:30 - 10:30',
 	].join('\n'),
 	'2026-08-02.md': [
 		'---',
@@ -22,7 +22,7 @@ const NOTES: Record<string, string> = {
 		'  - "#work <6h"',
 		'---',
 		'- [ ] Deep work #work',
-		'      [clock::2026-08-02T09:00:00--2026-08-02T09:20:00]',
+		'      clock: 09:00 - 09:20',
 	].join('\n'),
 }
 

@@ -1,71 +1,50 @@
 import { describe, expect, it } from 'vitest'
 import {
 	completeLink,
-	decodeNoteText,
 	describeNoteSaved,
-	encodeNoteText,
+	formatNoteLine,
 	joinNoteTexts,
 	noteFieldText,
+	noteTextLines,
 	openLinkQuery,
 	rankLinkTargets,
-	readNoteLine,
 } from './noteField'
 import { plainNoticeText } from './noticeText'
 import { parseTasks } from './parser'
 
-describe('readNoteLine', () => {
-	it('keeps a wikilink that closes the text', () => {
-		expect(readNoteLine('      [note::see [[Race plan]]]')).toBe(
-			'see [[Race plan]]'
-		)
-	})
+const NOTE_DAY = new Date(2026, 7, 16)
 
-	it('reads an empty note and refuses other fields', () => {
-		expect(readNoteLine('  [note::]')).toBe('')
-		expect(readNoteLine('  [goal::1h]')).toBeNull()
-		expect(readNoteLine('  [note::text] and more')).toBeNull()
-	})
-})
-
-describe('encodeNoteText', () => {
-	it('writes line breaks as <br>, keeping blank lines inside', () => {
-		expect(encodeNoteText('Good session\n\nKnee hurt')).toBe(
-			'Good session<br><br>Knee hurt'
-		)
+describe('noteTextLines', () => {
+	it('gives one line per line of text, blank ones inside included', () => {
+		expect(noteTextLines('Good session\n\nKnee hurt')).toEqual([
+			'Good session',
+			'',
+			'Knee hurt',
+		])
 	})
 
 	it('drops blank lines at the start and end', () => {
-		expect(encodeNoteText('\n  \nGood session\r\n\n')).toBe('Good session')
+		expect(noteTextLines('\n  \nGood session\r\n\n')).toEqual(['Good session'])
 	})
 
 	it('is null for a note with nothing in it', () => {
-		expect(encodeNoteText(' \n\t\n')).toBeNull()
-	})
-
-	it('round-trips through decodeNoteText', () => {
-		const text = 'Ran with [[Paul]]\n\nsee [[Race plan]]'
-		expect(decodeNoteText(encodeNoteText(text)!)).toBe(text)
-	})
-})
-
-describe('decodeNoteText', () => {
-	it('reads every spelling of <br> as a line break', () => {
-		expect(decodeNoteText('a<br>b<BR/>c<br />d')).toBe('a\nb\nc\nd')
+		expect(noteTextLines(' \n\t\n')).toBeNull()
 	})
 })
 
 describe('noteFieldText', () => {
-	it('reads hand-written note lines as one note', () => {
-		const [task] = parseTasks([
-			'- [ ] Run',
-			'      [note::Good<br>session]',
-			'      [note::Knee hurt]',
-		])
-		expect(noteFieldText(task!)).toBe('Good\nsession\nKnee hurt')
+	it('reads back the text its lines were written from', () => {
+		const text =
+			'Ran with [[Paul]]\n\n  - [ ] new shoes\nclock: 09:00, see [[Race plan]]'
+		const lines = noteTextLines(text)!.map((line) =>
+			formatNoteLine(line, '      ')
+		)
+		const [task] = parseTasks(['- [ ] Run', ...lines], NOTE_DAY)
+		expect(noteFieldText(task!)).toBe(text)
 	})
 
-	it('is null without a note line', () => {
-		const [task] = parseTasks(['- [ ] Run'])
+	it('is null when its lines hold nothing', () => {
+		const [task] = parseTasks(['- [ ] Run', '      note:'], NOTE_DAY)
 		expect(noteFieldText(task!)).toBeNull()
 	})
 })

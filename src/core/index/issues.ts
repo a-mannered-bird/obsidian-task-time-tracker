@@ -70,11 +70,19 @@ export type TaskIssue =
 			/** The start or end of day the clock falls outside of. */
 			boundary: Date
 	  } & ClockRef)
+	/** A clock line that does not read as a clock, which counts no time. */
+	| ({
+			kind: 'clock-syntax'
+			name: string
+			/** What the line holds after `clock:`. */
+			text: string
+			problem: string
+	  } & LineRef)
 	/** A goal line that does not read as a goal, e.g. a bare number. */
 	| ({
 			kind: 'goal-syntax'
 			name: string
-			/** What the line holds between `[goal::` and `]`. */
+			/** What the line holds after `goal:`. */
 			text: string
 			problem: string
 	  } & LineRef)
@@ -116,6 +124,7 @@ export const ISSUE_KINDS: IssueKind[] = [
 	'tag-drift',
 	'clock-overlap',
 	'reversed-clock',
+	'clock-syntax',
 	'stale-clock',
 	'outside-day',
 	'day-marks',
@@ -134,6 +143,7 @@ export const ISSUE_TITLES: Record<IssueKind, string> = {
 	'tag-drift': 'Tags differ between notes',
 	'clock-overlap': 'Overlapping clocks',
 	'reversed-clock': 'Clock ending before it starts',
+	'clock-syntax': 'Clock line not understood',
 	'stale-clock': 'Clock still running in a past note',
 	'outside-day': 'Clock outside the start and end of day',
 	'day-marks': 'Day without a start or end',
@@ -203,6 +213,7 @@ export function issueKey(issue: TaskIssue): string {
 				issue.name,
 				tagSetsSignature(issue.tagSets),
 			])
+		case 'clock-syntax':
 		case 'goal-syntax':
 			return JSON.stringify([issue.kind, issue.name, issue.path, issue.text])
 		case 'unit-drift':
@@ -417,7 +428,8 @@ export function detectIssues(index: VaultTaskIndex, now: Date): TaskIssue[] {
 			...reversedClocks(name, occurrences),
 			...staleClocks(name, occurrences, latestNote, now),
 			...outsideDay(name, occurrences),
-			...goalSyntax(name, occurrences),
+			...malformedLines('clock-syntax', name, occurrences),
+			...malformedLines('goal-syntax', name, occurrences),
 			...goalResults(name, occurrences)
 		)
 	}
@@ -477,6 +489,8 @@ export function describeIssue(issue: TaskIssue): string {
 			return `Still running since ${formatLocalDateTime(issue.start).replace('T', ' ')} in ${noteName(issue.path)}`
 		case 'outside-day':
 			return `${issue.side === 'before-start' ? 'Before the start of day' : 'After the end of day'} in ${noteName(issue.path)}`
+		case 'clock-syntax':
+			return `Clock "${issue.text}" in ${noteName(issue.path)}: ${issue.problem}`
 		case 'goal-syntax':
 			return `Goal "${issue.text}" in ${noteName(issue.path)}: ${issue.problem}`
 		case 'unit-drift':
@@ -839,25 +853,28 @@ function outsideDay(
 	return issues
 }
 
-// ----- goals -----
+// ----- lines that cannot be read -----
 
-function goalSyntax(
+function malformedLines(
+	kind: 'clock-syntax' | 'goal-syntax',
 	name: string,
 	occurrences: VaultTaskOccurrence[]
 ): TaskIssue[] {
 	return occurrences.flatMap(({ path, task }) =>
-		task.malformedGoals.map(
-			(line): TaskIssue => ({
-				kind: 'goal-syntax',
+		(kind === 'clock-syntax' ? task.malformedClocks : task.malformedGoals).map(
+			({ lineIndex, text, problem }): TaskIssue => ({
+				kind,
 				name,
 				path,
-				lineIndex: line.lineIndex,
-				text: line.text,
-				problem: line.problem,
+				lineIndex,
+				text,
+				problem,
 			})
 		)
 	)
 }
+
+// ----- goals -----
 
 /**
  * Lines of one metric, unit and kind under a task line that each hold a

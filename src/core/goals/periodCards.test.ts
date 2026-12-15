@@ -18,6 +18,8 @@ import {
 	streakSkipLabel,
 } from './periodCards'
 
+const NOTE_DAY = new Date(2026, 7, 16)
+
 const today = new Date(2026, 7, 19, 15, 0)
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day)
 
@@ -57,36 +59,36 @@ describe('periodName', () => {
 describe('describePace', () => {
 	// Wednesday, three days of the week gone: an even 30 km is 12.86 by now.
 	const card = (line: string) =>
-		goalCards(parseTasks(['- [ ] Run', `  ${line}`]), today, false, {
+		goalCards(parseTasks(['- [ ] Run', `  ${line}`], NOTE_DAY), today, false, {
 			...MONDAY_WEEKS,
 			notes: [],
 			date: today,
 		})[0]!
 
 	it('says whether a total keeps pace with its target', () => {
-		expect(describePace(card('[goal::distance 22/30 km @week]'))).toBe(
+		expect(describePace(card('goal: distance 22/30 km @week'))).toBe(
 			'22 km of 30 km · on pace (expected 12.86 km)'
 		)
-		expect(describePace(card('[goal::distance 9/30 km @week]'))).toBe(
+		expect(describePace(card('goal: distance 9/30 km @week'))).toBe(
 			'9 km of 30 km · behind pace by 3.86 km'
 		)
 	})
 
 	it('tells a limit what an even pace would have used', () => {
-		expect(describePace(card('[goal::<7h @week]'))).toBe(
+		expect(describePace(card('goal: <7h @week'))).toBe(
 			'0m of at most 7h · an even pace would have used 3h'
 		)
 	})
 
 	it('counts days for a yes/no goal, and has nothing to say on a day', () => {
-		expect(describePace(card('[goal::stretched yes/yes 7x @week]'))).toBe(
+		expect(describePace(card('goal: stretched yes/yes 7x @week'))).toBe(
 			'1 day of 7 days · behind pace by 2 days'
 		)
-		expect(describePace(card('[goal::distance 9/30 km]'))).toBeNull()
+		expect(describePace(card('goal: distance 9/30 km'))).toBeNull()
 	})
 
 	it('drops the pace once the goal is reached', () => {
-		expect(describePace(card('[goal::distance 31/30 km @week]'))).toBe(
+		expect(describePace(card('goal: distance 31/30 km @week'))).toBe(
 			'31 km of 30 km'
 		)
 	})
@@ -94,7 +96,7 @@ describe('describePace', () => {
 
 describe('isOffPace', () => {
 	const card = (line: string) =>
-		goalCards(parseTasks(['- [ ] Run', `  ${line}`]), today, false, {
+		goalCards(parseTasks(['- [ ] Run', `  ${line}`], NOTE_DAY), today, false, {
 			...MONDAY_WEEKS,
 			notes: [],
 			date: today,
@@ -102,22 +104,22 @@ describe('isOffPace', () => {
 
 	it('flags a total short of an even pace, and a limit past it', () => {
 		// An even pace over Wednesday is 12.86 of 30 km, 3h of 7h.
-		expect(isOffPace(card('[goal::distance 9/30 km @week]'))).toBe(true)
-		expect(isOffPace(card('[goal::distance 13/30 km @week]'))).toBe(false)
-		expect(isOffPace(card('[goal::pages 4/7 @week]'))).toBe(false)
-		expect(isOffPace(card('[goal::snacks 4/<7 @week]'))).toBe(true)
-		expect(isOffPace(card('[goal::snacks 2/<7 @week]'))).toBe(false)
+		expect(isOffPace(card('goal: distance 9/30 km @week'))).toBe(true)
+		expect(isOffPace(card('goal: distance 13/30 km @week'))).toBe(false)
+		expect(isOffPace(card('goal: pages 4/7 @week'))).toBe(false)
+		expect(isOffPace(card('goal: snacks 4/<7 @week'))).toBe(true)
+		expect(isOffPace(card('goal: snacks 2/<7 @week'))).toBe(false)
 	})
 
 	it('leaves reached goals and averages alone', () => {
-		expect(isOffPace(card('[goal::distance 31/30 km @week]'))).toBe(false)
-		expect(isOffPace(card('[goal::distance 9/30 km]'))).toBe(false)
+		expect(isOffPace(card('goal: distance 31/30 km @week'))).toBe(false)
+		expect(isOffPace(card('goal: distance 9/30 km'))).toBe(false)
 	})
 })
 
 describe('paceArc', () => {
 	const card = (line: string) =>
-		goalCards(parseTasks(['- [ ] Run', `  ${line}`]), today, false, {
+		goalCards(parseTasks(['- [ ] Run', `  ${line}`], NOTE_DAY), today, false, {
 			...MONDAY_WEEKS,
 			notes: [],
 			date: today,
@@ -125,25 +127,25 @@ describe('paceArc', () => {
 
 	it('runs to where an even pace would end the fill, or leave a limit', () => {
 		// Wednesday: three of the week's seven days gone.
-		expect(paceArc(card('[goal::distance 9/30 km @week]'))).toBeCloseTo(3 / 7)
-		expect(paceArc(card('[goal::snacks 2/<7 @week]'))).toBeCloseTo(4 / 7)
+		expect(paceArc(card('goal: distance 9/30 km @week'))).toBeCloseTo(3 / 7)
+		expect(paceArc(card('goal: snacks 2/<7 @week'))).toBeCloseTo(4 / 7)
 	})
 
 	it('leaves reached goals and goals without a pace alone', () => {
-		expect(paceArc(card('[goal::distance 31/30 km @week]'))).toBeNull()
-		expect(paceArc(card('[goal::distance 9/30 km]'))).toBeNull()
-		expect(paceArc(card('[goal::distance 9 km @week]'))).toBeNull()
+		expect(paceArc(card('goal: distance 31/30 km @week'))).toBeNull()
+		expect(paceArc(card('goal: distance 9/30 km'))).toBeNull()
+		expect(paceArc(card('goal: distance 9 km @week'))).toBeNull()
 	})
 })
 
 describe('ringSplit', () => {
 	const card = (line: string, earlier: string) =>
-		goalCards(parseTasks(['- [ ] Run', `  ${line}`]), today, false, {
+		goalCards(parseTasks(['- [ ] Run', `  ${line}`], NOTE_DAY), today, false, {
 			...MONDAY_WEEKS,
 			notes: [
 				{
 					date: d(2026, 8, 18),
-					tasks: parseTasks(['- [ ] Run', `  ${earlier}`]),
+					tasks: parseTasks(['- [ ] Run', `  ${earlier}`], d(2026, 8, 18)),
 					tagGoals: [],
 				},
 			],
@@ -154,7 +156,7 @@ describe('ringSplit', () => {
 		// 6 km earlier + 9 km today = 15 of 30 km: the first fifth is earlier.
 		expect(
 			ringSplit(
-				card('[goal::distance 9/30 km @week]', '[goal::distance 6/30 km @week]')
+				card('goal: distance 9/30 km @week', 'goal: distance 6/30 km @week')
 			)
 		).toEqual({
 			earlier: 0.2,
@@ -164,9 +166,7 @@ describe('ringSplit', () => {
 	it("marks the part of a limit used up on the note's day", () => {
 		// 6 earlier + 2 today of at most 10: 2 left, the day used 2 tenths.
 		expect(
-			ringSplit(
-				card('[goal::snacks 2/<10 @week]', '[goal::snacks 6/<10 @week]')
-			)
+			ringSplit(card('goal: snacks 2/<10 @week', 'goal: snacks 6/<10 @week'))
 		).toEqual({
 			spent: 0.2,
 		})
@@ -176,29 +176,24 @@ describe('ringSplit', () => {
 		// 25 km earlier + 9 km today: past the 30 km target.
 		expect(
 			ringSplit(
-				card(
-					'[goal::distance 9/30 km @week]',
-					'[goal::distance 25/30 km @week]'
-				)
+				card('goal: distance 9/30 km @week', 'goal: distance 25/30 km @week')
 			)
 		).toBeNull()
 	})
 
 	it('has nothing to split on a day or where days do not add up', () => {
 		expect(
-			ringSplit(card('[goal::distance 9/30 km]', '[goal::distance 6/30 km]'))
+			ringSplit(card('goal: distance 9/30 km', 'goal: distance 6/30 km'))
 		).toBeNull()
 		expect(
-			ringSplit(
-				card('[goal::distance 9 km @week]', '[goal::distance 6 km @week]')
-			)
+			ringSplit(card('goal: distance 9 km @week', 'goal: distance 6 km @week'))
 		).toBeNull()
 	})
 })
 
 describe('period card wording', () => {
 	const card = (line: string) =>
-		goalCards(parseTasks(['- [ ] Run', `  ${line}`]), today, false, {
+		goalCards(parseTasks(['- [ ] Run', `  ${line}`], NOTE_DAY), today, false, {
 			...MONDAY_WEEKS,
 			notes: [],
 			date: today,
@@ -215,59 +210,58 @@ describe('period card wording', () => {
 	})
 
 	it('names the period in the title, a yes/no goal counting its days', () => {
-		const distance = card('[goal::distance 8/30 km @week]')
+		const distance = card('goal: distance 8/30 km @week')
 		expect(periodTitle('distance', distance, 'this week', false)).toBe(
 			'distance · this week'
 		)
 		expect(periodTitle('distance', distance, 'this week', true)).toBe(
 			'distance'
 		)
-		const stretched = card('[goal::stretched yes/yes 3x @week]')
+		const stretched = card('goal: stretched yes/yes 3x @week')
 		expect(periodTitle('stretched', stretched, 'this week', false)).toBe(
 			'stretched · 1 of 3 this week'
 		)
-		expect(
-			periodTitle('pages', card('[goal::pages 3/30]'), 'today', false)
-		).toBe('pages')
+		expect(periodTitle('pages', card('goal: pages 3/30'), 'today', false)).toBe(
+			'pages'
+		)
 	})
 
 	it("counts the period's total, saying what it is", () => {
 		expect(
-			periodCounter(card('[goal::distance 8/30 km @week]'), 'sum', 'this week')
+			periodCounter(card('goal: distance 8/30 km @week'), 'sum', 'this week')
 		).toEqual({ total: '8', help: 'Total for this week so far' })
 		expect(
-			periodCounter(card('[goal::sleep 7,5/7 h @month]'), 'average', 'May')
+			periodCounter(card('goal: sleep 7,5/7 h @month'), 'average', 'May')
 		).toEqual({ total: 'avg 7,5', help: 'Average for May so far' })
-		expect(periodCounter(card('[goal::<3h @week]'), null, 'this week')).toEqual(
-			{ total: '0m', help: 'Total for this week so far' }
-		)
+		expect(periodCounter(card('goal: <3h @week'), null, 'this week')).toEqual({
+			total: '0m',
+			help: 'Total for this week so far',
+		})
 		expect(
-			periodCounter(card('[goal::distance 8/30 km]'), 'sum', 'today')
+			periodCounter(card('goal: distance 8/30 km'), 'sum', 'today')
 		).toBeNull()
 		expect(dayCounterHelp('that day')).toBe('That day')
 	})
 
 	it("words the day's answer by outcome", () => {
-		const done = card('[goal::stretched yes/yes 3x @week]')
+		const done = card('goal: stretched yes/yes 3x @week')
 		expect(dayAnswer(done)).toBe(true)
 		expect(describeDayAnswer(done)).toBe('Done')
-		expect(describeDayAnswer(card('[goal::stretched /yes 3x @week]'))).toBe(
+		expect(describeDayAnswer(card('goal: stretched /yes 3x @week'))).toBe(
 			'Not yet'
 		)
-		expect(describeDayAnswer(card('[goal::snacks no/no 2x @week]'))).toBe(
-			'Kept'
-		)
-		expect(describeDayAnswer(card('[goal::snacks yes/no 2x @week]'))).toBe(
+		expect(describeDayAnswer(card('goal: snacks no/no 2x @week'))).toBe('Kept')
+		expect(describeDayAnswer(card('goal: snacks yes/no 2x @week'))).toBe(
 			'Slipped'
 		)
-		expect(describeDayAnswer(card('[goal::snacks /no @week]'))).toBe('On track')
+		expect(describeDayAnswer(card('goal: snacks /no @week'))).toBe('On track')
 	})
 
 	it("tells a task's daily and weekly goals of a metric apart by name", () => {
-		expect(cardName(card('[goal::distance 8/5 km]'), 'today')).toBe(
+		expect(cardName(card('goal: distance 8/5 km'), 'today')).toBe(
 			'Run · distance'
 		)
-		expect(cardName(card('[goal::distance 8/30 km @week]'), 'this week')).toBe(
+		expect(cardName(card('goal: distance 8/30 km @week'), 'this week')).toBe(
 			'Run · distance (this week)'
 		)
 	})

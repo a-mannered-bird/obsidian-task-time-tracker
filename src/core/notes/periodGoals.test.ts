@@ -16,7 +16,7 @@ const now = new Date(2026, 7, 21, 12, 0)
 
 const day = (date: number, lines: string[], tagGoals: string[] = []) => ({
 	date: new Date(2026, 7, date),
-	tasks: parseTasks(lines),
+	tasks: parseTasks(lines, new Date(2026, 7, date)),
 	tagGoals: readTagGoals(tagGoals),
 })
 
@@ -33,32 +33,32 @@ const total = (days: PeriodDay[], text: string) =>
 const week: PeriodDay[] = [
 	day(17, [
 		'- [x] Run #sport',
-		'  [goal::distance 8/5 km]',
-		'  [goal::distance /30 km @week]',
-		'  [goal::pace 5.2/<5.5 min/km]',
-		'  [goal::stretched yes/yes]',
-		'  [clock::2026-08-17T07:00:00--2026-08-17T07:45:00]',
+		'  goal: distance 8/5 km',
+		'  goal: distance /30 km @week',
+		'  goal: pace 5.2/<5.5 min/km',
+		'  goal: stretched yes/yes',
+		'  clock: 07:00 - 07:45',
 	]),
 	// A rest day: the task without a result, a run left unanswered.
-	day(18, ['- [ ] Run #sport', '  [goal::distance /30 km @week]']),
+	day(18, ['- [ ] Run #sport', '  goal: distance /30 km @week']),
 	day(
 		19,
 		[
 			'- [x] Run #sport',
-			'  [goal::distance 12/35 km @week]',
-			'  [goal::pace 5.6/<5.5 min/km]',
-			'  [goal::stretched no/yes]',
-			'  [goal::stretched yes/yes]',
-			'  [clock::2026-08-19T18:00:00--2026-08-19T19:00:00]',
+			'  goal: distance 12/35 km @week',
+			'  goal: pace 5.6/<5.5 min/km',
+			'  goal: stretched no/yes',
+			'  goal: stretched yes/yes',
+			'  clock: 18:00 - 19:00',
 			'- [x] Write #work',
-			'  [clock::2026-08-19T09:00:00--2026-08-19T11:00:00]',
+			'  clock: 09:00 - 11:00',
 		],
 		['#work 10h @week']
 	),
 	// No goal line at all, but a clock running until now.
 	day(
 		21,
-		['- [ ] Run #sport', '  [clock::2026-08-21T11:30:00]'],
+		['- [ ] Run #sport', '  clock: 11:30 - now'],
 		['#work 12h @week', '#work 2h']
 	),
 ]
@@ -121,8 +121,8 @@ describe('taskPeriodTarget', () => {
 
 	it('is null when the latest line has no target', () => {
 		const days = [
-			day(17, ['- [ ] Run', '  [goal::distance /30 km @week]']),
-			day(18, ['- [ ] Run', '  [goal::distance 4 km @week]']),
+			day(17, ['- [ ] Run', '  goal: distance /30 km @week']),
+			day(18, ['- [ ] Run', '  goal: distance 4 km @week']),
 		]
 		expect(
 			taskPeriodTarget(days, 'Run', goal('distance /30 km @week'))

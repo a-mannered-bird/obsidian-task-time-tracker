@@ -15,13 +15,15 @@ import {
 	typeSoundChain,
 } from './goalSounds'
 
+const NOTE_DAY = new Date(2026, 7, 16)
+
 const date = new Date(2026, 7, 16)
 const noon = new Date(2026, 7, 16, 12)
 
 function crossings(before: string[], after: string[]) {
 	const cards = (lines: string[]) =>
 		noteGoalCards(
-			{ date, dayEnd: null, tasks: parseTasks(lines), tagGoals: [] },
+			{ date, dayEnd: null, tasks: parseTasks(lines, NOTE_DAY), tagGoals: [] },
 			noon,
 			NO_OTHER_NOTES
 		)
@@ -32,23 +34,23 @@ function crossings(before: string[], after: string[]) {
 const both = crossings(
 	[
 		'- [ ] Read',
-		'      [goal::pages 20/30]',
+		'      goal: pages 20/30',
 		'- [ ] Snacks',
-		'      [goal::cookies 2/<2]',
+		'      goal: cookies 2/<2',
 	],
 	[
 		'- [ ] Read',
-		'      [goal::pages 30/30]',
+		'      goal: pages 30/30',
 		'- [ ] Snacks',
-		'      [goal::cookies 3/<2]',
+		'      goal: cookies 3/<2',
 	]
 )
 
 describe('alertSound', () => {
 	it('plays the sound chosen for the type crossed', () => {
 		const reached = crossings(
-			['- [ ] Read', '      [goal::pages 20/30]'],
-			['- [ ] Read', '      [goal::pages 30/30]']
+			['- [ ] Read', '      goal: pages 20/30'],
+			['- [ ] Read', '      goal: pages 30/30']
 		)
 		expect(
 			alertSound(
@@ -99,8 +101,8 @@ describe("alertSound with goals' own sounds", () => {
 
 	it("plays a goal's own sound, even when its type is muted", () => {
 		const reached = crossings(
-			['- [ ] Read', '      [goal::pages 20/30]'],
-			['- [ ] Read', '      [goal::pages 30/30]']
+			['- [ ] Read', '      goal: pages 20/30'],
+			['- [ ] Read', '      goal: pages 30/30']
 		)
 		const own = [{ key: read, sound: 'harp' as const }]
 		expect(alertSound(reached, false, DEFAULT_TYPE_SOUNDS, own)).toEqual([
@@ -119,15 +121,15 @@ describe("alertSound with goals' own sounds", () => {
 		const two = crossings(
 			[
 				'- [ ] Read',
-				'      [goal::pages 20/30]',
+				'      goal: pages 20/30',
 				'- [ ] Write',
-				'      [goal::words 100/500]',
+				'      goal: words 100/500',
 			],
 			[
 				'- [ ] Read',
-				'      [goal::pages 30/30]',
+				'      goal: pages 30/30',
 				'- [ ] Write',
-				'      [goal::words 500/500]',
+				'      goal: words 500/500',
 			]
 		)
 		const write = two[1]!.card.key
@@ -195,8 +197,8 @@ describe('soundSections', () => {
 describe('custom sounds in the choices', () => {
 	const ding = { id: 'custom:ding' as const, path: 'Sounds/Ding.mp3' }
 	const reached = crossings(
-		['- [ ] Read', '      [goal::pages 20/30]'],
-		['- [ ] Read', '      [goal::pages 30/30]']
+		['- [ ] Read', '      goal: pages 20/30'],
+		['- [ ] Read', '      goal: pages 30/30']
 	)
 	const read = reached[0]!.card.key
 

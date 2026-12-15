@@ -29,7 +29,7 @@ async function waitForChange(before: string): Promise<string> {
 }
 
 function clockLines(content: string): string[] {
-	return content.split('\n').filter((line) => line.includes('[clock::'))
+	return content.split('\n').filter((line) => line.includes(' clock:'))
 }
 
 function noticeTexts(): Promise<string[]> {
@@ -74,8 +74,8 @@ describe('goal warnings', function () {
 
 	it('warns before a limit when a clock starts inside it, and stops the clock', async function () {
 		let content = '- [ ] Social media\n'
-		content += '      [goal::<30m]\n'
-		content += `      [clock::${today.date}T07:00:00--${today.date}T07:27:00]\n`
+		content += '      goal: <30m\n'
+		content += `      clock: 07:00 - 07:27\n`
 		await obsidianPage.write(today.path, content)
 		await obsidianPage.openFile(today.path)
 
@@ -90,10 +90,7 @@ describe('goal warnings', function () {
 		).toHaveText(expect.stringContaining('Social media'))
 		await browser.keys('Enter')
 		content = await waitForChange(content)
-		assert.match(
-			clockLines(content)[1] ?? '',
-			new RegExp(`^ {6}\\[clock::${today.date}T\\d\\d:\\d\\d:\\d\\d\\]$`)
-		)
+		assert.match(clockLines(content)[1] ?? '', /^ {6}clock: \d\d:\d\d - now$/)
 
 		// 27 of the 30 minutes used: inside the default warning, 5m before.
 		const warning = noticeWith('3m left:')
@@ -104,15 +101,12 @@ describe('goal warnings', function () {
 
 		await clickNoticeButton(warning, 'Stop clock')
 		content = await waitForChange(content)
-		const time = `${today.date}T\\d\\d:\\d\\d:\\d\\d`
 		assert.deepStrictEqual(clockLines(content).length, 2)
-		assert.strictEqual(
-			clockLines(content)[0],
-			`      [clock::${today.date}T07:00:00--${today.date}T07:27:00]`
-		)
+		assert.strictEqual(clockLines(content)[0], '      clock: 07:00 - 07:27')
 		assert.match(
 			clockLines(content)[1] ?? '',
-			new RegExp(`^ {6}\\[clock::${time}--${time}\\]$`)
+			// Stopped within the minute it started in, its end has seconds.
+			/^ {6}clock: \d\d:\d\d - \d\d:\d\d(:\d\d)?$/
 		)
 		await expect(noticeWith('Stopped')).toBeDisplayed()
 		const texts = await noticeTexts()
@@ -125,7 +119,7 @@ describe('goal warnings', function () {
 	it("gives a goal warnings of its own, none, then its kind's again", async function () {
 		await obsidianPage.write(
 			today.path,
-			'- [ ] Social media\n      [goal::<30m]\n'
+			'- [ ] Social media\n      goal: <30m\n'
 		)
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Goals')
@@ -207,8 +201,8 @@ describe('goal warnings', function () {
 
 	it('also tells the system while Obsidian is in the background', async function () {
 		let content = '- [ ] Social media\n'
-		content += '      [goal::<30m]\n'
-		content += `      [clock::${today.date}T07:00:00--${today.date}T07:27:00]\n`
+		content += '      goal: <30m\n'
+		content += `      clock: 07:00 - 07:27\n`
 		await obsidianPage.write(today.path, content)
 		await obsidianPage.openFile(today.path)
 		// A stand-in for the system's notifications, and a window in the

@@ -21,18 +21,18 @@ const NOTES: Record<string, string> = {
 		'  - "#sport 1h"',
 		'---',
 		'- [ ] Run',
-		'      [goal::distance 8/10 km]',
-		'      [goal::pace 5.2/<6 min/km]',
+		'      goal: distance 8/10 km',
+		'      goal: pace 5.2/<6 min/km',
 		'- [ ] Deep work',
-		'      [goal::2h]',
-		'      [clock::2026-08-03T09:00:00--2026-08-03T09:45:00]',
+		'      goal: 2h',
+		'      clock: 09:00 - 09:45',
 	].join('\n'),
 	'2026-08-01.md': [
 		'- [ ] Run',
-		'      [goal::distance 3/5 mi]',
+		'      goal: distance 3/5 mi',
 		'- [ ] Deep work',
-		'      [goal::2h]',
-		'      [clock::2026-08-01T09:00:00--2026-08-01T10:00:00]',
+		'      goal: 2h',
+		'      clock: 09:00 - 10:00',
 	].join('\n'),
 	'2026-08-02.md': [
 		'---',
@@ -41,10 +41,10 @@ const NOTES: Record<string, string> = {
 		'  - "#sport 1h"',
 		'---',
 		'- [ ] Run',
-		'      [goal::distance 5/10 km]',
-		'      [goal::pace 5.5/<6 min/km]',
+		'      goal: distance 5/10 km',
+		'      goal: pace 5.5/<6 min/km',
 		'- [ ] Bike',
-		'      [goal::distance /20 km]',
+		'      goal: distance /20 km',
 	].join('\n'),
 }
 
@@ -140,18 +140,18 @@ describe('metricInfos', () => {
 					'  - "#sport 5h @week"',
 					'---',
 					'- [ ] Run',
-					'      [goal::distance 8/10 km]',
-					'      [goal::distance /30 km @week]',
-					'      [goal::1h @month]',
+					'      goal: distance 8/10 km',
+					'      goal: distance /30 km @week',
+					'      goal: 1h @month',
 					'- [ ] Stretch',
-					'      [goal::stretched yes/yes]',
-					'      [goal::stretched /yes 3x @week]',
+					'      goal: stretched yes/yes',
+					'      goal: stretched /yes 3x @week',
 				].join('\n'),
 				// A result written on two lines, the day's counting.
 				'2026-08-04.md': [
 					'- [ ] Run',
-					'      [goal::distance 5/10 km]',
-					'      [goal::distance 7/30 km @week]',
+					'      goal: distance 5/10 km',
+					'      goal: distance 7/30 km @week',
 				].join('\n'),
 			}).source
 		)
@@ -256,9 +256,9 @@ describe('yes/no metrics', () => {
 	it('counts the yes answers out of the goal lines, without units', async () => {
 		const [snacks] = (
 			await checkNotes({
-				'2026-08-01.md': '- [ ] Evening\n      [goal::snacks yes/no]',
-				'2026-08-02.md': '- [ ] Evening\n      [goal::snacks no/no]',
-				'2026-08-03.md': '- [ ] Evening\n      [goal::snacks yes/no]',
+				'2026-08-01.md': '- [ ] Evening\n      goal: snacks yes/no',
+				'2026-08-02.md': '- [ ] Evening\n      goal: snacks no/no',
+				'2026-08-03.md': '- [ ] Evening\n      goal: snacks yes/no',
 			})
 		).filter((info) => info.kind === 'metric')
 		expect(snacks).toMatchObject({ checkLines: 3, yesCount: 2, units: [] })
@@ -272,8 +272,8 @@ describe('yes/no metrics', () => {
 	it('is no yes/no metric once a number line uses its name', async () => {
 		const [snacks] = (
 			await checkNotes({
-				'2026-08-01.md': '- [ ] Evening\n      [goal::snacks yes/no]',
-				'2026-08-02.md': '- [ ] Evening\n      [goal::snacks 2/<0]',
+				'2026-08-01.md': '- [ ] Evening\n      goal: snacks yes/no',
+				'2026-08-02.md': '- [ ] Evening\n      goal: snacks 2/<0',
 			})
 		).filter((info) => info.kind === 'metric')
 		expect(isCheckMetric(snacks!)).toBe(false)

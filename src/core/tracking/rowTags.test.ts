@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { parseTasks } from 'core/model/parser'
 import { setNoteTaskTags, tagSlot, tagSuggestions } from './rowTags'
 
+const NOTE_DAY = new Date(2026, 7, 2)
+
 const mappings = [
 	{ tag: '#project', icon: 'lucide-star' },
 	{ tag: '#health', icon: 'lucide-footprints', color: 'var(--color-green)' },
@@ -56,11 +58,14 @@ describe('tagSlot', () => {
 })
 
 describe('tagSuggestions', () => {
-	const noteTasks = parseTasks([
-		'- [ ] Email #work #admin',
-		'- [ ] Gym #health',
-		'- [ ] Code review #work',
-	])
+	const noteTasks = parseTasks(
+		[
+			'- [ ] Email #work #admin',
+			'- [ ] Gym #health',
+			'- [ ] Code review #work',
+		],
+		NOTE_DAY
+	)
 
 	it("offers the note's tags first, then the vault's, without the line's own", () => {
 		expect(
@@ -72,7 +77,7 @@ describe('tagSuggestions', () => {
 describe('setNoteTaskTags', () => {
 	const content = [
 		'- [ ] Email #work #admin',
-		'      [clock::2026-08-02T09:00:00--2026-08-02T09:25:00]',
+		'      clock: 09:00 - 09:25',
 		'- [ ] Emails #admin',
 	].join('\n')
 
@@ -81,7 +86,7 @@ describe('setNoteTaskTags', () => {
 			setNoteTaskTags(content, 'Email', ['#work', '#focus'])?.split('\n')
 		).toEqual([
 			'- [ ] Email #work #focus',
-			'      [clock::2026-08-02T09:00:00--2026-08-02T09:25:00]',
+			'      clock: 09:00 - 09:25',
 			'- [ ] Emails #admin',
 		])
 	})

@@ -194,24 +194,29 @@ export function describeRetime(
 
 /**
  * The note with the hand-off moved to `at`: the stopped clocks end there,
- * the started ones begin there. Null when one of them is gone or no longer
- * as the action left it.
+ * the started ones begin there. `moved` is the hand-off as the note now
+ * holds it. Null when one of its clocks is gone or no longer as the action
+ * left it.
  */
 export function moveHandOff(
 	content: string,
+	day: Date,
 	handOff: HandOff,
 	at: Date
-): string | null {
-	const note = new TaskNote(content)
+): { content: string; moved: HandOff } | null {
+	const note = new TaskNote(content, day)
+	const moved: HandOff = { stopped: [], started: [] }
 	for (const key of handOff.stopped) {
 		const clock = note.findClock(key)
 		if (!clock) return null
-		note.setClockTimes(clock, { start: clock.start, end: at })
+		const times = note.setClockTimes(clock, { start: clock.start, end: at })
+		moved.stopped.push({ ...key, ...times, end: times.end ?? at })
 	}
 	for (const key of handOff.started) {
 		const clock = note.findClock(key)
 		if (!clock) return null
-		note.setClockTimes(clock, { start: at, end: null })
+		const times = note.setClockTimes(clock, { start: at, end: null })
+		moved.started.push({ ...key, ...times })
 	}
-	return note.toString()
+	return { content: note.toString(), moved }
 }

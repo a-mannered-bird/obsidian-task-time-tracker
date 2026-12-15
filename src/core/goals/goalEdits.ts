@@ -135,10 +135,11 @@ function withAchievedOf<T extends NamedGoal>(goal: T, from: NamedGoal): T {
  */
 export function updateGoal(
 	content: string,
+	day: Date,
 	key: GoalKey,
 	update: (goal: Goal) => Goal
 ): string | null {
-	const note = new TaskNote(content)
+	const note = new TaskNote(content, day)
 	const task = note.findTask(key.taskName)
 	const line = task ? findGoal(task, key) : undefined
 	if (!task || !line) return null
@@ -168,8 +169,12 @@ export function updateGoal(
  * The note without the goal line; null when it is gone. A day's result on
  * it moves to the next period's line of the metric, which holds none.
  */
-export function removeGoal(content: string, key: GoalKey): string | null {
-	const note = new TaskNote(content)
+export function removeGoal(
+	content: string,
+	day: Date,
+	key: GoalKey
+): string | null {
+	const note = new TaskNote(content, day)
 	const task = note.findTask(key.taskName)
 	const line = task ? findGoal(task, key) : undefined
 	if (!task || !line) return null
@@ -214,10 +219,11 @@ export type GoalTarget = { name: string; tags: string[]; goals: Goal[] }
  */
 export function setGoals(
 	content: string,
+	day: Date,
 	target: GoalTarget,
 	goals: Goal[]
 ): string {
-	const note = new TaskNote(content)
+	const note = new TaskNote(content, day)
 	if (!note.findTask(target.name)) {
 		note.insertTask(target.name, target.tags, target.goals)
 	}

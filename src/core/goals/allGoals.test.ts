@@ -33,7 +33,7 @@ function cards(
 		{
 			date,
 			dayEnd,
-			tasks: parseTasks(lines),
+			tasks: parseTasks(lines, date),
 			tagGoals: readTagGoals(tagGoals),
 		},
 		now,
@@ -67,10 +67,10 @@ describe('countedInAllGoals', () => {
 		const day = cards(
 			[
 				'- [ ] Run',
-				'      [goal::distance 3/10 km]',
-				'      [goal::1h]',
+				'      goal: distance 3/10 km',
+				'      goal: 1h',
 				'- [ ] Read',
-				'      [goal::pages 30/30]',
+				'      goal: pages 30/30',
 			],
 			{ tagGoals: ['#work 6h'] }
 		)
@@ -87,9 +87,9 @@ describe('countedInAllGoals', () => {
 	it('makes a day whose other goals are reached all reached', () => {
 		const day = cards([
 			'- [ ] Run',
-			'      [goal::distance 3/10 km]',
+			'      goal: distance 3/10 km',
 			'- [ ] Read',
-			'      [goal::pages 30/30]',
+			'      goal: pages 30/30',
 		])
 		expect(allGoalsState(day)).toBe('open')
 		const leftOut = [{ taskName: 'Run', metric: 'distance', unit: 'km' }]
@@ -99,11 +99,11 @@ describe('countedInAllGoals', () => {
 		const day = cards(
 			[
 				'- [ ] Run',
-				'      [goal::distance 3/30 km @week]',
-				'      [goal::5h @month]',
+				'      goal: distance 3/30 km @week',
+				'      goal: 5h @month',
 				'- [ ] Read',
-				'      [goal::pages 30/30]',
-				'      [goal::books /20 @year]',
+				'      goal: pages 30/30',
+				'      goal: books /20 @year',
 			],
 			{ tagGoals: ['#work 30h @week'] }
 		)
@@ -116,7 +116,7 @@ describe('countedInAllGoals', () => {
 describe('allGoalsState', () => {
 	it('is open without goals, or with only goals without a target', () => {
 		expect(allGoalsState([])).toBe('open')
-		expect(allGoalsState(cards(['- [ ] Read', '      [goal::pages 30]']))).toBe(
+		expect(allGoalsState(cards(['- [ ] Read', '      goal: pages 30']))).toBe(
 			'open'
 		)
 	})
@@ -126,8 +126,8 @@ describe('allGoalsState', () => {
 			allGoalsState(
 				cards([
 					'- [ ] Read',
-					'      [goal::pages 30]',
-					'      [goal::chapters 2/2]',
+					'      goal: pages 30',
+					'      goal: chapters 2/2',
 				])
 			)
 		).toBe('reached')
@@ -136,8 +136,8 @@ describe('allGoalsState', () => {
 	it('counts tag goals', () => {
 		const lines = [
 			'- [ ] Write #work',
-			'      [goal::words 500/500]',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+			'      goal: words 500/500',
+			'      clock: 09:00 - 10:00',
 		]
 		expect(allGoalsState(cards(lines, { tagGoals: ['#work 2h'] }))).toBe('open')
 		expect(allGoalsState(cards(lines, { tagGoals: ['#work 1h'] }))).toBe(
@@ -148,9 +148,9 @@ describe('allGoalsState', () => {
 	it('waits for the end of the day to count the limits as held', () => {
 		const lines = [
 			'- [ ] Read',
-			'      [goal::pages 30/30]',
+			'      goal: pages 30/30',
 			'- [ ] Snacks',
-			'      [goal::cookies 1/<2]',
+			'      goal: cookies 1/<2',
 		]
 		expect(allGoalsState(cards(lines))).toBe('limits-open')
 		expect(allGoalsState(cards(lines, ended))).toBe('reached')
@@ -161,16 +161,16 @@ describe('allGoalsState', () => {
 			allGoalsState(
 				cards([
 					'- [ ] Read',
-					'      [goal::pages 30/30]',
+					'      goal: pages 30/30',
 					'- [ ] Snacks',
-					'      [goal::cookies 3/<2]',
+					'      goal: cookies 3/<2',
 				])
 			)
 		).toBe('open')
 	})
 
 	it('is open under limits alone until the day ends', () => {
-		const lines = ['- [ ] Snacks', '      [goal::cookies 1/<2]']
+		const lines = ['- [ ] Snacks', '      goal: cookies 1/<2']
 		expect(allGoalsState(cards(lines))).toBe('open')
 		expect(allGoalsState(cards(lines, ended))).toBe('reached')
 	})
@@ -179,16 +179,16 @@ describe('allGoalsState', () => {
 describe('goalAlert', () => {
 	const run = (distance: number) => [
 		'- [ ] Run',
-		`      [goal::distance ${distance}/10 km]`,
+		`      goal: distance ${distance}/10 km`,
 	]
 	const write = (end: string) => [
 		'- [ ] Write',
-		'      [goal::1h]',
-		`      [clock::2026-08-16T09:00:00--2026-08-16T${end}:00]`,
+		'      goal: 1h',
+		`      clock: 09:00 - ${end}`,
 	]
 	const snacks = (cookies: number) => [
 		'- [ ] Snacks',
-		`      [goal::cookies ${cookies}/<2]`,
+		`      goal: cookies ${cookies}/<2`,
 	]
 
 	it('celebrates the last goal reached, in place of its own notice', () => {
@@ -236,7 +236,7 @@ describe('goalAlert', () => {
 		const added = (laps: number) => [
 			...run(10),
 			'- [ ] Swim',
-			`      [goal::laps ${laps}/20]`,
+			`      goal: laps ${laps}/20`,
 		]
 		expect(alert(cards(run(10)), cards(added(0))).celebrates).toBe(false)
 		expect(alert(cards(added(0)), cards(added(20))).celebrates).toBe(true)
@@ -284,14 +284,9 @@ describe('goalAlert', () => {
 
 	it("keeps the chime and notice of a week's goal reached on a perfect day", () => {
 		const work = (end: string) =>
-			cards(
-				[
-					...run(10),
-					'- [ ] Write #work',
-					`      [clock::2026-08-16T09:00:00--2026-08-16T${end}:00]`,
-				],
-				{ tagGoals: ['#work 1h @week'] }
-			)
+			cards([...run(10), '- [ ] Write #work', `      clock: 09:00 - ${end}`], {
+				tagGoals: ['#work 1h @week'],
+			})
 		const { sound, notices, celebrates } = alert(work('09:50'), work('10:00'))
 		expect(celebrates).toBe(false)
 		expect(sound).toEqual(['chime'])
@@ -299,8 +294,7 @@ describe('goalAlert', () => {
 	})
 
 	it("celebrates the day's last goal, a week's reached with it keeping its notice", () => {
-		const both = (end: string) =>
-			cards([...write(end), '      [goal::1h @week]'])
+		const both = (end: string) => cards([...write(end), '      goal: 1h @week'])
 		const { notices, celebrates } = alert(both('09:50'), both('10:00'))
 		expect(celebrates).toBe(true)
 		expect(notices.map(({ card }) => card.goal.period)).toEqual(['week'])
@@ -318,24 +312,24 @@ describe('goalAlert', () => {
 
 const mixed = [
 	'- [ ] Read #leisure',
-	'      [goal::pages 30/30]',
-	'      [goal::chapters 2/2]',
+	'      goal: pages 30/30',
+	'      goal: chapters 2/2',
 	'- [ ] Snacks',
-	'      [goal::cookies 1/<2]',
+	'      goal: cookies 1/<2',
 ]
 
 describe('goalAlert when a target is removed', () => {
 	const before = cards([
 		'- [ ] Run',
-		'      [goal::distance 10/10 km]',
+		'      goal: distance 10/10 km',
 		'- [ ] Read',
-		'      [goal::pages 5/30]',
+		'      goal: pages 5/30',
 	])
 	const after = cards([
 		'- [ ] Run',
-		'      [goal::distance 10/10 km]',
+		'      goal: distance 10/10 km',
 		'- [ ] Read',
-		'      [goal::pages 5]',
+		'      goal: pages 5',
 	])
 	const read = after.filter((card) => card.key.taskName === 'Read')
 	const released = (options: { leftOut?: GoalKey[] } = {}) =>
@@ -361,9 +355,9 @@ describe('goalAlert when a target is removed', () => {
 	it('waits for the end of a day left with only limits', () => {
 		const lines = [
 			'- [ ] Snacks',
-			'      [goal::cookies 1/<2]',
+			'      goal: cookies 1/<2',
 			'- [ ] Read',
-			'      [goal::pages 5]',
+			'      goal: pages 5',
 		]
 		const alertOn = (dayEnded: boolean) => {
 			const now = cards(lines, dayEnded ? ended : {})
@@ -383,8 +377,8 @@ describe('goalAlert when a target is removed', () => {
 describe('goalAlert on yes/no goals', () => {
 	const evening = (stretched: string, snacks: string) => [
 		'- [ ] Evening',
-		`      [goal::stretched ${stretched}/yes]`,
-		`      [goal::snacks ${snacks}/no]`,
+		`      goal: stretched ${stretched}/yes`,
+		`      goal: snacks ${snacks}/no`,
 	]
 
 	it('celebrates the last goal to do once done, an avoidance on track', () => {
@@ -427,7 +421,7 @@ describe('goalAlert on yes/no goals', () => {
 describe('describeAllGoals', () => {
 	it('says nothing while a goal is open', () => {
 		expect(
-			describeAllGoals(cards(['- [ ] Read', '      [goal::pages 3/30]']))
+			describeAllGoals(cards(['- [ ] Read', '      goal: pages 3/30']))
 		).toBe(null)
 	})
 
@@ -448,8 +442,8 @@ describe('describeAllGoals', () => {
 	it('speaks of limits on a day with nothing else', () => {
 		const lines = [
 			'- [ ] Snacks',
-			'      [goal::cookies 1/<2]',
-			'      [goal::sodas 0/<1]',
+			'      goal: cookies 1/<2',
+			'      goal: sodas 0/<1',
 		]
 		expect(describeAllGoals(cards(lines, ended))?.title).toBe(
 			'All 2 limits held'
@@ -464,11 +458,7 @@ describe('reachedBadges', () => {
 		cookies: { icon: 'lucide-cookie', color: 'brown' },
 	}
 	const work = [{ tag: '#work', icon: 'lucide-briefcase', color: 'green' }]
-	const lines = [
-		...mixed,
-		'- [ ] Write #work',
-		'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-	]
+	const lines = [...mixed, '- [ ] Write #work', '      clock: 09:00 - 10:00']
 	const tagGoals = ['#work 1h']
 
 	it('gathers the goals sharing an icon, in the first color, tag goals last', () => {
@@ -502,13 +492,13 @@ describe('describeCelebration', () => {
 		plainNoticeText(describeCelebration(shown, streak) ?? '')
 
 	it('names the goal when there is only one', () => {
-		expect(
-			notice(cards(['- [ ] Run', '      [goal::distance 10/10 km]']))
-		).toBe('🎉 Goal of the day reached: "Run" · distance 10/10 km.')
+		expect(notice(cards(['- [ ] Run', '      goal: distance 10/10 km']))).toBe(
+			'🎉 Goal of the day reached: "Run" · distance 10/10 km.'
+		)
 	})
 
 	it('tells the streak from its second day on', () => {
-		const run = cards(['- [ ] Run', '      [goal::distance 10/10 km]'])
+		const run = cards(['- [ ] Run', '      goal: distance 10/10 km'])
 		expect(notice(run, 5)).toBe(
 			'🎉 Goal of the day reached: "Run" · distance 10/10 km. 5 perfect days in a row.'
 		)
@@ -525,9 +515,9 @@ describe('describeGroupReached', () => {
 	it('heads a period group with the goals reached in it', () => {
 		const week = cards([
 			'- [ ] Run',
-			'      [goal::distance 31/30 km @week]',
-			'      [goal::swims /3 @week]',
-			'      [goal::notes 4 @week]',
+			'      goal: distance 31/30 km @week',
+			'      goal: swims /3 @week',
+			'      goal: notes 4 @week',
 		])
 		expect(describeGroupReached('this week', week)).toBe(
 			'This week · 1 of 2 reached'

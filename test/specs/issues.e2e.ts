@@ -89,7 +89,7 @@ describe('issues in the daily view', function () {
 				'day_start: 2026-08-02T08:00:00',
 				'---',
 				'- [ ] Email',
-				'      [clock::2026-08-02T09:00:00--2026-08-02T10:00:00]',
+				'      clock: 09:00 - 10:00',
 			].join('\n')
 		)
 		await obsidianPage.write(
@@ -100,7 +100,7 @@ describe('issues in the daily view', function () {
 				'day_end: 2026-08-03T18:00:00',
 				'---',
 				'- [ ] Email',
-				'      [clock::2026-08-03T09:00:00--2026-08-03T10:00:00]',
+				'      clock: 09:00 - 10:00',
 			].join('\n')
 		)
 		const before = await obsidianPage.read('2026-08-01.md')
@@ -213,12 +213,9 @@ describe('issues in the daily view', function () {
 	it('shows a goal has issues on its card', async function () {
 		await obsidianPage.write(
 			'2026-08-02.md',
-			'- [ ] Running\n      [goal::distance 3/5 mi]'
+			'- [ ] Running\n      goal: distance 3/5 mi'
 		)
-		await obsidianPage.write(
-			NOTE,
-			'- [ ] Running\n      [goal::distance 3/5 km]'
-		)
+		await obsidianPage.write(NOTE, '- [ ] Running\n      goal: distance 3/5 km')
 		await openDailyView('Goals')
 		const warning = browser.$(
 			'[role="listitem"] button[aria-label^="Issues with"]'
@@ -238,8 +235,8 @@ describe('issues in the daily view', function () {
 			NOTE,
 			[
 				'- [ ] Email',
-				'      [clock::2026-08-03T09:00:00--2026-08-03T10:30:00]',
-				'      [clock::2026-08-03T10:00:00--2026-08-03T12:00:00]',
+				'      clock: 09:00 - 10:30',
+				'      clock: 10:00 - 12:00',
 			].join('\n')
 		)
 		await openDailyView('Timeline')
@@ -259,8 +256,8 @@ describe('issues in the daily view', function () {
 	it('previews the lines before joining overlapping clocks', async function () {
 		const before = [
 			'- [ ] Gardening',
-			'      [clock::2026-08-03T09:00:00--2026-08-03T10:30:00]',
-			'      [clock::2026-08-03T10:00:00--2026-08-03T12:00:00]',
+			'      clock: 09:00 - 10:30',
+			'      clock: 10:00 - 12:00',
 		].join('\n')
 		await obsidianPage.write(NOTE, before)
 		await openDailyView('Tracker')
@@ -273,9 +270,7 @@ describe('issues in the daily view', function () {
 			'Overlapping clocks in'
 		)
 		await expect(title).toBeDisplayed()
-		await expect(preview).toHaveText(
-			expect.stringContaining('2026-08-03T09:00:00--2026-08-03T12:00:00')
-		)
+		await expect(preview).toHaveText(expect.stringContaining('09:00 - 12:00'))
 		await browser.$('button=Cancel').click()
 		await title.waitForExist({ reverse: true })
 		assert.strictEqual(await obsidianPage.read(NOTE), before)
@@ -291,10 +286,7 @@ describe('issues in the daily view', function () {
 		// 09:00–10:30 and 10:00–12:00 share half an hour: one clock of 3h.
 		assert.strictEqual(
 			await obsidianPage.read(NOTE),
-			[
-				'- [ ] Gardening',
-				'      [clock::2026-08-03T09:00:00--2026-08-03T12:00:00]',
-			].join('\n')
+			['- [ ] Gardening', '      clock: 09:00 - 12:00'].join('\n')
 		)
 		// The first table: the hidden tabs have rows without issues too.
 		await expect(
@@ -311,9 +303,9 @@ describe('issues in the daily view', function () {
 				'day_start: 2026-08-02T08:00:00',
 				'---',
 				'- [ ] Backup',
-				'      [clock::2026-08-02T05:00:00--2026-08-02T05:15:00]',
+				'      clock: 05:00 - 05:15',
 				'- [ ] Hike',
-				'      [clock::2026-08-02T06:00:00--2026-08-02T23:00:00]',
+				'      clock: 06:00 - 23:00',
 			].join('\n')
 		)
 		await openDailyView('Tracker')
@@ -321,7 +313,7 @@ describe('issues in the daily view', function () {
 		// A session of 17 hours: further out than the default zoom.
 		await openWarning('Hike', 'Unusually long session: 1', '17h')
 		await expectShownBlock('Hike, 06:00 to 23:00')
-		await expectHighlightedLine('2026-08-02T06:00:00')
+		await expectHighlightedLine('clock: 06:00')
 
 		// A quarter of an hour before the start of day: further in, the note
 		// already shown.
@@ -331,14 +323,24 @@ describe('issues in the daily view', function () {
 			'Before the start of day'
 		)
 		await expectShownBlock('Backup, 05:00 to 05:15')
-		await expectHighlightedLine('2026-08-02T05:00:00')
+		await expectHighlightedLine('clock: 05:00')
 		await expect(noticeWith('"Backup" clocked')).toBeDisplayed()
+	})
+
+	it('opens the note at a clock line it cannot read', async function () {
+		await obsidianPage.write(
+			'2026-08-02.md',
+			'- [ ] Hike\n      clock: 9h00 - 10:15\n      clock: 11:00 - 12:00'
+		)
+		await openDailyView('Tracker')
+		await openWarning('Hike', 'Clock line not understood: 1', '9h00 - 10:15')
+		await expectHighlightedLine('clock: 9h00')
 	})
 
 	it('closes Settings when a warning leads to a note', async function () {
 		await obsidianPage.write(
 			'2026-08-02.md',
-			'- [ ] Hike\n      [clock::2026-08-02T06:00:00--2026-08-02T23:00:00]'
+			'- [ ] Hike\n      clock: 06:00 - 23:00'
 		)
 		await openDailyView('Tracker')
 		const mainWindow = await browser.getWindowHandle()
@@ -355,7 +357,7 @@ describe('issues in the daily view', function () {
 		)
 		await browser.switchToWindow(mainWindow)
 		await expectShownBlock('Hike, 06:00 to 23:00')
-		await expectHighlightedLine('2026-08-02T06:00:00')
+		await expectHighlightedLine('clock: 06:00')
 	})
 
 	it('shows a clock ending before it starts on the timeline', async function () {
@@ -363,8 +365,8 @@ describe('issues in the daily view', function () {
 			'2026-08-02.md',
 			[
 				'- [ ] Chores',
-				'      [clock::2026-08-02T10:00:00--2026-08-02T10:05:00]',
-				'      [clock::2026-08-02T22:31:32--2026-08-02T22:27:22]',
+				'      clock: 10:00 - 10:05',
+				'      clock: 22:31 - 2026-08-02 22:27',
 			].join('\n')
 		)
 		await openDailyView('Tracker')
@@ -401,7 +403,7 @@ describe('issues in the daily view', function () {
 		await browser.waitUntil(
 			async () =>
 				(await obsidianPage.read('2026-08-02.md')).includes(
-					'[clock::2026-08-02T22:31:32--2026-08-02T22:32:32]'
+					'clock: 22:31 - 22:32'
 				),
 			{ timeoutMsg: 'the clock was not given its new end' }
 		)

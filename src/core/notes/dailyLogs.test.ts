@@ -9,10 +9,7 @@ describe('buildDailyLog', () => {
 		const log = buildDailyLog(
 			file,
 			new Date(2026, 7, 3),
-			[
-				'- [ ] Email #work',
-				'\t- [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
-			].join('\n'),
+			['- [ ] Email #work', '\t- clock: 09:00 - 09:30'].join('\n'),
 			{
 				day_start: '2026-08-03T08:45:00',
 				day_end: 'not a time',
@@ -34,23 +31,18 @@ describe('isDayGoingOn', () => {
 
 	it('goes on with a clock, a goal or a tag goal', () => {
 		expect(
-			isDayGoingOn(
-				log([
-					'- [ ] Email',
-					'      [clock::2026-08-03T23:30:00--2026-08-04T00:10:00]',
-				])
-			)
+			isDayGoingOn(log(['- [ ] Email', '      clock: 23:30 - 00:10']))
 		).toBe(true)
-		expect(
-			isDayGoingOn(log(['- [ ] Run', '      [goal::distance /5 km]']))
-		).toBe(true)
+		expect(isDayGoingOn(log(['- [ ] Run', '      goal: distance /5 km']))).toBe(
+			true
+		)
 		expect(isDayGoingOn(log([], { tag_goals: ['#work 6h'] }))).toBe(true)
 	})
 
 	it('ends with an end of day', () => {
 		expect(
 			isDayGoingOn(
-				log(['- [ ] Run', '      [goal::distance /5 km]'], {
+				log(['- [ ] Run', '      goal: distance /5 km'], {
 					day_end: '2026-08-03T23:15:00',
 				})
 			)

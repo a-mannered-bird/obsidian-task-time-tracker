@@ -167,6 +167,7 @@
 		'tag-drift': 'tags',
 		'clock-overlap': 'layers',
 		'reversed-clock': 'rewind',
+		'clock-syntax': 'clock-alert',
 		'stale-clock': 'alarm-clock',
 		'outside-day': 'calendar-x',
 		'goal-syntax': 'target',

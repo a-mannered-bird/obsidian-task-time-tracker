@@ -8,7 +8,7 @@ import { parseTasks } from 'core/model/parser'
 const log = (day: number, lines: string[]): DailyLog => ({
 	date: new Date(2026, 7, day),
 	file: { path: `2026-08-${day}.md` } as TFile,
-	tasks: parseTasks(lines),
+	tasks: parseTasks(lines, new Date(2026, 7, day)),
 	dayStart: null,
 	dayEnd: null,
 	tagGoals: [],
@@ -28,9 +28,9 @@ describe('latestTaskTags', () => {
 describe('loadRangeStats', () => {
 	it('reads the whole periods of the period goals set in the range', async () => {
 		const logs = [
-			log(3, ['- [ ] Read', '      [goal::pages 40/100 @month]']),
-			log(11, ['- [ ] Read', '      [goal::pages 30/100 @month]']),
-			log(28, ['- [ ] Read', '      [goal::pages 50/100 @month]']),
+			log(3, ['- [ ] Read', '      goal: pages 40/100 @month']),
+			log(11, ['- [ ] Read', '      goal: pages 30/100 @month']),
+			log(28, ['- [ ] Read', '      goal: pages 50/100 @month']),
 		]
 		const loaded = await loadRangeStats(
 			{

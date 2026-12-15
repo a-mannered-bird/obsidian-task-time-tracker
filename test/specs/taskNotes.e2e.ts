@@ -90,7 +90,7 @@ describe('task notes', function () {
 		await obsidianPage.write('Race plan.md', '# Race plan\n')
 		let content = await writeToday([
 			'- [ ] Run #sport',
-			`      [clock::${today.date}T08:00:00--${today.date}T08:55:00]`,
+			'      clock: 08:00 - 08:55',
 		])
 		await openTracker()
 
@@ -125,8 +125,9 @@ describe('task notes', function () {
 			content,
 			[
 				'- [ ] Run #sport',
-				'      [note::Good session<br>see [[Race plan]]]',
-				`      [clock::${today.date}T08:00:00--${today.date}T08:55:00]`,
+				'      note: Good session',
+				'      note: see [[Race plan]]',
+				'      clock: 08:00 - 08:55',
 				'',
 			].join('\n')
 		)
@@ -156,11 +157,7 @@ describe('task notes', function () {
 		content = await waitForChange(content)
 		assert.strictEqual(
 			content,
-			[
-				'- [ ] Run #sport',
-				`      [clock::${today.date}T08:00:00--${today.date}T08:55:00]`,
-				'',
-			].join('\n')
+			['- [ ] Run #sport', '      clock: 08:00 - 08:55', ''].join('\n')
 		)
 		await browser.waitUntil(
 			async () => !(await button('Edit note on Run').isExisting()),
@@ -176,7 +173,7 @@ describe('task notes', function () {
 			`day_start: ${today.date}T07:00:00`,
 			'---',
 			'- [ ] Run',
-			`      [clock::${today.date}T07:30:00]`,
+			'      clock: 07:30 - now',
 		])
 		await openTracker()
 
@@ -201,10 +198,10 @@ describe('task notes', function () {
 		const [task, note, clock] = content.split('\n').slice(3, 6)
 		assert.deepStrictEqual(
 			[task, note],
-			['- [x] Run', '      [note::Short one, [[Race plan]]]']
+			['- [x] Run', '      note: Short one, [[Race plan]]']
 		)
 		// Stopped now: its end is the time of the click.
-		assert.match(clock!, /^ {6}\[clock::\S+--\S+\]$/)
+		assert.match(clock!, /^ {6}clock: \d\d:\d\d - \d\d:\d\d$/)
 	})
 
 	it('asks for the note on ticking a task set to always ask', async function () {
@@ -213,7 +210,7 @@ describe('task notes', function () {
 			`day_start: ${today.date}T07:00:00`,
 			'---',
 			'- [ ] Run',
-			`      [clock::${today.date}T07:30:00]`,
+			'      clock: 07:30 - now',
 		])
 		await openTracker()
 
@@ -240,13 +237,13 @@ describe('task notes', function () {
 		await modal.$('button=Save').click()
 
 		await browser.waitUntil(
-			async () => (await obsidianPage.read(today.path)).includes('[note::'),
+			async () => (await obsidianPage.read(today.path)).includes(' note:'),
 			{ timeoutMsg: 'the note was not written' }
 		)
 		content = await obsidianPage.read(today.path)
 		assert.deepStrictEqual(content.split('\n').slice(3, 5), [
 			'- [x] Run',
-			'      [note::Asked for]',
+			'      note: Asked for',
 		])
 		await setNoteAsking([])
 	})
@@ -255,11 +252,11 @@ describe('task notes', function () {
 		const path = '2026-08-03.md'
 		const before = [
 			'- [ ] Task A #project',
-			'      [note::Slow start]',
-			'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
+			'      note: Slow start',
+			'      clock: 09:00 - 09:30',
 			'- [ ] Task B #project',
-			'      [note::Fixed the bug]',
-			'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
+			'      note: Fixed the bug',
+			'      clock: 09:15 - 09:45',
 			'- [ ] Email',
 			'',
 		].join('\n')
@@ -286,8 +283,9 @@ describe('task notes', function () {
 			await waitForChange(before, path),
 			[
 				'- [ ] Task A #project',
-				'      [note::Slow start<br>Fixed the bug]',
-				'      [clock::2026-08-03T09:00:00--2026-08-03T09:45:00]',
+				'      note: Slow start',
+				'      note: Fixed the bug',
+				'      clock: 09:00 - 09:45',
 				'- [ ] Email',
 				'',
 			].join('\n')
@@ -300,9 +298,9 @@ describe('task notes', function () {
 			`day_start: ${today.date}T07:00:00`,
 			'---',
 			'- [ ] Write',
-			`      [clock::${today.date}T08:00:00--${today.date}T09:00:00]`,
+			'      clock: 08:00 - 09:00',
 			'- [ ] Physio',
-			'      [note::Cancelled, knee pain]',
+			'      note: Cancelled, knee pain',
 			'- [ ] Call the bank',
 		])
 		await openTracker()
@@ -323,9 +321,9 @@ describe('task notes', function () {
 				'---',
 				'---',
 				'- [x] Write',
-				`      [clock::${today.date}T08:00:00--${today.date}T09:00:00]`,
+				'      clock: 08:00 - 09:00',
 				'- [ ] Physio',
-				'      [note::Cancelled, knee pain]',
+				'      note: Cancelled, knee pain',
 				'',
 			]
 		)

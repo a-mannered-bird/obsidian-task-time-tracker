@@ -16,13 +16,14 @@ tag_goals:
 ---
 
 - [ ] Write obsidian plugin #project #selfDev
-      [goal::3h]
-      [clock::2026-08-16T09:00:00--2026-08-16T10:15:00]
-      [clock::2026-08-16T14:00:00]
+      goal: 3h
+      clock: 09:00 - 10:15
+      clock: 14:00 - now
 - [x] Run #sport
-      [goal::distance 10/10 km]
-      [note::Knee hurt after 8 km<br>see [[Race plan]]]
-      [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]
+      goal: distance 10/10 km
+      note: Knee hurt after 8 km
+      note: see [[Race plan]]
+      clock: 08:00 - 08:55
 - [ ] Interruption
 ```
 
@@ -34,22 +35,34 @@ A **task** is a checkbox line, `- [ ]` or `- [x]`, followed by its name and any 
 - Tags belong to the line, not to the task: the same task can carry different tags on different days. [Task management](task-management.md) can bring them back in line.
 - Ticking a task does not stop its clock, and stopping a clock does not tick it, unless you use an action that does both (Done, the "tick" commands, End day).
 
+### Lines under a task
+
+What the plugin records about a task sits below it, on **indented lines starting with `clock:`, `goal:` or `note:`**, without a bullet.
+
+Everything else under a task is yours: sub-bullets, text, blank lines. The plugin reads past it and leaves it where it is, even when it adds or reorders its own lines. A task ends at the next checkbox, or at the first line that is not indented. A checkbox nested under a task is a task of its own.
+
 ### Clock lines
 
-A **clock line** sits right below its task (the plugin indents it, which keeps it under the task in Obsidian's list):
+- `clock: 09:00 - 10:15` is a finished clock;
+- `clock: 09:00 - now` is a clock still running.
 
-- `[clock::START]` is a clock still running;
-- `[clock::START--END]` is a finished one.
+Times are local, on a 24-hour clock, and belong to the day of the note:
 
-Times are local, `YYYY-MM-DDTHH:mm:ss`. A task can have several clock lines (several sessions in one day), and several tasks can run at the same time: the statistics count overlapping time once and show how much was shared. The plugin keeps each task's clock lines in time order whenever it edits them.
+- an end earlier than its start is on the next day: `clock: 23:30 - 00:15`;
+- a time on any other day carries its date: `clock: 2026-08-17 00:30 - 01:15` in the note of August 16, or `clock: 09:00 - 2026-08-18 10:00`;
+- seconds only show when two times would look the same: a clock stopped within the minute it started in (`clock: 09:00 - 09:00:40`), or two clocks of a task started in the same minute.
+
+As clocks take their day from the note, renaming a note to another date moves them to that day, and so does pasting one into another note.
+
+A task can have several clock lines (several sessions in one day), and several tasks can run at the same time: the statistics count overlapping time once and show how much was shared. The plugin keeps each task's clock lines in time order whenever it edits them.
 
 ### Goal lines
 
-A **goal line** sits under the task, before its clocks: `[goal::...]`. The [Goals](goals.md#goal-lines-in-the-note) page describes the syntax; in short, `[goal::3h]` is "at least 3 hours on this task", `[goal::<30m]` is "at most 30 minutes", `[goal::distance 8/10 km]` is a goal of your own with a result of 8 for a target of 10, and `[goal::snacks /no]` is a yes/no goal: "no snacks", not answered yet. `@week`, `@month` or `@year` at the end judges a goal over that period: `[goal::distance /30 km @week]`.
+A **goal line** sits under the task, before its clocks. The [Goals](goals.md#goal-lines-in-the-note) page describes the syntax; in short, `goal: 3h` is "at least 3 hours on this task", `goal: <30m` is "at most 30 minutes", `goal: distance 8/10 km` is a goal of your own with a result of 8 for a target of 10, and `goal: snacks /no` is a yes/no goal: "no snacks", not answered yet. `@week`, `@month` or `@year` at the end judges a goal over that period: `goal: distance /30 km @week`.
 
 ### Note lines
 
-A **note line**, `[note::...]`, holds the task's [note](tracking.md#notes) for that day. It sits after the goal lines and before the clocks. It is a single line: each line break of the note is written `<br>`, which Obsidian shows as a break. Links to other notes are ordinary `[[links]]`, so they show in backlinks and follow a renamed note. A `<br>` you type yourself in a note becomes a line break the next time the note is edited.
+**Note lines** hold the task's [note](tracking.md#notes) for that day, one `note:` per line of text, after the goal lines and before the clocks. A blank line in the note is an empty `note:`. Links to other notes are ordinary `[[links]]`, so they show in backlinks and follow a renamed note.
 
 ### Day properties
 
@@ -70,12 +83,13 @@ The plugin reads one folder of notes, one note per day, named after its date. De
 - **daily notes**: the folder, date format and template of Obsidian's core Daily notes plugin;
 - **separate notes**: a folder of their own (`Time tracking` by default), with their own date format and template.
 
-Other notes are never read, and anything else in a tracking note (headings, text, other lists, other `[field::value]` lines) is left alone.
+Other notes are never read, and anything else in a tracking note (headings, text, other lists) is left alone.
 
 ## Small fixes by hand
 
 The daily view is the way to change your tracking: it checks what you type, keeps clocks in order and lets you undo. A small fix typed in the note, such as a typo in a task name, also works, since the plugin re-reads a note whenever it changes. A few things to know:
 
-- Keep clock, goal and note lines directly below their task: any other line in between, a blank one included, ends the task, and the lines after it are no longer read as its clocks.
+- Keep the plugin's lines indented and below their task. `9:00-10:15` is read too, and written `09:00 - 10:15` the next time the plugin edits that clock.
+- A line it cannot read, such as `clock: 9h00 - 10:15` or a clock without its end, counts for nothing and gets a [warning](task-management.md#warnings). The plugin never changes such a line on its own.
 - A goal or note line written after the clocks is read normally, and moved above them the next time the plugin edits that task.
 - When you change a note while a picker or prompt is open, the plugin works from the new content: it never writes over a change it did not see.

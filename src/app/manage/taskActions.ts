@@ -34,7 +34,7 @@ import { runBehindScreen } from 'app/kit/VaultRunModal'
 import { promptRetag } from './RetagModal'
 import { promptText } from 'app/kit/TextPromptModal'
 import type TaskTimeTracker from 'main'
-import { noteIo, readNoteContent } from 'app/vault/target'
+import { noteIo, readNoteContent, trackingDay } from 'app/vault/target'
 import { showUndoNotice } from 'app/vault/editHistory'
 
 /** Set or clear the color of the tasks. */
@@ -298,13 +298,14 @@ export async function joinOverlappingClocks(
 		return false
 	}
 	const content = await readNoteContent(plugin, file)
+	const day = trackingDay(plugin, path)
 	const confirmed = await confirmAction(plugin.app, {
 		title: 'Join overlapping clocks',
 		message: [`The lines of "${name}" in ${path} change as follows:`],
 		diff: {
 			before: extractTaskBlocks(content, name),
 			after: extractTaskBlocks(
-				consolidateTasks(content, [], name).content,
+				consolidateTasks(content, day, [], name).content,
 				name
 			),
 		},
@@ -315,7 +316,7 @@ export async function joinOverlappingClocks(
 	const recorder = recordWrites(noteIo(plugin, file, edit))
 	let removed = 0
 	const outcome = await rewriteNote(recorder.io, (content) => {
-		const joined = consolidateTasks(content, [], name)
+		const joined = consolidateTasks(content, day, [], name)
 		removed = joined.removedClockLines
 		return joined.content
 	})

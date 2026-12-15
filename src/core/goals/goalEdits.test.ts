@@ -31,13 +31,15 @@ import {
 } from './goalEdits'
 import { parseGoal } from 'core/model/goals'
 
+const NOTE_DAY = new Date(2026, 7, 16)
+
 const content = [
 	'- [ ] Run #sport',
-	'      [goal::1h]',
-	'      [goal::distance 8/10 km]',
-	'      [clock::2026-08-16T07:00:00--2026-08-16T07:50:00]',
+	'      goal: 1h',
+	'      goal: distance 8/10 km',
+	'      clock: 07:00 - 07:50',
 	'- [ ] Anki',
-	'  [goal::cards /200]',
+	'  goal: cards /200',
 	'',
 ].join('\n')
 
@@ -53,73 +55,83 @@ const metric = (text: string): MetricGoal => {
 
 describe('updateGoal', () => {
 	it('rewrites the goal line in place, keeping its indent', () => {
-		const next = updateGoal(content, distance, (goal) =>
+		const next = updateGoal(content, NOTE_DAY, distance, (goal) =>
 			goal.kind === 'metric' ? { ...goal, achieved: 9.5 } : goal
 		)
 		expect(next?.split('\n').slice(0, 4)).toEqual([
 			'- [ ] Run #sport',
-			'      [goal::1h]',
-			'      [goal::distance 9.5/10 km]',
-			'      [clock::2026-08-16T07:00:00--2026-08-16T07:50:00]',
+			'      goal: 1h',
+			'      goal: distance 9.5/10 km',
+			'      clock: 07:00 - 07:50',
 		])
 	})
 
 	it('finds the time goal by its task', () => {
 		const next = updateGoal(
 			content,
+			NOTE_DAY,
 			{ taskName: 'Run', metric: null, unit: '' },
 			() => ({ kind: 'time', minutes: 90, atMost: false, period: 'day' })
 		)
-		expect(next?.split('\n')[1]).toBe('      [goal::1h30m]')
+		expect(next?.split('\n')[1]).toBe('      goal: 1h30m')
 	})
 
 	it('is null when the goal is gone', () => {
 		expect(
-			updateGoal(content, { ...distance, unit: 'mi' }, (goal) => goal)
+			updateGoal(content, NOTE_DAY, { ...distance, unit: 'mi' }, (goal) => goal)
 		).toBeNull()
 	})
 })
 
 describe('removeGoal', () => {
 	it('removes the goal line only', () => {
-		expect(removeGoal(content, distance)?.split('\n').slice(0, 3)).toEqual([
+		expect(
+			removeGoal(content, NOTE_DAY, distance)?.split('\n').slice(0, 3)
+		).toEqual([
 			'- [ ] Run #sport',
-			'      [goal::1h]',
-			'      [clock::2026-08-16T07:00:00--2026-08-16T07:50:00]',
+			'      goal: 1h',
+			'      clock: 07:00 - 07:50',
 		])
 	})
 })
 
 describe('setGoals', () => {
 	it('adds a goal below the other goal lines, indented like them', () => {
-		const next = setGoals(content, { name: 'Anki', tags: [], goals: [] }, [
-			metric('reviews /50'),
-		])
+		const next = setGoals(
+			content,
+			NOTE_DAY,
+			{ name: 'Anki', tags: [], goals: [] },
+			[metric('reviews /50')]
+		)
 		expect(next.split('\n').slice(4)).toEqual([
 			'- [ ] Anki',
-			'  [goal::cards /200]',
-			'  [goal::reviews /50]',
+			'  goal: cards /200',
+			'  goal: reviews /50',
 			'',
 		])
 	})
 
 	it('replaces the target of a goal of that metric, keeping the result', () => {
-		const next = setGoals(content, { name: 'Run', tags: [], goals: [] }, [
-			metric('distance /12 km'),
-		])
-		expect(next.split('\n')[2]).toBe('      [goal::distance 8/12 km]')
+		const next = setGoals(
+			content,
+			NOTE_DAY,
+			{ name: 'Run', tags: [], goals: [] },
+			[metric('distance /12 km')]
+		)
+		expect(next.split('\n')[2]).toBe('      goal: distance 8/12 km')
 	})
 
 	it('adds a missing task with its carried goals, then the new one', () => {
 		const next = setGoals(
 			content,
+			NOTE_DAY,
 			{ name: 'Read', tags: ['#learn'], goals: [metric('pages 30/40')] },
 			[{ kind: 'time', minutes: 30, atMost: false, period: 'day' }]
 		)
 		expect(next.split('\n').slice(6)).toEqual([
 			'- [ ] Read #learn',
-			'      [goal::pages /40]',
-			'      [goal::30m]',
+			'      goal: pages /40',
+			'      goal: 30m',
 			'',
 		])
 	})
@@ -128,10 +140,10 @@ describe('setGoals', () => {
 describe('period goals', () => {
 	const run = [
 		'- [ ] Run #sport',
-		'      [goal::distance 8/5 km]',
-		'      [goal::distance /30 km @week]',
-		'      [goal::2h @week]',
-		'      [clock::2026-08-16T07:00:00--2026-08-16T07:50:00]',
+		'      goal: distance 8/5 km',
+		'      goal: distance /30 km @week',
+		'      goal: 2h @week',
+		'      clock: 07:00 - 07:50',
 		'',
 	].join('\n')
 	const week: GoalKey = { ...distance, period: 'week' }
@@ -154,7 +166,7 @@ describe('period goals', () => {
 
 	it("edits a period goal's target on its line and the day's result on the shortest one", () => {
 		let seen: number | null = null
-		const next = updateGoal(run, week, (goal) => {
+		const next = updateGoal(run, NOTE_DAY, week, (goal) => {
 			if (goal.kind !== 'metric') return goal
 			seen = goal.achieved
 			return { ...goal, achieved: 9, target: 35 }
@@ -162,39 +174,44 @@ describe('period goals', () => {
 		// The weekly goal is shown the day's result, held by the daily line.
 		expect(seen).toBe(8)
 		expect(next?.split('\n').slice(1, 3)).toEqual([
-			'      [goal::distance 9/5 km]',
-			'      [goal::distance /35 km @week]',
+			'      goal: distance 9/5 km',
+			'      goal: distance /35 km @week',
 		])
 	})
 
 	it("moves the day's result to the next period when its line is deleted", () => {
-		expect(removeGoal(run, distance)?.split('\n').slice(1, 3)).toEqual([
-			'      [goal::distance 8/30 km @week]',
-			'      [goal::2h @week]',
-		])
+		expect(
+			removeGoal(run, NOTE_DAY, distance)?.split('\n').slice(1, 3)
+		).toEqual(['      goal: distance 8/30 km @week', '      goal: 2h @week'])
 	})
 
 	it('moves the result onto a daily goal added beside the weekly one holding it', () => {
-		const weekly = ['- [ ] Run', '  [goal::distance 8/30 km @week]', ''].join(
+		const weekly = ['- [ ] Run', '  goal: distance 8/30 km @week', ''].join(
 			'\n'
 		)
-		const next = setGoals(weekly, { name: 'Run', tags: [], goals: [] }, [
-			metric('distance /5 km'),
-		])
+		const next = setGoals(
+			weekly,
+			NOTE_DAY,
+			{ name: 'Run', tags: [], goals: [] },
+			[metric('distance /5 km')]
+		)
 		expect(next.split('\n').slice(1, 3)).toEqual([
-			'  [goal::distance /30 km @week]',
-			'  [goal::distance 8/5 km]',
+			'  goal: distance /30 km @week',
+			'  goal: distance 8/5 km',
 		])
 	})
 
 	it('adds a weekly time goal beside the daily one rather than replacing it', () => {
-		const next = setGoals(content, { name: 'Run', tags: [], goals: [] }, [
-			{ kind: 'time', minutes: 300, atMost: false, period: 'week' },
-		])
+		const next = setGoals(
+			content,
+			NOTE_DAY,
+			{ name: 'Run', tags: [], goals: [] },
+			[{ kind: 'time', minutes: 300, atMost: false, period: 'week' }]
+		)
 		expect(next.split('\n').slice(1, 4)).toEqual([
-			'      [goal::1h]',
-			'      [goal::distance 8/10 km]',
-			'      [goal::5h @week]',
+			'      goal: 1h',
+			'      goal: distance 8/10 km',
+			'      goal: 5h @week',
 		])
 	})
 })

@@ -7,7 +7,7 @@ import {
 import { describeDay } from 'core/tracking/overnight'
 import type { RichLine } from 'core/model/richText'
 import { applyPatch, makePatch, type Patch, type PatchDirection } from './patch'
-import { rewriteNote, type NoteIo } from 'core/notes/noteRewrite'
+import { rewriteText, type NoteText } from 'core/notes/noteRewrite'
 
 export const HISTORY_LIMIT = 100
 /** How close consecutive edits with the same key must be to make one entry. */
@@ -42,7 +42,7 @@ export class Edit {
 }
 
 /** How the history reaches a note again; null once it no longer exists. */
-export type HistoryNotes = { io(path: string): NoteIo | null }
+export type HistoryNotes = { io(path: string): NoteText | null }
 
 export type HistoryOutcome =
 	| { kind: 'empty' }
@@ -185,7 +185,7 @@ async function applyEntry(
 		}
 		return next
 	}
-	const targets: { io: NoteIo; apply: (content: string) => string | null }[] =
+	const targets: { io: NoteText; apply: (content: string) => string | null }[] =
 		[]
 	for (const [path, patches] of byPath) {
 		const io = notes.io(path)
@@ -195,7 +195,7 @@ async function applyEntry(
 		targets.push({ io, apply })
 	}
 	for (const { io, apply } of targets) {
-		const outcome = await rewriteNote(io, apply)
+		const outcome = await rewriteText(io, apply)
 		if (outcome === 'busy') return 'busy'
 		if (outcome === 'gone') return 'refused'
 	}

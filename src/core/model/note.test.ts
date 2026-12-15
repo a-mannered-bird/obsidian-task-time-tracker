@@ -1,136 +1,132 @@
 import { describe, expect, it } from 'vitest'
-import {
-	chronologicalClockLines,
-	getLastEnd,
-	isRunning,
-	TaskNote,
-} from './note'
+import { getLastEnd, isRunning, TaskNote } from './note'
 import { parseTasks } from './parser'
+
+const NOTE_DAY = new Date(2026, 7, 16)
 
 const at = (h: number, m = 0) => new Date(2026, 7, 16, h, m, 0)
 
 const content = [
 	'- [ ] Write plugin #project',
-	'      [goal::2h]',
-	'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+	'      goal: 2h',
+	'      clock: 09:00 - 10:00',
 	'- [ ] Walk the dog #routine',
-	'      [goal::distance /3 km]',
+	'      goal: distance /3 km',
 	'- [ ] Unassigned',
-	'      [clock::2026-08-16T11:00:00]',
+	'      clock: 11:00 - now',
 	'',
 	'Notes',
 ].join('\n')
 
 describe('TaskNote', () => {
 	it('starts a clock below the existing clocks, reusing their indent', () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		note.startClock(note.findTask('Write plugin')!, at(12))
 		expect(note.toString().split('\n').slice(0, 4)).toEqual([
 			'- [ ] Write plugin #project',
-			'      [goal::2h]',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-			'      [clock::2026-08-16T12:00:00]',
+			'      goal: 2h',
+			'      clock: 09:00 - 10:00',
+			'      clock: 12:00 - now',
 		])
 		expect(isRunning(note.findTask('Write plugin')!)).toBe(true)
 	})
 
 	it('starts a clock below the goal lines of a task without clocks', () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		note.startClock(note.findTask('Walk the dog')!, at(12, 30))
 		expect(note.toString().split('\n').slice(3, 7)).toEqual([
 			'- [ ] Walk the dog #routine',
-			'      [goal::distance /3 km]',
-			'      [clock::2026-08-16T12:30:00]',
+			'      goal: distance /3 km',
+			'      clock: 12:30 - now',
 			'- [ ] Unassigned',
 		])
 	})
 
 	it('indents a first clock like the goal lines, else by default', () => {
 		const note = new TaskNote(
-			['- [ ] Run', '  [goal::1h]', '- [ ] Read'].join('\n')
+			['- [ ] Run', '  goal: 1h', '- [ ] Read'].join('\n'),
+			NOTE_DAY
 		)
 		note.startClock(note.findTask('Run')!, at(7))
 		note.startClock(note.findTask('Read')!, at(8))
 		expect(note.toString().split('\n')).toEqual([
 			'- [ ] Run',
-			'  [goal::1h]',
-			'  [clock::2026-08-16T07:00:00]',
+			'  goal: 1h',
+			'  clock: 07:00 - now',
 			'- [ ] Read',
-			'      [clock::2026-08-16T08:00:00]',
+			'      clock: 08:00 - now',
 		])
 	})
 
 	it('refuses to start a task that is already running', () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		expect(() =>
 			note.startClock(note.findTask('Unassigned')!, at(12))
 		).toThrow()
 	})
 
 	it('closes the running clock in place', () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		note.stopClock(note.findTask('Unassigned')!, at(11, 45))
-		expect(note.toString().split('\n')[6]).toBe(
-			'      [clock::2026-08-16T11:00:00--2026-08-16T11:45:00]'
-		)
+		expect(note.toString().split('\n')[6]).toBe('      clock: 11:00 - 11:45')
 		expect(isRunning(note.findTask('Unassigned')!)).toBe(false)
 	})
 
 	it('reports the end of the most recently closed clock', () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		expect(getLastEnd(note.findTask('Write plugin')!)).toEqual(at(10))
 		expect(getLastEnd(note.findTask('Walk the dog')!)).toBeNull()
 		expect(getLastEnd(note.findTask('Unassigned')!)).toBeNull()
 	})
 
 	it('ticks and unticks a task without touching the rest of the line', () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		note.setTicked(note.findTask('Write plugin')!, true)
 		expect(note.toString().split('\n').slice(0, 2)).toEqual([
 			'- [x] Write plugin #project',
-			'      [goal::2h]',
+			'      goal: 2h',
 		])
 		note.setTicked(note.findTask('Write plugin')!, false)
 		expect(note.toString().split('\n')[0]).toBe('- [ ] Write plugin #project')
 	})
 
 	it('moves the last clock line to another task, upwards or downwards, in time order', () => {
-		const down = new TaskNote(content)
+		const down = new TaskNote(content, NOTE_DAY)
 		down.moveLastClock(
 			down.findTask('Write plugin')!,
 			down.findTask('Unassigned')!
 		)
 		expect(down.toString().split('\n').slice(0, 7)).toEqual([
 			'- [ ] Write plugin #project',
-			'      [goal::2h]',
+			'      goal: 2h',
 			'- [ ] Walk the dog #routine',
-			'      [goal::distance /3 km]',
+			'      goal: distance /3 km',
 			'- [ ] Unassigned',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-			'      [clock::2026-08-16T11:00:00]',
+			'      clock: 09:00 - 10:00',
+			'      clock: 11:00 - now',
 		])
 
-		const up = new TaskNote(content)
+		const up = new TaskNote(content, NOTE_DAY)
 		up.moveLastClock(up.findTask('Unassigned')!, up.findTask('Write plugin')!)
 		expect(up.toString().split('\n').slice(0, 7)).toEqual([
 			'- [ ] Write plugin #project',
-			'      [goal::2h]',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-			'      [clock::2026-08-16T11:00:00]',
+			'      goal: 2h',
+			'      clock: 09:00 - 10:00',
+			'      clock: 11:00 - now',
 			'- [ ] Walk the dog #routine',
-			'      [goal::distance /3 km]',
+			'      goal: distance /3 km',
 			'- [ ] Unassigned',
 		])
 	})
 
 	it('removes a task together with its clocks and goals and keeps everything else', () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		note.removeTask(note.findTask('Write plugin')!)
 		note.removeTask(note.findTask('Unassigned')!)
 		expect(note.toString()).toBe(
 			[
 				'- [ ] Walk the dog #routine',
-				'      [goal::distance /3 km]',
+				'      goal: distance /3 km',
 				'',
 				'Notes',
 			].join('\n')
@@ -138,7 +134,7 @@ describe('TaskNote', () => {
 	})
 
 	it('moves a task with its goal lines', () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		note.moveTask(
 			note.findTask('Write plugin')!,
 			note.findTask('Unassigned')!,
@@ -146,24 +142,24 @@ describe('TaskNote', () => {
 		)
 		expect(note.toString().split('\n').slice(0, 7)).toEqual([
 			'- [ ] Walk the dog #routine',
-			'      [goal::distance /3 km]',
+			'      goal: distance /3 km',
 			'- [ ] Unassigned',
-			'      [clock::2026-08-16T11:00:00]',
+			'      clock: 11:00 - now',
 			'- [ ] Write plugin #project',
-			'      [goal::2h]',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+			'      goal: 2h',
+			'      clock: 09:00 - 10:00',
 		])
 	})
 
 	it('reports running tasks', () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		expect(note.getRunningTasks().map((t) => t.name)).toEqual(['Unassigned'])
 	})
 })
 
 describe('TaskNote.insertTask', () => {
 	it('inserts an unticked line after the last task clock block', () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		const task = note.insertTask('Deep work', ['#project', '#focus'])
 		expect(note.toString().split('\n')[7]).toBe(
 			'- [ ] Deep work #project #focus'
@@ -177,163 +173,121 @@ describe('TaskNote.insertTask', () => {
 	})
 
 	it('carries goals over, their targets only', () => {
-		const earlier = parseTasks([
-			'- [ ] Run',
-			'  [goal::1h]',
-			'  [goal::distance 8/10 km]',
-			'  [goal::calories 650 kcal]',
-		])[0]!
-		const note = new TaskNote(content)
+		const earlier = parseTasks(
+			[
+				'- [ ] Run',
+				'  goal: 1h',
+				'  goal: distance 8/10 km',
+				'  goal: calories 650 kcal',
+			],
+			NOTE_DAY
+		)[0]!
+		const note = new TaskNote(content, NOTE_DAY)
 		note.insertTask('Run', ['#sport'], earlier.goals)
 		expect(note.toString().split('\n').slice(7)).toEqual([
 			'- [ ] Run #sport',
-			'      [goal::1h]',
-			'      [goal::distance /10 km]',
-			'      [goal::calories / kcal]',
+			'      goal: 1h',
+			'      goal: distance /10 km',
+			'      goal: calories / kcal',
 			'',
 			'Notes',
 		])
 	})
 
 	it('inserts before trailing blank lines when the note has no task', () => {
-		const note = new TaskNote('# Monday\n\n')
+		const note = new TaskNote('# Monday\n\n', NOTE_DAY)
 		note.insertTask('Solo', [])
 		expect(note.toString()).toBe('# Monday\n- [ ] Solo\n\n')
 	})
 
 	it('appends to an empty note', () => {
-		const note = new TaskNote('')
+		const note = new TaskNote('', NOTE_DAY)
 		note.insertTask('Solo', [])
 		expect(note.toString()).toBe('- [ ] Solo\n')
-	})
-})
-
-describe('chronologicalClockLines', () => {
-	const sorted = (lines: string[]) =>
-		chronologicalClockLines(lines, parseTasks(lines)[0]!)
-
-	it('is null when the clocks are already in order', () => {
-		expect(
-			sorted([
-				'- [ ] Write plugin',
-				'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-				'      [clock::2026-08-16T11:00:00]',
-			])
-		).toBeNull()
-	})
-
-	it('sorts by start, a running clock included, keeping each line as written', () => {
-		expect(
-			sorted([
-				'- [ ] Write plugin',
-				'      [clock::2026-08-16T13:00:00]',
-				'  [clock::2026-08-16T11:00:00--2026-08-16T12:00:00]',
-				'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-			])
-		).toEqual([
-			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-			'  [clock::2026-08-16T11:00:00--2026-08-16T12:00:00]',
-			'      [clock::2026-08-16T13:00:00]',
-		])
-	})
-
-	it('keeps clocks starting at the same time in their order', () => {
-		expect(
-			sorted([
-				'- [ ] Write plugin',
-				'      [clock::2026-08-16T11:00:00--2026-08-16T11:30:00]',
-				'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-				'      [clock::2026-08-16T09:00:00--2026-08-16T09:15:00]',
-			])
-		).toEqual([
-			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T09:15:00]',
-			'      [clock::2026-08-16T11:00:00--2026-08-16T11:30:00]',
-		])
 	})
 })
 
 describe("TaskNote keeps the edited task's block in order", () => {
 	const day = [
 		'- [ ] Write plugin',
-		'      [goal::2h]',
-		'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-		'      [clock::2026-08-16T11:00:00--2026-08-16T12:00:00]',
+		'      goal: 2h',
+		'      clock: 09:00 - 10:00',
+		'      clock: 11:00 - 12:00',
 		'- [ ] Review',
-		'      [clock::2026-08-16T14:00:00--2026-08-16T14:30:00]',
-		'      [clock::2026-08-16T10:00:00--2026-08-16T10:30:00]',
-		'      [goal::<1h]',
+		'      clock: 14:00 - 14:30',
+		'      clock: 10:00 - 10:30',
+		'      goal: <1h',
 	].join('\n')
 
 	it('moves a retimed clock to its place, below the goal lines', () => {
-		const note = new TaskNote(day)
+		const note = new TaskNote(day, NOTE_DAY)
 		const clock = note.findTask('Write plugin')!.clocks[1]!
 		note.setClockTimes(clock, { start: at(8), end: at(8, 30) })
 		expect(note.toString()).toBe(
 			[
 				'- [ ] Write plugin',
-				'      [goal::2h]',
-				'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
-				'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+				'      goal: 2h',
+				'      clock: 08:00 - 08:30',
+				'      clock: 09:00 - 10:00',
 				'- [ ] Review',
-				'      [clock::2026-08-16T14:00:00--2026-08-16T14:30:00]',
-				'      [clock::2026-08-16T10:00:00--2026-08-16T10:30:00]',
-				'      [goal::<1h]',
+				'      clock: 14:00 - 14:30',
+				'      clock: 10:00 - 10:30',
+				'      goal: <1h',
 			].join('\n')
 		)
 	})
 
 	it('places an added clock that started earlier among the others', () => {
-		const note = new TaskNote(day)
+		const note = new TaskNote(day, NOTE_DAY)
 		note.addClock(note.findTask('Write plugin')!, at(10, 15), at(10, 45))
 		expect(note.toString().split('\n').slice(0, 5)).toEqual([
 			'- [ ] Write plugin',
-			'      [goal::2h]',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-			'      [clock::2026-08-16T10:15:00--2026-08-16T10:45:00]',
-			'      [clock::2026-08-16T11:00:00--2026-08-16T12:00:00]',
+			'      goal: 2h',
+			'      clock: 09:00 - 10:00',
+			'      clock: 10:15 - 10:45',
+			'      clock: 11:00 - 12:00',
 		])
 	})
 
 	it('orders the edited task only: goal lines up, clocks by start', () => {
-		const note = new TaskNote(day)
+		const note = new TaskNote(day, NOTE_DAY)
 		const clock = note.findTask('Review')!.clocks[1]!
 		note.setClockTimes(clock, { start: at(15), end: at(16) })
 		expect(note.toString().split('\n').slice(4)).toEqual([
 			'- [ ] Review',
-			'      [goal::<1h]',
-			'      [clock::2026-08-16T14:00:00--2026-08-16T14:30:00]',
-			'      [clock::2026-08-16T15:00:00--2026-08-16T16:00:00]',
+			'      goal: <1h',
+			'      clock: 14:00 - 14:30',
+			'      clock: 15:00 - 16:00',
 		])
-		const other = new TaskNote(day)
+		const other = new TaskNote(day, NOTE_DAY)
 		const first = other.findTask('Write plugin')!.clocks[0]!
 		other.setClockTimes(first, { start: at(9), end: at(9, 45) })
 		expect(other.toString().split('\n').slice(4)).toEqual([
 			'- [ ] Review',
-			'      [clock::2026-08-16T14:00:00--2026-08-16T14:30:00]',
-			'      [clock::2026-08-16T10:00:00--2026-08-16T10:30:00]',
-			'      [goal::<1h]',
+			'      clock: 14:00 - 14:30',
+			'      clock: 10:00 - 10:30',
+			'      goal: <1h',
 		])
 	})
 
 	it('moves a hand-written goal line up when the task is ticked', () => {
-		const note = new TaskNote(day)
+		const note = new TaskNote(day, NOTE_DAY)
 		note.setTicked(note.findTask('Review')!, true)
 		expect(note.toString().split('\n').slice(4)).toEqual([
 			'- [x] Review',
-			'      [goal::<1h]',
-			'      [clock::2026-08-16T10:00:00--2026-08-16T10:30:00]',
-			'      [clock::2026-08-16T14:00:00--2026-08-16T14:30:00]',
+			'      goal: <1h',
+			'      clock: 10:00 - 10:30',
+			'      clock: 14:00 - 14:30',
 		])
 	})
 
 	it('keeps the goal lines when a clock is removed', () => {
-		const note = new TaskNote(day)
+		const note = new TaskNote(day, NOTE_DAY)
 		note.removeClock(note.findTask('Write plugin')!.clocks[0]!)
 		expect(note.toString().split('\n').slice(0, 3)).toEqual([
 			'- [ ] Write plugin',
-			'      [goal::2h]',
-			'      [clock::2026-08-16T11:00:00--2026-08-16T12:00:00]',
+			'      goal: 2h',
+			'      clock: 11:00 - 12:00',
 		])
 	})
 })
@@ -341,75 +295,158 @@ describe("TaskNote keeps the edited task's block in order", () => {
 describe('TaskNote.setNote', () => {
 	const day = [
 		'- [ ] Run',
-		'  [goal::distance /10 km]',
-		'  [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
+		'  goal: distance /10 km',
+		'  clock: 08:00 - 08:55',
 		'- [ ] Email',
 	].join('\n')
 
 	it('writes the note between the goal lines and the clocks, indented like them', () => {
-		const note = new TaskNote(day)
-		note.setNote(note.findTask('Run')!, 'Good<br>see [[Race plan]]')
+		const note = new TaskNote(day, NOTE_DAY)
+		note.setNote(note.findTask('Run')!, ['Good', 'see [[Race plan]]'])
 		expect(note.toString().split('\n')).toEqual([
 			'- [ ] Run',
-			'  [goal::distance /10 km]',
-			'  [note::Good<br>see [[Race plan]]]',
-			'  [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
+			'  goal: distance /10 km',
+			'  note: Good',
+			'  note: see [[Race plan]]',
+			'  clock: 08:00 - 08:55',
 			'- [ ] Email',
 		])
 	})
 
 	it('gives a task without other lines a note at the default indent', () => {
-		const note = new TaskNote(day)
-		note.setNote(note.findTask('Email')!, 'Inbox zero')
+		const note = new TaskNote(day, NOTE_DAY)
+		note.setNote(note.findTask('Email')!, ['Inbox zero'])
 		expect(note.toString().split('\n').slice(3)).toEqual([
 			'- [ ] Email',
-			'      [note::Inbox zero]',
+			'      note: Inbox zero',
 		])
 	})
 
-	it('replaces hand-written note lines with one, and removes it with null', () => {
+	it('replaces every note line, and removes it with null', () => {
 		const note = new TaskNote(
 			[
 				'- [ ] Run',
-				'    [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
-				'    [note::First]',
-				'    [note::Second]',
-			].join('\n')
+				'    clock: 08:00 - 08:55',
+				'    note: First',
+				'    note: Second',
+			].join('\n'),
+			NOTE_DAY
 		)
-		note.setNote(note.findTask('Run')!, 'Both')
+		note.setNote(note.findTask('Run')!, ['Both'])
 		expect(note.toString().split('\n')).toEqual([
 			'- [ ] Run',
-			'    [note::Both]',
-			'    [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
+			'    note: Both',
+			'    clock: 08:00 - 08:55',
 		])
 		note.setNote(note.findTask('Run')!, null)
 		expect(note.toString().split('\n')).toEqual([
 			'- [ ] Run',
-			'    [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
+			'    clock: 08:00 - 08:55',
 		])
 	})
 
 	it('moves a hand-written note line above the clocks on the next edit', () => {
 		const note = new TaskNote(
-			[
-				'- [ ] Run',
-				'  [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
-				'  [note::Knee hurt]',
-			].join('\n')
+			['- [ ] Run', '  clock: 08:00 - 08:55', '  note: Knee hurt'].join('\n'),
+			NOTE_DAY
 		)
 		note.setTicked(note.findTask('Run')!, true)
 		expect(note.toString().split('\n')).toEqual([
 			'- [x] Run',
-			'  [note::Knee hurt]',
-			'  [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
+			'  note: Knee hurt',
+			'  clock: 08:00 - 08:55',
 		])
 	})
 
 	it('removes the note with its task', () => {
 		const note = new TaskNote(
-			['- [ ] Run', '  [note::Knee hurt]', '- [ ] Email'].join('\n')
+			['- [ ] Run', '  note: Knee hurt', '- [ ] Email'].join('\n'),
+			NOTE_DAY
 		)
 		note.removeTask(note.findTask('Run')!)
 		expect(note.toString()).toBe('- [ ] Email')
+	})
+})
+
+describe('TaskNote: the user’s lines under a task', () => {
+	const day = [
+		'- [ ] Run #sport',
+		'    - remember the new shoes',
+		'      clock: 08:00 - 08:55',
+		'      clock: 9h00 - 10:15',
+		'      some text',
+		'- [ ] Email',
+	].join('\n')
+	const edited = (edit: (note: TaskNote) => void) => {
+		const note = new TaskNote(day, NOTE_DAY)
+		edit(note)
+		return note.toString().split('\n')
+	}
+
+	it('leaves them, and clocks it cannot read, where they are', () => {
+		const lines = edited((note) => {
+			note.addClock(note.findTask('Run')!, at(7), at(7, 30))
+			note.setNote(note.findTask('Run')!, ['Knee hurt'])
+		})
+		expect(lines).toEqual([
+			'- [ ] Run #sport',
+			'    - remember the new shoes',
+			'      note: Knee hurt',
+			'      clock: 9h00 - 10:15',
+			'      clock: 07:00 - 07:30',
+			'      clock: 08:00 - 08:55',
+			'      some text',
+			'- [ ] Email',
+		])
+	})
+
+	it('writes the first line of a task above them', () => {
+		const note = new TaskNote('- [ ] Run\n    - new shoes', NOTE_DAY)
+		note.startClock(note.findTask('Run')!, at(9))
+		expect(note.toString()).toBe(
+			'- [ ] Run\n      clock: 09:00 - now\n    - new shoes'
+		)
+	})
+
+	it('keeps them under a plain bullet when the task is removed', () => {
+		expect(edited((note) => note.removeTask(note.findTask('Run')!))).toEqual([
+			'- Run #sport',
+			'    - remember the new shoes',
+			'      some text',
+			'- [ ] Email',
+		])
+	})
+
+	it('moves them with the task', () => {
+		const lines = edited((note) =>
+			note.moveTask(note.findTask('Run')!, note.findTask('Email')!, 'after')
+		)
+		expect(lines).toEqual(['- [ ] Email', ...day.split('\n').slice(0, 5)])
+	})
+})
+
+describe('TaskNote: seconds', () => {
+	it('tells apart two clocks of a task started in the same minute', () => {
+		const note = new TaskNote('- [ ] Run', NOTE_DAY)
+		const second = (seconds: number) => new Date(2026, 7, 16, 9, 0, seconds)
+		note.startClock(note.findTask('Run')!, second(5))
+		note.stopClock(note.findTask('Run')!, second(40))
+		note.startClock(note.findTask('Run')!, second(45))
+		expect(note.toString().split('\n')).toEqual([
+			'- [ ] Run',
+			'      clock: 09:00 - 09:00:40',
+			'      clock: 09:00:45 - now',
+		])
+		note.stopClock(note.findTask('Run')!, new Date(2026, 7, 16, 9, 20, 12))
+		expect(note.toString().split('\n')[2]).toBe('      clock: 09:00:45 - 09:20')
+	})
+
+	it('keeps the start of a clock it stops, which identifies it', () => {
+		const note = new TaskNote(
+			'- [ ] Run\n      clock: 09:00:45 - now',
+			NOTE_DAY
+		)
+		note.stopClock(note.findTask('Run')!, at(9, 20))
+		expect(note.toString()).toBe('- [ ] Run\n      clock: 09:00:45 - 09:20')
 	})
 })

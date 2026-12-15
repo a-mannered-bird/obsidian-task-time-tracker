@@ -16,7 +16,7 @@ import { hideObsidian } from './support/window'
 
 const TEMPLATE = 'Templates/Daily.md'
 const TEMPLATE_TEXT =
-	'# {{title}}\n\n- [ ] Deep work #work\n      [goal::3h]\n- [ ] Run #sport\n      [goal::distance /5 km]\n'
+	'# {{title}}\n\n- [ ] Deep work #work\n      goal: 3h\n- [ ] Run #sport\n      goal: distance /5 km\n'
 /** A note that is not a daily note: the view then follows today's. */
 const SCRATCH = 'Scratch.md'
 
@@ -66,7 +66,7 @@ describe('note templates', function () {
 			)
 			await offer.$('button=Apply template').click()
 
-			const filled = `# ${today.date}\n\n- [ ] Deep work #work\n      [goal::3h]\n- [ ] Run #sport\n      [goal::distance /5 km]\n`
+			const filled = `# ${today.date}\n\n- [ ] Deep work #work\n      goal: 3h\n- [ ] Run #sport\n      goal: distance /5 km\n`
 			await browser.waitUntil(
 				async () => (await noteText(today.path)) === filled,
 				{ timeoutMsg: 'the template was not applied' }
@@ -107,7 +107,7 @@ describe('note templates', function () {
 			)
 			assert.strictEqual(
 				await noteText(today.path),
-				`# ${today.date}\n\n- [ ] Deep work #work\n      [goal::3h]\n- [ ] Run #sport\n      [goal::distance /5 km]\n`
+				`# ${today.date}\n\n- [ ] Deep work #work\n      goal: 3h\n- [ ] Run #sport\n      goal: distance /5 km\n`
 			)
 			// The new note is opened, and its planned tasks listed.
 			await expect(browser.$("h2=Today's plan")).toBeDisplayed()

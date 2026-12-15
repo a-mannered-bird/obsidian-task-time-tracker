@@ -31,6 +31,8 @@ export type DeletionPreview = {
 	notes: number
 	taskLines: number
 	clockLines: number
+	/** Task lines kept as a plain bullet, over what the user wrote there. */
+	keptAsBullets: number
 }
 
 /** What deleting the tasks removes, from the index alone. */
@@ -43,9 +45,11 @@ export function previewDeletion(
 		notes: new Set(occurrences.map((occurrence) => occurrence.path)).size,
 		taskLines: occurrences.length,
 		clockLines: occurrences.reduce(
-			(sum, { task }) => sum + task.clocks.length,
+			(sum, { task }) => sum + task.clocks.length + task.malformedClocks.length,
 			0
 		),
+		keptAsBullets: occurrences.filter(({ task }) => task.userLines.length > 0)
+			.length,
 	}
 }
 
@@ -153,11 +157,22 @@ export function consolidateInVault(
 	onProgress?: (done: number, total: number) => void,
 	ruleOf: AggregationRuleOf = defaultAggregationRuleOf
 ): Promise<BulkEditReport<ConsolidateResult>> {
-	const paths = affectedPaths(index, [...sourceNames, targetName])
+	const days = new Map(
+		occurrencesByPath(index, [...sourceNames, targetName]).map(
+			([first]) => [first!.path, first!.date] as const
+		)
+	)
 	return runBulkEdit(
 		vault,
-		paths,
-		(content) => consolidateTasks(content, sourceNames, targetName, ruleOf),
+		[...days.keys()],
+		(content, path) =>
+			consolidateTasks(
+				content,
+				days.get(path)!,
+				sourceNames,
+				targetName,
+				ruleOf
+			),
 		onProgress
 	)
 }

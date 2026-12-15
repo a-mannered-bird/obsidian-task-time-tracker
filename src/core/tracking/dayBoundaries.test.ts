@@ -15,6 +15,8 @@ import {
 	withDayStart,
 } from './dayBoundaries'
 
+const NOTE_DAY = new Date(2026, 10, 17)
+
 const lines = (...l: string[]) => l.join('\n')
 
 describe('firstClockOfDay', () => {
@@ -23,11 +25,11 @@ describe('firstClockOfDay', () => {
 	it('finds the first clock of the note when the write starts the day', () => {
 		const after = lines(
 			'- [ ] Chores',
-			'      [clock::2026-11-17T08:12:00]',
+			'      clock: 08:12 - now',
 			'- [ ] Email',
-			'      [clock::2026-11-17T07:50:00--2026-11-17T08:05:00]'
+			'      clock: 07:50 - 08:05'
 		)
-		expect(firstClockOfDay(before, after)).toEqual(
+		expect(firstClockOfDay(before, after, NOTE_DAY)).toEqual(
 			new Date(2026, 10, 17, 7, 50)
 		)
 	})
@@ -38,30 +40,30 @@ describe('firstClockOfDay', () => {
 			'day_start: 2026-11-17T07:00:00',
 			'---',
 			'- [ ] Chores',
-			'      [clock::2026-11-17T08:12:00]'
+			'      clock: 08:12 - now'
 		)
-		expect(firstClockOfDay(before, after)).toBeNull()
+		expect(firstClockOfDay(before, after, NOTE_DAY)).toBeNull()
 	})
 
 	it('only counts the first clock of the day, not later ones', () => {
 		const earlier = lines(
 			'- [ ] Chores',
-			'      [clock::2026-11-17T08:12:00--2026-11-17T08:40:00]',
+			'      clock: 08:12 - 08:40',
 			'- [ ] Email'
 		)
 		const later = lines(
 			'- [ ] Chores',
-			'      [clock::2026-11-17T08:12:00--2026-11-17T08:40:00]',
+			'      clock: 08:12 - 08:40',
 			'- [ ] Email',
-			'      [clock::2026-11-17T09:00:00]'
+			'      clock: 09:00 - now'
 		)
-		expect(firstClockOfDay(earlier, later)).toBeNull()
+		expect(firstClockOfDay(earlier, later, NOTE_DAY)).toBeNull()
 	})
 })
 
 describe('withDayStart', () => {
 	it('records the start of day in the frontmatter', () => {
-		const content = lines('- [ ] Chores', '      [clock::2026-11-17T08:12:00]')
+		const content = lines('- [ ] Chores', '      clock: 08:12 - now')
 		expect(
 			withDayStart(content, new Date(2026, 10, 17, 7, 30)).split('\n')
 		).toEqual([
@@ -69,7 +71,7 @@ describe('withDayStart', () => {
 			'day_start: 2026-11-17T07:30:00',
 			'---',
 			'- [ ] Chores',
-			'      [clock::2026-11-17T08:12:00]',
+			'      clock: 08:12 - now',
 		])
 	})
 })
@@ -78,10 +80,8 @@ describe('lacksDayEnd', () => {
 	it('is true once no clock runs and no end of day is recorded', () => {
 		expect(
 			lacksDayEnd(
-				lines(
-					'- [ ] Chat with Anne',
-					'      [clock::2026-11-16T22:29:00--2026-11-16T23:45:00]'
-				)
+				lines('- [ ] Chat with Anne', '      clock: 22:29 - 23:45'),
+				NOTE_DAY
 			)
 		).toBe(true)
 	})
@@ -89,7 +89,8 @@ describe('lacksDayEnd', () => {
 	it('waits for the last running clock', () => {
 		expect(
 			lacksDayEnd(
-				lines('- [ ] Chat with Anne', '      [clock::2026-11-16T22:29:00]')
+				lines('- [ ] Chat with Anne', '      clock: 22:29 - now'),
+				NOTE_DAY
 			)
 		).toBe(false)
 	})
@@ -99,11 +100,12 @@ describe('lacksDayEnd', () => {
 			lacksDayEnd(
 				lines(
 					'---',
-					'day_end: 2026-11-17T00:30:00',
+					'day_end: 2026-11-18T00:30:00',
 					'---',
 					'- [ ] Chat with Anne',
-					'      [clock::2026-11-16T22:29:00--2026-11-16T23:45:00]'
-				)
+					'      clock: 22:29 - 23:45'
+				),
+				NOTE_DAY
 			)
 		).toBe(false)
 	})
@@ -115,17 +117,14 @@ describe('keepDayStartOnFirstClock', () => {
 		'day_start: 2026-11-17T08:12:00',
 		'---',
 		'- [ ] Chores',
-		'      [clock::2026-11-17T08:12:00]'
+		'      clock: 08:12 - now'
 	)
 
 	it('moves a start of day that sat on the first clock along with it', () => {
-		const after = before.replace(
-			'[clock::2026-11-17T08:12:00]',
-			'[clock::2026-11-17T07:50:00]'
-		)
-		expect(keepDayStartOnFirstClock(before, after).split('\n')[1]).toBe(
-			'day_start: 2026-11-17T07:50:00'
-		)
+		const after = before.replace('clock: 08:12 - now', 'clock: 07:50 - now')
+		expect(
+			keepDayStartOnFirstClock(before, after, NOTE_DAY).split('\n')[1]
+		).toBe('day_start: 2026-11-17T07:50:00')
 	})
 
 	it('leaves a start of day set on its own alone', () => {
@@ -133,11 +132,8 @@ describe('keepDayStartOnFirstClock', () => {
 			'day_start: 2026-11-17T08:12:00',
 			'day_start: 2026-11-17T07:00:00'
 		)
-		const after = own.replace(
-			'[clock::2026-11-17T08:12:00]',
-			'[clock::2026-11-17T07:50:00]'
-		)
-		expect(keepDayStartOnFirstClock(own, after)).toBe(after)
+		const after = own.replace('clock: 08:12 - now', 'clock: 07:50 - now')
+		expect(keepDayStartOnFirstClock(own, after, NOTE_DAY)).toBe(after)
 	})
 })
 
@@ -176,12 +172,15 @@ describe('describeMarkSet', () => {
 
 describe('pastDayMarkDefault', () => {
 	const day = new Date(2026, 10, 11)
-	const tasks = parseTasks([
-		'- [x] Write plugin',
-		'      [clock::2026-11-11T09:00:00--2026-11-11T12:00:00]',
-		'- [x] Emails',
-		'      [clock::2026-11-11T08:15:00--2026-11-11T08:45:00]',
-	])
+	const tasks = parseTasks(
+		[
+			'- [x] Write plugin',
+			'      clock: 09:00 - 12:00',
+			'- [x] Emails',
+			'      clock: 08:15 - 08:45',
+		],
+		day
+	)
 	const marks = {
 		dayStart: new Date(2026, 10, 11, 7, 30),
 		dayEnd: new Date(2026, 10, 11, 19, 0),
@@ -244,22 +243,19 @@ describe('previousDayToEnd', () => {
 	const note = (day: number, body: string[], dayEnd: Date | null = null) => ({
 		path: `2026-12-${day}.md`,
 		date: new Date(2026, 11, day),
-		tasks: parseTasks(body),
+		tasks: parseTasks(body, new Date(2026, 11, day)),
 		dayEnd,
 	})
-	const clocked = (day: number) => {
-		const date = `2026-12-${String(day).padStart(2, '0')}`
-		return ['- [ ] Write', `      [clock::${date}T09:00:00--${date}T10:00:00]`]
-	}
+	const clocked = ['- [ ] Write', '      clock: 09:00 - 10:00']
 	const today = new Date(2026, 11, 11, 8, 0)
 
 	it('picks the latest earlier note with clocks, skipping those without', () => {
 		const picked = previousDayToEnd(
 			[
-				note(8, clocked(8)),
-				note(9, clocked(9)),
+				note(8, clocked),
+				note(9, clocked),
 				// Goals only: no day to end.
-				note(10, ['- [ ] Read', '      [goal::pages 0/20]']),
+				note(10, ['- [ ] Read', '      goal: pages 0/20']),
 				note(11, []),
 			],
 			today
@@ -270,13 +266,13 @@ describe('previousDayToEnd', () => {
 	it('asks nothing when that note has an end of day or a clock still running', () => {
 		expect(
 			previousDayToEnd(
-				[note(8, clocked(8)), note(9, clocked(9), new Date(2026, 11, 9, 22))],
+				[note(8, clocked), note(9, clocked, new Date(2026, 11, 9, 22))],
 				today
 			)
 		).toBeNull()
 		expect(
 			previousDayToEnd(
-				[note(9, ['- [ ] Write', '      [clock::2026-12-09T22:00:00]'])],
+				[note(9, ['- [ ] Write', '      clock: 22:00 - now'])],
 				today
 			)
 		).toBeNull()
@@ -294,14 +290,17 @@ describe('previousDayEndQuestion', () => {
 
 describe('dayMarkReminder', () => {
 	const day = new Date(2026, 11, 10)
-	const tasks = parseTasks([
-		'- [ ] Write',
-		'      [clock::2026-12-10T09:00:00--2026-12-10T11:00:00]',
-		'- [ ] Late call',
-		'      [clock::2026-12-10T23:30:00--2026-12-11T02:27:00]',
-		'- [ ] Running',
-		'      [clock::2026-12-10T08:15:00]',
-	])
+	const tasks = parseTasks(
+		[
+			'- [ ] Write',
+			'      clock: 09:00 - 11:00',
+			'- [ ] Late call',
+			'      clock: 23:30 - 02:27',
+			'- [ ] Running',
+			'      clock: 08:15 - now',
+		],
+		day
+	)
 
 	it('names the first task and when it started, for a start of day', () => {
 		// A running clock still started: it counts.
@@ -317,6 +316,8 @@ describe('dayMarkReminder', () => {
 	})
 
 	it('says nothing without a clock to name', () => {
-		expect(dayMarkReminder(parseTasks(['- [ ] Write']), 'end', day)).toBeNull()
+		expect(
+			dayMarkReminder(parseTasks(['- [ ] Write'], day), 'end', day)
+		).toBeNull()
 	})
 })

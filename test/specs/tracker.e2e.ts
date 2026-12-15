@@ -41,9 +41,12 @@ function clocksOf(content: string, line: string): Clock[] {
 	const lines = content.split('\n')
 	const clocks: Clock[] = []
 	for (const text of lines.slice(lines.indexOf(line) + 1)) {
-		const match = /^\s+\[clock::([^\]]+?)(?:--([^\]]+))?\]$/.exec(text)
+		const match = /^\s+clock: (\S+) - (\S+)$/.exec(text)
 		if (!match) break
-		clocks.push({ start: match[1]!, end: match[2] ?? null })
+		clocks.push({
+			start: match[1]!,
+			end: match[2] === 'now' ? null : match[2]!,
+		})
 	}
 	return clocks
 }
@@ -199,7 +202,7 @@ describe('tracker tab', function () {
 		const yesterday = dayNote(-1)
 		const yesterdayBefore = [
 			'- [ ] Chores',
-			`      [clock::${yesterday.date}T20:00:00--${yesterday.date}T21:00:00]`,
+			'      clock: 20:00 - 21:00',
 			'',
 		].join('\n')
 		await obsidianPage.write(yesterday.path, yesterdayBefore)
@@ -273,9 +276,9 @@ describe('tracker tab', function () {
 	it('pauses two tasks for an interruption and resumes both', async function () {
 		let content = await writeToday([
 			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00]`,
+			'      clock: 00:00 - now',
 			'- [ ] German podcast',
-			`      [clock::${today.date}T00:00:00]`,
+			'      clock: 00:00 - now',
 		])
 		await openTracker()
 
@@ -321,10 +324,10 @@ describe('tracker tab', function () {
 	it('lists the bar suggestions in the task switcher order', async function () {
 		await writeToday([
 			'- [x] Breakfast',
-			`      [clock::${today.date}T07:30:00--${today.date}T07:50:00]`,
+			'      clock: 07:30 - 07:50',
 			'- [ ] Email',
 			'- [ ] Write',
-			`      [clock::${today.date}T08:00:00]`,
+			'      clock: 08:00 - now',
 		])
 		await openTracker()
 
@@ -343,7 +346,7 @@ describe('tracker tab', function () {
 	it('lists the tasks carrying a typed tag below those it names, then starts one', async function () {
 		const before = await writeToday([
 			'- [ ] Email',
-			`      [clock::${today.date}T00:00:00]`,
+			'      clock: 00:00 - now',
 			'- [ ] Running #sport',
 			'- [ ] Gym #sport',
 			'- [ ] Sport news',
@@ -442,7 +445,7 @@ describe('tracker tab', function () {
 	it('starts the tasks picked from the bar alongside until Switch is pressed', async function () {
 		let content = await writeToday([
 			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00]`,
+			'      clock: 00:00 - now',
 			'- [ ] Email',
 			'- [ ] Run',
 		])
@@ -496,7 +499,7 @@ describe('tracker tab', function () {
 	it('starts alongside again once something runs after nothing did', async function () {
 		let content = await writeToday([
 			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00]`,
+			'      clock: 00:00 - now',
 			'- [ ] Email',
 			'- [ ] Run',
 		])
@@ -527,7 +530,7 @@ describe('tracker tab', function () {
 	it('starts from the last task end once its button is pressed', async function () {
 		let content = await writeToday([
 			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:01:00]`,
+			'      clock: 00:00 - 00:01',
 			'- [ ] Email',
 			'- [ ] Run',
 		])
@@ -557,7 +560,7 @@ describe('tracker tab', function () {
 		content = await waitForChange(content)
 		// Chores ended at 00:01: Email starts there, not now.
 		assert.ok(
-			content.includes(`[clock::${today.date}T00:01:00]`),
+			content.includes('clock: 00:01 - now'),
 			'Email starts when Chores ended'
 		)
 
@@ -574,11 +577,7 @@ describe('tracker tab', function () {
 	})
 
 	it('swaps switching and toggling while Alt is held', async function () {
-		await writeToday([
-			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00]`,
-			'- [ ] Run',
-		])
+		await writeToday(['- [ ] Chores', '      clock: 00:00 - now', '- [ ] Run'])
 		await openTracker()
 		const bar = browser.$('input[aria-label="Task to start"]')
 		const switchButton = button('Switch mode')
@@ -606,7 +605,7 @@ describe('tracker tab', function () {
 	it('lists the done tasks in a section of their own', async function () {
 		await writeToday([
 			'- [x] Breakfast',
-			`      [clock::${today.date}T07:30:00--${today.date}T07:50:00]`,
+			'      clock: 07:30 - 07:50',
 			'- [x] Read news',
 		])
 		await openTracker()
@@ -621,7 +620,7 @@ describe('tracker tab', function () {
 			`day_start: ${today.date}T00:00:00`,
 			'---',
 			'- [ ] Write',
-			`      [clock::${today.date}T00:00:00]`,
+			'      clock: 00:00 - now',
 			'- [ ] Run',
 		])
 		await openTracker()
@@ -688,11 +687,11 @@ describe('tracker tab', function () {
 			`day_start: ${today.date}T08:00:00`,
 			'---',
 			'- [ ] Write',
-			`      [clock::${today.date}T09:00:00--${today.date}T10:00:00]`,
+			'      clock: 09:00 - 10:00',
 			'- [ ] Anki',
-			'      [goal::cards 140/200]',
+			'      goal: cards 140/200',
 			'- [ ] Stretch',
-			'      [goal::15m]',
+			'      goal: 15m',
 			'- [ ] Call the bank',
 		])
 		await openTracker()
@@ -731,9 +730,9 @@ describe('tracker tab', function () {
 		assert.match(content, new RegExp(`\\nday_end: ${today.date}T22:00:00\\n`))
 		assert.deepStrictEqual(content.slice(content.indexOf('- [')).split('\n'), [
 			'- [x] Write',
-			`      [clock::${today.date}T09:00:00--${today.date}T10:00:00]`,
+			'      clock: 09:00 - 10:00',
 			'- [ ] Anki',
-			'      [goal::cards 140/200]',
+			'      goal: cards 140/200',
 			'',
 		])
 		const remembered = await browser.executeObsidian(
@@ -754,7 +753,7 @@ describe('tracker tab', function () {
 			`day_end: ${today.date}T22:45:00`,
 			'---',
 			'- [ ] Chores',
-			`      [clock::${today.date}T21:00:00--${today.date}T22:30:00]`,
+			'      clock: 21:00 - 22:30',
 		])
 		await openTracker()
 		await expect(
@@ -787,7 +786,7 @@ describe('tracker tab', function () {
 			`day_start: ${today.date}T08:00:00`,
 			'---',
 			'- [x] Chores',
-			`      [clock::${today.date}T21:00:00--${today.date}T22:30:00]`,
+			'      clock: 21:00 - 22:30',
 		])
 		await openTracker()
 
@@ -833,7 +832,7 @@ describe('tracker tab', function () {
 			`day_start: ${today.date}T08:00:00`,
 			'---',
 			'- [ ] Chores',
-			`      [clock::${today.date}T21:00:00--${today.date}T22:30:00]`,
+			'      clock: 21:00 - 22:30',
 		])
 		await openTracker()
 
@@ -874,7 +873,7 @@ describe('tracker tab', function () {
 	it('moves a switch to the time it really happened', async function () {
 		let content = await writeToday([
 			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00]`,
+			'      clock: 00:00 - now',
 			'- [ ] Email',
 		])
 		await openTracker()
@@ -901,10 +900,10 @@ describe('tracker tab', function () {
 		// Chores ends and Email starts at the time typed.
 		content = await waitForChange(content)
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), [
-			{ start: `${today.date}T00:00:00`, end: `${today.date}T00:01:00` },
+			{ start: '00:00', end: '00:01' },
 		])
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Email'), [
-			{ start: `${today.date}T00:01:00`, end: null },
+			{ start: '00:01', end: null },
 		])
 		// The moved switch has its own notice: Chores now ran 00:00–00:01,
 		// its only clock today.
@@ -932,7 +931,7 @@ describe('tracker tab', function () {
 		await modal.$('button=Change').click()
 		content = await waitForChange(content)
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), [
-			{ start: `${today.date}T00:05:00`, end: null },
+			{ start: '00:05', end: null },
 		])
 
 		// The changed start has its own notice: Undo takes back the change.
@@ -943,10 +942,7 @@ describe('tracker tab', function () {
 	})
 
 	it('moves the start of a running task to the time typed', async function () {
-		let content = await writeToday([
-			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00]`,
-		])
+		let content = await writeToday(['- [ ] Chores', '      clock: 00:00 - now'])
 		await openTracker()
 
 		await chooseFromRowMenu('Chores', 'Change clock start time')
@@ -956,15 +952,12 @@ describe('tracker tab', function () {
 
 		content = await waitForChange(content)
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), [
-			{ start: `${today.date}T00:05:00`, end: null },
+			{ start: '00:05', end: null },
 		])
 	})
 
 	it('stops a running task at a typed time from its row', async function () {
-		let content = await writeToday([
-			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00]`,
-		])
+		let content = await writeToday(['- [ ] Chores', '      clock: 00:00 - now'])
 		await openTracker()
 
 		await button('Stop Chores at…').click()
@@ -976,7 +969,7 @@ describe('tracker tab', function () {
 
 		content = await waitForChange(content)
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), [
-			{ start: `${today.date}T00:00:00`, end: `${today.date}T00:10:00` },
+			{ start: '00:00', end: '00:10' },
 		])
 		await expect(button('Start Chores')).toBeDisplayed()
 	})
@@ -984,7 +977,7 @@ describe('tracker tab', function () {
 	it('switches to a task at a typed time from its row', async function () {
 		let content = await writeToday([
 			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00]`,
+			'      clock: 00:00 - now',
 			'- [ ] Email',
 		])
 		await openTracker()
@@ -996,10 +989,10 @@ describe('tracker tab', function () {
 
 		content = await waitForChange(content)
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), [
-			{ start: `${today.date}T00:00:00`, end: `${today.date}T00:10:00` },
+			{ start: '00:00', end: '00:10' },
 		])
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Email'), [
-			{ start: `${today.date}T00:10:00`, end: null },
+			{ start: '00:10', end: null },
 		])
 		await expect(button('Stop Email')).toBeDisplayed()
 	})
@@ -1007,9 +1000,9 @@ describe('tracker tab', function () {
 	it('stops a running task when the last task ended', async function () {
 		let content = await writeToday([
 			'- [ ] Email',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:20:00]`,
+			'      clock: 00:00 - 00:20',
 			'- [ ] Chores',
-			`      [clock::${today.date}T00:10:00]`,
+			'      clock: 00:10 - now',
 		])
 		await openTracker()
 
@@ -1017,7 +1010,7 @@ describe('tracker tab', function () {
 		content = await waitForChange(content)
 		// Email ended at 00:20, so Chores, which ran alongside it, does too.
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), [
-			{ start: `${today.date}T00:10:00`, end: `${today.date}T00:20:00` },
+			{ start: '00:10', end: '00:20' },
 		])
 		await expect(button('Start Chores')).toBeDisplayed()
 	})
@@ -1025,7 +1018,7 @@ describe('tracker tab', function () {
 	it('reorders the plan from the row menus', async function () {
 		let content = await writeToday([
 			'- [ ] Email',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:20:00]`,
+			'      clock: 00:00 - 00:20',
 			'- [x] Breakfast',
 			'- [ ] Run',
 			'- [ ] Call the bank',
@@ -1039,7 +1032,7 @@ describe('tracker tab', function () {
 		assert.deepStrictEqual(content.trimEnd().split('\n'), [
 			'- [ ] Call the bank',
 			'- [ ] Email',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:20:00]`,
+			'      clock: 00:00 - 00:20',
 			'- [x] Breakfast',
 			'- [ ] Run',
 		])
@@ -1053,14 +1046,14 @@ describe('tracker tab', function () {
 			'- [x] Breakfast',
 			'- [ ] Run',
 			'- [ ] Email',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:20:00]`,
+			'      clock: 00:00 - 00:20',
 		])
 	})
 
 	it('reorders the plan by dragging task names', async function () {
 		let content = await writeToday([
 			'- [ ] Email',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:20:00]`,
+			'      clock: 00:00 - 00:20',
 			'- [x] Breakfast',
 			'- [ ] Run',
 			'- [ ] Call the bank',
@@ -1075,7 +1068,7 @@ describe('tracker tab', function () {
 		assert.deepStrictEqual(content.trimEnd().split('\n'), [
 			'- [ ] Call the bank',
 			'- [ ] Email',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:20:00]`,
+			'      clock: 00:00 - 00:20',
 			'- [x] Breakfast',
 			'- [ ] Run',
 		])
@@ -1089,14 +1082,14 @@ describe('tracker tab', function () {
 			'- [x] Breakfast',
 			'- [ ] Run',
 			'- [ ] Email',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:20:00]`,
+			'      clock: 00:00 - 00:20',
 		])
 	})
 
 	it('migrates the last clock of a task to another one', async function () {
 		let content = await writeToday([
 			'- [ ] Email',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:20:00]`,
+			'      clock: 00:00 - 00:20',
 			'- [ ] Run',
 		])
 		await openTracker()
@@ -1114,14 +1107,14 @@ describe('tracker tab', function () {
 		assert.deepStrictEqual(content.trimEnd().split('\n'), [
 			'- [ ] Email',
 			'- [ ] Run',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:20:00]`,
+			'      clock: 00:00 - 00:20',
 		])
 	})
 
 	it('deletes a task and its clocks from this note only', async function () {
 		let content = await writeToday([
 			'- [ ] Email',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:20:00]`,
+			'      clock: 00:00 - 00:20',
 			'- [ ] Run',
 		])
 		await openTracker()
@@ -1139,7 +1132,7 @@ describe('tracker tab', function () {
 	it('moves the start of a running task by minutes ago, then undoes it', async function () {
 		const original = await writeToday([
 			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00]`,
+			'      clock: 00:00 - now',
 		])
 		let content = original
 		await openTracker()
@@ -1159,14 +1152,14 @@ describe('tracker tab', function () {
 		const [clock] = clocksOf(content, '- [ ] Chores')
 		assert.strictEqual(clock?.end, null)
 		// Five minutes before the click, give or take the seconds it took.
-		const start = new Date(clock.start).valueOf()
+		const start = new Date(`${today.date}T${clock.start}:00`).valueOf()
 		const expected = typedAt - 5 * 60 * 1000
 		assert.ok(
 			Math.abs(start - expected) < 60 * 1000,
 			`started at ${clock.start}`
 		)
 
-		// Undo finds the clock by the time written, to the second.
+		// Undo finds the clock by the time written.
 		await clickNoticeButton(noticeWith('"Chores" 00:00'), 'Undo')
 		await expect(noticeWith('Undid: "Chores" 00:00')).toBeDisplayed()
 		await waitForChange(content)
@@ -1174,10 +1167,7 @@ describe('tracker tab', function () {
 	})
 
 	it('moves the start of a running task into the future', async function () {
-		let content = await writeToday([
-			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00]`,
-		])
+		let content = await writeToday(['- [ ] Chores', '      clock: 00:00 - now'])
 		await openTracker()
 
 		await chooseFromRowMenu('Chores', 'Change clock start time')
@@ -1191,7 +1181,7 @@ describe('tracker tab', function () {
 		content = await waitForChange(content)
 		const [clock] = clocksOf(content, '- [ ] Chores')
 		assert.strictEqual(clock?.end, null)
-		const start = new Date(clock.start).valueOf()
+		const start = new Date(`${today.date}T${clock.start}:00`).valueOf()
 		const expected = typedAt + 10 * 60 * 1000
 		assert.ok(
 			Math.abs(start - expected) < 60 * 1000,
@@ -1223,7 +1213,7 @@ describe('tracker tab', function () {
 
 		content = await waitForChange(content)
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), [
-			{ start: `${today.date}T00:05:00`, end: null },
+			{ start: '00:05', end: null },
 		])
 	})
 
@@ -1296,7 +1286,7 @@ describe('tracker tab', function () {
 		await clock.modal.$('button=Add clock').click()
 		content = await waitForChange(content, pastNote.path)
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), [
-			{ start: `${pastNote.date}T08:00:00`, end: `${pastNote.date}T09:15:00` },
+			{ start: '08:00', end: '09:15' },
 		])
 
 		// The day's first clock asks when the day started, as a time of day
@@ -1357,18 +1347,18 @@ describe('tracker tab', function () {
 			`day_start: ${pastNote.date}T07:45:00`,
 			'---',
 			'- [ ] Chores',
-			`      [clock::${pastNote.date}T08:00:00--${pastNote.date}T09:15:00]`,
+			'      clock: 08:00 - 09:15',
 			'- [ ] Email',
-			`      [clock::${pastNote.date}T09:15:00--${pastNote.date}T09:45:00]`,
+			'      clock: 09:15 - 09:45',
 			'- [ ] Laundry',
-			`      [clock::${pastNote.date}T09:45:00--${pastNote.date}T10:15:00]`,
+			'      clock: 09:45 - 10:15',
 		])
 	})
 
 	it('ends a past day at a time of day, from where its last clock ended', async function () {
 		const before = [
 			'- [ ] Chores',
-			`      [clock::${pastNote.date}T08:00:00--${pastNote.date}T09:15:00]`,
+			'      clock: 08:00 - 09:15',
 			'- [ ] Email',
 			'',
 		].join('\n')
@@ -1404,18 +1394,18 @@ describe('tracker tab', function () {
 			`day_end: ${pastNote.date}T17:30:00`,
 			'---',
 			'- [x] Chores',
-			`      [clock::${pastNote.date}T08:00:00--${pastNote.date}T09:15:00]`,
+			'      clock: 08:00 - 09:15',
 		])
 	})
 
 	it('opens the end of a past day an hour after its start, never on it', async function () {
-		// The clock started in the start of day's minute, seconds later.
+		// The clock started in the start of day's minute.
 		const before = [
 			'---',
 			`day_start: ${pastNote.date}T18:23:00`,
 			'---',
 			'- [ ] Brief me',
-			`      [clock::${pastNote.date}T18:23:41]`,
+			'      clock: 18:23 - now',
 			'',
 		].join('\n')
 		await obsidianPage.write(pastNote.path, before)
@@ -1436,9 +1426,9 @@ describe('tracker tab', function () {
 	it('sets the start and end of a past day at a time of day', async function () {
 		const before = [
 			'- [x] Chores',
-			`      [clock::${pastNote.date}T08:20:00--${pastNote.date}T09:15:00]`,
+			'      clock: 08:20 - 09:15',
 			'- [x] Email',
-			`      [clock::${pastNote.date}T13:00:00--${pastNote.date}T13:40:00]`,
+			'      clock: 13:00 - 13:40',
 			'',
 		].join('\n')
 		await obsidianPage.write(pastNote.path, before)
@@ -1488,7 +1478,7 @@ describe('tracker tab', function () {
 	})
 
 	it('teaches Toggle task from… on the Stop at… button', async function () {
-		await writeToday(['- [ ] Chores', `      [clock::${today.date}T00:00:00]`])
+		await writeToday(['- [ ] Chores', '      clock: 00:00 - now'])
 		await openTracker()
 		const stopAt = button('Stop Chores at…')
 		await expect(stopAt).toBeDisplayed()
@@ -1543,7 +1533,7 @@ describe('tracker tab', function () {
 	})
 
 	it('explains the interruption button in its tooltip', async function () {
-		await writeToday(['- [ ] Chores', `      [clock::${today.date}T00:00:00]`])
+		await writeToday(['- [ ] Chores', '      clock: 00:00 - now'])
 		await openTracker()
 		await expect(browser.$('button=Interruption')).toBeEnabled()
 		await hoverForTooltip(browser.$('button=Interruption'))
@@ -1572,7 +1562,7 @@ describe('tracker tab', function () {
 	})
 
 	it('explains the switch, toggle and plan modes in their tooltips', async function () {
-		await writeToday(['- [ ] Chores', `      [clock::${today.date}T00:00:00]`])
+		await writeToday(['- [ ] Chores', '      clock: 00:00 - now'])
 		await openTracker()
 		const tooltip = browser.$('.tooltip')
 
@@ -1626,10 +1616,7 @@ describe('tracker tab', function () {
 	})
 
 	it('sets the duration of a running clock from its timer', async function () {
-		let content = await writeToday([
-			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00]`,
-		])
+		let content = await writeToday(['- [ ] Chores', '      clock: 00:00 - now'])
 		await openTracker()
 
 		const timer = button('Set clock duration of Chores')
@@ -1644,7 +1631,7 @@ describe('tracker tab', function () {
 		// The clock ends 10 minutes after its start, and the task stops.
 		content = await waitForChange(content)
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), [
-			{ start: `${today.date}T00:00:00`, end: `${today.date}T00:10:00` },
+			{ start: '00:00', end: '00:10' },
 		])
 		await expect(button('Start Chores')).toBeDisplayed()
 	})
@@ -1652,9 +1639,9 @@ describe('tracker tab', function () {
 	it('ends an interruption after the duration typed from its timer', async function () {
 		let content = await writeToday([
 			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:05:00]`,
+			'      clock: 00:00 - 00:05',
 			'- [ ] Interruption',
-			`      [clock::${today.date}T00:05:00]`,
+			'      clock: 00:05 - now',
 		])
 		await openTracker()
 		await expect(browser.$('button=Interruption')).toHaveAttribute(
@@ -1684,11 +1671,11 @@ describe('tracker tab', function () {
 		// then, not now.
 		content = await waitForChange(content)
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), [
-			{ start: `${today.date}T00:00:00`, end: `${today.date}T00:05:00` },
-			{ start: `${today.date}T00:15:00`, end: null },
+			{ start: '00:00', end: '00:05' },
+			{ start: '00:15', end: null },
 		])
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Phone call'), [
-			{ start: `${today.date}T00:05:00`, end: `${today.date}T00:15:00` },
+			{ start: '00:05', end: '00:15' },
 		])
 		await expect(browser.$('button=Interruption')).toHaveAttribute(
 			'aria-pressed',
@@ -1699,9 +1686,9 @@ describe('tracker tab', function () {
 	it('ends an interruption at the time typed on its row', async function () {
 		let content = await writeToday([
 			'- [ ] Chores',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:05:00]`,
+			'      clock: 00:00 - 00:05',
 			'- [ ] Interruption',
-			`      [clock::${today.date}T00:05:00]`,
+			'      clock: 00:05 - now',
 		])
 		await openTracker()
 		await expect(browser.$('button=Interruption')).toHaveAttribute(
@@ -1726,11 +1713,11 @@ describe('tracker tab', function () {
 		// The call took 00:05–00:15 and Chores resumed then, not now.
 		content = await waitForChange(content)
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), [
-			{ start: `${today.date}T00:00:00`, end: `${today.date}T00:05:00` },
-			{ start: `${today.date}T00:15:00`, end: null },
+			{ start: '00:00', end: '00:05' },
+			{ start: '00:15', end: null },
 		])
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Phone call'), [
-			{ start: `${today.date}T00:05:00`, end: `${today.date}T00:15:00` },
+			{ start: '00:05', end: '00:15' },
 		])
 		await expect(browser.$('button=Interruption')).toHaveAttribute(
 			'aria-pressed',
@@ -1739,7 +1726,7 @@ describe('tracker tab', function () {
 	})
 
 	it('shows a set shortcut after a row menu item', async function () {
-		await writeToday(['- [ ] Chores', `      [clock::${today.date}T00:00:00]`])
+		await writeToday(['- [ ] Chores', '      clock: 00:00 - now'])
 		await openTracker()
 		await browser.executeObsidian(({ app }) => {
 			const { hotkeyManager } = app as unknown as WithHotkeys

@@ -25,8 +25,8 @@ Once you have tracked two days, the daily view shows a strip above its tabs whil
 
 Anything you like: headings, a journal section, links. The plugin reads only the task lines, the goal lines under them and the `tag_goals` property, and leaves the rest alone. The [note format](note-format.md) describes these lines, and [goals](goals.md#goal-lines-in-the-note) their syntax. In a template:
 
-- write each task as an unticked `- [ ]` line with its tags, and its goal lines right below it, indented, with no blank line in between: a blank line ends the task;
-- give goals a **target but no result**: `[goal::distance /5 km]`, not `[goal::distance 0/5 km]`. You record the result during the day, and a time goal (`[goal::2h]`) takes its result from the clocks;
+- write each task as an unticked `- [ ]` line with its tags, and its goal lines below it, indented;
+- give goals a **target but no result**: `goal: distance /5 km`, not `goal: distance 0/5 km`. You record the result during the day, and a time goal (`goal: 2h`) takes its result from the clocks;
 - add `@week`, `@month` or `@year` for a goal counted over a period: repeat the line in every day's note, and each day adds to the period's total;
 - put **tag goals** in the frontmatter, under `tag_goals`. They count the time of every task carrying the tag;
 - leave out clock lines and the `day_start` and `day_end` properties: they record what happened.
@@ -47,19 +47,19 @@ tag_goals:
 # {{date:dddd D MMMM}}
 
 - [ ] Deep work #work
-      [goal::3h]
+      goal: 3h
 - [ ] Email #work
-      [goal::<30m]
+      goal: <30m
 - [ ] Run #sport
-      [goal::distance /5 km]
-      [goal::distance /20 km @week]
+      goal: distance /5 km
+      goal: distance /20 km @week
 - [ ] Reading #leisure
-      [goal::pages /20]
-      [goal::pages /500 @month]
+      goal: pages /20
+      goal: pages /500 @month
 - [ ] Stretching #health
-      [goal::stretched /yes 4x @week]
+      goal: stretched /yes 4x @week
 - [ ] Social media #screen
-      [goal::<30m]
+      goal: <30m
 ```
 
 This plans six hours of work a day and thirty a week, keeps screens under two hours, and sets:
@@ -98,30 +98,30 @@ tag_goals:
 
 <%* if (!weekend) { -%>
 - [ ] Deep work #work
-      [goal::3h]
+      goal: 3h
 - [ ] Email #work
-      [goal::<30m]
+      goal: <30m
 <%* } -%>
 - [ ] Run #sport
-      [goal::distance /5 km]
-      [goal::distance /20 km @week]
+      goal: distance /5 km
+      goal: distance /20 km @week
 <%* if (day === 2 || day === 4) { -%>
 - [ ] Climbing #sport
-      [goal::2h]
+      goal: 2h
 <%* } -%>
 <%* if (day === 6) { -%>
 - [ ] Pottery class #hobby
-      [goal::2h30m]
+      goal: 2h30m
 - [ ] Groceries #home
 <%* } -%>
 <%* if (day === 7) { -%>
 - [ ] Meal prep #home
-      [goal::1h30m]
+      goal: 1h30m
 - [ ] Call the family
 <%* } -%>
 - [ ] Reading #leisure
-      [goal::pages /<% weekend ? 50 : 20 %>]
-      [goal::pages /500 @month]
+      goal: pages /<% weekend ? 50 : 20 %>
+      goal: pages /500 @month
 ```
 
 On weekdays this plans seven hours of work; on weekends, work is a limit of one hour. Climbing comes on Tuesdays and Thursdays, the pottery class and groceries on Saturdays, meal prep and a call to the family on Sundays. Every day has its run and its reading, with a bigger reading goal at the weekend.

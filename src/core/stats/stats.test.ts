@@ -4,6 +4,8 @@ import type { DailyLog } from 'core/notes/dailyLogs'
 import { parseTasks } from 'core/model/parser'
 import { average, computeRangeStats, filterTasks } from './stats'
 
+const NOTE_DAY = new Date(2026, 7, 16)
+
 const d = (day: number, h = 0, m = 0) => new Date(2026, 7, day, h, m, 0)
 const now = d(18, 20, 0)
 
@@ -15,15 +17,14 @@ function log(
 	return {
 		date: d(day),
 		file: { path: `Journal/2026-08-${day}.md` } as TFile,
-		tasks: parseTasks(lines),
+		tasks: parseTasks(lines, d(day)),
 		dayStart: times.start ?? null,
 		dayEnd: times.end ?? null,
 		tagGoals: [],
 	}
 }
 
-const clock = (day: number, from: string, to: string) =>
-	`      [clock::2026-08-${day}T${from}:00--2026-08-${day}T${to}:00]`
+const clock = (from: string, to: string) => `      clock: ${from} - ${to}`
 
 const logs = [
 	// Day before the range: only its end of day matters (off time of the 16th).
@@ -32,16 +33,16 @@ const logs = [
 		16,
 		[
 			'- [ ] Write plugin #project',
-			clock(16, '09:00', '11:00'),
+			clock('09:00', '11:00'),
 			'- [ ] Walk the dog #routine #outside',
-			clock(16, '08:00', '08:30'),
+			clock('08:00', '08:30'),
 		],
 		{ start: d(16, 7, 0), end: d(16, 23, 30) }
 	),
 	// 17th has no note at all.
 	log(
 		18,
-		['- [ ] Write plugin #project', clock(18, '14:00', '15:00'), '- [ ] Idle'],
+		['- [ ] Write plugin #project', clock('14:00', '15:00'), '- [ ] Idle'],
 		{ start: d(18, 8, 0) }
 	),
 ]
@@ -192,12 +193,12 @@ describe('computeRangeStats on days over without an end of day', () => {
 	it('leaves them out of unlogged time, and counts those with clocks', () => {
 		const stats = computeRangeStats(
 			[
-				log(16, ['- [ ] Write', clock(16, '09:00', '11:00')], {
+				log(16, ['- [ ] Write', clock('09:00', '11:00')], {
 					start: d(16, 7, 0),
 				}),
 				// No clock: left out too, but not counted.
 				log(17, ['- [ ] Write'], { start: d(17, 8, 0) }),
-				log(18, ['- [ ] Write', clock(18, '14:00', '15:00')], {
+				log(18, ['- [ ] Write', clock('14:00', '15:00')], {
 					start: d(18, 8, 0),
 				}),
 			],
@@ -215,11 +216,11 @@ describe('computeRangeStats on days over without an end of day', () => {
 	it('counts the days over with clocks but no start of day', () => {
 		const stats = computeRangeStats(
 			[
-				log(16, ['- [ ] Write', clock(16, '09:00', '11:00')], {
+				log(16, ['- [ ] Write', clock('09:00', '11:00')], {
 					end: d(16, 22, 0),
 				}),
 				// Today's start may still come with its first clock.
-				log(18, ['- [ ] Write', clock(18, '14:00', '15:00')]),
+				log(18, ['- [ ] Write', clock('14:00', '15:00')]),
 			],
 			{ weekStart: 'monday', range, groupBy: 'task', now, latestNote: d(18) }
 		)
@@ -229,7 +230,7 @@ describe('computeRangeStats on days over without an end of day', () => {
 
 	it("ends yesterday's day with today's note, or a whole day after", () => {
 		const yesterday = [
-			log(17, ['- [ ] Write', clock(17, '09:00', '10:00')], {
+			log(17, ['- [ ] Write', clock('09:00', '10:00')], {
 				start: d(17, 8, 0),
 			}),
 		]
@@ -258,13 +259,13 @@ describe('computeRangeStats with tasks running at the same time', () => {
 	const overlapping = [
 		log(16, [
 			'- [ ] Deep work #project',
-			clock(16, '09:00', '11:00'),
+			clock('09:00', '11:00'),
 			// Two clocks of the same task overlapping by 30 minutes.
-			clock(16, '10:30', '11:30'),
+			clock('10:30', '11:30'),
 			'- [ ] Email #project #admin',
-			clock(16, '11:00', '12:00'),
+			clock('11:00', '12:00'),
 			'- [ ] Music #leisure',
-			`      [clock::2026-08-16T19:30:00]`,
+			'      clock: 19:30 - now',
 		]),
 	]
 	const day = { start: d(16), end: d(16) }
@@ -328,7 +329,7 @@ describe('computeRangeStats with tasks running at the same time', () => {
 })
 
 describe('filterTasks', () => {
-	const tasks = parseTasks(['- [ ] A #x', '- [ ] B #y', '- [ ] C'])
+	const tasks = parseTasks(['- [ ] A #x', '- [ ] B #y', '- [ ] C'], NOTE_DAY)
 
 	it('matches on task name or tag and keeps everything without a filter', () => {
 		expect(filterTasks(tasks, ['#y', 'C']).map((t) => t.name)).toEqual([

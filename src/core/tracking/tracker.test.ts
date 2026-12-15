@@ -29,21 +29,26 @@ import {
 	type BarMode,
 } from './tracker'
 
+const NOTE_DAY = new Date(2026, 10, 12)
+
 const names = (tasks: { name: string }[]) => tasks.map((task) => task.name)
 
 describe('trackerLayout', () => {
 	it('splits running, open and done tasks, each in note order', () => {
 		const layout = trackerLayout(
-			parseTasks([
-				'- [x] Breakfast',
-				'      [clock::2026-11-12T07:30:00--2026-11-12T07:50:00]',
-				'- [ ] Write blog post',
-				'      [clock::2026-11-12T09:00:00--2026-11-12T10:00:00]',
-				'- [ ] Chores',
-				'      [clock::2026-11-12T10:42:00]',
-				'- [ ] Email',
-				'- [x] Read news',
-			])
+			parseTasks(
+				[
+					'- [x] Breakfast',
+					'      clock: 07:30 - 07:50',
+					'- [ ] Write blog post',
+					'      clock: 09:00 - 10:00',
+					'- [ ] Chores',
+					'      clock: 10:42 - now',
+					'- [ ] Email',
+					'- [x] Read news',
+				],
+				NOTE_DAY
+			)
 		)
 		expect(names(layout.running)).toEqual(['Chores'])
 		expect(names(layout.open)).toEqual(['Write blog post', 'Email'])
@@ -52,12 +57,15 @@ describe('trackerLayout', () => {
 
 	it('lists a clock left running on a past day as ongoing', () => {
 		const layout = trackerLayout(
-			parseTasks([
-				'- [x] Chores',
-				'      [clock::2026-11-12T10:42:00]',
-				'- [ ] Email',
-				'      [clock::2026-11-12T11:00:00]',
-			]),
+			parseTasks(
+				[
+					'- [x] Chores',
+					'      clock: 10:42 - now',
+					'- [ ] Email',
+					'      clock: 11:00 - now',
+				],
+				NOTE_DAY
+			),
 			true
 		)
 		expect(layout.running).toEqual([])
@@ -68,12 +76,15 @@ describe('trackerLayout', () => {
 
 	it("lists a clock running since before the note's day as ongoing", () => {
 		const layout = trackerLayout(
-			parseTasks([
-				'- [ ] Chores',
-				'      [clock::2026-11-11T22:40:00]',
-				'- [ ] Email',
-				'      [clock::2026-11-12T09:00:00]',
-			]),
+			parseTasks(
+				[
+					'- [ ] Chores',
+					'      clock: 2026-11-11 22:40 - now',
+					'- [ ] Email',
+					'      clock: 09:00 - now',
+				],
+				NOTE_DAY
+			),
 			false,
 			new Date(2026, 10, 12)
 		)
@@ -83,7 +94,7 @@ describe('trackerLayout', () => {
 
 	it('keeps a ticked task that still runs among the running ones', () => {
 		const layout = trackerLayout(
-			parseTasks(['- [x] Chores', '      [clock::2026-11-12T10:42:00]'])
+			parseTasks(['- [x] Chores', '      clock: 10:42 - now'], NOTE_DAY)
 		)
 		expect(names(layout.running)).toEqual(['Chores'])
 		expect(layout.done).toEqual([])
@@ -91,23 +102,25 @@ describe('trackerLayout', () => {
 
 	it('lists the interruption task only while it runs', () => {
 		const idle = trackerLayout(
-			parseTasks([
-				'- [ ] Email',
-				'- [ ] Interruption',
-				'      [clock::2026-11-12T10:00:00--2026-11-12T10:05:00]',
-				'- [x] Phone call',
-				'      [clock::2026-11-12T11:02:00--2026-11-12T11:10:00]',
-			])
+			parseTasks(
+				[
+					'- [ ] Email',
+					'- [ ] Interruption',
+					'      clock: 10:00 - 10:05',
+					'- [x] Phone call',
+					'      clock: 11:02 - 11:10',
+				],
+				NOTE_DAY
+			)
 		)
 		expect(names(idle.open)).toEqual(['Email'])
 		expect(names(idle.done)).toEqual(['Phone call'])
 
 		const running = trackerLayout(
-			parseTasks([
-				'- [ ] Email',
-				'- [ ] Interruption',
-				'      [clock::2026-11-12T11:02:00]',
-			])
+			parseTasks(
+				['- [ ] Email', '- [ ] Interruption', '      clock: 11:02 - now'],
+				NOTE_DAY
+			)
 		)
 		expect(names(running.running)).toEqual(['Interruption'])
 		expect(names(running.open)).toEqual(['Email'])
@@ -117,19 +130,22 @@ describe('trackerLayout', () => {
 describe('findDuplicateTask', () => {
 	it('returns the second line bearing a name already listed', () => {
 		const duplicate = findDuplicateTask(
-			parseTasks([
-				'- [ ] Write blog post #writing',
-				'- [ ] Chores',
-				'- [x] Write blog post',
-				'      [clock::2026-11-12T09:00:00--2026-11-12T10:00:00]',
-			])
+			parseTasks(
+				[
+					'- [ ] Write blog post #writing',
+					'- [ ] Chores',
+					'- [x] Write blog post',
+					'      clock: 09:00 - 10:00',
+				],
+				NOTE_DAY
+			)
 		)
 		expect(duplicate).toMatchObject({ name: 'Write blog post', lineIndex: 2 })
 	})
 
 	it('tells names apart by case', () => {
 		const duplicate = findDuplicateTask(
-			parseTasks(['- [ ] Chores', '- [ ] chores'])
+			parseTasks(['- [ ] Chores', '- [ ] chores'], NOTE_DAY)
 		)
 		expect(duplicate).toBeNull()
 	})
@@ -153,10 +169,10 @@ describe('startActions', () => {
 	})
 
 	it('switches, or starts alongside, while something runs', () => {
-		const running = parseTasks([
-			'- [ ] Chores',
-			'  [clock::2026-11-12T10:42:00]',
-		])
+		const running = parseTasks(
+			['- [ ] Chores', '  clock: 10:42 - now'],
+			NOTE_DAY
+		)
 		expect(startActions(running, lastEnd)).toEqual({
 			primary: 'switch',
 			secondary: 'alongside',
@@ -167,7 +183,7 @@ describe('startActions', () => {
 describe('bar mode', () => {
 	const idle = startActions([], null)
 	const busy = startActions(
-		parseTasks(['- [ ] Chores', '  [clock::2026-11-12T10:42:00]']),
+		parseTasks(['- [ ] Chores', '  clock: 10:42 - now'], NOTE_DAY),
 		null
 	)
 	const ended = startActions([], new Date('2026-11-12T10:00:00'))
@@ -287,16 +303,19 @@ describe('bar mode', () => {
 
 describe('pausedByInterruption', () => {
 	it('lists the tasks the running interruption stopped', () => {
-		const tasks = parseTasks([
-			'- [ ] Email',
-			'      [clock::2026-11-12T09:00:00--2026-11-12T09:30:00]',
-			'- [ ] Chores',
-			'      [clock::2026-11-12T10:42:00--2026-11-12T11:02:00]',
-			'- [ ] German podcast',
-			'      [clock::2026-11-12T10:36:00--2026-11-12T11:02:00]',
-			'- [ ] Interruption',
-			'      [clock::2026-11-12T11:02:00]',
-		])
+		const tasks = parseTasks(
+			[
+				'- [ ] Email',
+				'      clock: 09:00 - 09:30',
+				'- [ ] Chores',
+				'      clock: 10:42 - 11:02',
+				'- [ ] German podcast',
+				'      clock: 10:36 - 11:02',
+				'- [ ] Interruption',
+				'      clock: 11:02 - now',
+			],
+			NOTE_DAY
+		)
 		expect(names(pausedByInterruption(tasks))).toEqual([
 			'Chores',
 			'German podcast',
@@ -304,10 +323,10 @@ describe('pausedByInterruption', () => {
 	})
 
 	it('is empty when no interruption runs', () => {
-		const tasks = parseTasks([
-			'- [ ] Chores',
-			'      [clock::2026-11-12T10:42:00--2026-11-12T11:02:00]',
-		])
+		const tasks = parseTasks(
+			['- [ ] Chores', '      clock: 10:42 - 11:02'],
+			NOTE_DAY
+		)
 		expect(pausedByInterruption(tasks)).toEqual([])
 	})
 })
@@ -315,18 +334,18 @@ describe('pausedByInterruption', () => {
 describe('addTaskLine', () => {
 	const content = [
 		'- [ ] Email',
-		'      [goal::<30m]',
-		'      [clock::2026-11-12T09:00:00--2026-11-12T09:30:00]',
+		'      goal: <30m',
+		'      clock: 09:00 - 09:30',
 		'',
 		'Notes below.',
 	].join('\n')
 
 	it('adds an unticked task line after the last task, without a clock', () => {
-		expect(addTaskLine(content, 'Call the bank', ['#admin'])).toBe(
+		expect(addTaskLine(content, NOTE_DAY, 'Call the bank', ['#admin'])).toBe(
 			[
 				'- [ ] Email',
-				'      [goal::<30m]',
-				'      [clock::2026-11-12T09:00:00--2026-11-12T09:30:00]',
+				'      goal: <30m',
+				'      clock: 09:00 - 09:30',
 				'- [ ] Call the bank #admin',
 				'',
 				'Notes below.',
@@ -335,15 +354,22 @@ describe('addTaskLine', () => {
 	})
 
 	it('gives the line the targets of the goals carried over', () => {
-		const [earlier] = parseTasks(['- [ ] Anki', '  [goal::cards 140/200]'])
+		const [earlier] = parseTasks(
+			['- [ ] Anki', '  goal: cards 140/200'],
+			NOTE_DAY
+		)
 		expect(
-			addTaskLine(content, 'Anki', [], earlier!.goals).split('\n').slice(3, 5)
-		).toEqual(['- [ ] Anki', '      [goal::cards /200]'])
+			addTaskLine(content, NOTE_DAY, 'Anki', [], earlier!.goals)
+				.split('\n')
+				.slice(3, 5)
+		).toEqual(['- [ ] Anki', '      goal: cards /200'])
 	})
 
 	it('leaves the note as it is when the task is already there', () => {
-		const [earlier] = parseTasks(['- [ ] Email', '  [goal::1h]'])
-		expect(addTaskLine(content, 'Email', [], earlier!.goals)).toBe(content)
+		const [earlier] = parseTasks(['- [ ] Email', '  goal: 1h'], NOTE_DAY)
+		expect(addTaskLine(content, NOTE_DAY, 'Email', [], earlier!.goals)).toBe(
+			content
+		)
 	})
 })
 
@@ -353,13 +379,14 @@ describe('describeCompletion', () => {
 			new TaskNote(
 				[
 					'- [ ] Chores',
-					'      [clock::2026-11-12T10:42:00]',
+					'      clock: 10:42 - now',
 					'- [ ] Email',
-					'      [clock::2026-11-12T09:00:00--2026-11-12T09:30:00]',
+					'      clock: 09:00 - 09:30',
 					'- [ ] Run',
 					'- [ ] Anki',
-					'      [goal::cards /200]',
-				].join('\n')
+					'      goal: cards /200',
+				].join('\n'),
+				NOTE_DAY
 			)
 		)
 		expect(describeCompletion(plan)).toEqual([
@@ -371,17 +398,20 @@ describe('describeCompletion', () => {
 })
 
 describe('rowActions', () => {
-	const tasks = parseTasks([
-		'- [ ] Write blog post',
-		'      [clock::2026-11-12T09:00:00--2026-11-12T10:00:00]',
-		'- [ ] Chores',
-		'      [clock::2026-11-12T09:30:00]',
-		'- [ ] Email',
-		'      [clock::2026-11-12T10:30:00]',
-		'- [ ] Plan trip',
-		'- [ ] Call bank',
-		'- [x] Breakfast',
-	])
+	const tasks = parseTasks(
+		[
+			'- [ ] Write blog post',
+			'      clock: 09:00 - 10:00',
+			'- [ ] Chores',
+			'      clock: 09:30 - now',
+			'- [ ] Email',
+			'      clock: 10:30 - now',
+			'- [ ] Plan trip',
+			'- [ ] Call bank',
+			'- [x] Breakfast',
+		],
+		NOTE_DAY
+	)
 	const actionsOf = (name: string) =>
 		rowActions(tasks.find((task) => task.name === name)!, tasks, 'switch')
 
@@ -427,7 +457,7 @@ describe('rowActions', () => {
 	})
 
 	it('does not offer to start from the last task end before any ended', () => {
-		const fresh = parseTasks(['- [ ] Email'])
+		const fresh = parseTasks(['- [ ] Email'], NOTE_DAY)
 		expect(rowActions(fresh[0]!, fresh, 'start')[0]).toBe('add-note')
 	})
 
@@ -456,7 +486,7 @@ describe('rowActions', () => {
 	})
 
 	it('offers to edit the note of a task that has one', () => {
-		const noted = parseTasks(['- [ ] Run', '      [note::Knee hurt]'])
+		const noted = parseTasks(['- [ ] Run', '      note: Knee hurt'], NOTE_DAY)
 		expect(rowActions(noted[0]!, noted, 'start')).toContain('edit-note')
 		expect(rowActions(noted[0]!, noted, 'start')).not.toContain('add-note')
 	})
@@ -474,20 +504,26 @@ describe('rowActions', () => {
 
 describe('rowClock', () => {
 	it('acts on the running clock, even when it is not the last line', () => {
-		const [task] = parseTasks([
-			'- [ ] Chores',
-			'      [clock::2026-11-12T10:42:00]',
-			'      [clock::2026-11-12T08:00:00--2026-11-12T08:30:00]',
-		])
+		const [task] = parseTasks(
+			[
+				'- [ ] Chores',
+				'      clock: 10:42 - now',
+				'      clock: 08:00 - 08:30',
+			],
+			NOTE_DAY
+		)
 		expect(rowClock(task!)?.end).toBeNull()
 	})
 
 	it('acts on the last line when nothing runs', () => {
-		const [task] = parseTasks([
-			'- [ ] Chores',
-			'      [clock::2026-11-12T08:00:00--2026-11-12T08:30:00]',
-			'      [clock::2026-11-12T07:00:00--2026-11-12T07:15:00]',
-		])
+		const [task] = parseTasks(
+			[
+				'- [ ] Chores',
+				'      clock: 08:00 - 08:30',
+				'      clock: 07:00 - 07:15',
+			],
+			NOTE_DAY
+		)
 		expect(rowClock(task!)?.start).toEqual(new Date(2026, 10, 12, 7, 0))
 	})
 })
@@ -495,80 +531,84 @@ describe('rowClock', () => {
 describe('moveTaskLine', () => {
 	const content = [
 		'- [ ] Write blog post',
-		'      [goal::1h]',
-		'      [clock::2026-11-12T09:00:00--2026-11-12T10:00:00]',
+		'      goal: 1h',
+		'      clock: 09:00 - 10:00',
 		'- [x] Breakfast',
 		'- [ ] Chores',
-		'      [clock::2026-11-12T10:42:00]',
+		'      clock: 10:42 - now',
 		'Some notes',
 		'- [ ] Email',
-		'      [goal::<30m]',
+		'      goal: <30m',
 		'- [ ] Plan trip',
 	].join('\n')
 
 	it('moves a block above the previous task of its section', () => {
 		// Breakfast (Done) and Chores (running) are not in the plan: Email
 		// goes right above Write blog post.
-		expect(moveTaskLine(content, 'Email', 'up')?.split('\n')).toEqual([
-			'- [ ] Email',
-			'      [goal::<30m]',
-			'- [ ] Write blog post',
-			'      [goal::1h]',
-			'      [clock::2026-11-12T09:00:00--2026-11-12T10:00:00]',
-			'- [x] Breakfast',
-			'- [ ] Chores',
-			'      [clock::2026-11-12T10:42:00]',
-			'Some notes',
-			'- [ ] Plan trip',
-		])
+		expect(moveTaskLine(content, NOTE_DAY, 'Email', 'up')?.split('\n')).toEqual(
+			[
+				'- [ ] Email',
+				'      goal: <30m',
+				'- [ ] Write blog post',
+				'      goal: 1h',
+				'      clock: 09:00 - 10:00',
+				'- [x] Breakfast',
+				'- [ ] Chores',
+				'      clock: 10:42 - now',
+				'Some notes',
+				'- [ ] Plan trip',
+			]
+		)
 	})
 
 	it('moves a block with its goals and clocks to the bottom, leaving other lines', () => {
 		expect(
-			moveTaskLine(content, 'Write blog post', 'bottom')?.split('\n')
+			moveTaskLine(content, NOTE_DAY, 'Write blog post', 'bottom')?.split('\n')
 		).toEqual([
 			'- [x] Breakfast',
 			'- [ ] Chores',
-			'      [clock::2026-11-12T10:42:00]',
+			'      clock: 10:42 - now',
 			'Some notes',
 			'- [ ] Email',
-			'      [goal::<30m]',
+			'      goal: <30m',
 			'- [ ] Plan trip',
 			'- [ ] Write blog post',
-			'      [goal::1h]',
-			'      [clock::2026-11-12T09:00:00--2026-11-12T10:00:00]',
+			'      goal: 1h',
+			'      clock: 09:00 - 10:00',
 		])
 	})
 
 	it('leaves the note as it is at the edge of the section', () => {
-		expect(moveTaskLine(content, 'Plan trip', 'down')).toBe(content)
-		expect(moveTaskLine(content, 'Write blog post', 'top')).toBe(content)
+		expect(moveTaskLine(content, NOTE_DAY, 'Plan trip', 'down')).toBe(content)
+		expect(moveTaskLine(content, NOTE_DAY, 'Write blog post', 'top')).toBe(
+			content
+		)
 	})
 
 	it('moves a block next to the task it was dropped on', () => {
 		expect(
-			moveTaskLine(content, 'Plan trip', {
+			moveTaskLine(content, NOTE_DAY, 'Plan trip', {
 				next: 'Email',
 				side: 'before',
 			})?.split('\n')
 		).toEqual([
 			'- [ ] Write blog post',
-			'      [goal::1h]',
-			'      [clock::2026-11-12T09:00:00--2026-11-12T10:00:00]',
+			'      goal: 1h',
+			'      clock: 09:00 - 10:00',
 			'- [x] Breakfast',
 			'- [ ] Chores',
-			'      [clock::2026-11-12T10:42:00]',
+			'      clock: 10:42 - now',
 			'Some notes',
 			'- [ ] Plan trip',
 			'- [ ] Email',
-			'      [goal::<30m]',
+			'      goal: <30m',
 		])
 	})
 
 	it('does not move a task next to one of another section', () => {
 		// Breakfast is in Done, Write blog post in the plan.
 		expect(
-			moveTaskLine(content, 'Write blog post', {
+			moveTaskLine(content, NOTE_DAY, 'Write blog post', {
 				next: 'Breakfast',
 				side: 'after',
 			})
@@ -576,7 +616,7 @@ describe('moveTaskLine', () => {
 	})
 
 	it('tells when the task is gone', () => {
-		expect(moveTaskLine(content, 'Read news', 'up')).toBeNull()
+		expect(moveTaskLine(content, NOTE_DAY, 'Read news', 'up')).toBeNull()
 	})
 })
 
@@ -620,13 +660,15 @@ describe('removeTaskLine', () => {
 	it('removes the task line with its goals and clocks only', () => {
 		const content = [
 			'- [ ] Write blog post',
-			'      [goal::1h]',
-			'      [clock::2026-11-12T09:00:00--2026-11-12T10:00:00]',
-			'      [clock::2026-11-12T11:00:00--2026-11-12T11:30:00]',
+			'      goal: 1h',
+			'      clock: 09:00 - 10:00',
+			'      clock: 11:00 - 11:30',
 			'Some notes',
 		].join('\n')
-		expect(removeTaskLine(content, 'Write blog post')).toBe('Some notes')
-		expect(removeTaskLine(content, 'Email')).toBeNull()
+		expect(removeTaskLine(content, NOTE_DAY, 'Write blog post')).toBe(
+			'Some notes'
+		)
+		expect(removeTaskLine(content, NOTE_DAY, 'Email')).toBeNull()
 	})
 })
 
@@ -634,10 +676,10 @@ describe('dayButtons', () => {
 	const dayStart = new Date(2026, 10, 12, 8, 0)
 
 	it('offers both once the day started and a task runs', () => {
-		const tasks = parseTasks([
-			'- [ ] Chores',
-			'      [clock::2026-11-12T10:42:00]',
-		])
+		const tasks = parseTasks(
+			['- [ ] Chores', '      clock: 10:42 - now'],
+			NOTE_DAY
+		)
 		expect(dayButtons(tasks, dayStart)).toEqual({
 			interruption: null,
 			endDay: null,
@@ -645,10 +687,10 @@ describe('dayButtons', () => {
 	})
 
 	it('has nothing to interrupt while no task runs', () => {
-		const tasks = parseTasks([
-			'- [ ] Chores',
-			'      [clock::2026-11-12T10:00:00--2026-11-12T10:42:00]',
-		])
+		const tasks = parseTasks(
+			['- [ ] Chores', '      clock: 10:00 - 10:42'],
+			NOTE_DAY
+		)
 		expect(dayButtons(tasks, dayStart)).toEqual({
 			interruption: 'Nothing to interrupt: start a task first',
 			endDay: null,
@@ -656,9 +698,9 @@ describe('dayButtons', () => {
 	})
 
 	it('cannot end a day without a start, even with tasks', () => {
-		expect(dayButtons(parseTasks(['- [ ] Chores']), null).endDay).toBe(
-			'The day has not started: set its start first'
-		)
+		expect(
+			dayButtons(parseTasks(['- [ ] Chores'], NOTE_DAY), null).endDay
+		).toBe('The day has not started: set its start first')
 	})
 
 	it('ends a started day without any task', () => {

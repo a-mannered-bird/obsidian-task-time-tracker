@@ -9,13 +9,13 @@ const now = new Date(2026, 7, 16, 12, 0, 0)
 
 const note = (date: number, lines: string[], tagGoals: string[] = []) => ({
 	date: new Date(2026, 7, date),
-	tasks: parseTasks(lines),
+	tasks: parseTasks(lines, new Date(2026, 7, date)),
 	tagGoals: readTagGoals(tagGoals),
 })
 const run = (date: number, distance: number) =>
-	note(date, ['- [ ] Run', `      [goal::distance ${distance}/10 km]`])
+	note(date, ['- [ ] Run', `      goal: distance ${distance}/10 km`])
 const snacks = (date: number, cookies: number) =>
-	note(date, ['- [ ] Snacks', `      [goal::cookies ${cookies}/<2]`])
+	note(date, ['- [ ] Snacks', `      goal: cookies ${cookies}/<2`])
 
 /** The day a streak is looked at from, its note's goals as they stand. */
 const asOf = (day: ReturnType<typeof note>, dayOver = false) => ({
@@ -42,7 +42,7 @@ describe('allGoalsStreak', () => {
 	it('skips the days without goals, with or without a note', () => {
 		const notes = [
 			run(10, 10),
-			note(12, ['- [ ] Email', '- [ ] Read', '      [goal::pages 30]']),
+			note(12, ['- [ ] Email', '- [ ] Read', '      goal: pages 30']),
 			run(14, 10),
 		]
 		expect(allGoalsStreak(notes, today, now, MONDAY_WEEKS).count).toBe(3)
@@ -63,10 +63,7 @@ describe('allGoalsStreak', () => {
 		const work = (date: number, end: string) =>
 			note(
 				date,
-				[
-					'- [ ] Write #work',
-					`      [clock::2026-08-${date}T09:00:00--2026-08-${date}T${end}:00]`,
-				],
+				['- [ ] Write #work', `      clock: 09:00 - ${end}`],
 				['#work 1h']
 			)
 		const notes = [work(14, '09:30'), work(15, '10:00')]
@@ -77,9 +74,9 @@ describe('allGoalsStreak', () => {
 		const day = (date: number, distance: number) =>
 			note(date, [
 				'- [ ] Run',
-				`      [goal::distance ${distance}/10 km]`,
+				`      goal: distance ${distance}/10 km`,
 				'- [ ] Read',
-				'      [goal::pages 30/30]',
+				'      goal: pages 30/30',
 			])
 		const notes = [day(13, 10), day(14, 3), day(15, 10)]
 		const leftOut = [{ taskName: 'Run', metric: 'distance', unit: 'km' }]
@@ -102,7 +99,7 @@ describe('allGoalsStreak', () => {
 	it('skips a day whose goals are all left out', () => {
 		const notes = [run(14, 10), run(15, 3)]
 		const leftOut = [{ taskName: 'Run', metric: 'distance', unit: 'km' }]
-		const read = note(16, ['- [ ] Read', '      [goal::pages 30/30]'])
+		const read = note(16, ['- [ ] Read', '      goal: pages 30/30'])
 		expect(
 			allGoalsStreak(notes, asOf(read), now, MONDAY_WEEKS, leftOut).week[5]
 		).toMatchObject({ status: 'none' })
@@ -120,26 +117,26 @@ describe('allGoalsStreak', () => {
 			run(9, 10),
 			note(11, [
 				'- [ ] Run',
-				'      [goal::distance 8/10 km]',
+				'      goal: distance 8/10 km',
 				'- [ ] Read',
-				'      [goal::pages 30/30]',
+				'      goal: pages 30/30',
 				'- [ ] Snacks',
-				'      [goal::cookies 1/<2]',
+				'      goal: cookies 1/<2',
 			]),
 			note(12, ['- [x] Email']),
 			run(14, 10),
 			note(15, [
 				'- [ ] Run',
-				'      [goal::distance 10/10 km]',
+				'      goal: distance 10/10 km',
 				'- [ ] Read',
-				'      [goal::pages 30/30]',
+				'      goal: pages 30/30',
 			]),
 		]
 		const day = note(16, [
 			'- [ ] Run',
-			'      [goal::distance 10/10 km]',
+			'      goal: distance 10/10 km',
 			'- [ ] Snacks',
-			'      [goal::cookies 1/<2]',
+			'      goal: cookies 1/<2',
 		])
 		const { week } = allGoalsStreak(notes, asOf(day), now, MONDAY_WEEKS)
 		expect(

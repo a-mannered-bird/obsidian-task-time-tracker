@@ -5,34 +5,34 @@ describe('diffLines', () => {
 	it('marks removed and added lines around the common ones, removals first in a hunk', () => {
 		const before = [
 			'- [ ] Deep work #focus',
-			'      [clock::2026-08-03T09:00:00--2026-08-03T10:00:00]',
-			'      [clock::2026-08-03T09:30:00--2026-08-03T10:30:00]',
+			'      clock: 09:00 - 10:00',
+			'      clock: 09:30 - 10:30',
 			'- [ ] Deep work',
-			'      [clock::2026-08-03T14:00:00--2026-08-03T14:30:00]',
+			'      clock: 14:00 - 14:30',
 		]
 		const after = [
 			'- [ ] Deep work #focus',
-			'      [clock::2026-08-03T09:00:00--2026-08-03T10:30:00]',
-			'      [clock::2026-08-03T14:00:00--2026-08-03T14:30:00]',
+			'      clock: 09:00 - 10:30',
+			'      clock: 14:00 - 14:30',
 		]
 		expect(diffLines(before, after)).toEqual([
 			{ kind: 'same', text: '- [ ] Deep work #focus' },
 			{
 				kind: 'removed',
-				text: '      [clock::2026-08-03T09:00:00--2026-08-03T10:00:00]',
+				text: '      clock: 09:00 - 10:00',
 			},
 			{
 				kind: 'removed',
-				text: '      [clock::2026-08-03T09:30:00--2026-08-03T10:30:00]',
+				text: '      clock: 09:30 - 10:30',
 			},
 			{ kind: 'removed', text: '- [ ] Deep work' },
 			{
 				kind: 'added',
-				text: '      [clock::2026-08-03T09:00:00--2026-08-03T10:30:00]',
+				text: '      clock: 09:00 - 10:30',
 			},
 			{
 				kind: 'same',
-				text: '      [clock::2026-08-03T14:00:00--2026-08-03T14:30:00]',
+				text: '      clock: 14:00 - 14:30',
 			},
 		])
 	})

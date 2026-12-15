@@ -50,8 +50,8 @@ export function reportRun(
 		return
 	}
 	const handOff = clockChanges(
-		parseTasks(write.before.split('\n')),
-		parseTasks(write.after.split('\n'))
+		parseTasks(write.before.split('\n'), target.date),
+		parseTasks(write.after.split('\n'), target.date)
 	)
 	const message = singleRun
 		? describeHandOff(handOff, stopContext(plugin, target.path, write.after))
@@ -110,15 +110,17 @@ async function changeHandOff(
 	if (!at) return
 	const edit = plugin.history.begin()
 	const recorder = recordWrites(targetIo(plugin, target, edit))
-	const outcome = await rewriteNote(recorder.io, (content) => {
-		const moved = moveHandOff(content, handOff, at)
-		return moved === null ? null : keepDayStartOnFirstClock(content, moved)
+	let moved = handOff
+	const outcome = await rewriteNote(recorder.io, (content, day) => {
+		const change = moveHandOff(content, day, handOff, at)
+		if (!change) return null
+		moved = change.moved
+		return keepDayStartOnFirstClock(content, change.content, day)
 	})
 	if (outcome === 'gone') showNotice(CLOCKS_CHANGED_NOTICE)
 	if (outcome === 'busy') showNotice(BUSY_NOTICE)
 	const write = recorder.written()
 	if (!write) return
-	const moved = moveTimes(handOff, at)
 	const described = describeHandOff(
 		moved,
 		stopContext(plugin, target.path, write.after)
@@ -156,11 +158,4 @@ function promptHandOffTime(
 		verb: 'Starts',
 		parse: (text, now) => parseStartTime(text, started.start, now),
 	})
-}
-
-function moveTimes(handOff: HandOff, at: Date): HandOff {
-	return {
-		stopped: handOff.stopped.map((clock) => ({ ...clock, end: at })),
-		started: handOff.started.map((clock) => ({ ...clock, start: at })),
-	}
 }

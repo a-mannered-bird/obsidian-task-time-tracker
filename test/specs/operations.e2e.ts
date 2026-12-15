@@ -128,12 +128,12 @@ describe('bulk operations', function () {
 		expect(await obsidianPage.read('2026-08-02.md')).toBe(
 			[
 				'- [ ] Deep work #focus',
-				'      [clock::2026-08-02T09:00:00--2026-08-02T09:45:00]',
-				'      [clock::2026-08-02T10:00:00--2026-08-02T10:20:00]',
+				'      clock: 09:00 - 09:45',
+				'      clock: 10:00 - 10:20',
 				'- [ ] Task A #project',
-				'      [clock::2026-08-02T11:00:00--2026-08-02T11:30:00]',
+				'      clock: 11:00 - 11:30',
 				'- [ ] Task B',
-				'      [clock::2026-08-02T11:30:00--2026-08-02T12:00:00]',
+				'      clock: 11:30 - 12:00',
 				'',
 			].join('\n')
 		)
@@ -179,18 +179,18 @@ describe('bulk operations', function () {
 		expect(await obsidianPage.read('2026-08-02.md')).toBe(
 			[
 				'- [ ] Deep work #focus',
-				'      [clock::2026-08-02T09:00:00--2026-08-02T09:45:00]',
+				'      clock: 09:00 - 09:45',
 				'- [ ] Deep wok #project',
-				'      [clock::2026-08-02T10:00:00--2026-08-02T10:20:00]',
+				'      clock: 10:00 - 10:20',
 				'- [ ] Task A #project',
-				'      [clock::2026-08-02T11:00:00--2026-08-02T12:00:00]',
+				'      clock: 11:00 - 12:00',
 				'',
 			].join('\n')
 		)
 		expect(await obsidianPage.read('2026-08-03.md')).toBe(
 			[
 				'- [ ] Task A #project',
-				'      [clock::2026-08-03T09:00:00--2026-08-03T09:45:00]',
+				'      clock: 09:00 - 09:45',
 				'- [ ] Email',
 				'',
 			].join('\n')
@@ -202,26 +202,26 @@ describe('bulk operations', function () {
 			'2026-08-02.md',
 			[
 				'- [ ] Deep work #focus',
-				'      [clock::2026-08-02T09:00:00--2026-08-02T09:45:00]',
+				'      clock: 09:00 - 09:45',
 				'- [ ] Deep wok #project',
-				'      [clock::2026-08-02T10:00:00--2026-08-02T10:20:00]',
+				'      clock: 10:00 - 10:20',
 				'- [ ] Task A #project',
-				'      [goal::pages 3/10]',
-				'      [clock::2026-08-02T11:00:00--2026-08-02T11:30:00]',
+				'      goal: pages 3/10',
+				'      clock: 11:00 - 11:30',
 				'- [ ] Task B',
-				'      [goal::pages 2/5]',
-				'      [clock::2026-08-02T11:30:00--2026-08-02T12:00:00]',
+				'      goal: pages 2/5',
+				'      clock: 11:30 - 12:00',
 				'',
 			].join('\n')
 		)
 		const before = [
 			'- [ ] Task A #project',
-			'      [goal::1h]',
-			'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
+			'      goal: 1h',
+			'      clock: 09:00 - 09:30',
 			'- [ ] Task B #project',
-			'      [goal::30m]',
-			'      [goal::calories 200 kcal]',
-			'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
+			'      goal: 30m',
+			'      goal: calories 200 kcal',
+			'      clock: 09:15 - 09:45',
 			'- [ ] Email',
 			'',
 		].join('\n')
@@ -272,8 +272,8 @@ describe('bulk operations', function () {
 				.join('\n'),
 			[
 				'- [ ] Task A #project',
-				'      [goal::pages 5/15]',
-				'      [clock::2026-08-02T11:00:00--2026-08-02T12:00:00]',
+				'      goal: pages 5/15',
+				'      clock: 11:00 - 12:00',
 				'',
 			].join('\n')
 		)
@@ -282,9 +282,9 @@ describe('bulk operations', function () {
 			await obsidianPage.read('2026-08-03.md'),
 			[
 				'- [ ] Task A #project',
-				'      [goal::1h30m]',
-				'      [goal::calories 200 kcal]',
-				'      [clock::2026-08-03T09:00:00--2026-08-03T09:45:00]',
+				'      goal: 1h30m',
+				'      goal: calories 200 kcal',
+				'      clock: 09:00 - 09:45',
 				'- [ ] Email',
 				'',
 			].join('\n')
@@ -320,18 +320,99 @@ describe('bulk operations', function () {
 		expect(await obsidianPage.read('2026-08-01.md')).toBe(
 			[
 				'- [ ] Deep work #project',
-				'      [clock::2026-08-01T09:00:00--2026-08-01T10:30:00]',
+				'      clock: 09:00 - 10:30',
 				'- [x] Workout #routine',
-				'      [clock::2026-08-01T07:00:00--2026-08-01T07:45:00]',
+				'      clock: 07:00 - 07:45',
 				'',
 			].join('\n')
 		)
 		expect(await obsidianPage.read('2026-08-03.md')).toBe(
 			[
 				'- [ ] Task A #project',
-				'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
+				'      clock: 09:00 - 09:30',
 				'- [ ] Task B #project',
-				'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
+				'      clock: 09:15 - 09:45',
+				'',
+			].join('\n')
+		)
+	})
+
+	/** Write the note with the user's own line under Task B, once indexed. */
+	async function writeUserLine(): Promise<{ path: string; before: string }> {
+		const path = '2026-08-03.md'
+		const before = [
+			'- [ ] Task A #project',
+			'      clock: 09:00 - 09:30',
+			'- [ ] Task B',
+			'    - ask Anne first',
+			'      clock: 09:15 - 09:45',
+			'- [ ] Email',
+			'',
+		].join('\n')
+		await obsidianPage.write(path, before)
+		await browser.waitUntil(
+			() =>
+				browser.executeObsidian(({ plugins }) =>
+					plugins.obsidianTaskTimeTracker.vaultTasks
+						.occurrences('Task B')
+						.some(({ task }) => task.userLines.length > 0)
+				),
+			{ timeoutMsg: 'the index did not pick the line up' }
+		)
+		return { path, before }
+	}
+
+	it('moves what the user wrote under a merged task along with it', async function () {
+		const { path, before } = await writeUserLine()
+		const manager = await openManager()
+		await browser.$('input[aria-label="Select Task A"]').click()
+		await browser.$('input[aria-label="Select Task B"]').click()
+		await expect(manager).toHaveText(expect.stringContaining('2 selected'))
+		await clickButton(manager, 'Merge…')
+
+		const confirm = await expectModal('Merge 2 tasks')
+		await confirm.$('select').selectByVisibleText('Task A')
+		await confirm.$('input[type="text"]').setValue('Task A')
+		await expect(confirm.$('button=Merge')).toBeEnabled()
+		await confirm.$('button=Merge').click()
+		await waitForChange(path, before)
+		assert.strictEqual(
+			await obsidianPage.read(path),
+			[
+				'- [ ] Task A #project',
+				'      clock: 09:00 - 09:45',
+				'    - ask Anne first',
+				'- [ ] Email',
+				'',
+			].join('\n')
+		)
+	})
+
+	it('keeps what the user wrote under a deleted task, under a bullet', async function () {
+		const { path, before } = await writeUserLine()
+		const manager = await openManager()
+		await browser.$('input[aria-label="Select Task B"]').click()
+		await expect(manager).toHaveText(expect.stringContaining('1 selected'))
+		await clickButton(manager, 'Delete…')
+
+		const confirm = await expectModal('Delete "Task B"')
+		await expect(confirm).toHaveText(
+			expect.stringContaining(
+				'What you wrote under 1 task line stays, under a plain bullet.'
+			)
+		)
+		await confirm.$('input[type="text"]').setValue('Task B')
+		await expect(confirm.$('button=Delete')).toBeEnabled()
+		await confirm.$('button=Delete').click()
+		await waitForChange(path, before)
+		assert.strictEqual(
+			await obsidianPage.read(path),
+			[
+				'- [ ] Task A #project',
+				'      clock: 09:00 - 09:30',
+				'- Task B',
+				'    - ask Anne first',
+				'- [ ] Email',
 				'',
 			].join('\n')
 		)

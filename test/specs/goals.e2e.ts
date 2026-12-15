@@ -41,7 +41,7 @@ async function waitForChange(before: string): Promise<string> {
 
 /** The goal lines of the note, in order. */
 function goalLines(content: string): string[] {
-	return content.split('\n').filter((line) => line.includes('[goal::'))
+	return content.split('\n').filter((line) => line.includes(' goal:'))
 }
 
 /** Leave the sandbox settings as found: deleting a goal dismisses its suggestion. */
@@ -106,8 +106,8 @@ describe('goals tab', function () {
 
 		await writeNote(today.path, [
 			'- [ ] Run',
-			'      [goal::1h]',
-			`      [clock::${today.date}T07:00:00--${today.date}T07:50:00]`,
+			'      goal: 1h',
+			'      clock: 07:00 - 07:50',
 		])
 		// The plugin has seen the note at 50m once the metadata cache has it.
 		await browser.waitUntil(() =>
@@ -120,11 +120,9 @@ describe('goals tab', function () {
 		// The clock now ends at 08:00: 1h, the goal is reached.
 		await writeOnDevice(
 			today.path,
-			`${[
-				'- [ ] Run',
-				'      [goal::1h]',
-				`      [clock::${today.date}T07:00:00--${today.date}T08:00:00]`,
-			].join('\n')}\n`
+			`${['- [ ] Run', '      goal: 1h', '      clock: 07:00 - 08:00'].join(
+				'\n'
+			)}\n`
 		)
 		await expect(noticeWith('Goal reached:')).toBeDisplayed()
 		await expect(noticeWith('Goal reached:')).toHaveText(
@@ -135,8 +133,8 @@ describe('goals tab', function () {
 	it('tells nothing of a goal reached in a note written from outside', async function () {
 		await writeNote(today.path, [
 			'- [ ] Run',
-			'      [goal::1h]',
-			`      [clock::${today.date}T07:00:00--${today.date}T07:50:00]`,
+			'      goal: 1h',
+			'      clock: 07:00 - 07:50',
 		])
 		await openGoals()
 		const ring = card('Run · time').$('[role="img"]')
@@ -145,8 +143,8 @@ describe('goals tab', function () {
 		// A sync bringing the clock to 08:00: reached on another device.
 		await writeNote(today.path, [
 			'- [ ] Run',
-			'      [goal::1h]',
-			`      [clock::${today.date}T07:00:00--${today.date}T08:00:00]`,
+			'      goal: 1h',
+			'      clock: 07:00 - 08:00',
 		])
 		await expect(ring).toHaveAttribute('aria-label', '100% of the target, done')
 		const texts = await noticeTexts()
@@ -159,10 +157,10 @@ describe('goals tab', function () {
 	it('records results with the steppers and fields, and edits targets', async function () {
 		let content = await writeNote(today.path, [
 			'- [ ] Run #sport',
-			'      [goal::1h]',
-			'      [goal::distance 8/10 km]',
-			'      [goal::speed /12 km/h]',
-			`      [clock::${today.date}T07:00:00--${today.date}T07:50:00]`,
+			'      goal: 1h',
+			'      goal: distance 8/10 km',
+			'      goal: speed /12 km/h',
+			'      clock: 07:00 - 07:50',
 		])
 		await openGoals()
 
@@ -182,15 +180,15 @@ describe('goals tab', function () {
 			.click()
 		content = await waitForChange(content)
 		assert.deepStrictEqual(goalLines(content), [
-			'      [goal::1h]',
-			'      [goal::distance 9/10 km]',
-			'      [goal::speed /12 km/h]',
+			'      goal: 1h',
+			'      goal: distance 9/10 km',
+			'      goal: speed /12 km/h',
 		])
 		await expect(field('Result of Run · distance')).toHaveValue('9')
 
 		await typeInto(field('Result of Run · distance'), '10')
 		content = await waitForChange(content)
-		assert.strictEqual(goalLines(content)[1], '      [goal::distance 10/10 km]')
+		assert.strictEqual(goalLines(content)[1], '      goal: distance 10/10 km')
 		await expect(card('Run · distance').$('[role="img"]')).toHaveAttribute(
 			'aria-label',
 			'100% of the target, done'
@@ -199,10 +197,7 @@ describe('goals tab', function () {
 		// A + or - adds to the value instead of replacing it.
 		await typeInto(field('Result of Run · distance'), '+2,5')
 		content = await waitForChange(content)
-		assert.strictEqual(
-			goalLines(content)[1],
-			'      [goal::distance 12.5/10 km]'
-		)
+		assert.strictEqual(goalLines(content)[1], '      goal: distance 12.5/10 km')
 		await expect(field('Result of Run · distance')).toHaveValue('12.5')
 
 		// Plain numbers open the numeric keyboard, durations the text one.
@@ -212,11 +207,11 @@ describe('goals tab', function () {
 		)
 		await typeInto(field('Target of Run · speed'), '14')
 		content = await waitForChange(content)
-		assert.strictEqual(goalLines(content)[2], '      [goal::speed /14 km/h]')
+		assert.strictEqual(goalLines(content)[2], '      goal: speed /14 km/h')
 		await expect(field('Target of Run · speed')).toHaveValue('14')
 		await typeInto(field('Target of Run · speed'), '-2')
 		content = await waitForChange(content)
-		assert.strictEqual(goalLines(content)[2], '      [goal::speed /12 km/h]')
+		assert.strictEqual(goalLines(content)[2], '      goal: speed /12 km/h')
 		await expect(field('Target of Run · speed')).toHaveValue('12')
 
 		// The arrows step the field; Enter writes what they reached.
@@ -225,26 +220,23 @@ describe('goals tab', function () {
 		await expect(field('Target of Run · speed')).toHaveValue('14')
 		await browser.keys(['Enter'])
 		content = await waitForChange(content)
-		assert.strictEqual(goalLines(content)[2], '      [goal::speed /14 km/h]')
+		assert.strictEqual(goalLines(content)[2], '      goal: speed /14 km/h')
 		// A result steps by its finest decimal: 12.5 goes down by 0.1.
 		await field('Result of Run · distance').click()
 		await browser.keys(['ArrowDown'])
 		await expect(field('Result of Run · distance')).toHaveValue('12.4')
 		await browser.keys(['Enter'])
 		content = await waitForChange(content)
-		assert.strictEqual(
-			goalLines(content)[1],
-			'      [goal::distance 12.4/10 km]'
-		)
+		assert.strictEqual(goalLines(content)[1], '      goal: distance 12.4/10 km')
 
 		await expect(field('Target of Run · time')).toHaveAttribute('type', 'text')
 		await typeInto(field('Target of Run · time'), '90')
 		content = await waitForChange(content)
-		assert.strictEqual(goalLines(content)[0], '      [goal::1h30m]')
+		assert.strictEqual(goalLines(content)[0], '      goal: 1h30m')
 		await expect(field('Target of Run · time')).toHaveValue('1h30m')
 		await typeInto(field('Target of Run · time'), '+30m')
 		content = await waitForChange(content)
-		assert.strictEqual(goalLines(content)[0], '      [goal::2h]')
+		assert.strictEqual(goalLines(content)[0], '      goal: 2h')
 		await expect(field('Target of Run · time')).toHaveValue('2h')
 		// The arrows step a time target by 5 minutes.
 		await field('Target of Run · time').click()
@@ -252,14 +244,14 @@ describe('goals tab', function () {
 		await expect(field('Target of Run · time')).toHaveValue('2h10m')
 		await browser.keys(['Enter'])
 		content = await waitForChange(content)
-		assert.strictEqual(goalLines(content)[0], '      [goal::2h10m]')
+		assert.strictEqual(goalLines(content)[0], '      goal: 2h10m')
 	})
 
 	it('tells a time limit crossed by a command, not by its card', async function () {
 		let content = await writeNote(today.path, [
 			'- [ ] Games',
-			'      [goal::<1h]',
-			`      [clock::${today.date}T07:00:00--${today.date}T07:50:00]`,
+			'      goal: <1h',
+			'      clock: 07:00 - 07:50',
 		])
 		await openGoals()
 		const ring = card('Games · time').$('[role="img"]')
@@ -268,7 +260,7 @@ describe('goals tab', function () {
 		// 50m spent: the limit goes under it, which the ring shows.
 		await typeInto(field('Target of Games · time'), '<30m')
 		content = await waitForChange(content)
-		assert.deepStrictEqual(goalLines(content), ['      [goal::<30m]'])
+		assert.deepStrictEqual(goalLines(content), ['      goal: <30m'])
 		await expect(ring).toHaveAttribute('aria-label', 'Over the limit')
 		// The alerts see a change before the view: a notice would be there.
 		const texts = await noticeTexts()
@@ -307,7 +299,7 @@ describe('goals tab', function () {
 	it('edits an "at most" goal in number fields, its ring emptying', async function () {
 		let content = await writeNote(today.path, [
 			'- [ ] Snacks',
-			'      [goal::cookies 1/<4]',
+			'      goal: cookies 1/<4',
 		])
 		await openGoals()
 
@@ -324,32 +316,32 @@ describe('goals tab', function () {
 		await field('Result of Snacks · cookies').click()
 		await browser.keys(['2', 'Enter'])
 		content = await waitForChange(content)
-		assert.deepStrictEqual(goalLines(content), ['      [goal::cookies 2/<4]'])
+		assert.deepStrictEqual(goalLines(content), ['      goal: cookies 2/<4'])
 		await expect(ring).toHaveAttribute('aria-label', '50% of the limit left')
 
 		await field('Target of Snacks · cookies').click()
 		await browser.keys(['3', 'Enter'])
 		content = await waitForChange(content)
-		assert.deepStrictEqual(goalLines(content), ['      [goal::cookies 2/<3]'])
+		assert.deepStrictEqual(goalLines(content), ['      goal: cookies 2/<3'])
 		await expect(ring).toHaveAttribute('aria-label', '33% of the limit left')
 
 		// Raising the limit by 2 keeps it an "at most" one.
 		await typeInto(field('Target of Snacks · cookies'), '+2')
 		content = await waitForChange(content)
-		assert.deepStrictEqual(goalLines(content), ['      [goal::cookies 2/<5]'])
+		assert.deepStrictEqual(goalLines(content), ['      goal: cookies 2/<5'])
 		await expect(ring).toHaveAttribute('aria-label', '60% of the limit left')
 	})
 
 	it('deletes a goal from its menu, with Undo, and suggests it no more', async function () {
 		await writeNote(yesterday.path, [
 			'- [x] Run',
-			'      [goal::1h]',
-			'      [goal::speed /12 km/h]',
+			'      goal: 1h',
+			'      goal: speed /12 km/h',
 		])
 		const content = await writeNote(today.path, [
 			'- [ ] Run',
-			'      [goal::distance 8/10 km]',
-			'      [goal::speed /12 km/h]',
+			'      goal: distance 8/10 km',
+			'      goal: speed /12 km/h',
 		])
 		await openGoals()
 		// Two cards and yesterday's time goal, suggested.
@@ -364,9 +356,7 @@ describe('goals tab', function () {
 		await deleteItem.click()
 
 		const deleted = await waitForChange(content)
-		assert.deepStrictEqual(goalLines(deleted), [
-			'      [goal::distance 8/10 km]',
-		])
+		assert.deepStrictEqual(goalLines(deleted), ['      goal: distance 8/10 km'])
 		// Yesterday also had the speed goal: deleting it rejects its
 		// suggestion for the day, so only the time goal is still offered.
 		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(2)
@@ -396,11 +386,11 @@ describe('goals tab', function () {
 
 		await writeNote(yesterday.path, [
 			'- [x] Run',
-			'      [goal::distance 9/10 km]',
+			'      goal: distance 9/10 km',
 		])
 		const content = await writeNote(today.path, [
 			'- [ ] Run',
-			'      [goal::distance 8/12 km]',
+			'      goal: distance 8/12 km',
 		])
 		await openGoals()
 		await expect(field('Target of Run · distance')).toHaveValue('12')
@@ -412,7 +402,7 @@ describe('goals tab', function () {
 		await expect(removeItem).toBeDisplayed()
 		await removeItem.click()
 		const removed = await waitForChange(content)
-		assert.deepStrictEqual(goalLines(removed), ['      [goal::distance 8 km]'])
+		assert.deepStrictEqual(goalLines(removed), ['      goal: distance 8 km'])
 		// Without a target, the menu offers to add one.
 		await addTargetItem()
 		await browser.keys('Escape')
@@ -427,7 +417,7 @@ describe('goals tab', function () {
 		// A target of 0 is none.
 		await typeInto(field('Target of Run · distance'), '0')
 		const zeroed = await waitForChange(content)
-		assert.deepStrictEqual(goalLines(zeroed), ['      [goal::distance 8 km]'])
+		assert.deepStrictEqual(goalLines(zeroed), ['      goal: distance 8 km'])
 
 		// "Add target" offers the latest target before today's note, 10; Esc
 		// leaves the goal without one.
@@ -444,24 +434,24 @@ describe('goals tab', function () {
 		await expect(field('Target of Run · distance')).toHaveValue('10')
 		await browser.keys('Enter')
 		const added = await waitForChange(zeroed)
-		assert.deepStrictEqual(goalLines(added), ['      [goal::distance 8/10 km]'])
+		assert.deepStrictEqual(goalLines(added), ['      goal: distance 8/10 km'])
 		await expect(field('Target of Run · distance')).toHaveValue('10')
 	})
 
 	it("suggests a task's last goals the note lacks and adds them", async function () {
 		await writeNote(yesterday.path, [
 			'- [x] Anki',
-			'      [goal::cards 140/200]',
+			'      goal: cards 140/200',
 			'- [x] Run',
-			'      [goal::1h]',
-			'      [goal::distance 8/10 km]',
-			'      [goal::distance 20/40 km @week]',
+			'      goal: 1h',
+			'      goal: distance 8/10 km',
+			'      goal: distance 20/40 km @week',
 		])
 		const content = await writeNote(today.path, [
 			'- [ ] Anki',
 			'- [ ] Email',
 			'- [ ] Run',
-			'      [goal::45m]',
+			'      goal: 45m',
 		])
 		await openGoals()
 
@@ -491,10 +481,10 @@ describe('goals tab', function () {
 		const added = await waitForChange(content)
 		assert.deepStrictEqual(added.split('\n'), [
 			'- [ ] Anki',
-			'      [goal::cards /200]',
+			'      goal: cards /200',
 			'- [ ] Email',
 			'- [ ] Run',
-			'      [goal::45m]',
+			'      goal: 45m',
 			'',
 		])
 		await expect(field('Result of Anki · cards')).toHaveValue('0')
@@ -508,9 +498,9 @@ describe('goals tab', function () {
 	it('rejects, brings back and accepts all suggestions from the toolbar and the commands', async function () {
 		await writeNote(yesterday.path, [
 			'- [x] Anki',
-			'      [goal::cards 140/200]',
+			'      goal: cards 140/200',
 			'- [x] Run',
-			'      [goal::distance 8/10 km]',
+			'      goal: distance 8/10 km',
 		])
 		const content = await writeNote(today.path, ['- [ ] Anki', '- [ ] Run'])
 		await openGoals()
@@ -559,9 +549,9 @@ describe('goals tab', function () {
 		const added = await waitForChange(content)
 		assert.deepStrictEqual(added.split('\n'), [
 			'- [ ] Anki',
-			'      [goal::cards /200]',
+			'      goal: cards /200',
 			'- [ ] Run',
-			'      [goal::distance /10 km]',
+			'      goal: distance /10 km',
 			'',
 		])
 		await expect(field('Result of Anki · cards')).toHaveValue('0')
@@ -578,11 +568,11 @@ describe('goals tab', function () {
 			'  - "#work 6h"',
 			'---',
 			'- [ ] Run #sport',
-			'      [goal::distance 8/10 km]',
+			'      goal: distance 8/10 km',
 			'- [ ] Read',
-			'      [goal::pages 5/20]',
+			'      goal: pages 5/20',
 			'- [ ] Swim #sport #water',
-			'      [goal::laps 10/20]',
+			'      goal: laps 10/20',
 		])
 		await openGoals()
 		const groupBy = browser.$('select[aria-label="Group goals by"]')
@@ -640,9 +630,9 @@ describe('goals tab', function () {
 	it('filters the goals by task, tag, goal or period', async function () {
 		await writeNote(yesterday.path, [
 			'- [x] Swim',
-			'      [goal::laps 10/20]',
+			'      goal: laps 10/20',
 			'- [x] Read',
-			'      [goal::chapters 1/2]',
+			'      goal: chapters 1/2',
 		])
 		const content = await writeNote(today.path, [
 			'---',
@@ -650,10 +640,10 @@ describe('goals tab', function () {
 			'  - "#sport 2h"',
 			'---',
 			'- [ ] Run #sport',
-			'      [goal::distance 8/10 km]',
-			'      [goal::distance /30 km @week]',
+			'      goal: distance 8/10 km',
+			'      goal: distance /30 km @week',
 			'- [ ] Read',
-			'      [goal::pages 5/20]',
+			'      goal: pages 5/20',
 			'- [ ] Swim #sport',
 		])
 		await openGoals()
@@ -695,11 +685,11 @@ describe('goals tab', function () {
 		await accept.click()
 		const added = await waitForChange(content)
 		assert.deepStrictEqual(goalLines(added), [
-			'      [goal::distance 8/10 km]',
-			'      [goal::distance /30 km @week]',
-			'      [goal::pages 5/20]',
-			'      [goal::chapters /2]',
-			'      [goal::laps /20]',
+			'      goal: distance 8/10 km',
+			'      goal: distance /30 km @week',
+			'      goal: pages 5/20',
+			'      goal: chapters /2',
+			'      goal: laps /20',
 		])
 		await expect(field('Result of Swim · laps')).toHaveValue('0')
 
@@ -723,7 +713,7 @@ describe('goals tab', function () {
 		await tap(holder)
 		await expect(tooltip).toHaveText(invitation)
 
-		await obsidianPage.write(today.path, `${content}      [goal::pages 5/20]\n`)
+		await obsidianPage.write(today.path, `${content}      goal: pages 5/20\n`)
 		await expect(field('Result of Read · pages')).toHaveValue('5')
 		await expect(filter).toBeEnabled()
 	})
@@ -731,7 +721,7 @@ describe('goals tab', function () {
 	it('sets a goal of a new metric from the Add goal card', async function () {
 		const content = await writeNote(today.path, [
 			'- [ ] Run',
-			'      [goal::distance 8/10 km]',
+			'      goal: distance 8/10 km',
 			'- [ ] Read',
 		])
 		await openGoals()
@@ -790,9 +780,9 @@ describe('goals tab', function () {
 			const written = await waitForChange(content)
 			assert.deepStrictEqual(written.split('\n'), [
 				'- [ ] Run',
-				'      [goal::distance 8/10 km]',
+				'      goal: distance 8/10 km',
 				'- [ ] Read',
-				'      [goal::pages /20 pages]',
+				'      goal: pages /20 pages',
 				'',
 			])
 			assert.deepStrictEqual(
@@ -822,7 +812,7 @@ describe('goals tab', function () {
 	it('records a result typed or stepped in the command prompt', async function () {
 		const content = await writeNote(today.path, [
 			'- [ ] Weight',
-			'      [goal::weight 81,4/<80 kg]',
+			'      goal: weight 81,4/<80 kg',
 		])
 		await obsidianPage.openFile(today.path)
 		await browser.executeObsidianCommand(
@@ -854,7 +844,7 @@ describe('goals tab', function () {
 		await prompt.$('button=OK').click()
 		const recorded = await waitForChange(content)
 		assert.deepStrictEqual(goalLines(recorded), [
-			'      [goal::weight 81/<80 kg]',
+			'      goal: weight 81/<80 kg',
 		])
 		await expect(noticeWith('Recorded')).toBeDisplayed()
 
@@ -869,7 +859,7 @@ describe('goals tab', function () {
 		await browser.keys([...'-1.5', 'Enter'])
 		const lowered = await waitForChange(recorded)
 		assert.deepStrictEqual(goalLines(lowered), [
-			'      [goal::weight 79.5/<80 kg]',
+			'      goal: weight 79.5/<80 kg',
 		])
 
 		// The target is edited in the same prompt, its < kept by the steppers.
@@ -886,7 +876,7 @@ describe('goals tab', function () {
 		await typeInto(target, '<78')
 		const retargeted = await waitForChange(lowered)
 		assert.deepStrictEqual(goalLines(retargeted), [
-			'      [goal::weight 79.5/<78 kg]',
+			'      goal: weight 79.5/<78 kg',
 		])
 	})
 
@@ -896,12 +886,12 @@ describe('goals tab', function () {
 			`day_start: ${today.date}T08:00:00`,
 			'---',
 			'- [ ] Run',
-			'      [goal::1h]',
-			'      [goal::distance /10 km]',
-			`      [clock::${today.date}T07:00:00--${today.date}T07:50:00]`,
+			'      goal: 1h',
+			'      goal: distance /10 km',
+			'      clock: 07:00 - 07:50',
 			'- [ ] Swim',
-			'      [goal::laps 20/20]',
-			`      [clock::${today.date}T08:00:00--${today.date}T08:30:00]`,
+			'      goal: laps 20/20',
+			'      clock: 08:00 - 08:30',
 		])
 		await openGoals()
 		await expect(field('Result of Run · distance')).toHaveValue('0')
@@ -944,9 +934,9 @@ describe('goals tab', function () {
 			`day_start: ${today.date}T08:00:00`,
 			'---',
 			'- [ ] Run',
-			'      [goal::distance /10 km]',
-			'      [goal::pace /6 min/km]',
-			`      [clock::${today.date}T07:00:00--${today.date}T07:50:00]`,
+			'      goal: distance /10 km',
+			'      goal: pace /6 min/km',
+			'      clock: 07:00 - 07:50',
 		])
 		await obsidianPage.openFile(today.path)
 		await browser.executeObsidianCommand(
@@ -980,8 +970,8 @@ describe('goals tab', function () {
 		await confirmation.$('button=End day').click()
 		const ended = await waitForChange(content)
 		assert.deepStrictEqual(goalLines(ended), [
-			'      [goal::distance 9/10 km]',
-			'      [goal::pace /6 min/km]',
+			'      goal: distance 9/10 km',
+			'      goal: pace /6 min/km',
 		])
 
 		await browser.executeObsidian(async ({ plugins }) => {
@@ -993,8 +983,8 @@ describe('goals tab', function () {
 	it('asks for the result of an unmet goal when its task is ticked', async function () {
 		await writeNote(today.path, [
 			'- [ ] Read',
-			'      [goal::pages 5/20]',
-			'      [goal::30m]',
+			'      goal: pages 5/20',
+			'      goal: 30m',
 		])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Tracker')
@@ -1011,8 +1001,8 @@ describe('goals tab', function () {
 		const after = await obsidianPage.read(today.path)
 		assert.deepStrictEqual(after.split('\n'), [
 			'- [x] Read',
-			'      [goal::pages 20/20]',
-			'      [goal::30m]',
+			'      goal: pages 20/20',
+			'      goal: 30m',
 			'',
 		])
 	})
@@ -1020,8 +1010,8 @@ describe('goals tab', function () {
 	it('asks once for the result of a goal without a target when its task is ticked', async function () {
 		await writeNote(today.path, [
 			'- [ ] Read',
-			'      [goal::pages / pages]',
-			'      [goal::words 300]',
+			'      goal: pages / pages',
+			'      goal: words 300',
 		])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Tracker')
@@ -1041,8 +1031,8 @@ describe('goals tab', function () {
 		const after = await obsidianPage.read(today.path)
 		assert.deepStrictEqual(after.split('\n'), [
 			'- [x] Read',
-			'      [goal::pages 25 pages]',
-			'      [goal::words 300]',
+			'      goal: pages 25 pages',
+			'      goal: words 300',
 			'',
 		])
 		await expect(
@@ -1055,11 +1045,11 @@ describe('goals tab', function () {
 	it('shows goal bars on tracker rows, recording a result from a bar', async function () {
 		const content = await writeNote(today.path, [
 			'- [ ] Run #sport',
-			'      [goal::1h]',
-			'      [goal::distance 8/10 km]',
-			'      [goal::speed /12 km/h]',
-			'      [goal::cadence /170 spm]',
-			`      [clock::${today.date}T07:00:00--${today.date}T07:50:00]`,
+			'      goal: 1h',
+			'      goal: distance 8/10 km',
+			'      goal: speed /12 km/h',
+			'      goal: cadence /170 spm',
+			'      clock: 07:00 - 07:50',
 			'- [ ] Email',
 		])
 		await obsidianPage.openFile(today.path)
@@ -1083,10 +1073,10 @@ describe('goals tab', function () {
 		await browser.keys([...'9', 'Enter'])
 		const recorded = await waitForChange(content)
 		assert.deepStrictEqual(goalLines(recorded), [
-			'      [goal::1h]',
-			'      [goal::distance 9/10 km]',
-			'      [goal::speed /12 km/h]',
-			'      [goal::cadence /170 spm]',
+			'      goal: 1h',
+			'      goal: distance 9/10 km',
+			'      goal: speed /12 km/h',
+			'      goal: cadence /170 spm',
 		])
 		// The bar tells it, without a notice; the history has it all the same.
 		await expect(
@@ -1137,9 +1127,9 @@ describe('goals tab', function () {
 		try {
 			await writeNote(today.path, [
 				'- [ ] Run #sport',
-				'      [goal::distance 8/10 km]',
-				'      [goal::speed /12 km/h]',
-				'      [goal::weight 80/<78 kg]',
+				'      goal: distance 8/10 km',
+				'      goal: speed /12 km/h',
+				'      goal: weight 80/<78 kg',
 			])
 			await openGoals()
 			await card('Run · speed')
@@ -1193,13 +1183,13 @@ describe('goals tab', function () {
 		try {
 			await writeNote(dayNote(-2).path, [
 				'- [x] Anki',
-				'      [goal::cards 210/200]',
+				'      goal: cards 210/200',
 			])
 			await writeNote(yesterday.path, [
 				'- [x] Anki',
-				'      [goal::cards 200/200]',
+				'      goal: cards 200/200',
 			])
-			await writeNote(today.path, ['- [ ] Anki', '      [goal::cards 230/200]'])
+			await writeNote(today.path, ['- [ ] Anki', '      goal: cards 230/200'])
 			await openGoals()
 
 			const cards = card('Anki · cards')
@@ -1237,14 +1227,14 @@ describe('goals tab', function () {
 		try {
 			await writeNote(dayNote(-3).path, [
 				'- [x] Anki',
-				'      [goal::cards 200/200]',
+				'      goal: cards 200/200',
 			])
 			await writeNote(dayNote(-2).path, ['- [x] Email'])
 			await writeNote(yesterday.path, [
 				'- [x] Anki',
-				'      [goal::cards 200/200]',
+				'      goal: cards 200/200',
 			])
-			await writeNote(today.path, ['- [ ] Anki', '      [goal::cards 230/200]'])
+			await writeNote(today.path, ['- [ ] Anki', '      goal: cards 230/200'])
 			await openGoals()
 
 			// The day before yesterday has no Anki: the streak stops there.
@@ -1284,9 +1274,9 @@ describe('goals tab', function () {
 		try {
 			await writeNote(today.path, [
 				'- [ ] Read',
-				'      [goal::pages 10/20]',
+				'      goal: pages 10/20',
 				'- [ ] Write',
-				'      [goal::pages 1/2]',
+				'      goal: pages 1/2',
 			])
 			await openGoals()
 			const readIcon = card('Read · pages').$(
@@ -1339,9 +1329,9 @@ describe('goals tab', function () {
 		try {
 			await writeNote(today.path, [
 				'- [ ] Read',
-				'      [goal::pages 10/20]',
+				'      goal: pages 10/20',
 				'- [ ] Write',
-				'      [goal::pages 1/2]',
+				'      goal: pages 1/2',
 			])
 			await openGoals()
 			const pick = async (choice: string) => {
@@ -1378,11 +1368,11 @@ describe('goals tab', function () {
 	it('changes the unit of a metric in every note from a card', async function () {
 		const before = await writeNote(yesterday.path, [
 			'- [x] Bike',
-			'      [goal::distance 20/25 km]',
+			'      goal: distance 20/25 km',
 		])
 		const content = await writeNote(today.path, [
 			'- [ ] Run',
-			'      [goal::distance 8/10 km]',
+			'      goal: distance 8/10 km',
 		])
 		await openGoals()
 		await browser.waitUntil(
@@ -1452,9 +1442,9 @@ describe('goals tab', function () {
 		try {
 			await writeNote(today.path, [
 				'- [ ] Anki',
-				'      [goal::cards 230/200]',
+				'      goal: cards 230/200',
 				'- [ ] Read',
-				'      [goal::pages 30/20]',
+				'      goal: pages 30/20',
 			])
 			await openGoals()
 			const ankiBadge = card('Anki · cards').$(
@@ -1497,9 +1487,9 @@ describe('goals tab', function () {
 	it('sets, edits and deletes a tag goal measured by covered time', async function () {
 		let content = await writeNote(today.path, [
 			'- [ ] Write #work',
-			`      [clock::${today.date}T08:00:00--${today.date}T11:00:00]`,
+			'      clock: 08:00 - 11:00',
 			'- [ ] Email #work',
-			`      [clock::${today.date}T10:00:00--${today.date}T12:00:00]`,
+			'      clock: 10:00 - 12:00',
 		])
 		await openGoals()
 		await browser.$('button=Add tag goal').click()
@@ -1598,7 +1588,7 @@ describe('goals tab', function () {
 				'  - "#work 6h"',
 				'---',
 				'- [ ] Write #work',
-				`      [clock::${today.date}T08:00:00--${today.date}T09:00:00]`,
+				'      clock: 08:00 - 09:00',
 			])
 			await openGoals()
 			const work = card('#work')

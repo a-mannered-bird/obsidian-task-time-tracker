@@ -15,6 +15,8 @@ import {
 	timeOfDayBefore,
 } from './typedTime'
 
+const NOTE_DAY = new Date(2026, 10, 11)
+
 const now = new Date(2026, 10, 12, 8, 0)
 const notATime = {
 	error: 'Enter a number of minutes or a time of day.',
@@ -152,12 +154,15 @@ describe('dayEndFloor', () => {
 	const dayStart = new Date(2026, 10, 11, 7, 0)
 
 	it('is the latest clock end, past the start of day', () => {
-		const tasks = parseTasks([
-			'- [ ] Write plugin',
-			'      [clock::2026-11-11T21:00:00--2026-11-11T22:30:00]',
-			'- [ ] Emails',
-			'      [clock::2026-11-11T09:00:00--2026-11-11T09:30:00]',
-		])
+		const tasks = parseTasks(
+			[
+				'- [ ] Write plugin',
+				'      clock: 21:00 - 22:30',
+				'- [ ] Emails',
+				'      clock: 09:00 - 09:30',
+			],
+			NOTE_DAY
+		)
 		expect(dayEndFloor(tasks, dayStart)).toEqual({
 			at: new Date(2026, 10, 11, 22, 30),
 			what: 'the end of the last clock',
@@ -165,12 +170,15 @@ describe('dayEndFloor', () => {
 	})
 
 	it('counts a running clock by its start, since ending the day closes it', () => {
-		const tasks = parseTasks([
-			'- [ ] Write plugin',
-			'      [clock::2026-11-11T21:00:00--2026-11-11T22:30:00]',
-			'- [ ] Reading',
-			'      [clock::2026-11-11T23:00:00]',
-		])
+		const tasks = parseTasks(
+			[
+				'- [ ] Write plugin',
+				'      clock: 21:00 - 22:30',
+				'- [ ] Reading',
+				'      clock: 23:00 - now',
+			],
+			NOTE_DAY
+		)
 		expect(dayEndFloor(tasks, dayStart)).toEqual({
 			at: new Date(2026, 10, 11, 23, 0),
 			what: 'the start of a running clock',
@@ -178,7 +186,7 @@ describe('dayEndFloor', () => {
 	})
 
 	it('falls back to the start of day, else nothing', () => {
-		const tasks = parseTasks(['- [ ] Write plugin'])
+		const tasks = parseTasks(['- [ ] Write plugin'], NOTE_DAY)
 		expect(dayEndFloor(tasks, dayStart)).toEqual({
 			at: dayStart,
 			what: 'the start of day',
@@ -192,12 +200,15 @@ describe('pastDayEndDefault', () => {
 	const dayStart = new Date(2026, 10, 11, 7, 30)
 
 	it('is the end of the last clock', () => {
-		const tasks = parseTasks([
-			'- [x] Write plugin',
-			'      [clock::2026-11-11T21:00:00--2026-11-11T22:30:00]',
-			'- [x] Emails',
-			'      [clock::2026-11-11T09:00:00--2026-11-11T09:30:00]',
-		])
+		const tasks = parseTasks(
+			[
+				'- [x] Write plugin',
+				'      clock: 21:00 - 22:30',
+				'- [x] Emails',
+				'      clock: 09:00 - 09:30',
+			],
+			NOTE_DAY
+		)
 		expect(pastDayEndDefault(tasks, day, dayStart)).toEqual(
 			new Date(2026, 10, 11, 22, 30)
 		)
@@ -205,7 +216,7 @@ describe('pastDayEndDefault', () => {
 
 	it('is an hour after the start of day without a finished clock', () => {
 		expect(
-			pastDayEndDefault(parseTasks(['- [ ] Emails']), day, dayStart)
+			pastDayEndDefault(parseTasks(['- [ ] Emails'], NOTE_DAY), day, dayStart)
 		).toEqual(new Date(2026, 10, 11, 8, 30))
 	})
 
@@ -216,32 +227,35 @@ describe('pastDayEndDefault', () => {
 	})
 
 	it('is an hour after the start of day when on its minute', () => {
-		const tasks = parseTasks([
-			'- [ ] Reading',
-			'      [clock::2026-11-11T07:30:41]',
-		])
+		const tasks = parseTasks(
+			['- [ ] Reading', '      clock: 07:30:41 - now'],
+			NOTE_DAY
+		)
 		expect(pastDayEndDefault(tasks, day, dayStart)).toEqual(
 			new Date(2026, 10, 11, 8, 30)
 		)
 	})
 
 	it('is an hour after the start of day rather than on it', () => {
-		const tasks = parseTasks([
-			'- [ ] Reading',
-			'      [clock::2026-11-11T07:30:00]',
-			'- [x] Emails',
-			'      [clock::2026-11-11T06:45:00--2026-11-11T07:30:00]',
-		])
+		const tasks = parseTasks(
+			[
+				'- [ ] Reading',
+				'      clock: 07:30 - now',
+				'- [x] Emails',
+				'      clock: 06:45 - 07:30',
+			],
+			NOTE_DAY
+		)
 		expect(pastDayEndDefault(tasks, day, dayStart)).toEqual(
 			new Date(2026, 10, 11, 8, 30)
 		)
 	})
 
 	it('is never before a running clock it closes', () => {
-		const tasks = parseTasks([
-			'- [ ] Reading',
-			'      [clock::2026-11-11T19:00:00]',
-		])
+		const tasks = parseTasks(
+			['- [ ] Reading', '      clock: 19:00 - now'],
+			NOTE_DAY
+		)
 		expect(pastDayEndDefault(tasks, day, null)).toEqual(
 			new Date(2026, 10, 11, 19, 0)
 		)

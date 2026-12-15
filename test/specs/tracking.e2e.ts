@@ -19,8 +19,8 @@ describe('tracking commands', function () {
 	it('offer the tasks as the editor shows them, before the note is saved', async function () {
 		await obsidianPage.openFile(NOTE)
 		const before = await obsidianPage.read(NOTE)
-		// Select the end of Task B's clock, then delete it with a real key
-		// press: Task B is now running in the editor, while Obsidian only
+		// Select the end of Task B's clock, then type over it with real key
+		// presses: Task B is now running in the editor, while Obsidian only
 		// writes the change to disk two seconds later.
 		await browser.executeObsidian(({ app, obsidian }) => {
 			const editor = app.workspace.getActiveViewOfType(
@@ -29,11 +29,11 @@ describe('tracking commands', function () {
 			const line = editor?.getLine(3) ?? ''
 			editor?.focus()
 			editor?.setSelection(
-				{ line: 3, ch: line.indexOf('--') },
-				{ line: 3, ch: line.indexOf(']') }
+				{ line: 3, ch: line.indexOf(' - ') + 3 },
+				{ line: 3, ch: line.length }
 			)
 		})
-		await browser.keys('Backspace')
+		await browser.keys([...'now'])
 
 		await browser.executeObsidianCommand(
 			'obsidian-task-time-tracker:toggle-task'
@@ -49,7 +49,7 @@ describe('tracking commands', function () {
 		// The pending change was saved, so the command's own write cannot
 		// discard it.
 		expect(await obsidianPage.read(NOTE)).toBe(
-			before.replace('--2026-08-03T09:45:00', '')
+			before.replace('09:15 - 09:45', '09:15 - now')
 		)
 	})
 
@@ -110,7 +110,7 @@ describe('tracking commands', function () {
 		const synced = [
 			before.trimEnd(),
 			'- [ ] Lunch',
-			'      [clock::2026-08-03T12:00:00--2026-08-03T12:30:00]',
+			'      clock: 12:00 - 12:30',
 		].join('\n')
 		await browser.executeObsidian(
 			({ app }, path, content) => app.vault.adapter.write(path, content),
@@ -131,10 +131,10 @@ describe('tracking commands', function () {
 		)
 		const lines = (await obsidianPage.read(NOTE)).split('\n')
 		expect(lines.slice(0, 5)).toEqual(before.trimEnd().split('\n'))
-		expect(lines[5]).toMatch(/^ {6}\[clock::\d{4}-\d\d-\d\dT[\d:]{8}\]$/)
+		expect(lines[5]).toMatch(/^ {6}clock: \d{4}-\d\d-\d\d \d\d:\d\d - now$/)
 		expect(lines.slice(6)).toEqual([
 			'- [ ] Lunch',
-			'      [clock::2026-08-03T12:00:00--2026-08-03T12:30:00]',
+			'      clock: 12:00 - 12:30',
 		])
 	})
 
@@ -159,7 +159,7 @@ describe('tracking commands', function () {
 		// Another device starts Email while the picker is open.
 		const started = before.replace(
 			'- [ ] Email',
-			'- [ ] Email\n      [clock::2026-08-03T10:00:00]'
+			'- [ ] Email\n      clock: 10:00 - now'
 		)
 		await browser.executeObsidian(
 			({ app }, path, content) => app.vault.adapter.write(path, content),
@@ -182,7 +182,7 @@ describe('tracking commands', function () {
 		const lines = (await obsidianPage.read(NOTE)).split('\n')
 		assert.match(
 			lines[5] ?? '',
-			/^ {6}\[clock::2026-08-03T10:00:00--\d{4}-\d\d-\d\dT[\d:]{8}\]$/
+			/^ {6}clock: 10:00 - \d{4}-\d\d-\d\d \d\d:\d\d$/
 		)
 		assert.deepStrictEqual(lines.slice(0, 5), before.trimEnd().split('\n'))
 	})

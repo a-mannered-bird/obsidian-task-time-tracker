@@ -98,19 +98,19 @@ const PLAN_TEMPLATE = `# <% tp.file.title %>
 
 <%* if (tp.file.title.length === 10) { -%>
 - [ ] Deep work #work
-      [goal::3h]
+      goal: 3h
 <%* } -%>
 - [ ] Run #sport
-      [goal::distance /5 km]
+      goal: distance /5 km
 `
 
 function planned(date: string): string {
 	return `# ${date}
 
 - [ ] Deep work #work
-      [goal::3h]
+      goal: 3h
 - [ ] Run #sport
-      [goal::distance /5 km]
+      goal: distance /5 km
 `
 }
 
@@ -174,7 +174,7 @@ describe('Templater', function () {
 		await browser.keys('Enter')
 
 		await browser.waitUntil(
-			async () => /\[clock::/.test((await noteText(today.path)) ?? ''),
+			async () => / clock: /.test((await noteText(today.path)) ?? ''),
 			{ timeoutMsg: 'the first clock was not written' }
 		)
 		await expect(
@@ -189,7 +189,7 @@ describe('Templater', function () {
 		const text = (await noteText(today.path)) ?? ''
 		assert.match(
 			text,
-			/^---\nday_start: \S+\n---\n# Shipping\n\n- \[ \] Email\n- \[ \] Plan the week\n {6}\[clock::\S+\]\n$/
+			/^---\nday_start: \S+\n---\n# Shipping\n\n- \[ \] Email\n- \[ \] Plan the week\n {6}clock: \d\d:\d\d - now\n$/
 		)
 	})
 
@@ -345,15 +345,15 @@ tag_goals:
 # Monday 14 December
 
 - [ ] Deep work #work
-      [goal::3h]
+      goal: 3h
 - [ ] Email #work
-      [goal::<30m]
+      goal: <30m
 - [ ] Run #sport
-      [goal::distance /5 km]
-      [goal::distance /20 km @week]
+      goal: distance /5 km
+      goal: distance /20 km @week
 - [ ] Reading #leisure
-      [goal::pages /20]
-      [goal::pages /500 @month]
+      goal: pages /20
+      goal: pages /500 @month
 `
 			)
 		})
@@ -371,17 +371,17 @@ tag_goals:
 # Tuesday 15 December
 
 - [ ] Deep work #work
-      [goal::3h]
+      goal: 3h
 - [ ] Email #work
-      [goal::<30m]
+      goal: <30m
 - [ ] Run #sport
-      [goal::distance /5 km]
-      [goal::distance /20 km @week]
+      goal: distance /5 km
+      goal: distance /20 km @week
 - [ ] Climbing #sport
-      [goal::2h]
+      goal: 2h
 - [ ] Reading #leisure
-      [goal::pages /20]
-      [goal::pages /500 @month]
+      goal: pages /20
+      goal: pages /500 @month
 `
 			)
 		})
@@ -398,14 +398,14 @@ tag_goals:
 # Saturday 19 December
 
 - [ ] Run #sport
-      [goal::distance /5 km]
-      [goal::distance /20 km @week]
+      goal: distance /5 km
+      goal: distance /20 km @week
 - [ ] Pottery class #hobby
-      [goal::2h30m]
+      goal: 2h30m
 - [ ] Groceries #home
 - [ ] Reading #leisure
-      [goal::pages /50]
-      [goal::pages /500 @month]
+      goal: pages /50
+      goal: pages /500 @month
 `
 			)
 		})
@@ -422,14 +422,14 @@ tag_goals:
 # Sunday 20 December
 
 - [ ] Run #sport
-      [goal::distance /5 km]
-      [goal::distance /20 km @week]
+      goal: distance /5 km
+      goal: distance /20 km @week
 - [ ] Meal prep #home
-      [goal::1h30m]
+      goal: 1h30m
 - [ ] Call the family
 - [ ] Reading #leisure
-      [goal::pages /50]
-      [goal::pages /500 @month]
+      goal: pages /50
+      goal: pages /500 @month
 `
 			)
 		})

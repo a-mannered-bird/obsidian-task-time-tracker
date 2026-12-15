@@ -21,24 +21,43 @@ export type FinishedClockTimes = ClockTimes & { end: Date }
  */
 export type ClockKey = ClockTimes & { taskName: string }
 
-/** A `[note::…]` line under a task, its text as written (breaks as `<br>`). */
-export type NoteFieldLine = {
+/** A `clock:` line that does not read as a clock, its text as written. */
+export type MalformedClockLine = {
 	lineIndex: number
-	written: string
+	text: string
+	problem: string
 }
 
-export type Task = {
+/** A `note:` line under a task: one line of the task's note. */
+export type NoteFieldLine = {
+	lineIndex: number
+	text: string
+}
+
+/**
+ * A task line and what is under it, all that can be read without knowing
+ * the day of the note.
+ */
+export type TaskBlock = {
 	/** Task label without checkbox and tags. */
 	name: string
 	tags: string[]
 	ticked: boolean
 	lineIndex: number
-	clocks: Clock[]
 	/** Goal lines under the task, in note order; normally above the clocks. */
 	goals: GoalLine[]
 	malformedGoals: MalformedGoalLine[]
-	/** Note lines, normally one, between the goal lines and the clocks. */
+	/** Note lines, normally between the goal lines and the clocks. */
 	noteFields: NoteFieldLine[]
+	/** `clock:` lines, unread. */
+	clockLines: { lineIndex: number; text: string }[]
+	/** The other lines indented under the task, which are the user's. */
+	userLines: number[]
+}
+
+export type Task = Omit<TaskBlock, 'clockLines'> & {
+	clocks: Clock[]
+	malformedClocks: MalformedClockLine[]
 }
 
 /** A closed time span, used for all interval arithmetic. */

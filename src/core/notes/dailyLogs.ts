@@ -69,7 +69,7 @@ export function buildDailyLog(
 	return {
 		date,
 		file,
-		tasks: parseTasks(content.split('\n')),
+		tasks: parseTasks(content.split('\n'), date),
 		dayStart: readFrontmatterTime(frontmatter[DAY_START_PROPERTY]),
 		dayEnd: readFrontmatterTime(frontmatter[DAY_END_PROPERTY]),
 		tagGoals: readTagGoals(frontmatter[TAG_GOALS_PROPERTY]),

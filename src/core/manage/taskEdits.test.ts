@@ -11,14 +11,14 @@ import {
 const content = [
 	'# Monday',
 	'- [ ] Deep work #project #focus',
-	'      [goal::2h]',
-	'      [clock::2026-08-02T09:00:00--2026-08-02T10:00:00]',
-	'      [clock::2026-08-02T11:00:00--2026-08-02T11:30:00]',
+	'      goal: 2h',
+	'      clock: 09:00 - 10:00',
+	'      clock: 11:00 - 11:30',
 	'- [x] Email #projects',
-	'      [goal::<30m]',
+	'      goal: <30m',
 	'- [ ] Deep work',
-	'      [clock::2026-08-02T14:00:00--2026-08-02T14:30:00]',
-	'      [goal::pages /10]',
+	'      clock: 14:00 - 14:30',
+	'      goal: pages /10',
 ].join('\n')
 
 describe('deleteTaskLines', () => {
@@ -27,7 +27,7 @@ describe('deleteTaskLines', () => {
 		expect(result.content.split('\n')).toEqual([
 			'# Monday',
 			'- [x] Email #projects',
-			'      [goal::<30m]',
+			'      goal: <30m',
 		])
 		expect(result).toMatchObject({
 			changed: true,
@@ -40,6 +40,25 @@ describe('deleteTaskLines', () => {
 		const result = deleteTaskLines(content, ['Deep work', 'Email'])
 		expect(result.content).toBe('# Monday')
 		expect(result.removedTaskLines).toBe(3)
+	})
+
+	it('keeps what the user wrote under a task, under a plain bullet', () => {
+		const written = [
+			'- [ ] Run #sport',
+			'      clock: 08:00 - 08:55',
+			'    - new shoes',
+			'      clock: 9h00',
+			'- [ ] Run',
+			'      clock: 10:00 - now',
+			'- [ ] Email',
+		].join('\n')
+		const result = deleteTaskLines(written, ['Run'])
+		expect(result.content.split('\n')).toEqual([
+			'- Run #sport',
+			'    - new shoes',
+			'- [ ] Email',
+		])
+		expect(deleteTaskLines(result.content, ['Run']).changed).toBe(false)
 	})
 
 	it('leaves notes without the task untouched', () => {
@@ -61,9 +80,9 @@ describe('retagTaskLines', () => {
 		// "#projects" on another task is a different tag (and another task).
 		expect(lines[5]).toBe('- [x] Email #projects')
 		expect([lines[2], lines[6], lines[9]]).toEqual([
-			'      [goal::2h]',
-			'      [goal::<30m]',
-			'      [goal::pages /10]',
+			'      goal: 2h',
+			'      goal: <30m',
+			'      goal: pages /10',
 		])
 		expect(result.changedTaskLines).toBe(2)
 	})

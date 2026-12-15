@@ -9,28 +9,30 @@ import {
 } from './complete'
 import { TaskNote } from 'core/model/note'
 
+const NOTE_DAY = new Date(2026, 7, 16)
+
 const content = [
 	'# Tasks',
 	'- [ ] Write plugin #project',
-	'      [goal::2h]',
-	'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+	'      goal: 2h',
+	'      clock: 09:00 - 10:00',
 	'- [x] Walk the dog #routine',
-	'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
+	'      clock: 08:00 - 08:30',
 	'- [ ] Emails',
-	'      [clock::2026-08-16T22:00:00]',
+	'      clock: 22:00 - now',
 	'- [ ] Never started',
 	'- [ ] Anki',
-	'      [goal::cards 140/200]',
+	'      goal: cards 140/200',
 	'- [ ] Unassigned',
 	'- [ ] Stretch',
-	'      [goal::15]',
+	'      goal: 15',
 	'',
 	'Some notes.',
 ].join('\n')
 
 describe('planCompletion', () => {
 	it('splits tasks into clocks to close, tasks to tick, to remove and with goals', () => {
-		const plan = planCompletion(new TaskNote(content))
+		const plan = planCompletion(new TaskNote(content, NOTE_DAY))
 		expect(plan.toClose.map((t) => t.name)).toEqual(['Emails'])
 		expect(plan.toTick.map((t) => t.name)).toEqual(['Write plugin', 'Emails'])
 		expect(plan.toRemove.map((t) => t.name)).toEqual([
@@ -43,11 +45,16 @@ describe('planCompletion', () => {
 
 	it('is empty for an already completed note', () => {
 		const note = new TaskNote(
-			[
-				'- [x] Done',
-				'      [goal::1h]',
-				'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-			].join('\n')
+			['- [x] Done', '      goal: 1h', '      clock: 09:00 - 10:00'].join('\n'),
+			NOTE_DAY
+		)
+		expect(isEmptyPlan(planCompletion(note))).toBe(true)
+	})
+
+	it('never removes a task whose clock it cannot read', () => {
+		const note = new TaskNote(
+			'- [ ] Physio\n      clock: 9h00 - 10:15',
+			NOTE_DAY
 		)
 		expect(isEmptyPlan(planCompletion(note))).toBe(true)
 	})
@@ -56,17 +63,21 @@ describe('planCompletion', () => {
 		const note = new TaskNote(
 			[
 				'- [ ] Physio',
-				'      [note::Cancelled, knee pain]',
+				'      note: Cancelled, knee pain',
 				'- [ ] Anki',
-				'      [goal::cards /200]',
-				'      [note::Skipped]',
-			].join('\n')
+				'      goal: cards /200',
+				'      note: Skipped',
+			].join('\n'),
+			NOTE_DAY
 		)
 		expect(isEmptyPlan(planCompletion(note))).toBe(true)
 	})
 
 	it('is not empty while an unclocked task has goals', () => {
-		const note = new TaskNote(['- [ ] Anki', '  [goal::cards /200]'].join('\n'))
+		const note = new TaskNote(
+			['- [ ] Anki', '  goal: cards /200'].join('\n'),
+			NOTE_DAY
+		)
 		expect(isEmptyPlan(planCompletion(note))).toBe(false)
 	})
 })
@@ -76,11 +87,12 @@ describe('endDayMissingResults', () => {
 		const note = new TaskNote(
 			[
 				'- [ ] Run',
-				'      [goal::distance /10 km]',
-				'      [clock::2026-08-16T07:00:00--2026-08-16T07:50:00]',
+				'      goal: distance /10 km',
+				'      clock: 07:00 - 07:50',
 				'- [ ] Walking',
-				'      [goal::tricks /10]',
-			].join('\n')
+				'      goal: tricks /10',
+			].join('\n'),
+			NOTE_DAY
 		)
 		expect(endDayMissingResults(note, planCompletion(note))).toEqual([
 			'Run · distance',
@@ -90,7 +102,9 @@ describe('endDayMissingResults', () => {
 
 describe('goalTaskChoices', () => {
 	it('offers each task with goals, showing them', () => {
-		expect(goalTaskChoices(planCompletion(new TaskNote(content)))).toEqual([
+		expect(
+			goalTaskChoices(planCompletion(new TaskNote(content, NOTE_DAY)))
+		).toEqual([
 			{ value: 'Anki', label: 'Anki · cards 140/200' },
 			{ value: 'Stretch', label: 'Stretch · 15' },
 		])
@@ -101,22 +115,22 @@ describe('applyCompletion', () => {
 	const end = new Date(2026, 7, 16, 23, 30, 0)
 
 	it('closes running clocks, ticks clocked tasks, removes the rest but tasks with goals', () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		applyCompletion(note, planCompletion(note), end)
 		expect(note.toString()).toBe(
 			[
 				'# Tasks',
 				'- [x] Write plugin #project',
-				'      [goal::2h]',
-				'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+				'      goal: 2h',
+				'      clock: 09:00 - 10:00',
 				'- [x] Walk the dog #routine',
-				'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
+				'      clock: 08:00 - 08:30',
 				'- [x] Emails',
-				'      [clock::2026-08-16T22:00:00--2026-08-16T23:30:00]',
+				'      clock: 22:00 - 23:30',
 				'- [ ] Anki',
-				'      [goal::cards 140/200]',
+				'      goal: cards 140/200',
 				'- [ ] Stretch',
-				'      [goal::15]',
+				'      goal: 15',
 				'',
 				'Some notes.',
 			].join('\n')
@@ -124,13 +138,13 @@ describe('applyCompletion', () => {
 	})
 
 	it('removes the tasks with goals the user picked, with their goal lines', () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		const plan = withRemovals(planCompletion(note), ['Stretch'])
 		expect(plan.withGoals.map((t) => t.name)).toEqual(['Anki'])
 		applyCompletion(note, plan, end)
 		expect(note.toString().split('\n').slice(8)).toEqual([
 			'- [ ] Anki',
-			'      [goal::cards 140/200]',
+			'      goal: cards 140/200',
 			'',
 			'Some notes.',
 		])

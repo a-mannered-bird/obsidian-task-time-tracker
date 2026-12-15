@@ -42,7 +42,7 @@ export function retimeClockLine(
 	return writeClockLine(
 		plugin,
 		file,
-		(content) => retimeClock(content, key, times),
+		(content, day) => retimeClock(content, day, key, times),
 		({ after }) =>
 			describeRetime(key, times, stopContext(plugin, file.path, after))
 	)
@@ -61,7 +61,7 @@ export function finishClockLine(
 	return writeClockLine(
 		plugin,
 		file,
-		(content) => finishClock(content, key, end),
+		(content, day) => finishClock(content, day, key, end),
 		({ after }) =>
 			describeFinish({ ...key, end }, stopContext(plugin, file.path, after))
 	)
@@ -74,7 +74,7 @@ export function finishClockLine(
 async function writeClockLine(
 	plugin: TaskTimeTracker,
 	file: TFile,
-	transform: (content: string) => string | null,
+	transform: (content: string, day: Date) => string | null,
 	describe: (write: NoteWrite) => string
 ): Promise<boolean> {
 	const edit = plugin.history.begin()
@@ -164,7 +164,7 @@ function writeNewClock(
 	return writeClockLine(
 		plugin,
 		file,
-		(content) => addClock(content, target, times),
+		(content, day) => addClock(content, day, target, times),
 		() => message
 	)
 }
@@ -176,8 +176,9 @@ export async function deleteClockLine(
 	key: ClockKey
 ): Promise<boolean> {
 	const edit = plugin.history.begin()
-	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
-		removeClock(content, key)
+	const outcome = await rewriteNote(
+		noteIo(plugin, file, edit),
+		(content, day) => removeClock(content, day, key)
 	)
 	if (!wrote(outcome)) return false
 	showUndoNotice(plugin, edit, describeClockDeleted(key.taskName, key))
@@ -201,8 +202,9 @@ export async function moveClockLine(
 	})
 	if (!picked) return false
 	const edit = plugin.history.begin()
-	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
-		moveClock(content, key, picked)
+	const outcome = await rewriteNote(
+		noteIo(plugin, file, edit),
+		(content, day) => moveClock(content, day, key, picked)
 	)
 	if (!wrote(outcome)) return false
 	showUndoNotice(plugin, edit, describeClockMoved(key, picked.name))

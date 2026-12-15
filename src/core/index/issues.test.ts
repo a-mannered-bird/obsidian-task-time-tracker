@@ -141,7 +141,7 @@ describe('similarNames', () => {
 
 describe('detectIssues: long sessions', () => {
 	const clock = (day: string, from: string, to: string) =>
-		`      [clock::2026-08-${day}T${from}:00--2026-08-${day}T${to}:00]`
+		`      clock: ${from} - ${to}`
 
 	it('flags a session over five times the median once there are five', async () => {
 		const usual = ['01', '02', '03', '04', '05'].map((day) =>
@@ -181,10 +181,9 @@ describe('detectIssues: long sessions', () => {
 
 	it('always flags a session of sixteen hours or more', async () => {
 		const issues = await issuesOf({
-			'2026-08-01.md': [
-				'- [ ] Deep work',
-				'      [clock::2026-08-01T06:00:00--2026-08-01T22:00:00]',
-			].join('\n'),
+			'2026-08-01.md': ['- [ ] Deep work', '      clock: 06:00 - 22:00'].join(
+				'\n'
+			),
 		})
 		expect(ofKind(issues, 'long-session')).toHaveLength(1)
 	})
@@ -213,10 +212,10 @@ describe('detectIssues: clock overlap', () => {
 		const issues = await issuesOf({
 			'2026-08-01.md': [
 				'- [ ] Deep work',
-				'      [clock::2026-08-01T09:00:00--2026-08-01T10:00:00]',
-				'      [clock::2026-08-01T10:00:00--2026-08-01T11:00:00]',
+				'      clock: 09:00 - 10:00',
+				'      clock: 10:00 - 11:00',
 				'- [ ] Deep work',
-				'      [clock::2026-08-01T10:30:00--2026-08-01T11:30:00]',
+				'      clock: 10:30 - 11:30',
 			].join('\n'),
 		})
 		expect(ofKind(issues, 'clock-overlap')).toEqual([
@@ -232,14 +231,12 @@ describe('detectIssues: clock overlap', () => {
 
 	it('does not compare clocks across notes', async () => {
 		const issues = await issuesOf({
-			'2026-08-01.md': [
-				'- [ ] Deep work',
-				'      [clock::2026-08-01T09:00:00--2026-08-01T10:00:00]',
-			].join('\n'),
-			'2026-08-02.md': [
-				'- [ ] Deep work',
-				'      [clock::2026-08-01T09:30:00--2026-08-01T10:30:00]',
-			].join('\n'),
+			'2026-08-01.md': ['- [ ] Deep work', '      clock: 09:00 - 10:00'].join(
+				'\n'
+			),
+			'2026-08-02.md': ['- [ ] Deep work', '      clock: 09:30 - 10:30'].join(
+				'\n'
+			),
 		})
 		expect(ofKind(issues, 'clock-overlap')).toEqual([])
 	})
@@ -253,9 +250,9 @@ describe('detectIssues: reversed clocks', () => {
 				'day_start: 2026-08-01T09:00:00',
 				'---',
 				'- [ ] Chores',
-				'      [clock::2026-08-01T09:00:00--2026-08-01T10:00:00]',
-				'      [clock::2026-08-01T09:30:00--2026-08-01T08:30:00]',
-				'      [clock::2026-08-01T11:00:00--2026-08-01T11:00:00]',
+				'      clock: 09:00 - 10:00',
+				'      clock: 09:30 - 2026-08-01 08:30',
+				'      clock: 11:00 - 11:00',
 			].join('\n'),
 		})
 		expect(issues).toEqual([
@@ -270,17 +267,32 @@ describe('detectIssues: reversed clocks', () => {
 	})
 })
 
+describe('detectIssues: clock lines that cannot be read', () => {
+	it('flags each one with the fix, and still reads the clocks below it', async () => {
+		const path = '2026-08-04.md'
+		const issues = await issuesOf({
+			[path]: [
+				'- [ ] Chores',
+				'      clock: 9h00 - 10:15',
+				'      clock: 11:00 -',
+				'      clock: 12:00 - 2026-08-04 11:30',
+			].join('\n'),
+		})
+		expect(ofKind(issues, 'clock-syntax')).toMatchObject([
+			{ path, lineIndex: 1, text: '9h00 - 10:15' },
+			{ path, lineIndex: 2, text: '11:00 -' },
+		])
+		expect(ofKind(issues, 'reversed-clock')).toMatchObject([{ lineIndex: 3 }])
+	})
+})
+
 describe('detectIssues: stale running clocks', () => {
 	it('flags a running clock in a past note only', async () => {
 		const issues = await issuesOf({
-			'2026-08-04.md': [
-				'- [ ] Deep work',
-				'      [clock::2026-08-04T09:00:00]',
-			].join('\n'),
-			'2026-08-05.md': [
-				'- [ ] Email',
-				'      [clock::2026-08-05T09:00:00]',
-			].join('\n'),
+			'2026-08-04.md': ['- [ ] Deep work', '      clock: 09:00 - now'].join(
+				'\n'
+			),
+			'2026-08-05.md': ['- [ ] Email', '      clock: 09:00 - now'].join('\n'),
 		})
 		expect(ofKind(issues, 'stale-clock')).toEqual([
 			{
@@ -295,10 +307,9 @@ describe('detectIssues: stale running clocks', () => {
 
 	it('leaves the latest note alone until a whole day has passed since its own', async () => {
 		const notes = {
-			'2026-08-04.md': [
-				'- [ ] Deep work',
-				'      [clock::2026-08-04T23:00:00]',
-			].join('\n'),
+			'2026-08-04.md': ['- [ ] Deep work', '      clock: 23:00 - now'].join(
+				'\n'
+			),
 		}
 		const { source } = fakeVault(notes)
 		const index = new VaultTaskIndex(source)
@@ -311,10 +322,9 @@ describe('detectIssues: stale running clocks', () => {
 
 	it('does not count a note made ahead for a later day', async () => {
 		const issues = await issuesOf({
-			'2026-08-04.md': [
-				'- [ ] Deep work',
-				'      [clock::2026-08-04T23:00:00]',
-			].join('\n'),
+			'2026-08-04.md': ['- [ ] Deep work', '      clock: 23:00 - now'].join(
+				'\n'
+			),
 			'2026-08-07.md': '- [ ] Email',
 		})
 		expect(ofKind(issues, 'stale-clock')).toEqual([])
@@ -331,16 +341,15 @@ describe('detectDayIssues', () => {
 
 	it('flags past notes with clocks missing their start or end, most recent first', async () => {
 		const issues = await dayIssuesOf({
-			'2026-08-01.md': [
-				'- [ ] Deep work',
-				'      [clock::2026-08-01T09:00:00--2026-08-01T10:00:00]',
-			].join('\n'),
+			'2026-08-01.md': ['- [ ] Deep work', '      clock: 09:00 - 10:00'].join(
+				'\n'
+			),
 			'2026-08-02.md': [
 				'---',
 				'day_start: 2026-08-02T08:00:00',
 				'---',
 				'- [ ] Deep work',
-				'      [clock::2026-08-02T09:00:00--2026-08-02T10:00:00]',
+				'      clock: 09:00 - 10:00',
 			].join('\n'),
 			'2026-08-03.md': [
 				'---',
@@ -348,15 +357,14 @@ describe('detectDayIssues', () => {
 				'day_end: 2026-08-03T22:00:00',
 				'---',
 				'- [ ] Deep work',
-				'      [clock::2026-08-03T09:00:00--2026-08-03T10:00:00]',
+				'      clock: 09:00 - 10:00',
 			].join('\n'),
 			// No clock: nothing to bound.
 			'2026-08-04.md': '- [ ] Deep work',
 			// Today's day is not over.
-			'2026-08-05.md': [
-				'- [ ] Deep work',
-				'      [clock::2026-08-05T09:00:00--2026-08-05T10:00:00]',
-			].join('\n'),
+			'2026-08-05.md': ['- [ ] Deep work', '      clock: 09:00 - 10:00'].join(
+				'\n'
+			),
 		})
 		expect(issues).toEqual([
 			{
@@ -381,7 +389,7 @@ describe('detectDayIssues', () => {
 				'day_start: 2026-08-03T08:00:00',
 				'---',
 				'- [ ] Deep work',
-				'      [clock::2026-08-03T09:00:00]',
+				'      clock: 09:00 - now',
 			].join('\n'),
 			'2026-08-05.md': '- [ ] Email',
 		})
@@ -390,10 +398,9 @@ describe('detectDayIssues', () => {
 
 	it('waits for a later note, or a whole day, before flagging the latest note', async () => {
 		const notes = {
-			'2026-08-04.md': [
-				'- [ ] Deep work',
-				'      [clock::2026-08-04T22:00:00--2026-08-04T23:00:00]',
-			].join('\n'),
+			'2026-08-04.md': ['- [ ] Deep work', '      clock: 22:00 - 23:00'].join(
+				'\n'
+			),
 		}
 		expect(await dayIssuesOf(notes)).toEqual([])
 		expect(await dayIssuesOf(notes, new Date(2026, 7, 6))).toHaveLength(1)
@@ -427,13 +434,13 @@ describe('detectIssues: clocks outside the day window', () => {
 			'2026-08-01.md': note(
 				[
 					'- [ ] Night feed',
-					'      [clock::2026-08-01T03:00:00--2026-08-01T03:20:00]',
+					'      clock: 03:00 - 03:20',
 					'- [ ] Deep work',
-					'      [clock::2026-08-01T06:30:00--2026-08-01T07:00:00]',
-					'      [clock::2026-08-01T09:00:00--2026-08-01T10:00:00]',
-					'      [clock::2026-08-01T22:30:00--2026-08-01T23:00:00]',
+					'      clock: 06:30 - 07:00',
+					'      clock: 09:00 - 10:00',
+					'      clock: 22:30 - 23:00',
 					'- [ ] Late call',
-					'      [clock::2026-08-01T22:50:00--2026-08-01T23:15:00]',
+					'      clock: 22:50 - 23:15',
 				],
 				'2026-08-01T07:00:00',
 				'2026-08-01T23:00:00'
@@ -481,8 +488,8 @@ describe('detectIssues: clocks outside the day window', () => {
 			'2026-08-01.md': note(
 				[
 					'- [ ] Deep work',
-					'      [clock::2026-08-01T07:00:10--2026-08-01T08:00:00]',
-					'      [clock::2026-08-01T22:00:00--2026-08-01T23:00:50]',
+					'      clock: 07:00:10 - 08:00',
+					'      clock: 22:00 - 23:00:50',
 				],
 				'2026-08-01T07:00:40',
 				'2026-08-01T23:00:20'
@@ -496,8 +503,8 @@ describe('detectIssues: clocks outside the day window', () => {
 			'2026-08-01.md': note(
 				[
 					'- [ ] Deep work',
-					'      [clock::2026-08-02T00:30:00--2026-08-02T00:50:00]',
-					'      [clock::2026-08-02T01:30:00]',
+					'      clock: 2026-08-02 00:30 - 00:50',
+					'      clock: 2026-08-02 01:30 - now',
 				],
 				'2026-08-01T07:00:00',
 				'2026-08-02T01:00:00'
@@ -520,8 +527,8 @@ describe('detectIssues: clocks outside the day window', () => {
 	it('checks nothing without the corresponding start or end of day', async () => {
 		const body = [
 			'- [ ] Deep work',
-			'      [clock::2026-08-01T03:00:00--2026-08-01T03:20:00]',
-			'      [clock::2026-08-01T23:30:00--2026-08-01T23:45:00]',
+			'      clock: 03:00 - 03:20',
+			'      clock: 23:30 - 23:45',
 		]
 		const noTimes = await issuesOf({ '2026-08-01.md': note(body) })
 		expect(ofKind(noTimes, 'outside-day')).toEqual([])
@@ -540,16 +547,16 @@ describe('detectIssues: goals', () => {
 	const notes = {
 		'2026-08-01.md': [
 			'- [ ] Run #sport',
-			'      [goal::90]',
-			'      [goal::distance 5/10 km]',
+			'      goal: 90',
+			'      goal: distance 5/10 km',
 			'- [ ] Walk',
-			'      [goal::distance 2 km]',
+			'      goal: distance 2 km',
 		].join('\n'),
 		'2026-08-02.md': [
 			'- [ ] Run #sport',
-			'      [goal::distance 3/6 mi]',
-			'      [goal::speed /12 km/h]',
-			'      [goal::1h]',
+			'      goal: distance 3/6 mi',
+			'      goal: speed /12 km/h',
+			'      goal: 1h',
 		].join('\n'),
 	}
 
@@ -590,12 +597,12 @@ describe('detectIssues: goals', () => {
 		const periods = {
 			'2026-08-03.md': [
 				'- [ ] Run',
-				'      [goal::distance 5/5 km]',
-				'      [goal::distance 5/30 km @week]',
-				'      [goal::stretched yes/yes]',
-				'      [goal::stretched /yes 3x @week]',
+				'      goal: distance 5/5 km',
+				'      goal: distance 5/30 km @week',
+				'      goal: stretched yes/yes',
+				'      goal: stretched /yes 3x @week',
 				'- [ ] Swim',
-				'      [goal::laps 4/20 @week]',
+				'      goal: laps 4/20 @week',
 			].join('\n'),
 		}
 		expect(ofKind(await issuesOf(periods), 'goal-results')).toEqual([
@@ -611,7 +618,7 @@ describe('detectIssues: goals', () => {
 
 	it('flags a period it cannot read as a goal line not understood', async () => {
 		const issues = await issuesOf({
-			'2026-08-03.md': ['- [ ] Run', '      [goal::10h @fortnight]'].join('\n'),
+			'2026-08-03.md': ['- [ ] Run', '      goal: 10h @fortnight'].join('\n'),
 		})
 		expect(ofKind(issues, 'goal-syntax')).toMatchObject([
 			{

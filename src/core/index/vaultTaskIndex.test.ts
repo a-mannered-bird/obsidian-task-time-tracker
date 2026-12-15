@@ -5,23 +5,23 @@ import { VaultTaskIndex } from './vaultTaskIndex'
 const NOTES: Record<string, string> = {
 	'Journal/2026-08-01.md': [
 		'- [ ] Deep work #project',
-		'      [clock::2026-08-01T09:00:00--2026-08-01T10:00:00]',
+		'      clock: 09:00 - 10:00',
 		'- [ ] Email',
-		'      [clock::2026-08-01T10:00:00--2026-08-01T10:30:00]',
+		'      clock: 10:00 - 10:30',
 	].join('\n'),
 	'Journal/2026-08-02.md': [
 		'- [ ] Deep work #focus',
-		'      [goal::4h]',
-		'      [clock::2026-08-02T09:00:00--2026-08-02T09:45:00]',
+		'      goal: 4h',
+		'      clock: 09:00 - 09:45',
 		'- [ ] Workout #routine',
-		'      [goal::push-ups 30/50]',
+		'      goal: push-ups 30/50',
 	].join('\n'),
 	'Journal/2026-08-03.md': [
 		'- [ ] Deep work #focus',
-		'      [goal::3h]',
+		'      goal: 3h',
 		'- [ ] Deep work #dup',
-		'      [goal::5h]',
-		'      [clock::2026-08-03T09:00:00--2026-08-03T09:10:00]',
+		'      goal: 5h',
+		'      clock: 09:00 - 09:10',
 		'- [ ] Workout #routine',
 	].join('\n'),
 }
@@ -90,7 +90,7 @@ describe('VaultTaskIndex.snapshot', () => {
 		const { index } = await makeBuiltIndex({
 			'Journal/2026-08-01.md': [
 				'- [ ] Running',
-				'      [clock::2026-08-01T09:00:00]',
+				'      clock: 09:00 - now',
 			].join('\n'),
 		})
 		const [info] = index.snapshot(new Date('2026-08-01T09:30:00'))
@@ -182,14 +182,13 @@ describe('VaultTaskIndex.occurrences', () => {
 
 describe('VaultTaskIndex goals', () => {
 	const notes = {
-		'Journal/2026-08-01.md': [
-			'- [ ] Run',
-			'      [goal::distance 5/10 km]',
-		].join('\n'),
+		'Journal/2026-08-01.md': ['- [ ] Run', '      goal: distance 5/10 km'].join(
+			'\n'
+		),
 		'Journal/2026-08-02.md': [
 			'- [ ] Run',
-			'      [goal::distance 3/6 mi]',
-			'      [goal::1h]',
+			'      goal: distance 3/6 mi',
+			'      goal: 1h',
 		].join('\n'),
 		'Journal/2026-08-03.md': ['- [ ] Run', '- [ ] Anki'].join('\n'),
 	}
@@ -220,8 +219,8 @@ describe('VaultTaskIndex goals', () => {
 
 	it('lists a yes/no metric with the target of its latest line', async () => {
 		const { index } = await makeBuiltIndex({
-			'Journal/2026-08-01.md': '- [ ] Evening\n      [goal::snacks /yes]',
-			'Journal/2026-08-02.md': '- [ ] Evening\n      [goal::snacks yes/no]',
+			'Journal/2026-08-01.md': '- [ ] Evening\n      goal: snacks /yes',
+			'Journal/2026-08-02.md': '- [ ] Evening\n      goal: snacks yes/no',
 		})
 		expect(index.metrics()).toEqual([
 			{ metric: 'snacks', unit: '', check: { target: false } },

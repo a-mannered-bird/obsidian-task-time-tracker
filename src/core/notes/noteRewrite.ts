@@ -2,7 +2,7 @@
  * How core reaches a note's text; app/vault wires it to the vault. Every
  * writer goes through it so that a write never lands on a stale read.
  */
-export type NoteIo = {
+export type NoteText = {
 	read(): Promise<string>
 	/**
 	 * Write `next` only if the note still holds `expected`; false when it
@@ -11,17 +11,28 @@ export type NoteIo = {
 	replace(expected: string, next: string): Promise<boolean>
 }
 
+/** A tracking note: its text, and the day its clocks are read against. */
+export type NoteIo = NoteText & { readonly day: Date }
+
 export type RewriteOutcome = 'written' | 'unchanged' | 'gone' | 'busy'
 
 const MAX_ATTEMPTS = 4
+
+/** rewriteText for a tracking note, whose `transform` also gets its day. */
+export function rewriteNote(
+	io: NoteIo,
+	transform: (content: string, day: Date) => string | null
+): Promise<RewriteOutcome> {
+	return rewriteText(io, (content) => transform(content, io.day))
+}
 
 /**
  * Apply `transform` to the note and write the result only if the note still
  * holds what was read; when it changed meanwhile (sync), read and transform
  * again. `transform` returns null when what it edits is no longer there.
  */
-export async function rewriteNote(
-	io: NoteIo,
+export async function rewriteText(
+	io: NoteText,
 	transform: (content: string) => string | null
 ): Promise<RewriteOutcome> {
 	for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -50,6 +61,7 @@ export function recordWrites(io: NoteIo): {
 	let after: string | null = null
 	return {
 		io: {
+			day: io.day,
 			read: () => io.read(),
 			replace: async (expected, next) => {
 				const replaced = await io.replace(expected, next)

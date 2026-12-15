@@ -21,24 +21,23 @@ const log = (
 ): DailyLog => ({
 	date: d(day),
 	file: { path: `2026-08-${day}.md` } as TFile,
-	tasks: parseTasks(lines),
+	tasks: parseTasks(lines, d(day)),
 	tagGoals: readTagGoals(tagGoals),
 	dayStart: null,
 	dayEnd,
 })
 
-const clock = (day: number, from: string, to: string) =>
-	`      [clock::2026-08-${day}T${from}:00--2026-08-${day}T${to}:00]`
+const clock = (from: string, to: string) => `      clock: ${from} - ${to}`
 
 const logs = [
 	log(
 		15,
 		[
 			'- [ ] Run #sport',
-			'      [goal::1h]',
-			'      [goal::distance 5/10 km]',
-			'      [goal::speed 10/12 km/h]',
-			clock(15, '07:00', '08:00'),
+			'      goal: 1h',
+			'      goal: distance 5/10 km',
+			'      goal: speed 10/12 km/h',
+			clock('07:00', '08:00'),
 		],
 		['#sport 1h']
 	),
@@ -47,20 +46,20 @@ const logs = [
 		17,
 		[
 			'- [ ] Run #sport',
-			'      [goal::1h]',
-			'      [goal::distance 12/10 km]',
-			'      [goal::speed 11/12 km/h]',
-			clock(17, '07:00', '07:30'),
+			'      goal: 1h',
+			'      goal: distance 12/10 km',
+			'      goal: speed 11/12 km/h',
+			clock('07:00', '07:30'),
 			'- [ ] Snacks',
-			'      [goal::cookies 1/<2]',
+			'      goal: cookies 1/<2',
 		],
 		['#sport 1h']
 	),
 	log(18, [
 		'- [ ] Run #sport',
-		'      [goal::distance /10 km]',
+		'      goal: distance /10 km',
 		'- [ ] Snacks',
-		'      [goal::cookies 1/<2]',
+		'      goal: cookies 1/<2',
 	]),
 ]
 const range = { start: d(15), end: d(18) }
@@ -77,9 +76,9 @@ describe('buildGoalsTable', () => {
 		[
 			log(8, [
 				'- [ ] Run',
-				'      [goal::distance 20/10 km]',
+				'      goal: distance 20/10 km',
 				'- [ ] Snacks',
-				'      [goal::cookies 6/<2]',
+				'      goal: cookies 6/<2',
 			]),
 		],
 		{

@@ -56,7 +56,7 @@ export async function applyTrackingSteps(
 	let failedWrites = 0
 	for (;;) {
 		const base = await io.read()
-		const note = new TaskNote(base)
+		const note = new TaskNote(base, io.day)
 		const replaying = recorded.length > 0
 		const pass = passPrompts(
 			context.prompts,
@@ -89,7 +89,7 @@ export async function applyTrackingSteps(
 			return
 		}
 		let after = note.toString()
-		const firstClock = firstClockOfDay(base, after)
+		const firstClock = firstClockOfDay(base, after, io.day)
 		if (firstClock) {
 			if (!dayStart) {
 				if (!previousDayAsked) {

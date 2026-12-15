@@ -38,10 +38,10 @@ const kinds = (issues: { kind: string }[]) => issues.map((issue) => issue.kind)
 
 const MESSY = {
 	'2026-08-03.md': `- [ ] Running #sport
-      [goal::distance 3/5 km]
+      goal: distance 3/5 km
 - [ ] Reading #home`,
 	'2026-08-04.md': `- [ ] Running #sport
-      [goal::distance 3/5 mi]
+      goal: distance 3/5 mi
 - [ ] Reading #homes`,
 }
 
@@ -67,7 +67,7 @@ describe('vaultIssues', () => {
 	it('gathers the days without a start or end, unless switched off', async () => {
 		const notes = {
 			'2026-08-03.md': `- [ ] Email
-      [clock::2026-08-03T09:00:00--2026-08-03T10:00:00]`,
+      clock: 09:00 - 10:00`,
 		}
 
 		expect((await issuesOf(notes)).days).toEqual([
@@ -162,8 +162,8 @@ describe('taskIssuesInNote', () => {
 	it('keeps the issues of the note and those of the task itself', async () => {
 		const { tasks } = await issuesOf({
 			'2026-08-03.md': `- [ ] Email #work
-      [clock::2026-08-03T09:00:00--2026-08-03T10:00:00]
-      [clock::2026-08-03T09:30:00--2026-08-03T10:30:00]`,
+      clock: 09:00 - 10:00
+      clock: 09:30 - 10:30`,
 			'2026-08-04.md': '- [ ] Email #admin',
 		})
 
@@ -189,8 +189,8 @@ describe('clockIssues', () => {
 		const path = '2026-08-03.md'
 		const { tasks } = await issuesOf({
 			[path]: `- [ ] Email
-      [clock::2026-08-03T09:00:00--2026-08-03T10:00:00]
-      [clock::2026-08-03T09:30:00--2026-08-03T10:30:00]`,
+      clock: 09:00 - 10:00
+      clock: 09:30 - 10:30`,
 			'2026-08-04.md': '- [ ] Email #admin',
 		})
 		const clockAt = (hours: number, minutes: number) => ({
@@ -208,11 +208,11 @@ describe('clockIssues', () => {
 		const path = '2026-08-03.md'
 		const { tasks } = await issuesOf({
 			[path]: `- [ ] Email
-      [clock::2026-08-03T10:31:32--2026-08-03T10:27:22]`,
+      clock: 10:31 - 2026-08-03 10:27`,
 		})
 		const clock = {
 			taskName: 'Email',
-			start: new Date(2026, 7, 3, 10, 31, 32),
+			start: new Date(2026, 7, 3, 10, 31),
 		}
 
 		expect(kinds(clockIssues(tasks, clock, path))).toEqual(['reversed-clock'])
@@ -226,9 +226,9 @@ describe('issueLines', () => {
 	it('says the same thing once', async () => {
 		const { tasks } = await issuesOf({
 			'2026-08-03.md': `- [ ] Email
-      [clock::2026-08-03T09:00:00--2026-08-03T10:00:00]
-      [clock::2026-08-03T09:20:00--2026-08-03T10:10:00]
-      [clock::2026-08-03T09:30:00--2026-08-03T10:30:00]`,
+      clock: 09:00 - 10:00
+      clock: 09:20 - 10:10
+      clock: 09:30 - 10:30`,
 		})
 
 		expect(tasks.get('Email')).toHaveLength(2)

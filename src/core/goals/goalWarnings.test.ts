@@ -31,21 +31,21 @@ function note(lines: string[], tagGoals: string[] = []) {
 	return {
 		date,
 		dayEnd: null,
-		tasks: parseTasks(lines),
+		tasks: parseTasks(lines, date),
 		tagGoals: readTagGoals(tagGoals),
 	}
 }
 
 const socialRunning = note([
 	'- [ ] Social media',
-	'      [goal::<30m]',
-	'      [clock::2026-08-16T09:00:00]',
+	'      goal: <30m',
+	'      clock: 09:00 - now',
 ])
 
 const writeRunning = note([
 	'- [ ] Write',
-	'      [goal::1h]',
-	'      [clock::2026-08-16T09:00:00]',
+	'      goal: 1h',
+	'      clock: 09:00 - now',
 ])
 
 const bothKinds: TypeWarnings = {
@@ -186,16 +186,16 @@ describe('GoalWarningWatch', () => {
 	it("warns on a week's time left, naming the week", () => {
 		const weekly = note([
 			'- [ ] Social media',
-			'      [goal::<3h @week]',
-			'      [clock::2026-08-16T09:00:00]',
+			'      goal: <3h @week',
+			'      clock: 09:00 - now',
 		])
 		// 2h25m on Monday, so 5m are left 30m into today's session.
 		const monday = {
 			date: new Date(2026, 7, 10),
-			tasks: parseTasks([
-				'- [ ] Social media',
-				'      [clock::2026-08-10T20:00:00--2026-08-10T22:25:00]',
-			]),
+			tasks: parseTasks(
+				['- [ ] Social media', '      clock: 20:00 - 22:25'],
+				new Date(2026, 7, 10)
+			),
 			tagGoals: [],
 		}
 		const watch = new GoalWarningWatch()
@@ -217,8 +217,8 @@ describe('GoalWarningWatch', () => {
 	it("settles a week's time left moved by another note, without a warning", () => {
 		const weekly = note([
 			'- [ ] Social media',
-			'      [goal::<3h @week]',
-			'      [clock::2026-08-16T09:00:00]',
+			'      goal: <3h @week',
+			'      clock: 09:00 - now',
 		])
 		const path = '2026-08-16.md'
 		const thresholds = (card: GoalCard) =>
@@ -229,10 +229,10 @@ describe('GoalWarningWatch', () => {
 				notes: [
 					{
 						date: new Date(2026, 7, 10),
-						tasks: parseTasks([
-							'- [ ] Social media',
-							`      [clock::2026-08-10T20:00:00--2026-08-10T${mondayEnd}:00]`,
-						]),
+						tasks: parseTasks(
+							['- [ ] Social media', `      clock: 20:00 - ${mondayEnd}`],
+							new Date(2026, 7, 10)
+						),
 						tagGoals: [],
 					},
 				],
@@ -268,14 +268,14 @@ describe('GoalWarningWatch', () => {
 	it('warns at once for a clock started inside a threshold', () => {
 		const stopped = note([
 			'- [ ] Social media',
-			'      [goal::<30m]',
-			'      [clock::2026-08-16T08:00:00--2026-08-16T08:27:00]',
+			'      goal: <30m',
+			'      clock: 08:00 - 08:27',
 		])
 		const restarted = note([
 			'- [ ] Social media',
-			'      [goal::<30m]',
-			'      [clock::2026-08-16T08:00:00--2026-08-16T08:27:00]',
-			'      [clock::2026-08-16T09:00:00]',
+			'      goal: <30m',
+			'      clock: 08:00 - 08:27',
+			'      clock: 09:00 - now',
 		])
 		const observe = watching()
 		expect(observe(stopped, at(9))).toEqual([])
@@ -287,8 +287,8 @@ describe('GoalWarningWatch', () => {
 	it('stays silent for a target lowered by hand, then warns at the next threshold', () => {
 		const lowered = note([
 			'- [ ] Social media',
-			'      [goal::<26m]',
-			'      [clock::2026-08-16T09:00:00]',
+			'      goal: <26m',
+			'      clock: 09:00 - now',
 		])
 		const observe = watching({
 			atMost: [
@@ -308,8 +308,8 @@ describe('GoalWarningWatch', () => {
 	it('warns again once the time left went back above a threshold', () => {
 		const raised = note([
 			'- [ ] Social media',
-			'      [goal::<40m]',
-			'      [clock::2026-08-16T09:00:00]',
+			'      goal: <40m',
+			'      clock: 09:00 - now',
 		])
 		const observe = watching()
 		observe(socialRunning, at(9, 25))
@@ -322,8 +322,8 @@ describe('GoalWarningWatch', () => {
 	it('never warns without a running clock, or once a goal is over', () => {
 		const stopped = note([
 			'- [ ] Social media',
-			'      [goal::<30m]',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T09:27:00]',
+			'      goal: <30m',
+			'      clock: 09:00 - 09:27',
 		])
 		expect(watching()(stopped, at(10))).toEqual([])
 		const observe = watching()
@@ -333,7 +333,7 @@ describe('GoalWarningWatch', () => {
 
 	it('warns before a tag goal through the tasks carrying the tag', () => {
 		const leisure = note(
-			['- [ ] Game #leisure', '      [clock::2026-08-16T09:00:00]'],
+			['- [ ] Game #leisure', '      clock: 09:00 - now'],
 			['#leisure <1h']
 		)
 		expect(watching()(leisure, at(9, 56))).toEqual([
@@ -347,11 +347,11 @@ describe('warningSound', () => {
 		const observe = new GoalWarningWatch()
 		const both = note([
 			'- [ ] Social media',
-			'      [goal::<30m]',
-			'      [clock::2026-08-16T09:00:00]',
+			'      goal: <30m',
+			'      clock: 09:00 - now',
 			'- [ ] Write',
-			'      [goal::35m]',
-			'      [clock::2026-08-16T09:00:00]',
+			'      goal: 35m',
+			'      clock: 09:00 - now',
 		])
 		const warnings = observe.observe(
 			'2026-08-16.md',
@@ -429,13 +429,13 @@ describe('runningTaskNames', () => {
 		const leisure = note(
 			[
 				'- [ ] Game #leisure',
-				'      [clock::2026-08-16T09:00:00]',
+				'      clock: 09:00 - now',
 				'- [ ] Read #leisure',
-				'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
+				'      clock: 08:00 - 08:30',
 				'- [ ] Series #leisure',
-				'      [clock::2026-08-16T09:10:00]',
+				'      clock: 09:10 - now',
 				'- [ ] Write',
-				'      [clock::2026-08-16T09:00:00]',
+				'      clock: 09:00 - now',
 			],
 			['#leisure <2h']
 		)

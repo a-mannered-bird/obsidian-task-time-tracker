@@ -10,18 +10,20 @@ import {
 } from './toggle'
 import { NOTICE_ICON, noticeTask, plainNoticeText } from 'core/model/noticeText'
 
+const NOTE_DAY = new Date(2026, 7, 16)
+
 const now = new Date(2026, 7, 16, 12, 0, 0)
 const at = (h: number, m = 0) =>
-	`2026-08-16T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`
+	`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 
 const content = [
 	'- [ ] Write plugin #project',
-	'      [goal::2h]',
-	'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+	'      goal: 2h',
+	'      clock: 09:00 - 10:00',
 	'- [ ] Walk the dog #routine',
-	'      [goal::distance /3 km]',
+	'      goal: distance /3 km',
 	'- [ ] Emails',
-	'      [clock::2026-08-16T11:00:00]',
+	'      clock: 11:00 - now',
 	'- [ ] Interruption',
 ].join('\n')
 
@@ -78,7 +80,7 @@ async function run(
 	options: Parameters<typeof toggleTasks>[1],
 	script?: Script
 ) {
-	const note = new TaskNote(content)
+	const note = new TaskNote(content, NOTE_DAY)
 	const {
 		prompts,
 		notices,
@@ -109,12 +111,12 @@ describe('toggleTasks', () => {
 		expect(on.changed).toBe(true)
 		expect(on.lines.slice(3, 6)).toEqual([
 			'- [ ] Walk the dog #routine',
-			'      [goal::distance /3 km]',
-			`      [clock::${at(12)}]`,
+			'      goal: distance /3 km',
+			`      clock: ${at(12)} - now`,
 		])
 
 		const off = await run({}, { pick: ['Emails'] })
-		expect(off.lines[6]).toBe(`      [clock::${at(11)}--${at(12)}]`)
+		expect(off.lines[6]).toBe(`      clock: ${at(11)} - ${at(12)}`)
 		// The clock ran 11:00–12:00, the only time on Emails today.
 		expect(off.notices).toEqual([
 			'⏹️ Stopped "Emails" (1h 00m / 1h 00m) at 12:00.',
@@ -123,7 +125,8 @@ describe('toggleTasks', () => {
 
 	it('removes a running clock stopped before its start, saying so', async () => {
 		const note = new TaskNote(
-			['- [ ] Meeting', '      [clock::2026-08-16T12:30:00]'].join('\n')
+			['- [ ] Meeting', '      clock: 12:30 - now'].join('\n'),
+			NOTE_DAY
 		)
 		const { prompts, notices } = scripted()
 		await toggleTasks(
@@ -139,7 +142,8 @@ describe('toggleTasks', () => {
 
 	it('ticks a task done before its clock started, removing the clock', async () => {
 		const note = new TaskNote(
-			['- [ ] Meeting', '      [clock::2026-08-16T12:30:00]'].join('\n')
+			['- [ ] Meeting', '      clock: 12:30 - now'].join('\n'),
+			NOTE_DAY
 		)
 		const { prompts, notices } = scripted()
 		await toggleTasks(
@@ -154,9 +158,10 @@ describe('toggleTasks', () => {
 	})
 
 	it("starts another note's task on a line given its tags and goal targets", async () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		const [earlier] = new TaskNote(
-			['- [ ] Run #sport', '  [goal::distance 8/10 km]'].join('\n')
+			['- [ ] Run #sport', '  goal: distance 8/10 km'].join('\n'),
+			NOTE_DAY
 		).tasks
 		const { prompts } = scripted()
 		prompts.pickTask = () =>
@@ -164,8 +169,8 @@ describe('toggleTasks', () => {
 		expect(await toggleTasks(note, {}, { prompts, now: () => now })).toBe(true)
 		expect(note.toString().split('\n').slice(8)).toEqual([
 			'- [ ] Run #sport',
-			'      [goal::distance /10 km]',
-			`      [clock::${at(12)}]`,
+			'      goal: distance /10 km',
+			`      clock: ${at(12)} - now`,
 		])
 	})
 
@@ -200,25 +205,25 @@ describe('toggleTasks', () => {
 			{ timeTravel: true },
 			{ pick: ['Walk the dog'], times: ['15'] }
 		)
-		expect(past.lines[5]).toBe(`      [clock::${at(11, 45)}]`)
+		expect(past.lines[5]).toBe(`      clock: ${at(11, 45)} - now`)
 
 		const atTime = await run(
 			{ timeTravel: true },
 			{ pick: ['Walk the dog'], times: ['11:20'] }
 		)
-		expect(atTime.lines[5]).toBe(`      [clock::${at(11, 20)}]`)
+		expect(atTime.lines[5]).toBe(`      clock: ${at(11, 20)} - now`)
 
 		const ahead = await run(
 			{ timeTravel: true },
 			{ pick: ['Walk the dog'], times: ['-10'] }
 		)
-		expect(ahead.lines[5]).toBe(`      [clock::${at(12, 10)}]`)
+		expect(ahead.lines[5]).toBe(`      clock: ${at(12, 10)} - now`)
 
 		const fromLast = await run(
 			{ fromLastTask: true },
 			{ pick: ['Walk the dog'] }
 		)
-		expect(fromLast.lines[5]).toBe(`      [clock::${at(10)}]`)
+		expect(fromLast.lines[5]).toBe(`      clock: ${at(10)} - now`)
 	})
 
 	it('switch closes running tasks, offers only off tasks, and ticks only the closed ones', async () => {
@@ -233,13 +238,13 @@ describe('toggleTasks', () => {
 		])
 		expect(result.lines).toEqual([
 			'- [ ] Write plugin #project',
-			'      [goal::2h]',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+			'      goal: 2h',
+			'      clock: 09:00 - 10:00',
 			'- [ ] Walk the dog #routine',
-			'      [goal::distance /3 km]',
-			`      [clock::${at(12)}]`,
+			'      goal: distance /3 km',
+			`      clock: ${at(12)} - now`,
 			'- [x] Emails',
-			`      [clock::${at(11)}--${at(12)}]`,
+			`      clock: ${at(11)} - ${at(12)}`,
 			'- [ ] Interruption',
 		])
 	})
@@ -252,8 +257,8 @@ describe('toggleTasks', () => {
 
 	it('switch to previous restarts the last ended task(s) and closes the running ones', async () => {
 		const result = await run({ switch: true, previous: true })
-		expect(result.lines[3]).toBe(`      [clock::${at(12)}]`)
-		expect(result.lines[7]).toBe(`      [clock::${at(11)}--${at(12)}]`)
+		expect(result.lines[3]).toBe(`      clock: ${at(12)} - now`)
+		expect(result.lines[7]).toBe(`      clock: ${at(11)} - ${at(12)}`)
 	})
 
 	it('targetState only acts when the state differs', async () => {
@@ -280,7 +285,7 @@ describe('toggleTasks', () => {
 		expect(result.minutesDescriptions).toEqual([
 			'Stops "Emails" this many minutes after its clock started at 11:00.',
 		])
-		expect(result.lines[6]).toBe(`      [clock::${at(11)}--${at(11, 25)}]`)
+		expect(result.lines[6]).toBe(`      clock: ${at(11)} - ${at(11, 25)}`)
 	})
 
 	it('migrates the running clock to another task', async () => {
@@ -292,11 +297,11 @@ describe('toggleTasks', () => {
 		])
 		expect(result.lines.slice(0, 7)).toEqual([
 			'- [ ] Write plugin #project',
-			'      [goal::2h]',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-			`      [clock::${at(11)}]`,
+			'      goal: 2h',
+			'      clock: 09:00 - 10:00',
+			`      clock: ${at(11)} - now`,
 			'- [ ] Walk the dog #routine',
-			'      [goal::distance /3 km]',
+			'      goal: distance /3 km',
 			'- [ ] Emails',
 		])
 	})
@@ -305,11 +310,12 @@ describe('toggleTasks', () => {
 		const note = new TaskNote(
 			[
 				'- [ ] Write plugin #project',
-				'      [clock::2026-08-16T09:00:00]',
+				'      clock: 09:00 - now',
 				'- [ ] Walk the dog #routine',
 				'- [ ] Emails',
-				'      [clock::2026-08-16T11:00:00]',
-			].join('\n')
+				'      clock: 11:00 - now',
+			].join('\n'),
+			NOTE_DAY
 		)
 		const { prompts, offered, vaultFlags } = scripted({
 			pick: ['Write plugin', 'Walk the dog'],
@@ -323,9 +329,9 @@ describe('toggleTasks', () => {
 		expect(note.toString().split('\n')).toEqual([
 			'- [ ] Write plugin #project',
 			'- [ ] Walk the dog #routine',
-			'      [clock::2026-08-16T09:00:00]',
+			'      clock: 09:00 - now',
 			'- [ ] Emails',
-			'      [clock::2026-08-16T11:00:00]',
+			'      clock: 11:00 - now',
 		])
 	})
 
@@ -333,10 +339,11 @@ describe('toggleTasks', () => {
 		const note = new TaskNote(
 			[
 				'- [ ] Write plugin',
-				'      [clock::2026-08-16T09:00:00]',
+				'      clock: 09:00 - now',
 				'- [ ] Emails',
-				'      [clock::2026-08-16T11:00:00]',
-			].join('\n')
+				'      clock: 11:00 - now',
+			].join('\n'),
+			NOTE_DAY
 		)
 		const { prompts, offered } = scripted({ pick: [null] })
 		expect(
@@ -354,10 +361,10 @@ describe('toggleTasks', () => {
 		expect(result.offered[0]).toEqual(['Walk the dog', 'Interruption'])
 		expect(result.lines.slice(0, 5)).toEqual([
 			'- [ ] Write plugin #project',
-			'      [goal::2h]',
+			'      goal: 2h',
 			'- [ ] Walk the dog #routine',
-			'      [goal::distance /3 km]',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+			'      goal: distance /3 km',
+			'      clock: 09:00 - 10:00',
 		])
 	})
 
@@ -373,11 +380,11 @@ describe('toggleTasks', () => {
 	it('quick interruption starts Interruption, then ends it, returns to previous and reassigns', async () => {
 		// Start: Interruption is off, Emails is running → switch to Interruption.
 		const start = await run({ interruption: true, switch: true })
-		expect(start.lines[6]).toBe(`      [clock::${at(11)}--${at(12)}]`)
-		expect(start.lines[8]).toBe(`      [clock::${at(12)}]`)
+		expect(start.lines[6]).toBe(`      clock: ${at(11)} - ${at(12)}`)
+		expect(start.lines[8]).toBe(`      clock: ${at(12)} - now`)
 
 		// End: Interruption is running → back to Emails, interruption was the dog walk.
-		const note = new TaskNote(start.lines.join('\n'))
+		const note = new TaskNote(start.lines.join('\n'), NOTE_DAY)
 		const later = new Date(2026, 7, 16, 12, 10, 0)
 		const { prompts, offered } = scripted({ pick: ['Walk the dog'] })
 		await toggleTasks(
@@ -388,14 +395,14 @@ describe('toggleTasks', () => {
 		expect(offered[0]).toEqual(['Write plugin', 'Walk the dog'])
 		expect(note.toString().split('\n')).toEqual([
 			'- [ ] Write plugin #project',
-			'      [goal::2h]',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+			'      goal: 2h',
+			'      clock: 09:00 - 10:00',
 			'- [ ] Walk the dog #routine',
-			'      [goal::distance /3 km]',
-			`      [clock::${at(12)}--${at(12, 10)}]`,
+			'      goal: distance /3 km',
+			`      clock: ${at(12)} - ${at(12, 10)}`,
 			'- [ ] Emails',
-			`      [clock::${at(11)}--${at(12)}]`,
-			`      [clock::${at(12, 10)}]`,
+			`      clock: ${at(11)} - ${at(12)}`,
+			`      clock: ${at(12, 10)} - now`,
 			'- [ ] Interruption',
 		])
 	})
@@ -403,11 +410,12 @@ describe('toggleTasks', () => {
 		const note = new TaskNote(
 			[
 				'- [ ] Emails',
-				`      [clock::${at(11)}--${at(11, 30)}]`,
+				`      clock: ${at(11)} - ${at(11, 30)}`,
 				'- [ ] Walk the dog',
 				'- [ ] Interruption',
-				`      [clock::${at(11, 30)}]`,
-			].join('\n')
+				`      clock: ${at(11, 30)} - now`,
+			].join('\n'),
+			NOTE_DAY
 		)
 		const { prompts } = scripted({ minutes: [15], pick: ['Walk the dog'] })
 		await toggleTasks(
@@ -418,10 +426,10 @@ describe('toggleTasks', () => {
 		// 11:30 + 15 minutes: Emails resumes at 11:45, not at now (12:00).
 		expect(note.toString().split('\n')).toEqual([
 			'- [ ] Emails',
-			`      [clock::${at(11)}--${at(11, 30)}]`,
-			`      [clock::${at(11, 45)}]`,
+			`      clock: ${at(11)} - ${at(11, 30)}`,
+			`      clock: ${at(11, 45)} - now`,
 			'- [ ] Walk the dog',
-			`      [clock::${at(11, 30)}--${at(11, 45)}]`,
+			`      clock: ${at(11, 30)} - ${at(11, 45)}`,
 			'- [ ] Interruption',
 		])
 	})
@@ -430,11 +438,12 @@ describe('toggleTasks', () => {
 		const note = new TaskNote(
 			[
 				'- [ ] Emails',
-				`      [clock::${at(11)}--${at(11, 30)}]`,
+				`      clock: ${at(11)} - ${at(11, 30)}`,
 				'- [ ] Walk the dog',
 				'- [ ] Interruption',
-				`      [clock::${at(11, 30)}]`,
-			].join('\n')
+				`      clock: ${at(11, 30)} - now`,
+			].join('\n'),
+			NOTE_DAY
 		)
 		const { prompts, timeTitles } = scripted({
 			times: ['11:50'],
@@ -448,10 +457,10 @@ describe('toggleTasks', () => {
 		expect(timeTitles).toEqual(['When did the interruption end?'])
 		expect(note.toString().split('\n')).toEqual([
 			'- [ ] Emails',
-			`      [clock::${at(11)}--${at(11, 30)}]`,
-			`      [clock::${at(11, 50)}]`,
+			`      clock: ${at(11)} - ${at(11, 30)}`,
+			`      clock: ${at(11, 50)} - now`,
 			'- [ ] Walk the dog',
-			`      [clock::${at(11, 30)}--${at(11, 50)}]`,
+			`      clock: ${at(11, 30)} - ${at(11, 50)}`,
 			'- [ ] Interruption',
 		])
 	})
@@ -460,7 +469,8 @@ describe('toggleTasks', () => {
 describe('quick interruption on a note without the interruption task', () => {
 	it('adds the interruption task, then starts it', async () => {
 		const note = new TaskNote(
-			['- [ ] Emails', '      [clock::2026-08-16T11:00:00]'].join('\n')
+			['- [ ] Emails', '      clock: 11:00 - now'].join('\n'),
+			NOTE_DAY
 		)
 		const { prompts } = scripted()
 		const changed = await toggleTasks(
@@ -471,9 +481,9 @@ describe('quick interruption on a note without the interruption task', () => {
 		expect(changed).toBe(true)
 		expect(note.toString().split('\n')).toEqual([
 			'- [ ] Emails',
-			`      [clock::${at(11)}--${at(12)}]`,
+			`      clock: ${at(11)} - ${at(12)}`,
 			'- [ ] Interruption',
-			`      [clock::${at(12)}]`,
+			`      clock: ${at(12)} - now`,
 		])
 	})
 })
@@ -483,12 +493,13 @@ describe('getLastEndedTasks', () => {
 		const note = new TaskNote(
 			[
 				'- [ ] A',
-				'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
+				'      clock: 09:00 - 10:00',
 				'- [ ] B',
-				'      [clock::2026-08-16T08:00:00--2026-08-16T10:00:00]',
+				'      clock: 08:00 - 10:00',
 				'- [ ] C',
-				'      [clock::2026-08-16T10:30:00]',
-			].join('\n')
+				'      clock: 10:30 - now',
+			].join('\n'),
+			NOTE_DAY
 		)
 		expect(getLastEndedTasks(note.tasks).map((t) => t.name)).toEqual(['A', 'B'])
 	})
@@ -505,7 +516,7 @@ describe('vault-wide picking', () => {
 	})
 
 	it('switches at the time the pick is made, not when the picker opened', async () => {
-		const note = new TaskNote(content)
+		const note = new TaskNote(content, NOTE_DAY)
 		const script = scripted({ pick: ['Walk the dog'] }).prompts
 		let clock = now
 		const prompts: Prompts = {
@@ -518,17 +529,15 @@ describe('vault-wide picking', () => {
 		await toggleTasks(note, { switch: true }, { prompts, now: () => clock })
 		expect(note.toString().split('\n').slice(3, 7)).toEqual([
 			'- [ ] Walk the dog #routine',
-			'      [goal::distance /3 km]',
-			'      [clock::2026-08-16T12:07:00]',
+			'      goal: distance /3 km',
+			'      clock: 12:07 - now',
 			'- [ ] Emails',
 		])
-		expect(note.toString().split('\n')[7]).toBe(
-			'      [clock::2026-08-16T11:00:00--2026-08-16T12:07:00]'
-		)
+		expect(note.toString().split('\n')[7]).toBe('      clock: 11:00 - 12:07')
 	})
 
 	it("still opens the picker on an empty note, for other notes' tasks or a new one", async () => {
-		const note = new TaskNote('')
+		const note = new TaskNote('', NOTE_DAY)
 		const { prompts, notices, offered } = scripted({ pick: [null] })
 		const changed = await toggleTasks(
 			note,
@@ -548,7 +557,7 @@ describe('isToggleNotice', () => {
 	it('tells the notices of started and stopped clocks from the others', async () => {
 		const notices: string[] = []
 		await toggleTasks(
-			new TaskNote(content),
+			new TaskNote(content, NOTE_DAY),
 			{ taskName: 'Emails' },
 			{
 				prompts: { ...scripted().prompts, notify: (n) => notices.push(n) },
@@ -567,28 +576,26 @@ describe('isToggleNotice', () => {
 describe('tracking on a past note', () => {
 	const pastNote = [
 		'- [ ] Write plugin',
-		'      [clock::2026-08-14T21:00:00]',
+		'      clock: 21:00 - now',
 		'- [ ] Emails',
-		'      [clock::2026-08-14T22:00:00]',
+		'      clock: 22:00 - now',
 		'- [ ] Walk the dog',
 	].join('\n')
 	const day = new Date(2026, 7, 14)
 
 	it("starts at a time of day typed on the note's day", async () => {
-		const note = new TaskNote(pastNote)
+		const note = new TaskNote(pastNote, day)
 		const { prompts } = scripted({ times: ['14:30'] })
 		await toggleTasks(
 			note,
 			askingTime({ taskName: 'Walk the dog', targetState: 'on' }),
 			{ prompts, now: () => now, day }
 		)
-		expect(note.toString().split('\n')[5]).toBe(
-			'      [clock::2026-08-14T14:30:00]'
-		)
+		expect(note.toString().split('\n')[5]).toBe('      clock: 14:30 - now')
 	})
 
 	it('stops several tasks at one typed time, past midnight when before their starts', async () => {
-		const note = new TaskNote(pastNote)
+		const note = new TaskNote(pastNote, day)
 		const { prompts } = scripted({ times: ['0:30'] })
 		await toggleTasks(
 			note,
@@ -598,9 +605,9 @@ describe('tracking on a past note', () => {
 		expect(note.toString()).toBe(
 			[
 				'- [ ] Write plugin',
-				'      [clock::2026-08-14T21:00:00--2026-08-15T00:30:00]',
+				'      clock: 21:00 - 00:30',
 				'- [ ] Emails',
-				'      [clock::2026-08-14T22:00:00--2026-08-15T00:30:00]',
+				'      clock: 22:00 - 00:30',
 				'- [ ] Walk the dog',
 			].join('\n')
 		)

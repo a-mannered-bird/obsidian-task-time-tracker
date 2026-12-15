@@ -116,10 +116,11 @@ describe('daily target', function () {
 			timeoutMsg: "today's note was not created",
 		})
 		const lines = (await obsidianPage.read(today.path)).trim().split('\n')
-		const start = /^ +\[clock::(\S{19})\]$/.exec(lines[4] ?? '')?.[1]
-		assert.ok(start?.startsWith(`${today.date}T`), `clock line: ${lines[4]}`)
-		assert.ok(start)
-		const twentyBefore = new Date(new Date(start).valueOf() - 20 * 60 * 1000)
+		const start = /^ +clock: (\d\d:\d\d) - now$/.exec(lines[4] ?? '')?.[1]
+		assert.ok(start, `clock line: ${lines[4]}`)
+		const twentyBefore = new Date(
+			new Date(`${today.date}T${start}:00`).valueOf() - 20 * 60 * 1000
+		)
 		assert.deepStrictEqual(lines.slice(0, 4), [
 			'---',
 			`day_start: ${isoDateTime(twentyBefore)}`,
@@ -136,7 +137,7 @@ describe('daily target', function () {
 			`day_end: ${yesterday.date}T23:15:00`,
 			'---',
 			'- [ ] Write blog post',
-			`      [clock::${yesterday.date}T22:40:00]`,
+			'      clock: 22:40 - now',
 			'',
 		].join('\n')
 		await obsidianPage.write(yesterday.path, note)
@@ -154,10 +155,7 @@ describe('daily target', function () {
 		)
 		assert.strictEqual(
 			await obsidianPage.read(yesterday.path),
-			note.replace(
-				`[clock::${yesterday.date}T22:40:00]`,
-				`[clock::${yesterday.date}T22:40:00--${yesterday.date}T23:15:00]`
-			)
+			note.replace('clock: 22:40 - now', 'clock: 22:40 - 23:15')
 		)
 		// Nothing running is left, so the card goes, and today's note was
 		// not needed for that.
@@ -172,11 +170,9 @@ describe('daily target', function () {
 
 	it('stops a clock left running yesterday at a typed time', async function () {
 		const yesterday = dayNote(-1)
-		const note = [
-			'- [ ] Write blog post',
-			`      [clock::${yesterday.date}T22:40:00]`,
-			'',
-		].join('\n')
+		const note = ['- [ ] Write blog post', '      clock: 22:40 - now', ''].join(
+			'\n'
+		)
 		await obsidianPage.write(yesterday.path, note)
 		// Without an end of day and today's note, yesterday's would still be
 		// the day (see the carry-over test below).
@@ -220,7 +216,7 @@ describe('daily target', function () {
 				`day_end: ${yesterday.date}T23:45:00`,
 				'---',
 				'- [ ] Write blog post',
-				`      [clock::${yesterday.date}T22:40:00--${yesterday.date}T23:30:00]`,
+				'      clock: 22:40 - 23:30',
 				'',
 			].join('\n')
 		)
@@ -234,7 +230,7 @@ describe('daily target', function () {
 			`day_start: ${yesterday.date}T22:00:00`,
 			'---',
 			'- [ ] Write blog post',
-			`      [clock::${yesterday.date}T22:40:00]`,
+			'      clock: 22:40 - now',
 			'',
 		].join('\n')
 		await obsidianPage.write(yesterday.path, note)
@@ -273,7 +269,7 @@ describe('daily target', function () {
 				`day_end: ${yesterday.date}T23:10:00`,
 				'---',
 				'- [ ] Write blog post',
-				`      [clock::${yesterday.date}T22:40:00--${yesterday.date}T23:10:00]`,
+				'      clock: 22:40 - 23:10',
 				'',
 			].join('\n')
 		)
@@ -286,7 +282,7 @@ describe('daily target', function () {
 			`day_end: ${yesterday.date}T23:15:00`,
 			'---',
 			'- [ ] Write blog post',
-			`      [clock::${yesterday.date}T22:40:00]`,
+			'      clock: 22:40 - now',
 			'',
 		].join('\n')
 		await obsidianPage.write(yesterday.path, note)
@@ -320,7 +316,7 @@ describe('daily target', function () {
 				`day_end: ${yesterday.date}T23:15:00`,
 				'---',
 				'- [x] Write blog post',
-				`      [clock::${yesterday.date}T22:40:00--${yesterday.date}T23:15:00]`,
+				'      clock: 22:40 - 23:15',
 				'',
 			].join('\n')
 		)
@@ -347,11 +343,7 @@ describe('daily target', function () {
 		const yesterday = dayNote(-1)
 		await obsidianPage.write(
 			yesterday.path,
-			[
-				'- [ ] Write blog post',
-				`      [clock::${yesterday.date}T22:40:00--${yesterday.date}T23:30:00]`,
-				'',
-			].join('\n')
+			['- [ ] Write blog post', '      clock: 22:40 - 23:30', ''].join('\n')
 		)
 		await obsidianPage.openFile(SCRATCH)
 		await openTrackerTab()

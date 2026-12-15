@@ -73,7 +73,7 @@ export async function endDay(
 
 	// Read after the end of day was written, or writing the note would undo it.
 	const content = await readNoteContent(plugin, file)
-	const note = new TaskNote(content)
+	const note = new TaskNote(content, target.date)
 	let plan = planCompletion(note)
 	const missing = endDayMissingResults(note, plan)
 	if (
@@ -120,9 +120,9 @@ export async function endDay(
 	const write = recorder.written()
 	if (!write) return
 	const summary = `${NOTICE_ICON.dayEnded} Day ended: ${plan.toClose.length} closed, ${plan.toTick.length} ticked, ${plan.toRemove.length} removed.`
-	const after = new TaskNote(write.after).tasks
+	const after = new TaskNote(write.after, target.date).tasks
 	const stops = describeStops(
-		clockChanges(new TaskNote(write.before).tasks, after).stopped,
+		clockChanges(new TaskNote(write.before, target.date).tasks, after).stopped,
 		stopContext(plugin, file.path, write.after)
 	)
 	showUndoNotice(

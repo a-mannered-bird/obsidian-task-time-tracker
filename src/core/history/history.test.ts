@@ -9,7 +9,7 @@ import {
 	type HistoryNotes,
 } from './history'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
-import type { NoteIo } from 'core/notes/noteRewrite'
+import type { NoteText } from 'core/notes/noteRewrite'
 
 /** Notes in memory, by path; `busy` makes every write of a path fail. */
 function memoryNotes(initial: Record<string, string>) {
@@ -18,7 +18,7 @@ function memoryNotes(initial: Record<string, string>) {
 	const notes: HistoryNotes = {
 		io: (path) => {
 			if (!contents.has(path)) return null
-			const io: NoteIo = {
+			const io: NoteText = {
 				read: () => Promise.resolve(contents.get(path) ?? ''),
 				replace: (expected, next) => {
 					if (busy.has(path) || contents.get(path) !== expected)

@@ -2,16 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { parseTasks } from 'core/model/parser'
 import { describeDay, findOvernightClocks, noteDayHeading } from './overnight'
 
+const NOTE_DAY = new Date(2026, 10, 11)
+
 const now = new Date(2026, 10, 12, 8, 0)
 
 describe('findOvernightClocks', () => {
-	const tasks = parseTasks([
-		'- [ ] Write blog post',
-		'      [clock::2026-11-11T20:00:00--2026-11-11T21:00:00]',
-		'      [clock::2026-11-11T22:40:00]',
-		'- [ ] Email',
-		'      [clock::2026-11-11T09:00:00--2026-11-11T09:30:00]',
-	])
+	const tasks = parseTasks(
+		[
+			'- [ ] Write blog post',
+			'      clock: 20:00 - 21:00',
+			'      clock: 22:40 - now',
+			'- [ ] Email',
+			'      clock: 09:00 - 09:30',
+		],
+		NOTE_DAY
+	)
 
 	it('lists only the clocks still running', () => {
 		expect(findOvernightClocks(tasks, null, now)).toEqual([

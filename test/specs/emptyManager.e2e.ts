@@ -84,7 +84,7 @@ describe('the manager of an empty vault', function () {
 	})
 
 	it("leads from no custom goals to today's goals", async function () {
-		await obsidianPage.write(NOTES[0]!, '- [ ] Read\n      [goal::time 2h]')
+		await obsidianPage.write(NOTES[0]!, '- [ ] Read\n      goal: time 2h')
 		await openDailyView('Tracker')
 		await openManager('manage-metrics', 'Goals')
 		await expect(panel('metrics').$('p=No custom goals yet')).toBeDisplayed()

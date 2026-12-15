@@ -21,7 +21,7 @@ function statsOf(lines: string[], groupBy: GroupBy = 'task') {
 	const log: DailyLog = {
 		date: d(16),
 		file: { path: 'Journal/2026-08-16.md' } as TFile,
-		tasks: parseTasks(lines),
+		tasks: parseTasks(lines, d(16)),
 		tagGoals: [],
 		dayStart: null,
 		dayEnd: null,
@@ -33,11 +33,11 @@ function statsOf(lines: string[], groupBy: GroupBy = 'task') {
 // 12:30–13:30 (with both from 12:30 to 13:00).
 const day = [
 	'- [ ] Deep work #focus',
-	'      [clock::2026-08-16T09:00:00--2026-08-16T13:00:00]',
+	'      clock: 09:00 - 13:00',
 	'- [ ] Music #leisure',
-	'      [clock::2026-08-16T12:00:00--2026-08-16T13:00:00]',
+	'      clock: 12:00 - 13:00',
 	'- [ ] Email #focus',
-	'      [clock::2026-08-16T12:30:00--2026-08-16T13:30:00]',
+	'      clock: 12:30 - 13:30',
 ]
 
 const texts = (table: StatsTable) => ({

@@ -2,9 +2,9 @@ import { TaskNote } from 'core/model/note'
 import {
 	describeNoteDeleted,
 	describeNoteSaved,
-	encodeNoteText,
 	NOTE_FIELD_ICON,
 	noteFieldText,
+	noteTextLines,
 } from 'core/model/noteField'
 import { NOTICE_ICON } from 'core/model/noticeText'
 import { rewriteNote } from 'core/notes/noteRewrite'
@@ -44,15 +44,18 @@ export async function editTaskNote(
 		checkbox,
 	})
 	if (!answer) return
-	const written = answer.kind === 'save' ? encodeNoteText(answer.text) : null
+	const written = answer.kind === 'save' ? noteTextLines(answer.text) : null
 	const edit = plugin.history.begin()
-	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) => {
-		const note = new TaskNote(content)
-		const current = note.findTask(taskName)
-		if (!current) return null
-		note.setNote(current, written)
-		return note.toString()
-	})
+	const outcome = await rewriteNote(
+		noteIo(plugin, file, edit),
+		(content, day) => {
+			const note = new TaskNote(content, day)
+			const current = note.findTask(taskName)
+			if (!current) return null
+			note.setNote(current, written)
+			return note.toString()
+		}
+	)
 	if (!wrote(outcome)) return
 	const message =
 		written === null

@@ -91,7 +91,7 @@ async function writeNote(path: string, lines: string[]) {
 									goals
 						),
 				path,
-				lines.filter((line) => line.includes('[goal::')).length
+				lines.filter((line) => line.includes(' goal:')).length
 			),
 		{ timeoutMsg: `the index did not pick the goals of ${path} up` }
 	)
@@ -143,8 +143,8 @@ describe('metric management', function () {
 	it('renames a metric on every goal line', async function () {
 		const before = await writeNote('2026-08-02.md', [
 			'- [ ] Run',
-			'      [goal::distnce 3/5 km]',
-			'      [clock::2026-08-02T07:00:00--2026-08-02T07:30:00]',
+			'      goal: distnce 3/5 km',
+			'      clock: 07:00 - 07:30',
 		])
 		const panel = await openMetrics()
 		await expectMetrics(panel, ['distnce'])
@@ -170,17 +170,17 @@ describe('metric management', function () {
 
 		assert.strictEqual(
 			await obsidianPage.read('2026-08-02.md'),
-			before.replace('[goal::distnce 3/5 km]', '[goal::distance 3/5 km]')
+			before.replace('goal: distnce 3/5 km', 'goal: distance 3/5 km')
 		)
 	})
 
 	it('merges selected metrics, combining the goals of a task line', async function () {
 		const before = await writeNote('2026-08-02.md', [
 			'- [ ] Run',
-			'      [goal::km 3/5 km]',
-			'      [goal::distance 5/10 km]',
+			'      goal: km 3/5 km',
+			'      goal: distance 5/10 km',
 			'- [ ] Bike',
-			'      [goal::km 20 km]',
+			'      goal: km 20 km',
 		])
 		const panel = await openMetrics()
 		// km is on two tasks, distance on one.
@@ -214,9 +214,9 @@ describe('metric management', function () {
 			await obsidianPage.read('2026-08-02.md'),
 			[
 				'- [ ] Run',
-				'      [goal::distance 8/15 km]',
+				'      goal: distance 8/15 km',
 				'- [ ] Bike',
-				'      [goal::distance 20 km]',
+				'      goal: distance 20 km',
 				'',
 			].join('\n')
 		)
@@ -225,9 +225,9 @@ describe('metric management', function () {
 	it("merges goals of several periods, each period apart, the day's result on the daily line", async function () {
 		const before = await writeNote('2026-08-03.md', [
 			'- [ ] Run',
-			'      [goal::km 3 km]',
-			'      [goal::km /20 km @week]',
-			'      [goal::distance 5/30 km @week]',
+			'      goal: km 3 km',
+			'      goal: km /20 km @week',
+			'      goal: distance 5/30 km @week',
 		])
 		const panel = await openMetrics()
 		// Each row notes its periods: distance is set for weeks only.
@@ -259,8 +259,8 @@ describe('metric management', function () {
 			await obsidianPage.read('2026-08-03.md'),
 			[
 				'- [ ] Run',
-				'      [goal::distance 8 km]',
-				'      [goal::distance /50 km @week]',
+				'      goal: distance 8 km',
+				'      goal: distance /50 km @week',
 				'',
 			].join('\n')
 		)
@@ -273,8 +273,8 @@ describe('metric management', function () {
 		})
 		const before = await writeNote('2026-08-02.md', [
 			'- [ ] Run',
-			'      [goal::km 3/5 km]',
-			'      [goal::distance 5/10 km]',
+			'      goal: km 3/5 km',
+			'      goal: distance 5/10 km',
 		])
 		const panel = await openMetrics()
 		// The one no note uses comes last, with 0 tasks.
@@ -299,7 +299,7 @@ describe('metric management', function () {
 
 		assert.strictEqual(
 			await obsidianPage.read('2026-08-02.md'),
-			['- [ ] Run', '      [goal::distance 5/10 km]', ''].join('\n')
+			['- [ ] Run', '      goal: distance 5/10 km', ''].join('\n')
 		)
 
 		// No goal line uses it: a light confirmation, the settings only.
@@ -320,8 +320,8 @@ describe('metric management', function () {
 	it('changes a unit without converting, combining the lines it makes alike', async function () {
 		const before = await writeNote('2026-08-02.md', [
 			'- [ ] Swim',
-			'      [goal::laps 10/20 lengths]',
-			'      [goal::laps 4/10 laps]',
+			'      goal: laps 10/20 lengths',
+			'      goal: laps 4/10 laps',
 		])
 		const panel = await openMetrics()
 		await expectMetrics(panel, ['laps'])
@@ -365,16 +365,16 @@ describe('metric management', function () {
 
 		assert.strictEqual(
 			await obsidianPage.read('2026-08-02.md'),
-			['- [ ] Swim', '      [goal::laps 14/30 laps]', ''].join('\n')
+			['- [ ] Swim', '      goal: laps 14/30 laps', ''].join('\n')
 		)
 	})
 
 	it('shows the total each goal is set to show', async function () {
 		await writeNote('2026-08-02.md', [
 			'- [ ] Run',
-			'      [goal::pace 5.6 min/km]',
+			'      goal: pace 5.6 min/km',
 			'- [ ] Race',
-			'      [goal::pace 5.2 min/km]',
+			'      goal: pace 5.2 min/km',
 		])
 		const panel = await openMetrics()
 		await expectMetrics(panel, ['pace'])
@@ -405,7 +405,7 @@ describe('metric management', function () {
 	it('shows a tooltip on tap, except on a control', async function () {
 		await writeNote('2026-08-02.md', [
 			'- [ ] Run',
-			'      [goal::pace 5.6 min/km]',
+			'      goal: pace 5.6 min/km',
 		])
 		const panel = await openMetrics()
 		const modal = browser.$(MODAL)
@@ -438,7 +438,7 @@ describe('metric management', function () {
 			'  - "#routine <1h"',
 			'---',
 			'- [ ] Deep work #focus',
-			'      [goal::2h]',
+			'      goal: 2h',
 		])
 		const panel = await openMetrics()
 		await expectMetrics(panel, [])

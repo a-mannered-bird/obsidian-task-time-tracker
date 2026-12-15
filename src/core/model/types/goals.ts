@@ -51,13 +51,13 @@ export type NamedGoal = MetricGoal | CheckGoal
 
 export type Goal = TimeGoal | NamedGoal
 
-/** A goal read from a `[goal::…]` line under a task. */
+/** A goal read from a `goal:` line under a task. */
 export type GoalLine = Goal & { lineIndex: number }
 
-/** A `[goal::…]` line under a task that does not read as a goal. */
+/** A `goal:` line under a task that does not read as a goal. */
 export type MalformedGoalLine = {
 	lineIndex: number
-	/** What is written between `[goal::` and `]`. */
+	/** What is written after `goal:`. */
 	text: string
 	/** How to fix it, as shown in the task manager. */
 	problem: string

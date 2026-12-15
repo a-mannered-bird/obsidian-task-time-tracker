@@ -5,6 +5,8 @@ import type { NoteIo } from 'core/notes/noteRewrite'
 import { applyTrackingSteps, BUSY_NOTICE, STALE_NOTICE } from './trackingRun'
 import { plainNoticeText } from 'core/model/noticeText'
 
+const NOTE_DAY = new Date(2026, 7, 16)
+
 const now = new Date(2026, 7, 16, 12, 0, 0)
 
 /**
@@ -17,6 +19,7 @@ function fakeNote(lines: string[]) {
 	const notices: string[] = []
 	const timeTitles: string[] = []
 	const io: NoteIo = {
+		day: NOTE_DAY,
 		read: () => Promise.resolve(content),
 		replace: (expected, next) => {
 			if (content !== expected) return Promise.resolve(false)
@@ -43,7 +46,7 @@ function fakeNote(lines: string[]) {
 		pickTask: (note, request) => {
 			prompted++
 			during?.()
-			const shown = live ? new TaskNote(content) : note
+			const shown = live ? new TaskNote(content, NOTE_DAY) : note
 			const task = request.choices(shown).find((t) => t.name === name)
 			return Promise.resolve(task ? taskChoice(task) : null)
 		},
@@ -90,19 +93,19 @@ describe('applyTrackingSteps', () => {
 	it('writes the toggle when the note did not change meanwhile', async () => {
 		const note = fakeNote([
 			'- [ ] Emails',
-			'      [goal::<30m]',
-			'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
+			'      goal: <30m',
+			'      clock: 08:00 - 08:30',
 			'- [ ] Walk the dog',
-			'      [goal::distance /3 km]',
+			'      goal: distance /3 km',
 		])
 		await note.run(note.picking('Walk the dog'))
 		expect(note.lines()).toEqual([
 			'- [ ] Emails',
-			'      [goal::<30m]',
-			'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
+			'      goal: <30m',
+			'      clock: 08:00 - 08:30',
 			'- [ ] Walk the dog',
-			'      [goal::distance /3 km]',
-			'      [clock::2026-08-16T12:00:00]',
+			'      goal: distance /3 km',
+			'      clock: 12:00 - now',
 		])
 		expect(note.timeTitles).toEqual([])
 	})
@@ -115,7 +118,7 @@ describe('applyTrackingSteps', () => {
 			'day_start: 2026-08-16T07:30:00',
 			'---',
 			'- [ ] Emails',
-			'      [clock::2026-08-16T12:00:00]',
+			'      clock: 12:00 - now',
 			'- [ ] Walk the dog',
 		])
 		expect(note.timeTitles).toEqual(['Start of day'])
@@ -154,7 +157,7 @@ describe('applyTrackingSteps', () => {
 			note.external([
 				'- [ ] Emails',
 				'- [ ] Walk the dog',
-				'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
+				'      clock: 08:00 - 08:30',
 			])
 		await note.run(
 			note.picking('Emails', undefined, {
@@ -165,9 +168,9 @@ describe('applyTrackingSteps', () => {
 		// The other device's write already started the day, without a start.
 		expect(note.lines()).toEqual([
 			'- [ ] Emails',
-			'      [clock::2026-08-16T12:00:00]',
+			'      clock: 12:00 - now',
 			'- [ ] Walk the dog',
-			'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
+			'      clock: 08:00 - 08:30',
 		])
 		expect(note.prompted()).toBe(2)
 	})
@@ -178,24 +181,21 @@ describe('applyTrackingSteps', () => {
 			note.external([
 				'- [ ] Emails',
 				'- [ ] Walk the dog',
-				'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
+				'      clock: 08:00 - 08:30',
 			])
 		await note.run(note.picking('Emails', synced))
 		expect(note.lines()).toEqual([
 			'- [ ] Emails',
-			'      [clock::2026-08-16T12:00:00]',
+			'      clock: 12:00 - now',
 			'- [ ] Walk the dog',
-			'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
+			'      clock: 08:00 - 08:30',
 		])
 		expect(note.prompted()).toBe(1)
 	})
 
 	it('writes nothing when the picked task was started elsewhere meanwhile', async () => {
 		const note = fakeNote(['- [ ] Emails'])
-		const startedElsewhere = [
-			'- [ ] Emails',
-			'      [clock::2026-08-16T11:50:00]',
-		]
+		const startedElsewhere = ['- [ ] Emails', '      clock: 11:50 - now']
 		await note.run(
 			note.picking('Emails', () => note.external(startedElsewhere))
 		)
@@ -217,7 +217,7 @@ describe('applyTrackingSteps', () => {
 			'---',
 			'- [ ] Walk the dog',
 			'- [ ] Emails #work',
-			'      [clock::2026-08-16T12:00:00]',
+			'      clock: 12:00 - now',
 		])
 	})
 
@@ -235,9 +235,9 @@ describe('applyTrackingSteps', () => {
 		async (_prompt, pick, times) => {
 			const lines = [
 				'- [ ] Emails',
-				'      [clock::2026-08-16T08:00:00--2026-08-16T09:00:00]',
+				'      clock: 08:00 - 09:00',
 				'- [ ] Walk the dog',
-				'      [clock::2026-08-16T09:00:00]',
+				'      clock: 09:00 - now',
 				'- [ ] Call',
 			]
 			const note = fakeNote(lines)
@@ -256,14 +256,14 @@ describe('applyTrackingSteps', () => {
 		const startedElsewhere = () =>
 			note.external([
 				'- [ ] Emails',
-				'      [clock::2026-08-16T11:50:00]',
+				'      clock: 11:50 - now',
 				'- [ ] Walk the dog',
 			])
 		await note.run(note.picking('Emails', startedElsewhere, { live: true }))
 		// The picker showed Emails running, so picking it stops it.
 		expect(note.lines()).toEqual([
 			'- [ ] Emails',
-			'      [clock::2026-08-16T11:50:00--2026-08-16T12:00:00]',
+			'      clock: 11:50 - 12:00',
 			'- [ ] Walk the dog',
 		])
 		expect(note.prompted()).toBe(1)
@@ -276,7 +276,7 @@ describe('applyTrackingSteps', () => {
 			note.external([
 				'- [ ] Emails',
 				'- [ ] Walk the dog',
-				'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
+				'      clock: 08:00 - 08:30',
 			])
 		await note.run(
 			note.picking('Emails', synced, { live: true, times: ['15'] }),
@@ -284,21 +284,19 @@ describe('applyTrackingSteps', () => {
 		)
 		expect(note.lines()).toEqual([
 			'- [ ] Emails',
-			'      [clock::2026-08-16T11:45:00]',
+			'      clock: 11:45 - now',
 			'- [ ] Walk the dog',
-			'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
+			'      clock: 08:00 - 08:30',
 		])
 		// One pick, one time prompt: the restart replayed the pick.
 		expect(note.prompted()).toBe(2)
 	})
 
 	it('gives up and writes nothing when the note keeps changing at every write', async () => {
-		const note = fakeNote([
-			'- [ ] Emails',
-			'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
-		])
+		const note = fakeNote(['- [ ] Emails', '      clock: 08:00 - 08:30'])
 		let attempts = 0
 		const syncing: NoteIo = {
+			day: NOTE_DAY,
 			read: () => note.io.read(),
 			replace: () => {
 				attempts++
@@ -309,10 +307,7 @@ describe('applyTrackingSteps', () => {
 			prompts: note.picking('Emails'),
 			now: () => now,
 		})
-		expect(note.lines()).toEqual([
-			'- [ ] Emails',
-			'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
-		])
+		expect(note.lines()).toEqual(['- [ ] Emails', '      clock: 08:00 - 08:30'])
 		expect(note.notices).toEqual([plainNoticeText(BUSY_NOTICE)])
 		// The first write and three redos.
 		expect(attempts).toBe(4)

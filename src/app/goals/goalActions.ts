@@ -221,10 +221,10 @@ export async function deleteGoal(
 	const edit = plugin.history.begin()
 	const recorder = recordWrites(noteIo(plugin, file, edit))
 	let deleted: Goal | null = null
-	const outcome = await rewriteNote(recorder.io, (content) => {
-		const task = new TaskNote(content).findTask(key.taskName)
+	const outcome = await rewriteNote(recorder.io, (content, day) => {
+		const task = new TaskNote(content, day).findTask(key.taskName)
 		deleted = (task && findGoal(task, key)) ?? null
-		return removeGoal(content, key)
+		return removeGoal(content, day, key)
 	})
 	const write = recorder.written()
 	if (!wrote(outcome) || !write || !deleted) return
@@ -240,14 +240,16 @@ export async function removeGoalTarget(
 ): Promise<void> {
 	const edit = plugin.history.begin()
 	let written: Goal | null = null
-	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
-		updateGoal(content, key, (goal) => {
-			written =
-				goal.kind === 'metric'
-					? { ...goal, ...metricTarget(null, false) }
-					: goal
-			return written
-		})
+	const outcome = await rewriteNote(
+		noteIo(plugin, file, edit),
+		(content, day) =>
+			updateGoal(content, day, key, (goal) => {
+				written =
+					goal.kind === 'metric'
+						? { ...goal, ...metricTarget(null, false) }
+						: goal
+				return written
+			})
 	)
 	if (!wrote(outcome) || !written) return
 	showUndoNotice(plugin, edit, describeTargetRemoved(key.taskName, written))
@@ -274,13 +276,13 @@ export async function addSuggestedGoals(
 				]
 			: []
 	)
-	const outcome = await rewriteNote(recorder.io, (content) => {
+	const outcome = await rewriteNote(recorder.io, (content, day) => {
 		let next = tagGoals.length ? setTagGoals(content, tagGoals) : content
 		for (const taskName of new Set(forTasks.map((s) => s.key.taskName))) {
 			const goals = forTasks
 				.filter((s) => s.key.taskName === taskName)
 				.map((s) => s.goal)
-			next = setGoals(next, { name: taskName, tags: [], goals: [] }, goals)
+			next = setGoals(next, day, { name: taskName, tags: [], goals: [] }, goals)
 		}
 		return next
 	})
@@ -425,13 +427,15 @@ async function editGoal(
 ): Promise<void> {
 	const edit = plugin.history.begin(coalesce)
 	let written: Goal | null = null
-	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) =>
-		updateGoal(content, key, (goal) => {
-			written = update(goal)
-			if (written.kind === 'time')
-				plugin.goalWatch.expectCardTarget(file.path, goalKeyId(key), written)
-			return written
-		})
+	const outcome = await rewriteNote(
+		noteIo(plugin, file, edit),
+		(content, day) =>
+			updateGoal(content, day, key, (goal) => {
+				written = update(goal)
+				if (written.kind === 'time')
+					plugin.goalWatch.expectCardTarget(file.path, goalKeyId(key), written)
+				return written
+			})
 	)
 	if (wrote(outcome) && written)
 		commitSilently(plugin, edit, describe(key.taskName, written))
@@ -609,7 +613,7 @@ export async function setGoalFlow(
 	if (!target) return null
 	const note = target.file
 		? await readTaskNote(plugin, target.file)
-		: new TaskNote('')
+		: new TaskNote('', target.date)
 	const task =
 		choice ??
 		(await pickNoteTask(plugin, target.path, note, {
@@ -642,8 +646,9 @@ export async function setGoalFlow(
 	const { goal, rule } = created
 
 	const edit = plugin.history.begin()
-	const outcome = await rewriteNote(targetIo(plugin, target, edit), (content) =>
-		setGoals(content, task, [goal])
+	const outcome = await rewriteNote(
+		targetIo(plugin, target, edit),
+		(content, day) => setGoals(content, day, task, [goal])
 	)
 	if (!wrote(outcome)) return null
 	if (rule !== null) {
@@ -946,8 +951,8 @@ export async function recordGoalResult(
 	let recorded: MetricGoal | null = null
 	const edit = plugin.history.begin()
 	const recorder = recordWrites(noteIo(plugin, file, edit))
-	const outcome = await rewriteNote(recorder.io, (content) =>
-		updateGoal(content, key, (current) => {
+	const outcome = await rewriteNote(recorder.io, (content, day) =>
+		updateGoal(content, day, key, (current) => {
 			if (current.kind !== 'metric') return current
 			recorded = {
 				...current,
@@ -994,8 +999,8 @@ async function recordAnswer(
 	let recorded: CheckGoal | null = null
 	const edit = plugin.history.begin()
 	const recorder = recordWrites(noteIo(plugin, file, edit))
-	const outcome = await rewriteNote(recorder.io, (content) =>
-		updateGoal(content, key, (current) => {
+	const outcome = await rewriteNote(recorder.io, (content, day) =>
+		updateGoal(content, day, key, (current) => {
 			if (current.kind !== 'check') return current
 			recorded = { ...current, achieved: answer }
 			return recorded

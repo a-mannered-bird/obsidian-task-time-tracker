@@ -74,7 +74,11 @@ export function describeDeletion(
 	names: string[],
 	preview: DeletionPreview
 ): string {
-	return `Delete ${listNames(names)} from ${plural(preview.notes, 'note')}: ${plural(preview.taskLines, 'task line')} and ${plural(preview.clockLines, 'clock line')} are removed.`
+	const { keptAsBullets } = preview
+	const kept = keptAsBullets
+		? ` What you wrote under ${plural(keptAsBullets, 'task line')} stays, under a plain bullet.`
+		: ''
+	return `Delete ${listNames(names)} from ${plural(preview.notes, 'note')}: ${plural(preview.taskLines, 'task line')} and ${plural(preview.clockLines, 'clock line')} are removed.${kept}`
 }
 
 /**

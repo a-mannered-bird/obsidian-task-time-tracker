@@ -66,7 +66,7 @@ describe('period goals', function () {
 	async function openWednesday(lines: string[]): Promise<string> {
 		await writeNote(monday, [
 			'- [x] Run',
-			'      [goal::distance 12/30 km @week]',
+			'      goal: distance 12/30 km @week',
 		])
 		const content = await writeNote(wednesday, lines)
 		await obsidianPage.openFile(wednesday)
@@ -77,8 +77,8 @@ describe('period goals', function () {
 	it("steps the day's result on the daily line, the week adding it up", async function () {
 		const content = await openWednesday([
 			'- [x] Run',
-			'      [goal::distance 10/5 km]',
-			'      [goal::distance /30 km @week]',
+			'      goal: distance 10/5 km',
+			'      goal: distance /30 km @week',
 		])
 		await expect(card(weekly)).toBeDisplayed()
 		await expect(card(weekly).$('.title')).toHaveText(`distance · ${week}`)
@@ -90,8 +90,8 @@ describe('period goals', function () {
 		const written = await waitForChange(wednesday, content)
 		assert.deepStrictEqual(written.split('\n'), [
 			'- [x] Run',
-			'      [goal::distance 11/5 km]',
-			'      [goal::distance /30 km @week]',
+			'      goal: distance 11/5 km',
+			'      goal: distance /30 km @week',
 			'',
 		])
 		await expect(field(`Result of ${weekly}`)).toHaveValue('11')
@@ -102,8 +102,8 @@ describe('period goals', function () {
 	it("hands the day's result to the weekly line when the daily goal goes", async function () {
 		const content = await openWednesday([
 			'- [x] Run',
-			'      [goal::distance 10/5 km]',
-			'      [goal::distance /30 km @week]',
+			'      goal: distance 10/5 km',
+			'      goal: distance /30 km @week',
 		])
 		await card('Run · distance')
 			.$('button[aria-label="Actions for Run · distance"]')
@@ -117,7 +117,7 @@ describe('period goals', function () {
 		const written = await waitForChange(wednesday, content)
 		assert.deepStrictEqual(written.split('\n'), [
 			'- [x] Run',
-			'      [goal::distance 10/30 km @week]',
+			'      goal: distance 10/30 km @week',
 			'',
 		])
 		await expect(field(`Result of ${weekly}`)).toHaveValue('10')
@@ -131,13 +131,13 @@ describe('period goals', function () {
 		const today = dayNote(0)
 		await writeNote(yesterday.path, [
 			'- [x] Run',
-			'      [goal::5h @week]',
-			`      [clock::${yesterday.date}T07:00:00--${yesterday.date}T11:00:00]`,
+			'      goal: 5h @week',
+			'      clock: 07:00 - 11:00',
 		])
 		const clockTo = (end: string) => [
 			'- [ ] Run',
-			'      [goal::5h @week]',
-			`      [clock::${today.date}T07:00:00--${today.date}T${end}:00]`,
+			'      goal: 5h @week',
+			`      clock: 07:00 - ${end}`,
 		]
 		await writeNote(today.path, clockTo('07:50'))
 		await obsidianPage.openFile(today.path)
@@ -161,13 +161,13 @@ describe('period goals', function () {
 		const today = dayNote(0)
 		const ranYesterday = (end: string) => [
 			'- [x] Run',
-			'      [goal::5h @week]',
-			`      [clock::${yesterday.date}T07:00:00--${yesterday.date}T${end}:00]`,
+			'      goal: 5h @week',
+			`      clock: 07:00 - ${end}`,
 		]
 		const ranToday = (end: string) => [
 			'- [ ] Run',
-			'      [goal::5h @week]',
-			`      [clock::${today.date}T07:00:00--${today.date}T${end}:00]`,
+			'      goal: 5h @week',
+			`      clock: 07:00 - ${end}`,
 		]
 		await writeNote(yesterday.path, ranYesterday('08:00'))
 		await writeNote(today.path, ranToday('08:00'))
@@ -201,15 +201,15 @@ describe('period goals', function () {
 	it('counts the days of a yes/no goal of 3 times a week', async function () {
 		await writeNote(monday, [
 			'- [x] Stretch',
-			'      [goal::stretched yes/yes 3x @week]',
+			'      goal: stretched yes/yes 3x @week',
 		])
 		await writeNote('2026-08-18.md', [
 			'- [x] Stretch',
-			'      [goal::stretched yes/yes 3x @week]',
+			'      goal: stretched yes/yes 3x @week',
 		])
 		const content = await writeNote(wednesday, [
 			'- [ ] Stretch',
-			'      [goal::stretched /yes 3x @week]',
+			'      goal: stretched /yes 3x @week',
 		])
 		await obsidianPage.openFile(wednesday)
 		await openDailyView('Goals')
@@ -227,7 +227,7 @@ describe('period goals', function () {
 		const written = await waitForChange(wednesday, content)
 		assert.deepStrictEqual(written.split('\n'), [
 			'- [ ] Stretch',
-			'      [goal::stretched yes/yes 3x @week]',
+			'      goal: stretched yes/yes 3x @week',
 			'',
 		])
 		await expect(card(name).$(`[aria-label="Answer of ${name}"]`)).toHaveText(
@@ -241,7 +241,7 @@ describe('period goals', function () {
 	})
 
 	it('adds a weekly time goal beside the daily one with the Per choice', async function () {
-		const content = await openWednesday(['- [x] Run', '      [goal::30m]'])
+		const content = await openWednesday(['- [x] Run', '      goal: 30m'])
 		await browser.$('button=Add goal').click()
 		const taskPicker = browser.$('.prompt')
 		await expect(taskPicker.$('input')).toHaveAttribute(
@@ -275,8 +275,8 @@ describe('period goals', function () {
 		const written = await waitForChange(wednesday, content)
 		assert.deepStrictEqual(written.split('\n'), [
 			'- [x] Run',
-			'      [goal::30m]',
-			'      [goal::3h @week]',
+			'      goal: 30m',
+			'      goal: 3h @week',
 			'',
 		])
 		await expect(card(`Run · time (${week})`)).toBeDisplayed()
@@ -285,12 +285,12 @@ describe('period goals', function () {
 	it("shows one tracker bar per metric, the day's, telling the week in its tooltip", async function () {
 		await writeNote(monday, [
 			'- [x] Run',
-			'      [goal::distance 12/30 km @week]',
+			'      goal: distance 12/30 km @week',
 		])
 		await writeNote(wednesday, [
 			'- [x] Run',
-			'      [goal::distance 10/5 km]',
-			'      [goal::distance /30 km @week]',
+			'      goal: distance 10/5 km',
+			'      goal: distance /30 km @week',
 		])
 		await obsidianPage.openFile(wednesday)
 		await openDailyView('Tracker')
@@ -308,9 +308,9 @@ describe('period goals', function () {
 		// Sunday the 16th belongs to the week of Monday the 10th, or starts the week of Wednesday the 19th.
 		await writeNote('2026-08-16.md', [
 			'- [x] Run',
-			'      [goal::distance 5/30 km @week]',
+			'      goal: distance 5/30 km @week',
 		])
-		await openWednesday(['- [x] Run', '      [goal::distance 10/30 km @week]'])
+		await openWednesday(['- [x] Run', '      goal: distance 10/30 km @week'])
 		await expect(card(weekly).$('.period-total')).toHaveText('22')
 
 		const mainWindow = await browser.getWindowHandle()
@@ -338,8 +338,8 @@ describe('period goals', function () {
 	it('groups the goals by period, each heading counting those reached', async function () {
 		await openWednesday([
 			'- [x] Run',
-			'      [goal::distance 10/5 km]',
-			'      [goal::distance /30 km @week]',
+			'      goal: distance 10/5 km',
+			'      goal: distance /30 km @week',
 		])
 		const groupBy = browser.$('select[aria-label="Group goals by"]')
 		await groupBy.selectByVisibleText('Period')

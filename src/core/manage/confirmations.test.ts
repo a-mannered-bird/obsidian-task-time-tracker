@@ -166,10 +166,26 @@ describe('listNames', () => {
 describe('describeDeletion / describeRetag', () => {
 	it('spells out the deletion counts', () => {
 		expect(
-			describeDeletion(['Deep wok'], { notes: 3, taskLines: 3, clockLines: 1 })
+			describeDeletion(['Deep wok'], {
+				notes: 3,
+				taskLines: 3,
+				clockLines: 1,
+				keptAsBullets: 0,
+			})
 		).toBe(
 			'Delete "Deep wok" from 3 notes: 3 task lines and 1 clock line are removed.'
 		)
+	})
+
+	it('says what the user wrote under the tasks stays', () => {
+		expect(
+			describeDeletion(['Deep wok'], {
+				notes: 3,
+				taskLines: 3,
+				clockLines: 1,
+				keptAsBullets: 1,
+			})
+		).toContain('What you wrote under 1 task line stays, under a plain bullet.')
 	})
 
 	it('describes a tag change as setting the tags, naming the removed ones', () => {

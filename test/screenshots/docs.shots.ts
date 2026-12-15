@@ -187,8 +187,8 @@ describe('Documentation screenshots', () => {
 			await obsidianPage.write(
 				file,
 				content
-					.replace(/(\[goal::[a-z]+ )\d+\/(\d+)/g, '$1$2/$2')
-					.replace('[goal::<30m]', '[goal::<45m]')
+					.replace(/(goal: [a-z]+ )\d+\/(\d+)/g, '$1$2/$2')
+					.replace('goal: <30m', 'goal: <45m')
 			)
 		}
 		await obsidianPage.write(

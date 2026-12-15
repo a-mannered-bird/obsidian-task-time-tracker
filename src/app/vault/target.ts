@@ -16,7 +16,7 @@ import {
 import { TaskNote } from 'core/model/note'
 import { parseTasks } from 'core/model/parser'
 import type { Edit, HistoryNotes } from 'core/history/history'
-import type { NoteIo, RewriteOutcome } from 'core/notes/noteRewrite'
+import type { NoteIo, NoteText, RewriteOutcome } from 'core/notes/noteRewrite'
 import { BUSY_NOTICE, GONE_NOTICE } from 'core/tracking/trackingRun'
 import { chooseNoteLocation } from './noteLocationPrompts'
 import { runTemplaterOnNewNote } from './templater'
@@ -112,6 +112,7 @@ export function targetIo(
 ): NoteIo {
 	const file = () => plugin.app.vault.getFileByPath(target.path)
 	return {
+		day: target.date,
 		read: async () => {
 			const existing = file()
 			return existing ? readNoteContent(plugin, existing) : ''
@@ -138,11 +139,11 @@ export function stopContext(
 	path: string,
 	content: string
 ): StopContext {
-	const now = new Date()
+	const day = trackingDay(plugin, path)
 	return {
-		tasks: parseTasks(content.split('\n')),
-		day: noteDay(plugin, path) ?? now,
-		now,
+		tasks: parseTasks(content.split('\n'), day),
+		day,
+		now: new Date(),
 	}
 }
 
@@ -150,6 +151,16 @@ export function stopContext(
 export function noteDay(plugin: TaskTimeTracker, path: string): Date | null {
 	const config = plugin.getDailyNotesConfig()
 	return config ? getDailyNoteDate(config, path) : null
+}
+
+/**
+ * The day of a tracking note, which its clocks are read against. A note
+ * renamed or moved away meanwhile has none, and must not be written to.
+ */
+export function trackingDay(plugin: TaskTimeTracker, path: string): Date {
+	const day = noteDay(plugin, path)
+	if (!day) throw new Error(`${path} is not a tracking note`)
+	return day
 }
 
 /**
@@ -170,7 +181,10 @@ export async function readTaskNote(
 	plugin: TaskTimeTracker,
 	file: TFile
 ): Promise<TaskNote> {
-	return new TaskNote(await readNoteContent(plugin, file))
+	return new TaskNote(
+		await readNoteContent(plugin, file),
+		trackingDay(plugin, file.path)
+	)
 }
 
 /**
@@ -185,6 +199,7 @@ export function noteIo(
 ): NoteIo {
 	const io = untrackedIo(plugin, file)
 	return {
+		day: trackingDay(plugin, file.path),
 		read: () => io.read(),
 		replace: async (expected, next) => {
 			const replaced = await io.replace(expected, next)
@@ -204,7 +219,7 @@ export function historyNotes(plugin: TaskTimeTracker): HistoryNotes {
 	}
 }
 
-function untrackedIo(plugin: TaskTimeTracker, file: TFile): NoteIo {
+function untrackedIo(plugin: TaskTimeTracker, file: TFile): NoteText {
 	return {
 		read: () => readNoteContent(plugin, file),
 		replace: async (expected, next) => {

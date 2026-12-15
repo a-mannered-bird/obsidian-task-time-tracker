@@ -101,13 +101,13 @@ describe('all goals reached', function () {
 			'  - "#project 30m"',
 			'---',
 			'- [ ] Snacks',
-			'      [goal::cookies 2/<2]',
+			'      goal: cookies 2/<2',
 			'- [ ] Run',
-			'      [goal::distance 9/10 km]',
+			'      goal: distance 9/10 km',
 			'- [ ] Read',
-			'      [goal::pages 29/30]',
+			'      goal: pages 29/30',
 			'- [ ] Write #project',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:30:00]`,
+			'      clock: 00:00 - 00:30',
 		])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Goals')
@@ -160,9 +160,9 @@ describe('all goals reached', function () {
 	it('celebrates when removing the last target not reached', async function () {
 		await writeToday([
 			'- [ ] Run',
-			'      [goal::distance 10/10 km]',
+			'      goal: distance 10/10 km',
 			'- [ ] Read',
-			'      [goal::pages 5/30]',
+			'      goal: pages 5/30',
 		])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Goals')
@@ -183,9 +183,9 @@ describe('all goals reached', function () {
 	it('leaves a goal out of all goals reached from its menu', async function () {
 		await writeToday([
 			'- [ ] Run',
-			'      [goal::distance 9/10 km]',
+			'      goal: distance 9/10 km',
 			'- [ ] Read',
-			'      [goal::pages 29/30]',
+			'      goal: pages 29/30',
 		])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Goals')
@@ -223,11 +223,11 @@ describe('all goals reached', function () {
 	})
 
 	it('tells it in a notice when the Goals tab is not shown', async function () {
-		await writeToday(['- [ ] Run', '      [goal::distance 9/10 km]'])
+		await writeToday(['- [ ] Run', '      goal: distance 9/10 km'])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Tracker')
 
-		await changeToday(['- [ ] Run', '      [goal::distance 10/10 km]'])
+		await changeToday(['- [ ] Run', '      goal: distance 10/10 km'])
 		const notice = noticeWith('Goal of the day reached')
 		await expect(notice).toHaveText(
 			expect.stringContaining(
@@ -246,8 +246,8 @@ describe('all goals reached', function () {
 
 	it('shows the streak and the last seven days', async function () {
 		const run = (distance: number) =>
-			`- [ ] Run\n      [goal::distance ${distance}/10 km]\n`
-		const snacks = '- [ ] Snacks\n      [goal::cookies 1/<2]\n'
+			`- [ ] Run\n      goal: distance ${distance}/10 km\n`
+		const snacks = '- [ ] Snacks\n      goal: cookies 1/<2\n'
 		// Missed four days ago, then two days reached around one without goals.
 		await obsidianPage.write(dayNote(-4).path, run(8) + snacks)
 		await obsidianPage.write(dayNote(-3).path, run(10))
@@ -294,8 +294,8 @@ describe('all goals reached', function () {
 			`day_start: ${today.date}T00:00:00`,
 			'---',
 			'- [ ] Games',
-			'      [goal::<1h]',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:01:00]`,
+			'      goal: <1h',
+			'      clock: 00:00 - 00:01',
 		])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Goals')
@@ -313,11 +313,11 @@ describe('all goals reached', function () {
 			`day_start: ${today.date}T00:00:00`,
 			'---',
 			'- [ ] Run',
-			'      [goal::distance 10/10 km]',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:01:00]`,
+			'      goal: distance 10/10 km',
+			'      clock: 00:00 - 00:01',
 			'- [ ] Games',
-			'      [goal::<1h]',
-			`      [clock::${today.date}T00:00:00--${today.date}T00:01:00]`,
+			'      goal: <1h',
+			'      clock: 00:00 - 00:01',
 		])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Goals')
@@ -335,8 +335,8 @@ describe('all goals reached', function () {
 	it('treats the last goal like any other once turned off', async function () {
 		const clock = (end: string) => [
 			'- [ ] Run',
-			'      [goal::1h]',
-			`      [clock::${today.date}T00:00:00--${today.date}T${end}:00]`,
+			'      goal: 1h',
+			`      clock: 00:00 - ${end}`,
 		]
 		await writeToday(clock('00:50'))
 		await obsidianPage.openFile(today.path)

@@ -28,25 +28,22 @@ const log = (day: number, lines: string[], tagGoals: string[] = []) =>
 	({
 		date: d(day),
 		file: { path: `2026-08-${day}.md` } as TFile,
-		tasks: parseTasks(lines),
+		tasks: parseTasks(lines, d(day)),
 		tagGoals: readTagGoals(tagGoals),
 		dayStart: null,
 		dayEnd: null,
 	}) satisfies DailyLog
 
-const clock = (day: number, from: string, to: string) => {
-	const date = `2026-08-${String(day).padStart(2, '0')}`
-	return `      [clock::${date}T${from}:00--${date}T${to}:00]`
-}
+const clock = (from: string, to: string) => `      clock: ${from} - ${to}`
 
 const range = { start: d(5), end: d(12) }
 
 const runs = [
-	log(3, ['- [ ] Run', '      [goal::distance 10/20 km @week]']),
-	log(6, ['- [ ] Run', '      [goal::distance 12/20 km @week]']),
-	log(11, ['- [ ] Run', '      [goal::distance 5/20 km @week]']),
+	log(3, ['- [ ] Run', '      goal: distance 10/20 km @week']),
+	log(6, ['- [ ] Run', '      goal: distance 12/20 km @week']),
+	log(11, ['- [ ] Run', '      goal: distance 5/20 km @week']),
 	// The week's last target wins: 25 km.
-	log(14, ['- [ ] Run', '      [goal::distance 6/25 km @week]']),
+	log(14, ['- [ ] Run', '      goal: distance 6/25 km @week']),
 ]
 
 const rowOf = (logs: DailyLog[], now = after) =>
@@ -78,7 +75,7 @@ describe('period goal rows', () => {
 		const met = rowOf(
 			[
 				...runs.slice(0, 3),
-				log(12, ['- [ ] Run', '      [goal::distance 15/20 km @week]']),
+				log(12, ['- [ ] Run', '      goal: distance 15/20 km @week']),
 			],
 			midWeek
 		)
@@ -90,8 +87,8 @@ describe('period goal rows', () => {
 			[
 				log(6, [
 					'- [ ] Run',
-					'      [goal::distance 12/10 km]',
-					'      [goal::distance /20 km @week]',
+					'      goal: distance 12/10 km',
+					'      goal: distance /20 km @week',
 				]),
 			],
 			range,
@@ -108,9 +105,9 @@ describe('period goal rows', () => {
 
 	it('counts the yes of a yes/no goal over the count asked', () => {
 		const row = rowOf([
-			log(6, ['- [ ] Stretch', '      [goal::stretched yes/yes 3x @week]']),
-			log(7, ['- [ ] Stretch', '      [goal::stretched no/yes 3x @week]']),
-			log(8, ['- [ ] Stretch', '      [goal::stretched yes/yes 3x @week]']),
+			log(6, ['- [ ] Stretch', '      goal: stretched yes/yes 3x @week']),
+			log(7, ['- [ ] Stretch', '      goal: stretched no/yes 3x @week']),
+			log(8, ['- [ ] Stretch', '      goal: stretched yes/yes 3x @week']),
 		])
 		expect(describeAchieved(row)).toBe('2 of 3 days · 1 week')
 		expect(goalShare(row)).toBe('67%')
@@ -118,7 +115,7 @@ describe('period goal rows', () => {
 
 	it('shows the slips of an avoidance against the ones allowed', () => {
 		const row = rowOf([
-			log(6, ['- [ ] Snacks', '      [goal::snacks yes/no 2x @week]']),
+			log(6, ['- [ ] Snacks', '      goal: snacks yes/no 2x @week']),
 		])
 		expect(describeAchieved(row)).toBe('1 of at most 2 days · 1 week')
 		expect(goalShare(row)).toBe('50% left')
@@ -127,16 +124,14 @@ describe('period goal rows', () => {
 	it('adds the periods without a target in all', () => {
 		const row = rowOf([
 			...runs.slice(0, 2),
-			log(11, ['- [ ] Run', '      [goal::distance 5 km @week]']),
+			log(11, ['- [ ] Run', '      goal: distance 5 km @week']),
 		])
 		expect(describeAchieved(row)).toBe('22 / 20 km · 1 week · 27 km in all')
 		expect(describeWithoutTarget(row)).toBe('5 km in weeks without a target')
 	})
 
 	it('names the periods it judged, whole', () => {
-		const row = rowOf([
-			log(6, ['- [ ] Read', '      [goal::books 3/12 @year]']),
-		])
+		const row = rowOf([log(6, ['- [ ] Read', '      goal: books 3/12 @year'])])
 		expect(describeJudgedPeriods(row)).toBe('Judged whole: 2026')
 		expect(
 			buildGoalsTable(
@@ -155,7 +150,7 @@ describe('wholePeriodsSpan', () => {
 		})
 		expect(
 			wholePeriodsSpan(
-				[log(6, ['- [ ] Read', '      [goal::books 3/12 @month]'])],
+				[log(6, ['- [ ] Read', '      goal: books 3/12 @month'])],
 				range,
 				'monday'
 			)
@@ -165,7 +160,7 @@ describe('wholePeriodsSpan', () => {
 	it('ignores goals outside the range and day goals', () => {
 		expect(
 			wholePeriodsSpan(
-				[runs[0]!, log(6, ['- [ ] Run', '      [goal::distance 5/10 km]'])],
+				[runs[0]!, log(6, ['- [ ] Run', '      goal: distance 5/10 km'])],
 				range,
 				'monday'
 			)
@@ -177,15 +172,11 @@ describe('period goals in the main table and the trend', () => {
 	const timeLogs = [
 		log(6, [
 			'- [ ] Write',
-			'      [goal::1h]',
-			'      [goal::5h @week]',
-			clock(6, '09:00', '12:00'),
+			'      goal: 1h',
+			'      goal: 5h @week',
+			clock('09:00', '12:00'),
 		]),
-		log(7, [
-			'- [ ] Write',
-			'      [goal::5h @week]',
-			clock(7, '09:00', '12:00'),
-		]),
+		log(7, ['- [ ] Write', '      goal: 5h @week', clock('09:00', '12:00')]),
 	]
 
 	it('feeds a task’s time mark with its shortest period’s goal', () => {
@@ -195,8 +186,8 @@ describe('period goals in the main table and the trend', () => {
 			[
 				log(6, [
 					'- [ ] Write',
-					'      [goal::5h @week]',
-					clock(6, '09:00', '12:00'),
+					'      goal: 5h @week',
+					clock('09:00', '12:00'),
 				]),
 			],
 			range,
@@ -208,7 +199,7 @@ describe('period goals in the main table and the trend', () => {
 
 	it('tells a weekly time goal’s numbers over whole weeks', () => {
 		const stats = computeRangeStats(
-			[log(6, ['- [ ] Write', '      [goal::5h @week]']), timeLogs[1]!],
+			[log(6, ['- [ ] Write', '      goal: 5h @week']), timeLogs[1]!],
 			{ weekStart: 'monday', range, groupBy: 'task', now: after }
 		)
 		const cell = buildStatsTable(stats, 'task', null).rows[0]?.cells[1]
@@ -227,11 +218,11 @@ describe('period goals in the main table and the trend', () => {
 			now: after,
 		}
 		const earlier = computeRangeStats(
-			[log(6, ['- [ ] Run', '      [goal::distance 5/20 km @week]'])],
+			[log(6, ['- [ ] Run', '      goal: distance 5/20 km @week'])],
 			{ ...options, range }
 		)
 		const stats = computeRangeStats(
-			[log(6, ['- [ ] Run', '      [goal::distance 25/20 km @week]'])],
+			[log(6, ['- [ ] Run', '      goal: distance 25/20 km @week'])],
 			{ ...options, range }
 		)
 		const comparison: ReadyComparison = {

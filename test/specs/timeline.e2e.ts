@@ -298,10 +298,7 @@ describe('timeline tab', function () {
 		const moved = await waitForChange(before)
 		assert.strictEqual(
 			moved,
-			before.replace(
-				'[clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
-				'[clock::2026-08-03T09:15:00--2026-08-03T09:45:00]'
-			)
+			before.replace('clock: 09:00 - 09:30', 'clock: 09:15 - 09:45')
 		)
 		// The block got a new id from its new start; the focus followed it.
 		await expect(block('Task A, 09:15 to 09:45')).toBeFocused()
@@ -320,8 +317,8 @@ describe('timeline tab', function () {
 		const before = [
 			fixture.trimEnd(),
 			'- [ ] Lunch',
-			'      [clock::2026-08-03T12:05:00--2026-08-03T12:10:00]',
-			'      [clock::2026-08-03T12:10:00--2026-08-03T12:20:00]',
+			'      clock: 12:05 - 12:10',
+			'      clock: 12:10 - 12:20',
 			'',
 		].join('\n')
 		await browser.executeObsidian(
@@ -343,8 +340,8 @@ describe('timeline tab', function () {
 			[
 				fixture.trimEnd(),
 				'- [ ] Lunch',
-				'      [clock::2026-08-03T12:00:00--2026-08-03T12:10:00]',
-				'      [clock::2026-08-03T12:05:00--2026-08-03T12:10:00]',
+				'      clock: 12:00 - 12:10',
+				'      clock: 12:05 - 12:10',
 				'',
 			].join('\n')
 		)
@@ -360,7 +357,7 @@ describe('timeline tab', function () {
 	it('resizes an end with Shift, a running start with Alt, and finishes a running clock', async function () {
 		await obsidianPage.openFile(NOTE)
 		const fixture = await obsidianPage.read(NOTE)
-		const before = `${fixture.trimEnd()}\n- [ ] Lunch\n      [clock::2026-08-03T12:00:00]\n`
+		const before = `${fixture.trimEnd()}\n- [ ] Lunch\n      clock: 12:00 - now\n`
 		await browser.executeObsidian(
 			({ app }, path, content) => app.vault.adapter.write(path, content),
 			NOTE,
@@ -375,10 +372,7 @@ describe('timeline tab', function () {
 		const resized = await waitForChange(before)
 		assert.strictEqual(
 			resized,
-			before.replace(
-				'[clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
-				'[clock::2026-08-03T09:15:00--2026-08-03T10:00:00]'
-			)
+			before.replace('clock: 09:15 - 09:45', 'clock: 09:15 - 10:00')
 		)
 
 		// On a past day a running clock ends at the end of the axis, so it
@@ -390,10 +384,7 @@ describe('timeline tab', function () {
 		const started = await waitForChange(resized)
 		assert.strictEqual(
 			started,
-			resized.replace(
-				'[clock::2026-08-03T12:00:00]',
-				'[clock::2026-08-03T11:45:00]'
-			)
+			resized.replace('clock: 12:00 - now', 'clock: 11:45 - now')
 		)
 
 		// Pulling its end up finishes it. On a past day the running block
@@ -402,10 +393,7 @@ describe('timeline tab', function () {
 		await expect(block('Lunch, 11:45 to 23:45')).toBeDisplayed()
 		assert.strictEqual(
 			await waitForChange(started),
-			started.replace(
-				'[clock::2026-08-03T11:45:00]',
-				'[clock::2026-08-03T11:45:00--2026-08-03T23:45:00]'
-			)
+			started.replace('clock: 11:45 - now', 'clock: 11:45 - 23:45')
 		)
 	})
 
@@ -423,10 +411,7 @@ describe('timeline tab', function () {
 		await expect(block('Task A, 09:05 to 09:35')).toBeDisplayed()
 		assert.strictEqual(
 			await waitForChange(before),
-			before.replace(
-				'[clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
-				'[clock::2026-08-03T09:05:00--2026-08-03T09:35:00]'
-			)
+			before.replace('clock: 09:00 - 09:30', 'clock: 09:05 - 09:35')
 		)
 		await waitForSavedZoom(135)
 	})
@@ -538,9 +523,8 @@ describe('timeline tab', function () {
 		assert.strictEqual(
 			await waitForChange(before),
 			before.replace(
-				'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
-				'      [clock::2026-08-03T08:30:00--2026-08-03T08:45:00]\n' +
-					'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]'
+				'      clock: 09:15 - 09:45',
+				'      clock: 08:30 - 08:45\n' + '      clock: 09:15 - 09:45'
 			)
 		)
 	})
@@ -560,7 +544,7 @@ describe('timeline tab', function () {
 		const added = await waitForChange(before)
 		assert.strictEqual(
 			added,
-			`${before.trimEnd()}\n- [ ] Retro #team\n      [clock::2026-08-03T10:00:00--2026-08-03T10:30:00]\n`
+			`${before.trimEnd()}\n- [ ] Retro #team\n      clock: 10:00 - 10:30\n`
 		)
 
 		// Undo takes the task line it added away with the clock.
@@ -589,9 +573,8 @@ describe('timeline tab', function () {
 		assert.strictEqual(
 			await waitForChange(before),
 			before.replace(
-				'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
-				'      [clock::2026-08-03T07:15:00--2026-08-03T07:45:00]\n' +
-					'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]'
+				'      clock: 09:00 - 09:30',
+				'      clock: 07:15 - 07:45\n' + '      clock: 09:00 - 09:30'
 			)
 		)
 	})
@@ -621,7 +604,7 @@ describe('timeline tab', function () {
 		)
 		assert.strictEqual(
 			await obsidianPage.read(NOTE),
-			`---\nday_start: 2026-08-03T00:00:00\n---\n- [ ] Task A\n      [clock::2026-08-03T${from}:00--2026-08-03T${to}:00]\n`
+			`---\nday_start: 2026-08-03T00:00:00\n---\n- [ ] Task A\n      clock: ${from} - ${to}\n`
 		)
 	})
 
@@ -671,9 +654,8 @@ describe('timeline tab', function () {
 		assert.strictEqual(
 			await waitForChange(before),
 			before.replace(
-				'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
-				'      [clock::2026-08-03T08:30:00--2026-08-03T09:00:00]\n' +
-					'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]'
+				'      clock: 09:15 - 09:45',
+				'      clock: 08:30 - 09:00\n' + '      clock: 09:15 - 09:45'
 			)
 		)
 	})
@@ -692,7 +674,7 @@ describe('timeline tab', function () {
 			Math.max(now.valueOf() - HOUR_MS, midnight.valueOf())
 		)
 		// Started with its clock, so a clock planned ahead leaves it alone.
-		const content = `---\nday_start: ${isoDateTime(started)}\n---\n- [ ] Chores\n      [clock::${isoDateTime(started)}]\n`
+		const content = `---\nday_start: ${isoDateTime(started)}\n---\n- [ ] Chores\n      clock: ${timeOfDay(started)} - now\n`
 		await obsidianPage.write(today.path, content)
 		await setNoteViews({ [today.path]: { zoom: 60 } })
 		await obsidianPage.openFile(today.path)
@@ -730,7 +712,7 @@ describe('timeline tab', function () {
 
 	it("asks for yesterday's missing end once a first clock is added today", async function () {
 		const yesterday = dayNote(-1)
-		const yesterdayBefore = `- [ ] Chores\n      [clock::${yesterday.date}T20:00:00--${yesterday.date}T21:00:00]\n`
+		const yesterdayBefore = `- [ ] Chores\n      clock: 20:00 - 21:00\n`
 		await obsidianPage.write(yesterday.path, yesterdayBefore)
 		const today = dayNote(0)
 		await obsidianPage.write(today.path, '- [ ] Chores\n')
@@ -767,8 +749,8 @@ describe('timeline tab', function () {
 		)
 	})
 
-	const clockLine = (date: string, from: string, to: string) =>
-		`      [clock::${date}T${from}:00--${date}T${to}:00]\n`
+	const clockLine = (from: string, to: string) =>
+		`      clock: ${from} - ${to}\n`
 
 	const minutesOf = (time: string) =>
 		Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
@@ -798,7 +780,7 @@ describe('timeline tab', function () {
 		assert.ok(from > clickedAt, `${from} is not after ${clickedAt}`)
 		assert.strictEqual(
 			await obsidianPage.read(today.path),
-			content + clockLine(today.date, from, to)
+			content + clockLine(from, to)
 		)
 	})
 
@@ -822,7 +804,7 @@ describe('timeline tab', function () {
 		assert.strictEqual(minutesOf(to) - minutesOf(from), 60)
 		assert.strictEqual(
 			await obsidianPage.read(today.path),
-			content + clockLine(today.date, from, to)
+			content + clockLine(from, to)
 		)
 	})
 
@@ -830,21 +812,19 @@ describe('timeline tab', function () {
 		// Ending a step after now, before midnight.
 		if (new Date().getHours() >= 23) this.skip()
 		const { today, content } = await openTodayRunning(0)
-		const [, started = ''] = /\[clock::(\S+)\]/.exec(content) ?? []
-		const running = `Chores, ${started.slice(11, 16)} to now`
+		const [, started = ''] = /clock: (\S+) - now/.exec(content) ?? []
+		const running = `Chores, ${started} to now`
 
 		await focus(running)
-		const movedAt = isoDateTime(new Date())
+		const movedAt = timeOfDay(new Date())
 		await browser.keys('ArrowDown')
 		await browser.waitUntil(
 			async () => (await obsidianPage.read(today.path)) !== content,
 			{ timeoutMsg: `${today.path} was not rewritten` }
 		)
 		const moved = await obsidianPage.read(today.path)
-		const [, start = '', end = ''] = /\[clock::(\S+)--(\S+)\]/.exec(moved) ?? []
-		await expect(
-			block(`Chores, ${start.slice(11, 16)} to ${end.slice(11, 16)}`)
-		).toBeDisplayed()
+		const [, start = '', end = ''] = /clock: (\S+) - (\S+)/.exec(moved) ?? []
+		await expect(block(`Chores, ${start} to ${end}`)).toBeDisplayed()
 		// Finished an hour (its time so far) after a start moved down a step.
 		assert.ok(start > started, `${start} is not after ${started}`)
 		assert.ok(end > movedAt, `${end} is not after ${movedAt}`)
@@ -879,7 +859,7 @@ describe('timeline tab', function () {
 		await expect(block('Review, 09:15 to 09:45')).toBeDisplayed()
 		assert.strictEqual(
 			await waitForChange(before),
-			`${before.trimEnd()}\n- [ ] Review\n      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]\n`
+			`${before.trimEnd()}\n- [ ] Review\n      clock: 09:15 - 09:45\n`
 		)
 	})
 
@@ -951,10 +931,7 @@ describe('timeline tab', function () {
 		const deleted = await waitForChange(before)
 		assert.strictEqual(
 			deleted,
-			before.replace(
-				'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]\n',
-				''
-			)
+			before.replace('      clock: 09:00 - 09:30\n', '')
 		)
 		await expect(block('Task B, 09:15 to 09:45')).toBeDisplayed()
 
@@ -1031,10 +1008,7 @@ describe('timeline tab', function () {
 		await expect(block('Task B, 09:15 to now')).toBeDisplayed()
 		assert.strictEqual(
 			await waitForChange(before),
-			before.replace(
-				'[clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
-				'[clock::2026-08-03T09:15:00]'
-			)
+			before.replace('clock: 09:15 - 09:45', 'clock: 09:15 - now')
 		)
 	})
 
@@ -1054,10 +1028,7 @@ describe('timeline tab', function () {
 		const duplicated = await waitForChange(before)
 		assert.strictEqual(
 			duplicated,
-			before.replace(
-				'- [ ] Email',
-				'- [ ] Email\n      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]'
-			)
+			before.replace('- [ ] Email', '- [ ] Email\n      clock: 09:00 - 09:30')
 		)
 
 		await clickNoticeButton(
@@ -1080,7 +1051,7 @@ describe('timeline tab', function () {
 		await pickTask('Migrate 09:00–09:30 to…', 'Email', 'Email')
 
 		await expect(block('Email, 09:00 to 09:30')).toBeDisplayed()
-		const clock = '      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]'
+		const clock = '      clock: 09:00 - 09:30'
 		const migrated = await waitForChange(before)
 		// Task A keeps its line, without its only clock.
 		assert.strictEqual(
@@ -1118,7 +1089,7 @@ describe('timeline tab', function () {
 		)
 		await browser.keys(['Enter'])
 
-		const clock = '[clock::2026-08-03T09:00:00--2026-08-03T09:30:00]'
+		const clock = 'clock: 09:00 - 09:30'
 		const duplicated = await waitForChange(before)
 		assert.strictEqual(
 			duplicated,
@@ -1139,10 +1110,7 @@ describe('timeline tab', function () {
 		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
 		assert.strictEqual(
 			await waitForChange(duplicated),
-			before.replace(
-				clock,
-				`[clock::2026-08-03T09:00:00--2026-08-03T10:00:00]\n      ${clock}`
-			)
+			before.replace(clock, `clock: 09:00 - 10:00\n      ${clock}`)
 		)
 	})
 
@@ -1163,7 +1131,7 @@ describe('timeline tab', function () {
 		await expect(block('Retro, 09:15 to 09:45')).toBeDisplayed()
 		assert.strictEqual(
 			await waitForChange(before),
-			`${before.trimEnd()}\n- [ ] Retro #team\n      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]\n`
+			`${before.trimEnd()}\n- [ ] Retro #team\n      clock: 09:15 - 09:45\n`
 		)
 	})
 
@@ -1193,10 +1161,7 @@ describe('timeline tab', function () {
 		const duplicated = await waitForChange(before)
 		assert.strictEqual(
 			duplicated,
-			before.replace(
-				'- [ ] Email',
-				'- [ ] Email\n      [clock::2026-08-03T10:00:00--2026-08-03T10:30:00]'
-			)
+			before.replace('- [ ] Email', '- [ ] Email\n      clock: 10:00 - 10:30')
 		)
 
 		await clickNoticeButton(
@@ -1219,8 +1184,8 @@ describe('timeline tab', function () {
 		assert.strictEqual(
 			await waitForChange(before),
 			before.replace(
-				'[clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
-				'[clock::2026-08-03T09:00:00--2026-08-03T09:30:00]\n      [clock::2026-08-03T10:00:00--2026-08-03T10:30:00]'
+				'clock: 09:00 - 09:30',
+				'clock: 09:00 - 09:30\n      clock: 10:00 - 10:30'
 			)
 		)
 	})
@@ -1241,10 +1206,7 @@ describe('timeline tab', function () {
 		const moved = await waitForChange(before)
 		assert.strictEqual(
 			moved,
-			before.replace(
-				'[clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
-				'[clock::2026-08-03T09:30:00--2026-08-03T10:00:00]'
-			)
+			before.replace('clock: 09:00 - 09:30', 'clock: 09:30 - 10:00')
 		)
 
 		// Grab Task B (30 px tall) 2 px above its bottom, on the resize
@@ -1259,10 +1221,7 @@ describe('timeline tab', function () {
 		await expect(block('Task B, 09:15 to 10:00')).toBeDisplayed()
 		assert.strictEqual(
 			await waitForChange(moved),
-			moved.replace(
-				'[clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
-				'[clock::2026-08-03T09:15:00--2026-08-03T10:00:00]'
-			)
+			moved.replace('clock: 09:15 - 09:45', 'clock: 09:15 - 10:00')
 		)
 	})
 
@@ -1326,9 +1285,8 @@ describe('timeline tab', function () {
 		assert.strictEqual(
 			await waitForChange(before),
 			before.replace(
-				'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
-				'      [clock::2026-08-03T08:30:00--2026-08-03T09:00:00]\n' +
-					'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]'
+				'      clock: 09:15 - 09:45',
+				'      clock: 08:30 - 09:00\n' + '      clock: 09:15 - 09:45'
 			)
 		)
 	})
@@ -1342,9 +1300,9 @@ describe('timeline tab', function () {
 				'day_end: 2026-08-03T10:00:00',
 				'---',
 				'- [ ] Task A #project',
-				'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
+				'      clock: 09:00 - 09:30',
 				'- [ ] Task B #project',
-				'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
+				'      clock: 09:15 - 09:45',
 				'',
 			].join('\n')
 		)

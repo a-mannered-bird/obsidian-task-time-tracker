@@ -14,6 +14,8 @@ import {
 } from './goals'
 import { parseTasks } from './parser'
 
+const NOTE_DAY = new Date(2026, 7, 16)
+
 describe('parseGoal', () => {
 	it.each([
 		['1h', { kind: 'time', minutes: 60, atMost: false, period: 'day' }],
@@ -230,12 +232,15 @@ describe('formatGoal', () => {
 
 describe('describeTaskGoals', () => {
 	it('lists the goal lines in note order, malformed ones as written', () => {
-		const [task] = parseTasks([
-			'- [ ] Run #sport',
-			'      [goal::1h]',
-			'      [goal::90]',
-			'      [goal::distance 8/10 km]',
-		])
+		const [task] = parseTasks(
+			[
+				'- [ ] Run #sport',
+				'      goal: 1h',
+				'      goal: 90',
+				'      goal: distance 8/10 km',
+			],
+			NOTE_DAY
+		)
 		expect(describeTaskGoals(task!)).toBe('Run · 1h, 90, distance 8/10 km')
 	})
 })

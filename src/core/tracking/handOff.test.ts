@@ -11,26 +11,33 @@ import {
 import { plainNoticeText } from 'core/model/noticeText'
 import { parseTasks } from 'core/model/parser'
 
+const NOTE_DAY = new Date(2026, 10, 12)
+
 const at = (h: number, m: number) => new Date(2026, 10, 12, h, m)
 
 const running = [
 	'- [ ] Chores',
-	'      [clock::2026-11-12T09:00:00--2026-11-12T09:30:00]',
-	'      [clock::2026-11-12T10:00:00]',
+	'      clock: 09:00 - 09:30',
+	'      clock: 10:00 - now',
 	'- [ ] Email',
 ]
 
 const switched = [
 	'- [ ] Chores',
-	'      [clock::2026-11-12T09:00:00--2026-11-12T09:30:00]',
-	'      [clock::2026-11-12T10:00:00--2026-11-12T10:42:00]',
+	'      clock: 09:00 - 09:30',
+	'      clock: 10:00 - 10:42',
 	'- [ ] Email',
-	'      [clock::2026-11-12T10:42:00]',
+	'      clock: 10:42 - now',
 ]
 
 describe('clockChanges', () => {
 	it('finds the clock a switch stopped and the one it started', () => {
-		expect(clockChanges(parseTasks(running), parseTasks(switched))).toEqual({
+		expect(
+			clockChanges(
+				parseTasks(running, NOTE_DAY),
+				parseTasks(switched, NOTE_DAY)
+			)
+		).toEqual({
 			stopped: [{ taskName: 'Chores', start: at(10, 0), end: at(10, 42) }],
 			started: [{ taskName: 'Email', start: at(10, 42), end: null }],
 		})
@@ -39,18 +46,25 @@ describe('clockChanges', () => {
 	it('takes a running clock moved to another task for no new start', () => {
 		const migrated = [
 			'- [ ] Chores',
-			'      [clock::2026-11-12T09:00:00--2026-11-12T09:30:00]',
+			'      clock: 09:00 - 09:30',
 			'- [ ] Email',
-			'      [clock::2026-11-12T10:00:00]',
+			'      clock: 10:00 - now',
 		]
-		expect(clockChanges(parseTasks(running), parseTasks(migrated))).toEqual({
+		expect(
+			clockChanges(
+				parseTasks(running, NOTE_DAY),
+				parseTasks(migrated, NOTE_DAY)
+			)
+		).toEqual({
 			stopped: [],
 			started: [],
 		})
 	})
 
 	it('finds nothing when no clock changed state', () => {
-		expect(clockChanges(parseTasks(running), parseTasks(running))).toEqual({
+		expect(
+			clockChanges(parseTasks(running, NOTE_DAY), parseTasks(running, NOTE_DAY))
+		).toEqual({
 			stopped: [],
 			started: [],
 		})
@@ -58,9 +72,12 @@ describe('clockChanges', () => {
 })
 
 describe('describeHandOff', () => {
-	const handOff = clockChanges(parseTasks(running), parseTasks(switched))
+	const handOff = clockChanges(
+		parseTasks(running, NOTE_DAY),
+		parseTasks(switched, NOTE_DAY)
+	)
 	const today = {
-		tasks: parseTasks(switched),
+		tasks: parseTasks(switched, NOTE_DAY),
 		day: at(0, 0),
 		now: at(10, 42),
 	}
@@ -91,7 +108,10 @@ describe('describeHandOff', () => {
 			line === '- [ ] Chores' ? '- [x] Chores' : line
 		)
 		expect(
-			say({ ...handOff, started: [] }, { ...today, tasks: parseTasks(ticked) })
+			say(
+				{ ...handOff, started: [] },
+				{ ...today, tasks: parseTasks(ticked, NOTE_DAY) }
+			)
 		).toBe('✅ Finished "Chores" (42m / 1h 12m) at 10:42')
 	})
 
@@ -163,7 +183,11 @@ describe('describeHandOffChange', () => {
 })
 
 describe('describeRetime', () => {
-	const context = { tasks: parseTasks(switched), day: at(0, 0), now: at(11, 0) }
+	const context = {
+		tasks: parseTasks(switched, NOTE_DAY),
+		day: at(0, 0),
+		now: at(11, 0),
+	}
 
 	it('tells a running clock given an end as a stop', () => {
 		expect(
@@ -193,7 +217,7 @@ describe('describeRetime', () => {
 describe('describeFinish', () => {
 	it('tells the stop of a ticked task as finished', () => {
 		const context = {
-			tasks: parseTasks(switched),
+			tasks: parseTasks(switched, NOTE_DAY),
 			day: at(0, 0),
 			now: at(11, 0),
 		}
@@ -210,14 +234,19 @@ describe('describeFinish', () => {
 
 describe('moveHandOff', () => {
 	it('moves the end of the stopped clock and the start of the started one', () => {
-		const handOff = clockChanges(parseTasks(running), parseTasks(switched))
-		expect(moveHandOff(switched.join('\n'), handOff, at(10, 30))).toBe(
+		const handOff = clockChanges(
+			parseTasks(running, NOTE_DAY),
+			parseTasks(switched, NOTE_DAY)
+		)
+		expect(
+			moveHandOff(switched.join('\n'), NOTE_DAY, handOff, at(10, 30))?.content
+		).toBe(
 			[
 				'- [ ] Chores',
-				'      [clock::2026-11-12T09:00:00--2026-11-12T09:30:00]',
-				'      [clock::2026-11-12T10:00:00--2026-11-12T10:30:00]',
+				'      clock: 09:00 - 09:30',
+				'      clock: 10:00 - 10:30',
 				'- [ ] Email',
-				'      [clock::2026-11-12T10:30:00]',
+				'      clock: 10:30 - now',
 			].join('\n')
 		)
 	})
@@ -225,29 +254,54 @@ describe('moveHandOff', () => {
 	it('keeps the goal lines first, a hand-written one moving up', () => {
 		const withGoals = [
 			'- [ ] Chores',
-			'      [goal::<1h]',
-			'      [clock::2026-11-12T09:00:00--2026-11-12T09:30:00]',
-			'      [clock::2026-11-12T10:00:00--2026-11-12T10:42:00]',
+			'      goal: <1h',
+			'      clock: 09:00 - 09:30',
+			'      clock: 10:00 - 10:42',
 			'- [ ] Email',
-			'      [clock::2026-11-12T10:42:00]',
-			'      [goal::inbox 12/0]',
+			'      clock: 10:42 - now',
+			'      goal: inbox 12/0',
 		]
-		const handOff = clockChanges(parseTasks(running), parseTasks(switched))
+		const handOff = clockChanges(
+			parseTasks(running, NOTE_DAY),
+			parseTasks(switched, NOTE_DAY)
+		)
 		expect(
-			moveHandOff(withGoals.join('\n'), handOff, at(10, 30))?.split('\n')
+			moveHandOff(
+				withGoals.join('\n'),
+				NOTE_DAY,
+				handOff,
+				at(10, 30)
+			)?.content.split('\n')
 		).toEqual([
 			'- [ ] Chores',
-			'      [goal::<1h]',
-			'      [clock::2026-11-12T09:00:00--2026-11-12T09:30:00]',
-			'      [clock::2026-11-12T10:00:00--2026-11-12T10:30:00]',
+			'      goal: <1h',
+			'      clock: 09:00 - 09:30',
+			'      clock: 10:00 - 10:30',
 			'- [ ] Email',
-			'      [goal::inbox 12/0]',
-			'      [clock::2026-11-12T10:30:00]',
+			'      goal: inbox 12/0',
+			'      clock: 10:30 - now',
 		])
 	})
 
+	it('tells the hand-off as written, so that it can move again', () => {
+		const handOff = clockChanges(
+			parseTasks(running, NOTE_DAY),
+			parseTasks(switched, NOTE_DAY)
+		)
+		const typed = new Date(at(10, 30).valueOf() + 25_000)
+		const first = moveHandOff(switched.join('\n'), NOTE_DAY, handOff, typed)!
+		expect(
+			moveHandOff(first.content, NOTE_DAY, first.moved, at(10, 35))
+		).not.toBeNull()
+	})
+
 	it('refuses when the note no longer holds the clocks as left', () => {
-		const handOff = clockChanges(parseTasks(running), parseTasks(switched))
-		expect(moveHandOff(running.join('\n'), handOff, at(10, 30))).toBeNull()
+		const handOff = clockChanges(
+			parseTasks(running, NOTE_DAY),
+			parseTasks(switched, NOTE_DAY)
+		)
+		expect(
+			moveHandOff(running.join('\n'), NOTE_DAY, handOff, at(10, 30))
+		).toBeNull()
 	})
 })

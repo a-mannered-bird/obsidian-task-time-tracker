@@ -23,11 +23,11 @@ describe('OwnWrites', () => {
 		const ended =
 			'---\nday_end: 2026-12-11T00:01:00\n---\n' +
 			'- [ ] Games\n' +
-			'      [clock::2026-12-11T00:00:00--2026-12-11T00:01:00]\n'
+			'      clock: 00:00 - 00:01\n'
 		const ticked =
 			'---\nday_end: 2026-12-11T00:01:00\n---\n' +
 			'- [x] Games\n' +
-			'      [clock::2026-12-11T00:00:00--2026-12-11T00:01:00]\n'
+			'      clock: 00:00 - 00:01\n'
 		writes.expect(NOTE, ended)
 		writes.expect(NOTE, ticked)
 		expect(writes.take(NOTE, ended)).toBe(true)

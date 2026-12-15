@@ -1,5 +1,5 @@
 import type { Goal } from 'core/model/types/goals'
-import type { Clock, Interval, Task } from 'core/model/types/tasks'
+import type { Clock, ClockTimes, Interval, Task } from 'core/model/types/tasks'
 import {
 	defaultAggregationRuleOf,
 	formatGoalLine,
@@ -8,16 +8,20 @@ import {
 	type GoalMergeOutput,
 } from 'core/model/goals'
 import { mergeIntervals } from 'core/model/intervals'
+import { settleSeconds } from 'core/model/clockLine'
 import {
-	encodeNoteText,
 	formatNoteLine,
 	joinNoteTexts,
 	noteFieldText,
+	noteTextLines,
 } from 'core/model/noteField'
 import {
+	fieldLineIndexes,
 	formatClockLine,
 	getIndent,
 	goalLineIndexes,
+	linesWithoutTask,
+	parseTaskBlocks,
 	parseTasks,
 	taskBlockEnd,
 } from 'core/model/parser'
@@ -43,16 +47,20 @@ export type ConsolidateResult = {
  * own tags. Ticked when any merged line was. Goal lines come first below it,
  * combined as planGoalMerge says (`ruleOf` gives each metric's rule); then
  * the note, the merged lines' notes joined (see mergedNoteLines); clocks are
- * unioned (see unionClocks) and rewritten below them, oldest first.
+ * unioned (see unionClocks) and rewritten below them, oldest first. Clock
+ * lines that cannot be read are kept as written. The user's own lines stay
+ * where they are under the survivor, and those of the other task lines
+ * follow, so merging loses none. `day` is the note's (see parseTasks).
  */
 export function consolidateTasks(
 	content: string,
+	day: Date,
 	sourceNames: string[],
 	targetName: string,
 	ruleOf: AggregationRuleOf = defaultAggregationRuleOf
 ): ConsolidateResult {
 	const lines = content.split('\n')
-	const tasks = parseTasks(lines)
+	const tasks = parseTasks(lines, day)
 	const names = new Set([...sourceNames, targetName])
 	const affected = tasks.filter((task) => names.has(task.name))
 
@@ -75,28 +83,31 @@ export function consolidateTasks(
 	const clockIndent = survivor.clocks[0]
 		? getIndent(lines[survivor.clocks[0].lineIndex]!)
 		: undefined
-	const survivorBlock = [
-		survivorLine(lines[survivor.lineIndex]!, survivor, targetName, ticked),
+	const others = affected.filter((task) => task !== survivor)
+	const fieldLines = [
 		...goalLines,
 		...mergedNoteLines(lines, affected, survivor),
-		...merged.map((clock) =>
-			formatClockLine(clock.start, clock.end, clockIndent)
+		...settleUnion(merged).map((clock) =>
+			formatClockLine(clock, day, clockIndent)
+		),
+		...others.flatMap((task) =>
+			task.malformedClocks.map(({ lineIndex }) => lines[lineIndex]!)
 		),
 	]
-
-	// Line ranges of every affected task block (task line + clocks + goals).
-	const skip = new Set<number>()
-	for (const task of affected) {
-		for (let index = task.lineIndex; index < taskBlockEnd(task); index++) {
-			skip.add(index)
-		}
-	}
+	const survivorBlock = [
+		survivorLine(lines[survivor.lineIndex]!, survivor, targetName, ticked),
+		...withFieldLines(lines, survivor, fieldLines),
+		...others.flatMap((task) => movedUserLines(lines, task, survivor)),
+	]
 
 	const result: string[] = []
-	lines.forEach((line, index) => {
-		if (index === survivor.lineIndex) result.push(...survivorBlock)
-		else if (!skip.has(index)) result.push(line)
-	})
+	let from = 0
+	for (const task of affected) {
+		result.push(...lines.slice(from, task.lineIndex))
+		if (task === survivor) result.push(...survivorBlock)
+		from = taskBlockEnd(task)
+	}
+	result.push(...lines.slice(from))
 
 	const output = result.join('\n')
 	if (output === content) return unchanged(content)
@@ -110,27 +121,88 @@ export function consolidateTasks(
 }
 
 /**
- * The note lines of the survivor: a single note line among the merged tasks
- * stays as written; several are joined, the survivor's first, each distinct
- * note once, so a re-run finds one line and leaves it.
+ * The lines under the survivor with the plugin's replaced by `fieldLines`,
+ * in the places they held, so the user's lines and the clock lines that
+ * cannot be read do not move. Lines in excess follow the last place.
+ */
+function withFieldLines(
+	lines: readonly string[],
+	survivor: Task,
+	fieldLines: readonly string[]
+): string[] {
+	const pinned = new Set(
+		survivor.malformedClocks.map(({ lineIndex }) => lineIndex)
+	)
+	const places = fieldLineIndexes(survivor).filter(
+		(index) => !pinned.has(index)
+	)
+	const last = places[places.length - 1]
+	const result: string[] = last === undefined ? [...fieldLines] : []
+	for (
+		let index = survivor.lineIndex + 1;
+		index < taskBlockEnd(survivor);
+		index++
+	) {
+		const place = places.indexOf(index)
+		if (place < 0) result.push(lines[index]!)
+		else if (index === last) result.push(...fieldLines.slice(place))
+		else result.push(...fieldLines.slice(place, place + 1))
+	}
+	return result
+}
+
+/** The user's lines under a task merged away, indented as the survivor's. */
+function movedUserLines(
+	lines: readonly string[],
+	task: Task,
+	survivor: Task
+): string[] {
+	const [first] = task.userLines
+	const last = task.userLines[task.userLines.length - 1]
+	if (first === undefined || last === undefined) return []
+	const from = getIndent(lines[task.lineIndex]!)
+	const to = getIndent(lines[survivor.lineIndex]!)
+	const fields = new Set(fieldLineIndexes(task))
+	return lines
+		.slice(first, last + 1)
+		.filter((_, offset) => !fields.has(first + offset))
+		.map((line) =>
+			line.startsWith(from) ? to + line.slice(from.length) : line
+		)
+}
+
+/** The clocks of a union as the note holds them (see settleSeconds). */
+function settleUnion(clocks: readonly ClockTimes[]): ClockTimes[] {
+	return clocks.map((clock, index) =>
+		settleSeconds(
+			clock,
+			clocks.slice(0, index).map(({ start }) => start)
+		)
+	)
+}
+
+/**
+ * The note lines of the survivor: one task's note stays as written; several
+ * are joined, the survivor's first, each distinct note once.
  */
 function mergedNoteLines(
 	lines: readonly string[],
 	affected: readonly Task[],
 	survivor: Task
 ): string[] {
-	const fields = affected.flatMap((task) => task.noteFields)
-	const only = fields.length === 1 ? fields[0] : undefined
-	if (only) return [lines[only.lineIndex]!]
-	const first = fields[0]
+	const noted = affected.filter((task) => task.noteFields.length > 0)
+	const [first, ...more] = noted
 	if (!first) return []
+	if (more.length === 0) {
+		return first.noteFields.map(({ lineIndex }) => lines[lineIndex]!)
+	}
 	const ordered = [survivor, ...affected.filter((task) => task !== survivor)]
-	const joined = encodeNoteText(
-		joinNoteTexts(ordered.map((task) => noteFieldText(task))) ?? ''
+	const joined = joinNoteTexts(ordered.map((task) => noteFieldText(task)))
+	const { lineIndex } = (survivor.noteFields[0] ?? first.noteFields[0])!
+	const indent = getIndent(lines[lineIndex]!)
+	return (noteTextLines(joined ?? '') ?? []).map((text) =>
+		formatNoteLine(text, indent)
 	)
-	if (joined === null) return []
-	const indent = getIndent(lines[(survivor.noteFields[0] ?? first).lineIndex]!)
-	return [formatNoteLine(joined, indent)]
 }
 
 /** A goal line of a task, malformed ones (no goal) included. */
@@ -228,14 +300,22 @@ function survivorLine(
 }
 
 /**
- * The task's lines in the note — each task line with its goal, note and clock lines, in
+ * The task's lines in the note — each task line with every line under it, in
  * note order — e.g. to show what a rewrite does before and after.
  */
 export function extractTaskBlocks(content: string, name: string): string[] {
 	const lines = content.split('\n')
-	return parseTasks(lines)
+	return parseTaskBlocks(lines)
 		.filter((task) => task.name === name)
 		.flatMap((task) => lines.slice(task.lineIndex, taskBlockEnd(task)))
+}
+
+/** What deleting the task leaves of those lines (see linesWithoutTask). */
+export function extractLinesLeft(content: string, name: string): string[] {
+	const lines = content.split('\n')
+	return parseTaskBlocks(lines)
+		.filter((task) => task.name === name)
+		.flatMap((task) => linesWithoutTask(lines, task))
 }
 
 function unchanged(content: string): ConsolidateResult {

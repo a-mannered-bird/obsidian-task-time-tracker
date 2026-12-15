@@ -5,6 +5,7 @@ import { recordWrites, rewriteNote, type NoteIo } from './noteRewrite'
 function noteWithChanges(initial: string, changes: string[] = []) {
 	let content = initial
 	const io: NoteIo = {
+		day: new Date(2026, 7, 16),
 		read: () => {
 			const read = content
 			content = changes.shift() ?? content

@@ -1,6 +1,6 @@
 import { type TFile } from 'obsidian'
 import { describeNoteTaskRemoval } from 'core/manage/confirmations'
-import { extractTaskBlocks } from 'core/manage/consolidate'
+import { extractLinesLeft, extractTaskBlocks } from 'core/manage/consolidate'
 import type { DailyLog } from 'core/notes/dailyLogs'
 import { rewriteNote, type RewriteOutcome } from 'core/notes/noteRewrite'
 import { setNoteTaskTags } from 'core/tracking/rowTags'
@@ -158,8 +158,8 @@ export async function moveTask(
 ): Promise<void> {
 	const edit = plugin.history.begin()
 	wrote(
-		await rewriteNote(noteIo(plugin, file, edit), (content) =>
-			moveTaskLine(content, taskName, move)
+		await rewriteNote(noteIo(plugin, file, edit), (content, day) =>
+			moveTaskLine(content, day, taskName, move)
 		)
 	)
 	commitSilently(plugin, edit, describeTaskMove(taskName, move))
@@ -197,14 +197,17 @@ export async function deleteTaskFromNote(
 	const confirmed = await confirmAction(plugin.app, {
 		title: `Delete "${taskName}"`,
 		message: [describeNoteTaskRemoval(taskName, clocks)],
-		diff: { before: extractTaskBlocks(content, taskName), after: [] },
+		diff: {
+			before: extractTaskBlocks(content, taskName),
+			after: extractLinesLeft(content, taskName),
+		},
 		confirmText: 'Delete',
 	})
 	if (!confirmed) return
 	const edit = plugin.history.begin()
 	wrote(
-		await rewriteNote(noteIo(plugin, file, edit), (current) =>
-			removeTaskLine(current, taskName)
+		await rewriteNote(noteIo(plugin, file, edit), (current, day) =>
+			removeTaskLine(current, day, taskName)
 		)
 	)
 	showUndoNotice(

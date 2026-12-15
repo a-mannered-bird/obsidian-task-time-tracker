@@ -1,6 +1,7 @@
 import {
+	linesWithoutTask,
+	parseTaskBlocks,
 	parseTaskInput,
-	parseTasks,
 	TAG,
 	taskBlockEnd,
 } from 'core/model/parser'
@@ -12,14 +13,19 @@ export type DeleteResult = {
 	removedClockLines: number
 }
 
-/** Remove every line of the tasks, clocks and goals included. */
+/**
+ * Remove the tasks with their clock, goal and note lines. What the user
+ * wrote under one stays, under a plain bullet (see linesWithoutTask).
+ */
 export function deleteTaskLines(
 	content: string,
 	names: string[]
 ): DeleteResult {
 	const lines = content.split('\n')
 	const wanted = new Set(names)
-	const affected = parseTasks(lines).filter((task) => wanted.has(task.name))
+	const affected = parseTaskBlocks(lines).filter((task) =>
+		wanted.has(task.name)
+	)
 	if (affected.length === 0) {
 		return {
 			content,
@@ -28,18 +34,21 @@ export function deleteTaskLines(
 			removedClockLines: 0,
 		}
 	}
-	const skip = new Set<number>()
+	const kept: string[] = []
+	let from = 0
 	for (const task of affected) {
-		for (let index = task.lineIndex; index < taskBlockEnd(task); index++) {
-			skip.add(index)
-		}
+		kept.push(
+			...lines.slice(from, task.lineIndex),
+			...linesWithoutTask(lines, task)
+		)
+		from = taskBlockEnd(task)
 	}
 	return {
-		content: lines.filter((_, index) => !skip.has(index)).join('\n'),
+		content: [...kept, ...lines.slice(from)].join('\n'),
 		changed: true,
 		removedTaskLines: affected.length,
 		removedClockLines: affected.reduce(
-			(sum, task) => sum + task.clocks.length,
+			(sum, task) => sum + task.clockLines.length,
 			0
 		),
 	}
@@ -102,7 +111,7 @@ export function retagTaskLines(
 	const lines = content.split('\n')
 	const wanted = new Set(names)
 	let changedTaskLines = 0
-	for (const task of parseTasks(lines)) {
+	for (const task of parseTaskBlocks(lines)) {
 		if (!wanted.has(task.name)) continue
 		const line = lines[task.lineIndex]!
 		const next = retagLine(line, change)

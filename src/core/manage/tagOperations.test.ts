@@ -33,7 +33,7 @@ describe('consolidateTagsInNote', () => {
 	it('renames the tag in place, keeping it once per line', () => {
 		const note = [
 			'- [ ] Emails #job',
-			'      [clock::2026-08-01T09:00:00--2026-08-01T09:30:00]',
+			'      clock: 09:00 - 09:30',
 			'- [ ] Review PR #work #job',
 			'- [x] Plan #job #focus',
 			'- [ ] Meeting #work/meeting #jobs',
@@ -43,7 +43,7 @@ describe('consolidateTagsInNote', () => {
 		expect(result.content).toBe(
 			[
 				'- [ ] Emails #work',
-				'      [clock::2026-08-01T09:00:00--2026-08-01T09:30:00]',
+				'      clock: 09:00 - 09:30',
 				'- [ ] Review PR #work',
 				'- [x] Plan #work #focus',
 				'- [ ] Meeting #work/meeting #jobs',

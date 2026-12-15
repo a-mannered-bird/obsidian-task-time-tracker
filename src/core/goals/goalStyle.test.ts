@@ -32,16 +32,21 @@ import {
 import { parseTasks } from 'core/model/parser'
 import { readTagGoals } from 'core/model/tagGoals'
 
+const NOTE_DAY = new Date(2026, 7, 16)
+
 const now = new Date(2026, 7, 16, 12, 0, 0)
 
-const [run] = parseTasks([
-	'- [ ] Run',
-	'      [goal::1h]',
-	'      [goal::distance 8/10 km]',
-	'      [goal::speed /12 km/h]',
-	'      [goal::weight 81,4/<80 kg]',
-	'      [clock::2026-08-16T07:00:00--2026-08-16T07:50:00]',
-])
+const [run] = parseTasks(
+	[
+		'- [ ] Run',
+		'      goal: 1h',
+		'      goal: distance 8/10 km',
+		'      goal: speed /12 km/h',
+		'      goal: weight 81,4/<80 kg',
+		'      clock: 07:00 - 07:50',
+	],
+	NOTE_DAY
+)
 const cards = goalCards([run!], now, false, { ...NO_OTHER_NOTES, date: now })
 
 describe('metric settings', () => {
@@ -241,17 +246,17 @@ describe('done badges', () => {
 describe('goalStreak', () => {
 	const day = (date: number, lines: string[]) => ({
 		date: new Date(2026, 7, date),
-		task: parseTasks(['- [ ] Anki', ...lines])[0]!,
+		task: parseTasks(['- [ ] Anki', ...lines], new Date(2026, 7, date))[0]!,
 	})
 	const key = { taskName: 'Anki', metric: 'cards', unit: '' }
 
 	it('counts the days in a row the goal was met, back from the day', () => {
 		const occurrences = [
-			day(12, ['  [goal::cards 200/200]']),
-			day(13, ['  [goal::cards 100/200]']),
-			day(14, ['  [goal::cards 210/200]']),
-			day(15, ['  [goal::cards 200/200]']),
-			day(16, ['  [goal::cards 250/200]']),
+			day(12, ['  goal: cards 200/200']),
+			day(13, ['  goal: cards 100/200']),
+			day(14, ['  goal: cards 210/200']),
+			day(15, ['  goal: cards 200/200']),
+			day(16, ['  goal: cards 250/200']),
 		]
 		expect(
 			goalStreak(occurrences, key, new Date(2026, 7, 16), MONDAY_WEEKS)
@@ -263,16 +268,16 @@ describe('goalStreak', () => {
 
 	it('stops at a day without the task or without the goal', () => {
 		const occurrences = [
-			day(13, ['  [goal::cards 200/200]']),
-			day(15, ['  [goal::cards 200/200]']),
-			day(16, ['  [goal::cards 200/200]']),
+			day(13, ['  goal: cards 200/200']),
+			day(15, ['  goal: cards 200/200']),
+			day(16, ['  goal: cards 200/200']),
 		]
 		expect(
 			goalStreak(occurrences, key, new Date(2026, 7, 16), MONDAY_WEEKS)
 		).toBe(2)
 		expect(
 			goalStreak(
-				[day(16, ['  [goal::1h]'])],
+				[day(16, ['  goal: 1h'])],
 				key,
 				new Date(2026, 7, 16),
 				MONDAY_WEEKS
@@ -282,11 +287,11 @@ describe('goalStreak', () => {
 
 	it("skips the days without the goal when it is the goal's setting", () => {
 		const occurrences = [
-			day(10, ['  [goal::cards 100/200]']),
-			day(12, ['  [goal::cards 200/200]']),
-			day(13, ['  [goal::1h]']),
-			day(15, ['  [goal::cards 200/200]']),
-			day(16, ['  [goal::cards 200/200]']),
+			day(10, ['  goal: cards 100/200']),
+			day(12, ['  goal: cards 200/200']),
+			day(13, ['  goal: 1h']),
+			day(15, ['  goal: cards 200/200']),
+			day(16, ['  goal: cards 200/200']),
 		]
 		const at = new Date(2026, 7, 16)
 		expect(goalStreak(occurrences, key, at, MONDAY_WEEKS, true)).toBe(3)
@@ -295,11 +300,11 @@ describe('goalStreak', () => {
 
 	it('skips the days holding the goal without a target, whatever the setting', () => {
 		const occurrences = [
-			day(12, ['  [goal::cards 100/200]']),
-			day(13, ['  [goal::cards 200/200]']),
-			day(14, ['  [goal::cards 50]']),
-			day(15, ['  [goal::cards 200/200]']),
-			day(16, ['  [goal::cards 30]']),
+			day(12, ['  goal: cards 100/200']),
+			day(13, ['  goal: cards 200/200']),
+			day(14, ['  goal: cards 50']),
+			day(15, ['  goal: cards 200/200']),
+			day(16, ['  goal: cards 30']),
 		]
 		const at = new Date(2026, 7, 16)
 		expect(goalStreak(occurrences, key, at, MONDAY_WEEKS, false)).toBe(2)
@@ -310,16 +315,16 @@ describe('goalStreak', () => {
 describe('latestTarget', () => {
 	const day = (date: number, lines: string[]) => ({
 		date: new Date(2026, 7, date),
-		task: parseTasks(['- [ ] Run', ...lines])[0]!,
+		task: parseTasks(['- [ ] Run', ...lines], new Date(2026, 7, date))[0]!,
 	})
 	const key = { taskName: 'Run', metric: 'distance', unit: 'km' }
 
 	it('finds the most recent target before the day, skipping days without', () => {
 		const occurrences = [
-			day(14, ['  [goal::distance 8/<12 km]']),
-			day(12, ['  [goal::distance 5/10 km]']),
-			day(15, ['  [goal::distance 6 km]']),
-			day(16, ['  [goal::distance 3/4 km]']),
+			day(14, ['  goal: distance 8/<12 km']),
+			day(12, ['  goal: distance 5/10 km']),
+			day(15, ['  goal: distance 6 km']),
+			day(16, ['  goal: distance 3/4 km']),
 		]
 		expect(latestTarget(occurrences, key, new Date(2026, 7, 16))).toEqual({
 			target: 12,
@@ -329,8 +334,8 @@ describe('latestTarget', () => {
 
 	it('is null when the goal never had a target', () => {
 		const occurrences = [
-			day(14, ['  [goal::distance 8 km]']),
-			day(15, ['  [goal::distance 5/10 mi]']),
+			day(14, ['  goal: distance 8 km']),
+			day(15, ['  goal: distance 5/10 mi']),
 		]
 		expect(latestTarget(occurrences, key, new Date(2026, 7, 16))).toBeNull()
 	})
@@ -352,11 +357,10 @@ describe('tracker bars', () => {
 
 	it('keeps yes/no goals out of the tracker', () => {
 		const cards = goalCards(
-			parseTasks([
-				'- [ ] Evening',
-				'      [goal::pages 10/30]',
-				'      [goal::snacks /no]',
-			]),
+			parseTasks(
+				['- [ ] Evening', '      goal: pages 10/30', '      goal: snacks /no'],
+				NOTE_DAY
+			),
 			now,
 			false,
 			{ ...NO_OTHER_NOTES, date: now }
@@ -368,13 +372,16 @@ describe('tracker bars', () => {
 
 	it('hides by default the bars of totals that are one result, until shown', () => {
 		const cards = goalCards(
-			parseTasks([
-				'- [ ] Gym',
-				'      [goal::pages 10/30]',
-				'      [goal::weight 80/<78 kg]',
-				'      [goal::sprint 12/10 s]',
-				'      [goal::lift 90/100 kg]',
-			]),
+			parseTasks(
+				[
+					'- [ ] Gym',
+					'      goal: pages 10/30',
+					'      goal: weight 80/<78 kg',
+					'      goal: sprint 12/10 s',
+					'      goal: lift 90/100 kg',
+				],
+				NOTE_DAY
+			),
 			now,
 			false,
 			{ ...NO_OTHER_NOTES, date: now }
@@ -408,7 +415,7 @@ describe('tracker bars', () => {
 
 	it('gives a goal without a target no bar', () => {
 		const cards = goalCards(
-			parseTasks(['- [ ] Run', '      [goal::distance 8 km]']),
+			parseTasks(['- [ ] Run', '      goal: distance 8 km'], NOTE_DAY),
 			now,
 			false,
 			{ ...NO_OTHER_NOTES, date: now }
@@ -420,23 +427,31 @@ describe('tracker bars', () => {
 		const wednesday = new Date(2026, 7, 19, 12)
 		const monday = {
 			date: new Date(2026, 7, 17),
-			tasks: parseTasks(['- [x] Run', '  [goal::distance 12/30 km @week]']),
+			tasks: parseTasks(
+				['- [x] Run', '  goal: distance 12/30 km @week'],
+				new Date(2026, 7, 17)
+			),
 			tagGoals: [],
 		}
 		const runCards = (lines: string[]) =>
-			goalCards(parseTasks(['- [x] Run', ...lines]), wednesday, false, {
-				...NO_OTHER_NOTES,
-				notes: [monday],
-				date: wednesday,
-			})
+			goalCards(
+				parseTasks(['- [x] Run', ...lines], NOTE_DAY),
+				wednesday,
+				false,
+				{
+					...NO_OTHER_NOTES,
+					notes: [monday],
+					date: wednesday,
+				}
+			)
 
 		it("shows one bar per metric, the shortest period's, the next one when it is hidden", () => {
 			const cards = runCards([
-				'  [goal::distance 10/5 km]',
-				'  [goal::distance /30 km @week]',
-				'  [goal::distance /100 km @month]',
-				'  [goal::30m]',
-				'  [goal::5h @week]',
+				'  goal: distance 10/5 km',
+				'  goal: distance /30 km @week',
+				'  goal: distance /100 km @month',
+				'  goal: 30m',
+				'  goal: 5h @week',
 			])
 			const shown = (hidden: GoalKey[]) =>
 				trackerGoals(cards, hidden.map(hide), {}).map(({ card, longer }) => [
@@ -458,8 +473,8 @@ describe('tracker bars', () => {
 
 		it('tells the longer periods in the tooltip', () => {
 			const cards = runCards([
-				'  [goal::distance 10/5 km]',
-				'  [goal::distance /30 km @week]',
+				'  goal: distance 10/5 km',
+				'  goal: distance /30 km @week',
 			])
 			const { card, longer } = trackerGoals(cards, [], {})[0]!
 			expect(describeGoalBar(card, longer)).toBe(
@@ -468,7 +483,7 @@ describe('tracker bars', () => {
 		})
 
 		it("starts a period's bar with the day", () => {
-			const cards = runCards(['  [goal::distance 10/30 km @week]'])
+			const cards = runCards(['  goal: distance 10/30 km @week'])
 			const { card } = trackerGoals(cards, [], {})[0]!
 			expect(describeGoalBar(card, [])).toBe(
 				'distance · today 10 km · this week 22 / 30 km · 73%'
@@ -480,7 +495,10 @@ describe('tracker bars', () => {
 describe('goalStreak of a period goal', () => {
 	const day = (month: number, date: number, lines: string[]) => ({
 		date: new Date(2026, month - 1, date),
-		task: parseTasks(['- [ ] Run', ...lines])[0]!,
+		task: parseTasks(
+			['- [ ] Run', ...lines],
+			new Date(2026, month - 1, date)
+		)[0]!,
 	})
 	const key: GoalKey = {
 		taskName: 'Run',
@@ -490,12 +508,12 @@ describe('goalStreak of a period goal', () => {
 	}
 	// Weeks of 3, 10 and 17 August 2026 met; the week of 27 July missed.
 	const occurrences = [
-		day(7, 27, ['  [goal::distance 5/30 km @week]']),
-		day(8, 3, ['  [goal::distance 30/30 km @week]']),
-		day(8, 4, ['  [goal::distance 2/30 km @week]']),
-		day(8, 10, ['  [goal::distance 18/30 km @week]']),
-		day(8, 13, ['  [goal::distance 12/30 km @week]']),
-		day(8, 17, ['  [goal::distance 31/30 km @week]']),
+		day(7, 27, ['  goal: distance 5/30 km @week']),
+		day(8, 3, ['  goal: distance 30/30 km @week']),
+		day(8, 4, ['  goal: distance 2/30 km @week']),
+		day(8, 10, ['  goal: distance 18/30 km @week']),
+		day(8, 13, ['  goal: distance 12/30 km @week']),
+		day(8, 17, ['  goal: distance 31/30 km @week']),
 	]
 
 	it('counts the weeks in a row met, each judged on all its days', () => {
@@ -508,7 +526,7 @@ describe('goalStreak of a period goal', () => {
 	it('lets the running week count once met, and never end the streak', () => {
 		const running = [
 			...occurrences.slice(0, -1),
-			day(8, 17, ['  [goal::distance 4/30 km @week]']),
+			day(8, 17, ['  goal: distance 4/30 km @week']),
 		]
 		expect(goalStreak(running, key, new Date(2026, 7, 19), MONDAY_WEEKS)).toBe(
 			2
@@ -527,7 +545,7 @@ describe('goalStreak of a period goal', () => {
 	it('judges a week by its latest target', () => {
 		const raised = [
 			...occurrences,
-			day(8, 14, ['  [goal::distance /40 km @week]']),
+			day(8, 14, ['  goal: distance /40 km @week']),
 		]
 		// 30 km in the week of the 10th falls short of the 40 set on Friday.
 		expect(goalStreak(raised, key, new Date(2026, 7, 19), MONDAY_WEEKS)).toBe(1)
@@ -537,10 +555,13 @@ describe('goalStreak of a period goal', () => {
 describe('tagGoalStreak', () => {
 	const note = (date: number, minutes: number, goal = '#work 2h') => ({
 		date: new Date(2026, 7, date),
-		tasks: parseTasks([
-			'- [ ] Write #work',
-			`      [clock::2026-08-${date}T08:00:00--2026-08-${date}T${String(8 + Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}:00]`,
-		]),
+		tasks: parseTasks(
+			[
+				'- [ ] Write #work',
+				`      clock: 08:00 - ${String(8 + Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`,
+			],
+			new Date(2026, 7, date)
+		),
 		tagGoals: readTagGoals([goal]),
 	})
 

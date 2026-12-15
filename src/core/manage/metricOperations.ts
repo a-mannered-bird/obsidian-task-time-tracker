@@ -14,7 +14,7 @@ import {
 	planGoalMerge,
 	type AggregationRuleOf,
 } from 'core/model/goals'
-import { getIndent, parseTasks } from 'core/model/parser'
+import { getIndent, parseTaskBlocks } from 'core/model/parser'
 import { NOTICE_ICON } from 'core/model/noticeText'
 import type { VaultTaskIndex } from 'core/index/vaultTaskIndex'
 
@@ -68,9 +68,7 @@ export function metricNameProblem(name: string): string | null {
 	if (!trimmed) return 'Write a goal name'
 	if (trimmed === TIME_GOAL_LABEL)
 		return `"${TIME_GOAL_LABEL}" names the time goals`
-	const problem = 'A goal name cannot contain a colon, a slash or brackets'
-	// Brackets would end the `[goal::…]` field early; the parser never sees them.
-	if (/[[\]]/.test(trimmed)) return problem
+	const problem = 'A goal name cannot contain a colon or a slash'
 	// A yes/no goal's answer would be read from the name: `say no /yes`.
 	if (/(^|\s)(yes|no)$/i.test(trimmed))
 		return 'A goal name cannot end with yes or no'
@@ -99,8 +97,7 @@ export function metricNameProblem(name: string): string | null {
 export function unitProblem(unit: string): string | null {
 	const trimmed = unit.trim()
 	const problem =
-		'A unit cannot start with a digit, a slash or <, end with a period like @week, nor hold brackets'
-	if (/[[\]]/.test(trimmed)) return problem
+		'A unit cannot start with a digit, a slash or <, nor end with a period like @week'
 	const sample: Goal = {
 		kind: 'metric',
 		metric: 'm',
@@ -127,7 +124,7 @@ export function editMetricsInNote(
 	const lines = content.split('\n')
 	const edits: GoalLineEdit[] = []
 	let combinedGoalLines = 0
-	for (const task of parseTasks(lines)) {
+	for (const task of parseTaskBlocks(lines)) {
 		const plan = planTask(task, operation)
 		edits.push(...plan.edits)
 		combinedGoalLines += plan.combinedGoalLines
@@ -158,7 +155,10 @@ export function editMetricsInNote(
 	}
 }
 
-function planTask(task: Task, operation: MetricOperation): TaskPlan {
+function planTask(
+	task: Pick<Task, 'goals'>,
+	operation: MetricOperation
+): TaskPlan {
 	switch (operation.kind) {
 		case 'consolidate': {
 			const { sources, target, ruleOf } = operation

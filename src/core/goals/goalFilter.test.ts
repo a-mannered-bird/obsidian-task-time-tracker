@@ -5,21 +5,27 @@ import { readTagGoals } from 'core/model/tagGoals'
 import { goalCards, goalSuggestions, tagGoalCards } from './goalCards'
 import { filterGoals } from './goalFilter'
 
+const NOTE_DAY = new Date(2026, 7, 16)
+
 describe('filterGoals', () => {
 	const now = new Date(2026, 7, 16, 12, 0, 0)
-	const tasks = parseTasks([
-		'- [ ] Run #sport #outdoor',
-		'      [goal::distance 8/10 km]',
-		'      [goal::distance /30 km @week]',
-		'- [ ] Deep work #work',
-		'      [goal::3h]',
-		'- [ ] Gym #workout',
-		'      [goal::sets /12]',
-		'- [ ] Learn guitar',
-		'      [goal::songs /20 @year]',
-		'- [ ] Swim #sport',
-	])
-	const laps = parseTasks(['- [ ] Swim', '      [goal::laps /20]'])[0]!.goals
+	const tasks = parseTasks(
+		[
+			'- [ ] Run #sport #outdoor',
+			'      goal: distance 8/10 km',
+			'      goal: distance /30 km @week',
+			'- [ ] Deep work #work',
+			'      goal: 3h',
+			'- [ ] Gym #workout',
+			'      goal: sets /12',
+			'- [ ] Learn guitar',
+			'      goal: songs /20 @year',
+			'- [ ] Swim #sport',
+		],
+		NOTE_DAY
+	)
+	const laps = parseTasks(['- [ ] Swim', '      goal: laps /20'], NOTE_DAY)[0]!
+		.goals
 	const context = { ...NO_OTHER_NOTES, date: now }
 	const goals = {
 		cards: goalCards(tasks, now, false, context),

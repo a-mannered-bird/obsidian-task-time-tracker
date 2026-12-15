@@ -2,6 +2,7 @@ import type { DailyLog } from 'core/notes/dailyLogs'
 import { lacksDayEnd } from 'core/tracking/dayBoundaries'
 import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import type { OvernightClock } from 'core/tracking/overnight'
+import { settleEnd } from 'core/model/clockLine'
 import { describeRetime } from 'core/tracking/handOff'
 import { retimeClock } from 'core/tracking/timeline'
 import { staleStopDefault } from 'core/tracking/tracker'
@@ -37,11 +38,12 @@ async function endClockAt(
 	key: ClockKey,
 	at: Date
 ): Promise<boolean> {
-	const times = { start: key.start, end: at }
+	// As the note will hold them: Change finds the clock again by its times.
+	const times = settleEnd(key.start, at)
 	const edit = plugin.history.begin()
 	const recorder = recordWrites(noteIo(plugin, log.file, edit))
-	const outcome = await rewriteNote(recorder.io, (content) =>
-		retimeClock(content, key, times)
+	const outcome = await rewriteNote(recorder.io, (content, day) =>
+		retimeClock(content, day, key, times)
 	)
 	const write = recorder.written()
 	if (!wrote(outcome) || !write) return outcome === 'unchanged'
@@ -50,7 +52,7 @@ async function endClockAt(
 		times,
 		stopContext(plugin, log.file.path, write.after)
 	)
-	const ended = { ...key, end: at }
+	const ended = { ...key, ...times }
 	showUndoNotice(plugin, edit, message, [
 		{ label: 'Change', run: () => void promptEnd(plugin, log, ended) },
 	])
@@ -66,7 +68,7 @@ export async function promptDayEndWhenOver(
 	log: DailyLog
 ): Promise<void> {
 	const content = await readNoteContent(plugin, log.file)
-	if (!lacksDayEnd(content)) return
+	if (!lacksDayEnd(content, log.date)) return
 	const { date, file } = log
 	await promptDayMark(plugin, { date, path: file.path, file }, 'end', {
 		past: true,

@@ -53,8 +53,8 @@ const LABEL: Record<DayMark, string> = {
 	end: `${NOTICE_ICON.dayEnd} End of day`,
 }
 
-function tasksOf(content: string): Task[] {
-	return parseTasks(content.split('\n'))
+function tasksOf(content: string, day: Date): Task[] {
+	return parseTasks(content.split('\n'), day)
 }
 
 function markOf(content: string, mark: DayMark): Date | null {
@@ -81,10 +81,14 @@ function withMark(content: string, mark: DayMark, at: Date): RecordedMark {
  * clock's start, which the start of day may not come after. Null when the
  * write does not start the day.
  */
-export function firstClockOfDay(before: string, after: string): Date | null {
+export function firstClockOfDay(
+	before: string,
+	after: string,
+	day: Date
+): Date | null {
 	if (markOf(after, 'start')) return null
-	if (tasksOf(before).some((task) => task.clocks.length > 0)) return null
-	return firstClockStart(after)
+	if (tasksOf(before, day).some((task) => task.clocks.length > 0)) return null
+	return firstClockStart(after, day)
 }
 
 /** `content` with its start of day set to `at`. */
@@ -96,12 +100,14 @@ export function withDayStart(content: string, at: Date): string {
  * Whether a note whose clocks all stopped still needs its end of day: no
  * clock runs and none is recorded.
  */
-export function lacksDayEnd(content: string): boolean {
-	return !tasksOf(content).some(isRunning) && markOf(content, 'end') === null
+export function lacksDayEnd(content: string, day: Date): boolean {
+	return (
+		!tasksOf(content, day).some(isRunning) && markOf(content, 'end') === null
+	)
 }
 
-function firstClockStart(content: string): Date | null {
-	const starts = tasksOf(content).flatMap((task) =>
+function firstClockStart(content: string, day: Date): Date | null {
+	const starts = tasksOf(content, day).flatMap((task) =>
 		task.clocks.map((clock) => clock.start.valueOf())
 	)
 	return starts.length > 0 ? new Date(Math.min(...starts)) : null
@@ -114,14 +120,15 @@ function firstClockStart(content: string): Date | null {
  */
 export function keepDayStartOnFirstClock(
 	before: string,
-	after: string
+	after: string,
+	day: Date
 ): string {
 	const dayStart = markOf(before, 'start')
-	const first = firstClockStart(before)
+	const first = firstClockStart(before, day)
 	if (!dayStart || !first || dayStart.valueOf() !== first.valueOf()) {
 		return after
 	}
-	const moved = firstClockStart(after)
+	const moved = firstClockStart(after, day)
 	if (!moved || moved.valueOf() === dayStart.valueOf()) return after
 	return withMark(after, 'start', moved).content
 }

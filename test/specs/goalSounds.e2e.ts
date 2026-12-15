@@ -67,10 +67,7 @@ async function setUpGoal() {
 	await obsidianPage.write('Ding.mp3', clip)
 	await obsidianPage.write('Bell.mp3', clip)
 	await obsidianPage.write('Long.mp3', longClip)
-	await obsidianPage.write(
-		today.path,
-		'- [ ] Read\n      [goal::pages 10/30]\n'
-	)
+	await obsidianPage.write(today.path, '- [ ] Read\n      goal: pages 10/30\n')
 	await obsidianPage.openFile(today.path)
 	await openDailyView('Goals')
 }
@@ -168,7 +165,7 @@ describe('goal sounds', function () {
 		})
 		await obsidianPage.write(
 			today.path,
-			'- [ ] Read\n      [goal::pages 10/30]\n'
+			'- [ ] Read\n      goal: pages 10/30\n'
 		)
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Goals')

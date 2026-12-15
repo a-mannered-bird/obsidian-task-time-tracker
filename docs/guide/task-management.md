@@ -67,6 +67,7 @@ These operations rewrite many notes at once, so they work differently from the r
 - **Type the name to confirm** a merge or a delete (the number of items when several are selected).
 - **No undo.** Vault-wide changes are not in the [undo history](undo-redo.md). Obsidian's core **File recovery** plugin keeps snapshots of your notes if you need to go back.
 - **Obsidian waits while notes are rewritten.** When it takes more than a moment, a screen counts the notes done and blocks the window until the last one, with tips to read meanwhile (browse them with the arrows or the ← and → keys). It cannot be stopped halfway, which would leave some notes changed and others not. Keep Obsidian open until it says it is done; if you quit anyway, the plugin asks Obsidian to finish first. Once done, the screen stays until you close it, so you can finish reading a tip.
+- **What you wrote stays.** Your own bullets and text under a task follow it when it is merged into another one. When the task is deleted, they stay in the note, under its name turned into a plain bullet.
 - **Each note is written on its own.** A note that fails is skipped and listed at the end, and running the operation again finishes the job without doing anything twice.
 
 ![The screen of a rename under way: an hourglass building up, 5 of 8 notes done, and a tip](../assets/vault-run.png)
@@ -82,9 +83,10 @@ The Issues column flags what looks wrong, and **Issues only** keeps the rows tha
 | Tags differ between notes              | The task carries different tags on different days: change its tags.                                                         |
 | Overlapping clocks                     | Two clocks of the same task overlap, so the time counts twice: preview and join them.                                       |
 | Clock ending before it starts          | Its times are wrong, so it counts no time: show it.                                                                         |
+| Clock line not understood              | A `clock:` line the plugin cannot read, so it counts no time: open the line.                                                |
 | Clock still running in a past note     | A clock was never stopped: show it. A note counts as past once a later note exists, or a whole day after its own day ended. |
 | Clock outside the start and end of day | The clock belongs to another day, or its times are wrong: show it.                                                          |
-| Goal line not understood               | A `[goal::…]` line the plugin cannot read: open the line.                                                                   |
+| Goal line not understood               | A `goal:` line the plugin cannot read: open the line.                                                                       |
 | Goal written with several units        | The same goal written in `km` one day, `mi` another.                                                                        |
 | Tag close to another tag               | Probably a typo of another tag: merge them.                                                                                 |
 | Goal close to another goal             | Probably a typo of another metric: merge them.                                                                              |

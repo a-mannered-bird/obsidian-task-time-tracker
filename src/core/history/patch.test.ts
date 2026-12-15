@@ -8,7 +8,7 @@ const before = lines(
 	'day_start: 2026-11-30T08:00:00',
 	'---',
 	'- [ ] Email #work',
-	'  - [clock::2026-11-30T09:00:00--]',
+	'      clock: 09:00 - now',
 	'- [ ] Deep work #work',
 	'',
 	'Notes of the day'
@@ -18,9 +18,9 @@ const after = lines(
 	'day_start: 2026-11-30T08:00:00',
 	'---',
 	'- [ ] Email #work',
-	'  - [clock::2026-11-30T09:00:00--2026-11-30T10:42:00]',
+	'      clock: 09:00 - 10:42',
 	'- [ ] Deep work #work',
-	'  - [clock::2026-11-30T10:42:00--]',
+	'      clock: 10:42 - now',
 	'',
 	'Notes of the day'
 )
@@ -56,7 +56,7 @@ describe('applyPatch', () => {
 				'day_start: 2026-11-30T08:00:00',
 				'---',
 				'- [ ] Email #work',
-				'  - [clock::2026-11-30T09:00:00--]',
+				'      clock: 09:00 - now',
 				'- [x] Deep work #work',
 				'',
 				'Notes of the day'
@@ -66,7 +66,7 @@ describe('applyPatch', () => {
 
 	it('refuses once a line it changed was edited since', () => {
 		const patch = makePatch(before, after)
-		const edited = after.replace('T10:42:00--]', 'T10:45:00--]')
+		const edited = after.replace('10:42 - now', '10:45 - now')
 		expect(applyPatch(edited, patch, 'reverse')).toBeNull()
 	})
 
@@ -76,47 +76,53 @@ describe('applyPatch', () => {
 			'- [ ] A',
 			'- [ ] B',
 			'- [ ] A',
-			'  - [clock::x--y]',
+			'      clock: x - y',
 			'- [ ] C'
 		)
 		const patch = makePatch(original, written)
 		const edited = lines(
 			'- [ ] A',
-			'  - [clock::x--y]',
+			'      clock: x - y',
 			'- [ ] B',
 			'- [ ] A',
-			'  - [clock::x--y]',
+			'      clock: x - y',
 			'- [ ] C'
 		)
 		expect(applyPatch(edited, patch, 'reverse')).toBe(
-			lines('- [ ] A', '  - [clock::x--y]', '- [ ] B', '- [ ] A', '- [ ] C')
+			lines('- [ ] A', '      clock: x - y', '- [ ] B', '- [ ] A', '- [ ] C')
 		)
 	})
 
 	it('puts back a removed line between its neighbours', () => {
 		const original = lines(
 			'- [ ] A',
-			'  - [clock::1--2]',
-			'  - [clock::3--4]',
+			'      clock: 1 - 2',
+			'      clock: 3 - 4',
 			'- [ ] B'
 		)
-		const written = lines('- [ ] A', '  - [clock::3--4]', '- [ ] B')
+		const written = lines('- [ ] A', '      clock: 3 - 4', '- [ ] B')
 		const patch = makePatch(original, written)
-		const edited = lines('Intro', '', '- [ ] A', '  - [clock::3--4]', '- [ ] B')
+		const edited = lines(
+			'Intro',
+			'',
+			'- [ ] A',
+			'      clock: 3 - 4',
+			'- [ ] B'
+		)
 		expect(applyPatch(edited, patch, 'reverse')).toBe(
 			lines(
 				'Intro',
 				'',
 				'- [ ] A',
-				'  - [clock::1--2]',
-				'  - [clock::3--4]',
+				'      clock: 1 - 2',
+				'      clock: 3 - 4',
 				'- [ ] B'
 			)
 		)
 	})
 
 	it('refuses to put back a line once nothing around it is left', () => {
-		const original = lines('- [ ] A', '  - [clock::1--2]', '- [ ] B')
+		const original = lines('- [ ] A', '      clock: 1 - 2', '- [ ] B')
 		const written = lines('- [ ] A', '- [ ] B')
 		const patch = makePatch(original, written)
 		expect(applyPatch(lines('- [ ] C'), patch, 'reverse')).toBeNull()
@@ -134,9 +140,9 @@ describe('applyPatch', () => {
 	})
 
 	it('empties a note back to the template it was created with', () => {
-		const patch = makePatch('', lines('- [ ] Email', '  - [clock::1--]'))
+		const patch = makePatch('', lines('- [ ] Email', '      clock: 1 - now'))
 		expect(
-			applyPatch(lines('- [ ] Email', '  - [clock::1--]'), patch, 'reverse')
+			applyPatch(lines('- [ ] Email', '      clock: 1 - now'), patch, 'reverse')
 		).toBe('')
 	})
 })

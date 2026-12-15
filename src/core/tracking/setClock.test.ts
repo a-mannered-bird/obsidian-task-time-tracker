@@ -7,18 +7,23 @@ import {
 	parseClockTimes,
 } from './setClock'
 
+const NOTE_DAY = new Date(2026, 10, 23)
+
 const day = new Date(2026, 10, 23)
 const at = (hours: number, minutes: number) =>
 	new Date(2026, 10, 23, hours, minutes)
 
 describe('defaultClockTimes', () => {
 	it("starts where the note's last clock ended, whichever task it was", () => {
-		const tasks = parseTasks([
-			'- [x] Email',
-			'      [clock::2026-11-23T09:00:00--2026-11-23T11:20:00]',
-			'- [ ] Chores',
-			'      [clock::2026-11-23T08:00:00--2026-11-23T08:45:00]',
-		])
+		const tasks = parseTasks(
+			[
+				'- [x] Email',
+				'      clock: 09:00 - 11:20',
+				'- [ ] Chores',
+				'      clock: 08:00 - 08:45',
+			],
+			NOTE_DAY
+		)
 		expect(defaultClockTimes(tasks, day, at(7, 0))).toEqual({
 			start: at(11, 20),
 			end: at(11, 50),
@@ -26,10 +31,10 @@ describe('defaultClockTimes', () => {
 	})
 
 	it('starts at the start of day when the note has no finished clock', () => {
-		const tasks = parseTasks([
-			'- [ ] Email',
-			'      [clock::2026-11-23T10:00:00]',
-		])
+		const tasks = parseTasks(
+			['- [ ] Email', '      clock: 10:00 - now'],
+			NOTE_DAY
+		)
 		expect(defaultClockTimes(tasks, day, at(7, 15))).toEqual({
 			start: at(7, 15),
 			end: at(7, 45),
@@ -44,18 +49,18 @@ describe('defaultClockTimes', () => {
 	})
 
 	it('ignores a clock ending past midnight, which the fields cannot hold', () => {
-		const tasks = parseTasks([
-			'- [x] Movie',
-			'      [clock::2026-11-23T22:00:00--2026-11-24T00:30:00]',
-		])
+		const tasks = parseTasks(
+			['- [x] Movie', '      clock: 22:00 - 00:30'],
+			NOTE_DAY
+		)
 		expect(defaultClockTimes(tasks, day, at(7, 0)).start).toEqual(at(7, 0))
 	})
 
 	it('ends on the next day when the half hour runs past midnight', () => {
-		const tasks = parseTasks([
-			'- [x] Reading',
-			'      [clock::2026-11-23T22:00:00--2026-11-23T23:40:00]',
-		])
+		const tasks = parseTasks(
+			['- [x] Reading', '      clock: 22:00 - 23:40'],
+			NOTE_DAY
+		)
 		expect(defaultClockTimes(tasks, day, null)).toEqual({
 			start: at(23, 40),
 			end: new Date(2026, 10, 24, 0, 10),
@@ -64,11 +69,10 @@ describe('defaultClockTimes', () => {
 })
 
 describe('parseClockTimes', () => {
-	const clocks = parseTasks([
-		'- [x] Email',
-		'      [clock::2026-11-23T09:00:00--2026-11-23T10:00:00]',
-		'      [clock::2026-11-23T15:00:00]',
-	])[0]!.clocks
+	const clocks = parseTasks(
+		['- [x] Email', '      clock: 09:00 - 10:00', '      clock: 15:00 - now'],
+		NOTE_DAY
+	)[0]!.clocks
 
 	it("places both times on the note's day", () => {
 		expect(parseClockTimes('10:00', '10:45', day, clocks)).toEqual({

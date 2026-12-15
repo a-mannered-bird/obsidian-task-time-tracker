@@ -14,7 +14,8 @@ export type CompletionPlan = {
 	/**
 	 * Tasks without any clock or note but with goal lines: often done without
 	 * a clock, so they are kept unless the user picks them (see withRemovals).
-	 * Unclocked tasks with a note are in no list: always kept, nothing to ask.
+	 * Unclocked tasks with a note, or whose only clock lines cannot be read,
+	 * are in no list: always kept, nothing to ask.
 	 */
 	withGoals: Task[]
 }
@@ -22,7 +23,10 @@ export type CompletionPlan = {
 export function planCompletion(note: TaskNote): CompletionPlan {
 	const tasks = note.tasks
 	const unclocked = tasks.filter(
-		(task) => task.clocks.length === 0 && task.noteFields.length === 0
+		(task) =>
+			task.clocks.length === 0 &&
+			task.malformedClocks.length === 0 &&
+			task.noteFields.length === 0
 	)
 	return {
 		toClose: tasks.filter(isRunning),
@@ -104,7 +108,10 @@ export function applyCompletion(
 	}
 	for (const task of plan.toRemove) {
 		const fresh = note.tasks.find(
-			(t) => t.name === task.name && t.clocks.length === 0
+			(t) =>
+				t.name === task.name &&
+				t.clocks.length === 0 &&
+				t.malformedClocks.length === 0
 		)
 		if (fresh) note.removeTask(fresh)
 	}

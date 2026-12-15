@@ -82,7 +82,7 @@ const NOTE = [
 	'- [ ] Chores',
 	'- [ ] Email',
 	'- [ ] Run',
-	'      [goal::distance 8/12 km]',
+	'      goal: distance 8/12 km',
 ]
 
 describe('undo and redo', function () {
@@ -118,7 +118,7 @@ describe('undo and redo', function () {
 		const stepped = await waitForChange(switched)
 		await press(increase)
 		const steppedTwice = await waitForChange(stepped)
-		assert.ok(steppedTwice.includes('[goal::distance 10/12 km]'))
+		assert.ok(steppedTwice.includes('goal: distance 10/12 km'))
 		await expect(undoButton()).toHaveAttribute(
 			'aria-label',
 			'Undo: recorded "Run" · distance 10/12 km'
@@ -204,7 +204,7 @@ describe('undo and redo', function () {
 		// once it is cleared, writing that as an edit of its own.
 		await browser.keys(['9', 'Enter'])
 		const recorded = await waitForChange(original)
-		assert.ok(recorded.includes('[goal::distance 9/12 km]'))
+		assert.ok(recorded.includes('goal: distance 9/12 km'))
 		await pressUndoKeys()
 		await expectNote(original)
 		await expect(result).toHaveValue('8')
@@ -268,8 +268,8 @@ describe('undo and redo', function () {
 
 		// The clock line the start wrote is edited by hand.
 		const edited = started.replace(
-			/\[clock::(\S+)T\d\d:\d\d:\d\d\]/,
-			'[clock::$1T00:05:00]'
+			/clock: \d\d:\d\d - now/,
+			'clock: 00:05 - now'
 		)
 		assert.notStrictEqual(edited, started)
 		await obsidianPage.write(today.path, edited)

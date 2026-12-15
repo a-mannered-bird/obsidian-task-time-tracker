@@ -24,7 +24,7 @@ function stamp(date: Date): string {
 
 /** A past day's clock, from times of day: `clock('09:00', '10:30')`. */
 function pastClock(date: Date, start: string, end: string): string {
-	return `      [clock::${day(date)}T${start}:00--${day(date)}T${end}:00]`
+	return `      clock: ${start} - ${end}`
 }
 
 /**
@@ -37,20 +37,20 @@ const PAST_DAYS: { start: string; end: string; lines: string[] }[] = [
 		end: '22:40',
 		lines: [
 			'- [x] Run #sport',
-			'      [goal::distance 8/10 km]',
-			'      [goal::stretching yes/yes]',
+			'      goal: distance 8/10 km',
+			'      goal: stretching yes/yes',
 			'{c 07:20 08:10}',
 			'- [x] Deep work #work',
-			'      [goal::3h]',
+			'      goal: 3h',
 			'{c 08:45 10:30}',
 			'{c 14:00 15:40}',
 			'- [x] Email #work #admin',
-			'      [goal::<30m]',
+			'      goal: <30m',
 			'{c 10:30 10:55}',
 			'- [x] Team meeting #work',
 			'{c 11:00 12:00}',
 			'- [x] Reading #leisure',
-			'      [goal::pages 30/30]',
+			'      goal: pages 30/30',
 			'{c 21:00 21:50}',
 		],
 	},
@@ -59,14 +59,14 @@ const PAST_DAYS: { start: string; end: string; lines: string[] }[] = [
 		end: '23:10',
 		lines: [
 			'- [x] Deep work #work',
-			'      [goal::3h]',
+			'      goal: 3h',
 			'{c 09:00 11:45}',
 			'{c 13:30 14:15}',
 			'- [x] Email #work #admin',
-			'      [goal::<30m]',
+			'      goal: <30m',
 			'{c 11:45 12:20}',
 			'- [x] Spanish lesson #learning',
-			'      [goal::words 20/20]',
+			'      goal: words 20/20',
 			'{c 18:00 18:45}',
 			'- [x] Cooking #home',
 			'{c 19:00 19:50}',
@@ -77,11 +77,11 @@ const PAST_DAYS: { start: string; end: string; lines: string[] }[] = [
 		end: '22:15',
 		lines: [
 			'- [x] Run #sport',
-			'      [goal::distance 10/10 km]',
-			'      [goal::stretching yes/yes]',
+			'      goal: distance 10/10 km',
+			'      goal: stretching yes/yes',
 			'{c 07:00 08:05}',
 			'- [x] Deep work #work',
-			'      [goal::3h]',
+			'      goal: 3h',
 			'{c 08:30 10:00}',
 			'{c 15:00 16:45}',
 			'- [x] Team meeting #work',
@@ -89,7 +89,7 @@ const PAST_DAYS: { start: string; end: string; lines: string[] }[] = [
 			'- [x] Emial #work',
 			'{c 11:15 11:30}',
 			'- [x] Reading #leisure',
-			'      [goal::pages 30/30]',
+			'      goal: pages 30/30',
 			'{c 21:15 21:55}',
 		],
 	},
@@ -100,13 +100,13 @@ const PAST_DAYS: { start: string; end: string; lines: string[] }[] = [
 			'- [x] Cooking #home',
 			'{c 11:30 13:00}',
 			'- [x] Reading #leisure',
-			'      [goal::pages 22/30]',
+			'      goal: pages 22/30',
 			'{c 15:00 16:30}',
 			'- [x] Spanish lesson #learning',
-			'      [goal::words 15/20]',
+			'      goal: words 15/20',
 			'{c 17:00 17:40}',
 			'- [x] Run #sport',
-			'      [goal::distance 12/10 km]',
+			'      goal: distance 12/10 km',
 			'{c 09:10 10:20}',
 		],
 	},
@@ -132,8 +132,9 @@ function todayNote(now: Date): string {
 	// Round times read better in the screenshots than 10:37.
 	const anchor = Math.floor(now.getTime() / 300_000) * 300_000
 	const ago = (minutes: number) => stamp(new Date(anchor - minutes * 60_000))
+	const time = (minutes: number) => ago(minutes).slice(11, 16)
 	const clock = (from: number, to: number) =>
-		`      [clock::${ago(from)}--${ago(to)}]`
+		`      clock: ${time(from)} - ${time(to)}`
 	return [
 		'---',
 		`day_start: ${ago(380)}`,
@@ -143,29 +144,29 @@ function todayNote(now: Date): string {
 		'---',
 		'',
 		'- [x] Run #sport',
-		'      [goal::distance 10/10 km]',
-		'      [goal::stretching yes/yes]',
+		'      goal: distance 10/10 km',
+		'      goal: stretching yes/yes',
 		// Its week adds up the runs of the past days.
-		'      [goal::distance /30 km @week]',
-		'      [note::Felt light, new shoes]',
+		'      goal: distance /30 km @week',
+		'      note: Felt light, new shoes',
 		clock(365, 300),
 		// No goal today: the one of its past days shows as a suggestion.
 		'- [ ] Deep work #work',
 		clock(285, 180),
-		`      [clock::${ago(40)}]`,
+		`      clock: ${time(40)} - now`,
 		'- [x] Email #work #admin',
-		'      [goal::<30m]',
+		'      goal: <30m',
 		clock(180, 165),
 		clock(140, 128),
 		'- [x] Team meeting #work',
 		clock(160, 110),
 		'- [ ] Spanish lesson #learning',
-		'      [goal::words 12/20]',
+		'      goal: words 12/20',
 		clock(100, 70),
 		'- [ ] Reading #leisure',
-		'      [goal::pages 18/30]',
+		'      goal: pages 18/30',
 		'- [ ] Cooking #home',
-		'      [goal::takeaway /no]',
+		'      goal: takeaway /no',
 		'',
 	].join('\n')
 }

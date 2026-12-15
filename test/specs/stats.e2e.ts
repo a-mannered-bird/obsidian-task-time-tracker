@@ -16,11 +16,7 @@ const statsNote = (options: string[]) =>
 	['# Stats', '', '```task-stats', ...options, '```', ''].join('\n')
 
 const clockedTaskA = (day: string, end: string) =>
-	[
-		'- [ ] Task A #project',
-		`      [clock::${day}T09:00:00--${day}T${end}:00]`,
-		'',
-	].join('\n')
+	['- [ ] Task A #project', `      clock: 09:00 - ${end}`, ''].join('\n')
 
 /** One `toHaveText` per cell: the name cell's swatch breaks the row's text. */
 async function expectRow(row: ChainablePromiseElement, cells: string[]) {
@@ -155,8 +151,8 @@ describe('task-stats block', function () {
 		const run = (day: string, end: string, goals: string[]) =>
 			[
 				'- [x] Run',
-				...goals.map((goal) => `      [goal::${goal}]`),
-				`      [clock::${day}T07:00:00--${day}T${end}:00]`,
+				...goals.map((goal) => `      goal: ${goal}`),
+				`      clock: 07:00 - ${end}`,
 				'',
 			].join('\n')
 		await obsidianPage.write(
@@ -254,10 +250,10 @@ describe('task-stats block', function () {
 			'2026-07-27.md',
 			[
 				'- [x] Run',
-				'      [goal::distance 10/10 km]',
-				'      [goal::laps 4/4]',
+				'      goal: distance 10/10 km',
+				'      goal: laps 4/4',
 				'- [x] Read',
-				'      [goal::pages 12/30]',
+				'      goal: pages 12/30',
 				'',
 			].join('\n')
 		)

@@ -13,6 +13,8 @@ import {
 	type TagGoalKey,
 } from './tagGoals'
 
+const NOTE_DAY = new Date(2026, 7, 16)
+
 describe('parseTagGoal', () => {
 	it('reads a tag and a time, < for at most', () => {
 		expect(parseTagGoal('#work 6h')).toEqual({
@@ -86,11 +88,11 @@ const note = [
 	'  - "#work 30h @week"',
 	'---',
 	'- [ ] Write #work',
-	'      [clock::2026-08-16T09:00:00--2026-08-16T11:00:00]',
+	'      clock: 09:00 - 11:00',
 	'- [ ] Email #work #admin',
-	'      [clock::2026-08-16T10:30:00--2026-08-16T11:30:00]',
+	'      clock: 10:30 - 11:30',
 	'- [ ] Guitar #leisure',
-	'      [clock::2026-08-16T20:00:00]',
+	'      clock: 20:00 - now',
 ].join('\n')
 
 describe('tag goal edits', () => {
@@ -134,7 +136,7 @@ describe('tag goal edits', () => {
 
 describe('tagCoveredMinutes', () => {
 	it("unions the tag's tasks' clocks, a running one up to now", () => {
-		const tasks = parseTasks(note.split('\n'))
+		const tasks = parseTasks(note.split('\n'), NOTE_DAY)
 		const now = new Date(2026, 7, 16, 20, 45)
 		// 09:00–11:00 and 10:30–11:30 overlap: 2h30m covered, not 3h.
 		expect(tagCoveredMinutes(tasks, '#work', now)).toBe(150)

@@ -2,58 +2,39 @@ import type { NoteFieldLine } from 'core/model/types/tasks'
 import { NOTICE_ICON, noticeTask } from './noticeText'
 
 /**
- * The `[note::…]` line of a task: what the user wrote about the task on that
- * day. Named "note field" in code, as "note" alone already means the daily
- * note the task lives in.
+ * The `note:` lines of a task: what the user wrote about the task on that
+ * day, one per line of text. Named "note field" in code, as "note" alone
+ * already means the daily note the task lives in.
  */
 export const NOTE_KEY = 'note'
 
-/** Greedy up to the last `]`, so a wikilink closing the text stays whole. */
-const NOTE_LINE = new RegExp(String.raw`^\s*\[${NOTE_KEY}::(.*)\]\s*$`)
-
-const LINE_BREAK = /<br\s*\/?>/i
-const WRITTEN_BREAK = '<br>'
-
-/** The written text of a note line, or null when the line is not one. */
-export function readNoteLine(line: string): string | null {
-	return NOTE_LINE.exec(line)?.[1] ?? null
-}
-
 /**
- * Text typed in the note modal, as written in the field: one line, breaks as
- * `<br>`, blank lines at the start and end dropped. Null when nothing is left.
+ * Text typed in the note modal, as the text of each `note:` line, blank
+ * lines at the start and end dropped. Null when nothing is left.
  */
-export function encodeNoteText(text: string): string | null {
-	const lines = text.split(/\r?\n/)
-	while (lines.length > 0 && lines[0]!.trim() === '') lines.shift()
-	while (lines.length > 0 && lines[lines.length - 1]!.trim() === '') lines.pop()
-	return lines.length === 0 ? null : lines.join(WRITTEN_BREAK)
+export function noteTextLines(text: string): string[] | null {
+	const lines = text.split(/\r?\n/).map((line) => line.trimEnd())
+	while (lines.length > 0 && lines[0] === '') lines.shift()
+	while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop()
+	return lines.length === 0 ? null : lines
 }
 
-/** The field's text as the modal shows it, one line per `<br>`. */
-export function decodeNoteText(written: string): string {
-	return written.split(LINE_BREAK).join('\n')
+export function formatNoteLine(text: string, indent: string): string {
+	return text === '' ? `${indent}${NOTE_KEY}:` : `${indent}${NOTE_KEY}: ${text}`
 }
 
-export function formatNoteLine(written: string, indent: string): string {
-	return `${indent}[${NOTE_KEY}::${written}]`
-}
-
-/**
- * The task's note as the modal shows it, null without one. Several note lines
- * (only written by hand) read as one note, in their order.
- */
+/** The task's note as the modal shows it, null without one. */
 export function noteFieldText(task: {
 	noteFields: readonly NoteFieldLine[]
 }): string | null {
-	if (task.noteFields.length === 0) return null
-	return task.noteFields
-		.map((field) => decodeNoteText(field.written))
-		.join('\n')
+	const lines = noteTextLines(
+		task.noteFields.map((field) => field.text).join('\n')
+	)
+	return lines?.join('\n') ?? null
 }
 
 /**
- * Notes folded into one line by a merge: the target's first, each distinct
+ * Notes folded into one by a merge: the target's first, each distinct
  * note once, null when none has one.
  */
 export function joinNoteTexts(

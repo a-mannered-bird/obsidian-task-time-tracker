@@ -14,27 +14,27 @@ import { VaultTaskIndex } from 'core/index/vaultTaskIndex'
 const NOTES: Record<string, string> = {
 	'2026-08-01.md': [
 		'- [ ] Deep work #project',
-		'      [clock::2026-08-01T09:00:00--2026-08-01T10:30:00]',
+		'      clock: 09:00 - 10:30',
 	].join('\n'),
 	'2026-08-02.md': [
 		'- [ ] Deep wok #project',
-		'      [goal::1h]',
-		'      [clock::2026-08-02T10:00:00--2026-08-02T10:20:00]',
+		'      goal: 1h',
+		'      clock: 10:00 - 10:20',
 		'- [ ] Task A #project',
-		'      [goal::pages 3/10]',
-		'      [clock::2026-08-02T11:00:00--2026-08-02T11:30:00]',
+		'      goal: pages 3/10',
+		'      clock: 11:00 - 11:30',
 		'- [ ] Task B',
-		'      [goal::pages 2/5]',
-		'      [clock::2026-08-02T11:30:00--2026-08-02T12:00:00]',
+		'      goal: pages 2/5',
+		'      clock: 11:30 - 12:00',
 	].join('\n'),
 	'2026-08-03.md': [
 		'- [ ] Task A #project',
-		'      [goal::1h]',
-		'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
+		'      goal: 1h',
+		'      clock: 09:00 - 09:30',
 		'- [ ] Task B #project',
-		'      [goal::30m]',
-		'      [goal::calories 200 kcal]',
-		'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
+		'      goal: 30m',
+		'      goal: calories 200 kcal',
+		'      clock: 09:15 - 09:45',
 		'- [ ] Email',
 	].join('\n'),
 }
@@ -117,15 +117,15 @@ describe('consolidateInVault', () => {
 
 		expect(read('2026-08-02.md')?.split('\n').slice(3)).toEqual([
 			'- [ ] Task A #project',
-			'      [goal::pages 5/15]',
-			'      [clock::2026-08-02T11:00:00--2026-08-02T12:00:00]',
+			'      goal: pages 5/15',
+			'      clock: 11:00 - 12:00',
 		])
 		// Two minimum time goals add up: 1h + 30m.
 		expect(read('2026-08-03.md')?.split('\n')).toEqual([
 			'- [ ] Task A #project',
-			'      [goal::1h30m]',
-			'      [goal::calories 200 kcal]',
-			'      [clock::2026-08-03T09:00:00--2026-08-03T09:45:00]',
+			'      goal: 1h30m',
+			'      goal: calories 200 kcal',
+			'      clock: 09:00 - 09:45',
 			'- [ ] Email',
 		])
 		expect(read('2026-08-01.md')).toBe(NOTES['2026-08-01.md'])
@@ -147,14 +147,15 @@ describe('previewDeletion / deleteInVault', () => {
 			notes: 2,
 			taskLines: 2,
 			clockLines: 2,
+			keptAsBullets: 0,
 		})
 		const report = await deleteInVault(vault, index, ['Task A'])
 		expect(report.changedPaths).toEqual(['2026-08-02.md', '2026-08-03.md'])
 		expect(read('2026-08-03.md')?.split('\n')).toEqual([
 			'- [ ] Task B #project',
-			'      [goal::30m]',
-			'      [goal::calories 200 kcal]',
-			'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
+			'      goal: 30m',
+			'      goal: calories 200 kcal',
+			'      clock: 09:15 - 09:45',
 			'- [ ] Email',
 		])
 		expect(index.occurrences('Task A')).toEqual([])
@@ -174,7 +175,7 @@ describe('previewRetag / retagInVault', () => {
 		expect(report.changedPaths).toEqual(['2026-08-02.md'])
 		expect(read('2026-08-02.md')?.split('\n').slice(6, 8)).toEqual([
 			'- [ ] Task B #project',
-			'      [goal::pages 2/5]',
+			'      goal: pages 2/5',
 		])
 		expect(previewRetag(index, ['Task B'], change)).toEqual({
 			notes: 0,

@@ -142,7 +142,7 @@ describe('tag management', function () {
 			'  - "#project 2h"',
 			'---',
 			'- [ ] Deep work #focus #project',
-			'      [clock::2026-08-02T09:00:00--2026-08-02T09:45:00]',
+			'      clock: 09:00 - 09:45',
 			'',
 		].join('\n')
 		await obsidianPage.write('2026-08-02.md', before)
@@ -185,7 +185,7 @@ describe('tag management', function () {
 				'  - "#project 3h"',
 				'---',
 				'- [ ] Deep work #project',
-				'      [clock::2026-08-02T09:00:00--2026-08-02T09:45:00]',
+				'      clock: 09:00 - 09:45',
 				'',
 			].join('\n')
 		)
@@ -259,9 +259,9 @@ describe('tag management', function () {
 			await obsidianPage.read('2026-08-03.md'),
 			[
 				'- [ ] Task A',
-				'      [clock::2026-08-03T09:00:00--2026-08-03T09:30:00]',
+				'      clock: 09:00 - 09:30',
 				'- [ ] Task B',
-				'      [clock::2026-08-03T09:15:00--2026-08-03T09:45:00]',
+				'      clock: 09:15 - 09:45',
 				'- [ ] Email',
 				'',
 			].join('\n')

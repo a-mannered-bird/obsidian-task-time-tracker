@@ -28,7 +28,7 @@ function note(
 	return {
 		date,
 		dayEnd,
-		tasks: parseTasks(lines),
+		tasks: parseTasks(lines, date),
 		tagGoals: readTagGoals(tagGoals),
 	}
 }
@@ -48,11 +48,11 @@ function noticesOf(before: GoalCard[], after: GoalCard[]) {
 const running = note(
 	[
 		'- [ ] Write #work',
-		'      [goal::1h]',
-		'      [clock::2026-08-16T09:00:00]',
+		'      goal: 1h',
+		'      clock: 09:00 - now',
 		'- [ ] Social media',
-		'      [goal::<30m]',
-		'      [clock::2026-08-16T09:30:00]',
+		'      goal: <30m',
+		'      clock: 09:30 - now',
 	],
 	['#work 1h30m']
 )
@@ -61,13 +61,16 @@ describe('period goal crossings', () => {
 	// Monday's 22 km and today's result toward a weekly 30 km.
 	const monday = {
 		date: new Date(2026, 7, 10),
-		tasks: parseTasks(['- [x] Run', '      [goal::distance 22/30 km @week]']),
+		tasks: parseTasks(
+			['- [x] Run', '      goal: distance 22/30 km @week'],
+			new Date(2026, 7, 10)
+		),
 		tagGoals: [],
 	}
 	const periods = { ...NO_OTHER_NOTES, notes: [monday] }
 	const today = (result: number) =>
 		noteGoalCards(
-			note(['- [x] Run', `      [goal::distance ${result}/30 km @week]`]),
+			note(['- [x] Run', `      goal: distance ${result}/30 km @week`]),
 			at(12),
 			periods
 		)
@@ -85,8 +88,8 @@ describe('period goal crossings', () => {
 			noteGoalCards(
 				note([
 					'- [ ] Social media',
-					'      [goal::<3h @week]',
-					`      [clock::2026-08-16T09:00:00--2026-08-16T09:${minutes}:00]`,
+					'      goal: <3h @week',
+					`      clock: 09:00 - 09:${minutes}`,
 				]),
 				at(12),
 				{
@@ -94,10 +97,10 @@ describe('period goal crossings', () => {
 					notes: [
 						{
 							date: new Date(2026, 7, 10),
-							tasks: parseTasks([
-								'- [ ] Social media',
-								'      [clock::2026-08-10T20:00:00--2026-08-10T23:00:00]',
-							]),
+							tasks: parseTasks(
+								['- [ ] Social media', '      clock: 20:00 - 23:00'],
+								new Date(2026, 7, 10)
+							),
 							tagGoals: [],
 						},
 					],
@@ -129,7 +132,7 @@ describe('goalCrossings', () => {
 
 	it('reaches a tag goal through the covered time of its tasks', () => {
 		const tagOnly = note(
-			['- [ ] Write #work', '      [clock::2026-08-16T09:00:00]'],
+			['- [ ] Write #work', '      clock: 09:00 - now'],
 			['#work 1h30m']
 		)
 		const before = noteGoalCards(tagOnly, at(10, 29), NO_OTHER_NOTES)
@@ -162,12 +165,12 @@ describe('goalCrossings', () => {
 
 	it('plays the success sound without a notice when a metric result reaches its target', () => {
 		const before = noteGoalCards(
-			note(['- [ ] Run', '      [goal::distance 8/10 km]']),
+			note(['- [ ] Run', '      goal: distance 8/10 km']),
 			at(12),
 			NO_OTHER_NOTES
 		)
 		const after = noteGoalCards(
-			note(['- [ ] Run', '      [goal::distance 10/10 km]']),
+			note(['- [ ] Run', '      goal: distance 10/10 km']),
 			at(12),
 			NO_OTHER_NOTES
 		)
@@ -177,12 +180,12 @@ describe('goalCrossings', () => {
 
 	it('warns without a notice when a metric result goes over an "at most" target', () => {
 		const before = noteGoalCards(
-			note(['- [ ] Snacks', '      [goal::cookies 2/<2]']),
+			note(['- [ ] Snacks', '      goal: cookies 2/<2']),
 			at(12),
 			NO_OTHER_NOTES
 		)
 		const after = noteGoalCards(
-			note(['- [ ] Snacks', '      [goal::cookies 3/<2]']),
+			note(['- [ ] Snacks', '      goal: cookies 3/<2']),
 			at(12),
 			NO_OTHER_NOTES
 		)
@@ -193,8 +196,8 @@ describe('goalCrossings', () => {
 	it('stays silent when ending the day under an "at most" limit', () => {
 		const lines = [
 			'- [x] Social media',
-			'      [goal::<30m]',
-			'      [clock::2026-08-16T09:30:00--2026-08-16T09:50:00]',
+			'      goal: <30m',
+			'      clock: 09:30 - 09:50',
 		]
 		const before = noteGoalCards(note(lines), at(20), NO_OTHER_NOTES)
 		const after = noteGoalCards(note(lines, [], at(22)), at(22), NO_OTHER_NOTES)
@@ -205,12 +208,12 @@ describe('goalCrossings', () => {
 	it('plays nothing when an "at most" limit is raised above the result', () => {
 		const ended = at(22)
 		const before = noteGoalCards(
-			note(['- [x] Snacks', '      [goal::cookies 3/<2]'], [], ended),
+			note(['- [x] Snacks', '      goal: cookies 3/<2'], [], ended),
 			ended,
 			NO_OTHER_NOTES
 		)
 		const after = noteGoalCards(
-			note(['- [x] Snacks', '      [goal::cookies 3/<4]'], [], ended),
+			note(['- [x] Snacks', '      goal: cookies 3/<4'], [], ended),
 			ended,
 			NO_OTHER_NOTES
 		)
@@ -218,20 +221,14 @@ describe('goalCrossings', () => {
 	})
 
 	it('plays again after a goal fell back under its target and crossed anew', () => {
-		const lines = ['- [ ] Write', '      [goal::1h]']
+		const lines = ['- [ ] Write', '      goal: 1h']
 		const reached = noteGoalCards(
-			note([
-				...lines,
-				'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-			]),
+			note([...lines, '      clock: 09:00 - 10:00']),
 			at(12),
 			NO_OTHER_NOTES
 		)
 		const lowered = noteGoalCards(
-			note([
-				...lines,
-				'      [clock::2026-08-16T09:00:00--2026-08-16T09:50:00]',
-			]),
+			note([...lines, '      clock: 09:00 - 09:50']),
 			at(12),
 			NO_OTHER_NOTES
 		)
@@ -242,15 +239,15 @@ describe('goalCrossings', () => {
 describe('cardsReached', () => {
 	it('counts a goal added already reached, but not one already done before', () => {
 		const before = noteGoalCards(
-			note(['- [ ] Anki', '      [goal::cards 210/200]']),
+			note(['- [ ] Anki', '      goal: cards 210/200']),
 			at(12),
 			NO_OTHER_NOTES
 		)
 		const after = noteGoalCards(
 			note([
 				'- [ ] Anki',
-				'      [goal::cards 210/200]',
-				'      [goal::reviews 50/40]',
+				'      goal: cards 210/200',
+				'      goal: reviews 50/40',
 			]),
 			at(12),
 			NO_OTHER_NOTES
@@ -302,18 +299,18 @@ describe('GoalCrossingWatch', () => {
 			path,
 			read([
 				'- [ ] Run',
-				'      [goal::distance 10/10 km]',
+				'      goal: distance 10/10 km',
 				'- [ ] Read',
-				'      [goal::pages 5/30]',
+				'      goal: pages 5/30',
 			])
 		)
 		const change = watch.observeChange(
 			path,
 			read([
 				'- [ ] Run',
-				'      [goal::distance 10 km]',
+				'      goal: distance 10 km',
 				'- [ ] Read',
-				'      [goal::pages 5]',
+				'      goal: pages 5',
 			])
 		)
 		// Run was reached already: only Read lost a target it still missed.
@@ -322,10 +319,10 @@ describe('GoalCrossingWatch', () => {
 	})
 
 	describe('with a target typed in a card', () => {
-		const clock = '      [clock::2026-08-16T09:00:00--2026-08-16T09:50:00]'
+		const clock = '      clock: 09:00 - 09:50'
 		const cards = (target: string) =>
 			noteGoalCards(
-				note(['- [ ] Games', `      [goal::${target}]`, clock]),
+				note(['- [ ] Games', `      goal: ${target}`, clock]),
 				at(12),
 				NO_OTHER_NOTES
 			)
@@ -372,9 +369,9 @@ describe('GoalCrossingWatch', () => {
 			noteGoalCards(
 				note([
 					'- [ ] Write',
-					'      [goal::1h]',
-					'      [goal::5h @week]',
-					'      [clock::2026-08-16T09:00:00]',
+					'      goal: 1h',
+					'      goal: 5h @week',
+					'      clock: 09:00 - now',
 				]),
 				now,
 				{
@@ -382,10 +379,10 @@ describe('GoalCrossingWatch', () => {
 					notes: [
 						{
 							date: new Date(2026, 7, 15),
-							tasks: parseTasks([
-								'- [x] Write',
-								`      [clock::2026-08-15T09:00:00--2026-08-15T${9 + yesterday}:00:00]`,
-							]),
+							tasks: parseTasks(
+								['- [x] Write', `      clock: 09:00 - ${9 + yesterday}:00`],
+								new Date(2026, 7, 15)
+							),
 							tagGoals: [],
 						},
 					],

@@ -430,10 +430,11 @@ export type TaskMove =
  */
 export function moveTaskLine(
 	content: string,
+	day: Date,
 	name: string,
 	move: TaskMove
 ): string | null {
-	const note = new TaskNote(content)
+	const note = new TaskNote(content, day)
 	const task = note.findTask(name)
 	if (!task) return null
 	const section = sectionOf(trackerLayout(note.tasks), name)
@@ -500,9 +501,13 @@ function sectionOf(layout: TrackerLayout, name: string): Task[] {
 	)
 }
 
-/** The note without the task line and its clock lines; null when gone. */
-export function removeTaskLine(content: string, name: string): string | null {
-	const note = new TaskNote(content)
+/** The note without the task (see TaskNote.removeTask); null when gone. */
+export function removeTaskLine(
+	content: string,
+	day: Date,
+	name: string
+): string | null {
+	const note = new TaskNote(content, day)
 	const task = note.findTask(name)
 	if (!task) return null
 	note.removeTask(task)
@@ -515,11 +520,12 @@ export function removeTaskLine(content: string, name: string): string | null {
  */
 export function addTaskLine(
 	content: string,
+	day: Date,
 	name: string,
 	tags: string[],
 	goals: Goal[] = []
 ): string {
-	const note = new TaskNote(content)
+	const note = new TaskNote(content, day)
 	if (note.findTask(name)) return content
 	note.insertTask(name, tags, goals)
 	return note.toString()

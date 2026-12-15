@@ -56,7 +56,7 @@ export function splitPeriod(
 export type ParsedGoal = { goal: Goal } | { problem: string }
 
 /**
- * Read what a `[goal::…]` line holds: a goal as `parseDailyGoal` reads it,
+ * Read what a `goal:` line holds: a goal as `parseDailyGoal` reads it,
  * then a period (`@week`, `@month`, `@year`), a yes/no goal's count before
  * it (`3x @week`).
  */
@@ -242,7 +242,7 @@ function parseNumber(text: string): number {
 	return Number(text.replace(',', '.'))
 }
 
-/** What goes between `[goal::` and `]`, as the plugin writes it. */
+/** What goes after `goal:`, as the plugin writes it. */
 export function formatGoal(goal: Goal): string {
 	const count = goal.kind === 'check' && goal.times !== null ? goal.times : null
 	return [
@@ -284,7 +284,7 @@ function formatDailyGoal(goal: Goal): string {
 }
 
 export function formatGoalLine(goal: Goal, indent: string): string {
-	return `${indent}[${GOAL_KEY}::${formatGoal(goal)}]`
+	return `${indent}${GOAL_KEY}: ${formatGoal(goal)}`
 }
 
 /** `1h30m`, `1h`, `45m`: how the plugin writes a time goal. */

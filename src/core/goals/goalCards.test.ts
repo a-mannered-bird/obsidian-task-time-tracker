@@ -28,23 +28,28 @@ import { goalKeyId } from './goalEdits'
 import { parseTasks } from 'core/model/parser'
 import { readTagGoals } from 'core/model/tagGoals'
 
+const NOTE_DAY = new Date(2026, 7, 16)
+
 const now = new Date(2026, 7, 16, 12, 0, 0)
 
-const tasks = parseTasks([
-	'- [ ] Run #sport',
-	'      [goal::1h]',
-	'      [goal::distance 8/10 km]',
-	'      [goal::speed /12 km/h]',
-	'      [clock::2026-08-16T07:00:00--2026-08-16T07:50:00]',
-	'- [ ] Anki',
-	'      [goal::cards 210/200]',
-	'- [ ] Social media',
-	'      [goal::<30m]',
-	'      [clock::2026-08-16T09:00:00--2026-08-16T09:20:00]',
-	'- [ ] Snacks',
-	'      [goal::cookies 3/<2]',
-	'- [ ] Email',
-])
+const tasks = parseTasks(
+	[
+		'- [ ] Run #sport',
+		'      goal: 1h',
+		'      goal: distance 8/10 km',
+		'      goal: speed /12 km/h',
+		'      clock: 07:00 - 07:50',
+		'- [ ] Anki',
+		'      goal: cards 210/200',
+		'- [ ] Social media',
+		'      goal: <30m',
+		'      clock: 09:00 - 09:20',
+		'- [ ] Snacks',
+		'      goal: cookies 3/<2',
+		'- [ ] Email',
+	],
+	NOTE_DAY
+)
 
 describe('goalCards', () => {
 	const cards = goalCards(tasks, now, false, { ...NO_OTHER_NOTES, date: now })
@@ -92,17 +97,20 @@ describe('goalCards', () => {
 })
 
 describe('yes/no goal cards', () => {
-	const checks = parseTasks([
-		'- [ ] Run',
-		'      [goal::stretched /yes]',
-		'      [goal::warmed up yes/yes]',
-		'      [goal::iced no/yes]',
-		'- [ ] Evening',
-		'      [goal::snacks /no]',
-		'      [goal::wine no/no]',
-		'      [goal::screens yes/no]',
-		'      [goal::journal yes]',
-	])
+	const checks = parseTasks(
+		[
+			'- [ ] Run',
+			'      goal: stretched /yes',
+			'      goal: warmed up yes/yes',
+			'      goal: iced no/yes',
+			'- [ ] Evening',
+			'      goal: snacks /no',
+			'      goal: wine no/no',
+			'      goal: screens yes/no',
+			'      goal: journal yes',
+		],
+		NOTE_DAY
+	)
 	const state = (dayOver: boolean) =>
 		goalCards(checks, now, dayOver, { ...NO_OTHER_NOTES, date: now }).map(
 			(card) => [goalLabel(card.goal), card.state, describeAnswer(card)]
@@ -200,17 +208,20 @@ describe('describeRing', () => {
 })
 
 describe('groupGoalCards', () => {
-	const note = parseTasks([
-		'- [ ] Run #sport',
-		'      [goal::distance 8/10 km]',
-		'- [ ] Anki #study #daily',
-		'      [goal::cards 210/200]',
-		'- [ ] Snacks',
-		'      [goal::cookies 3/<2]',
-		'- [ ] Swim #sport',
-		'      [goal::laps 10/20]',
-		'- [ ] Email',
-	])
+	const note = parseTasks(
+		[
+			'- [ ] Run #sport',
+			'      goal: distance 8/10 km',
+			'- [ ] Anki #study #daily',
+			'      goal: cards 210/200',
+			'- [ ] Snacks',
+			'      goal: cookies 3/<2',
+			'- [ ] Swim #sport',
+			'      goal: laps 10/20',
+			'- [ ] Email',
+		],
+		NOTE_DAY
+	)
 	const cards = goalCards(note, now, false, { ...NO_OTHER_NOTES, date: now })
 	const suggestions = goalSuggestions(note, (name) =>
 		name === 'Email' ? note[0]!.goals : []
@@ -269,11 +280,10 @@ describe('readGoalGroupings', () => {
 })
 
 describe('placeTagGoals', () => {
-	const note = parseTasks([
-		'- [ ] Run #sport',
-		'      [goal::distance 8/10 km]',
-		'- [ ] Email #work',
-	])
+	const note = parseTasks(
+		['- [ ] Run #sport', '      goal: distance 8/10 km', '- [ ] Email #work'],
+		NOTE_DAY
+	)
 	const tagCards = tagGoalCards(
 		[
 			{ tag: '#sport', minutes: 60, atMost: false, period: 'day' },
@@ -315,27 +325,32 @@ describe('placeTagGoals', () => {
 })
 
 describe('goalSuggestions', () => {
-	const note = parseTasks([
-		'- [ ] Run',
-		'      [goal::1h]',
-		'      [goal::distance 3 mi]',
-		'- [ ] Anki',
-		'- [ ] Email',
-	])
+	const note = parseTasks(
+		[
+			'- [ ] Run',
+			'      goal: 1h',
+			'      goal: distance 3 mi',
+			'- [ ] Anki',
+			'- [ ] Email',
+		],
+		NOTE_DAY
+	)
 	const recent = (name: string) =>
 		name === 'Anki'
-			? parseTasks([
-					'- [ ] Anki',
-					'  [goal::cards 140/200]',
-					'  [goal::reviews 20/50]',
-				])[0]!.goals
+			? parseTasks(
+					['- [ ] Anki', '  goal: cards 140/200', '  goal: reviews 20/50'],
+					NOTE_DAY
+				)[0]!.goals
 			: name === 'Run'
-				? parseTasks([
-						'- [ ] Run',
-						'  [goal::45m]',
-						'  [goal::distance 5/10 km]',
-						'  [goal::speed /12 km/h]',
-					])[0]!.goals
+				? parseTasks(
+						[
+							'- [ ] Run',
+							'  goal: 45m',
+							'  goal: distance 5/10 km',
+							'  goal: speed /12 km/h',
+						],
+						NOTE_DAY
+					)[0]!.goals
 				: []
 
 	it("offers each task's latest goals the note lacks, targets only", () => {
@@ -354,7 +369,7 @@ describe('goalSuggestions', () => {
 	})
 
 	it('says when a suggested goal comes without a target', () => {
-		const [anki] = parseTasks(['- [ ] Anki', '  [goal::cards 120]'])
+		const [anki] = parseTasks(['- [ ] Anki', '  goal: cards 120'], NOTE_DAY)
 		const suggestions = goalSuggestions(note, (name) =>
 			name === 'Anki' ? anki!.goals : []
 		)
@@ -364,13 +379,12 @@ describe('goalSuggestions', () => {
 	})
 
 	it('offers a period goal of a metric the note sets for another period', () => {
-		const [work] = parseTasks([
-			'- [ ] Work',
-			'  [goal::4h]',
-			'  [goal::20h @week]',
-		])
+		const [work] = parseTasks(
+			['- [ ] Work', '  goal: 4h', '  goal: 20h @week'],
+			NOTE_DAY
+		)
 		const suggestions = goalSuggestions(
-			parseTasks(['- [ ] Work', '  [goal::5h]']),
+			parseTasks(['- [ ] Work', '  goal: 5h'], NOTE_DAY),
 			(name) => (name === 'Work' ? work!.goals : [])
 		)
 		expect(suggestions.map((s) => describeSuggestedTarget(s.goal))).toEqual([
@@ -381,18 +395,18 @@ describe('goalSuggestions', () => {
 	// Monday 14 December 2026; the weeks start on Monday.
 	const monday = '2026-12-14'
 	const bedtime = (lines: string[]) =>
-		parseTasks(['- [ ] Getting to bed', ...lines])[0]!.goals
+		parseTasks(['- [ ] Getting to bed', ...lines], NOTE_DAY)[0]!.goals
 
 	it('offers a period goal the latest day lacks, from the period before', () => {
 		const days = [
 			{
 				date: new Date(2026, 11, 10),
-				goals: bedtime(['  [goal::consistency no/yes 5x @week]']),
+				goals: bedtime(['  goal: consistency no/yes 5x @week']),
 			},
-			{ date: new Date(2026, 11, 11), goals: bedtime(['  [goal::mood /]']) },
+			{ date: new Date(2026, 11, 11), goals: bedtime(['  goal: mood /']) },
 		]
 		const { offered } = daySuggestions(
-			parseTasks(['- [ ] Getting to bed']),
+			parseTasks(['- [ ] Getting to bed'], NOTE_DAY),
 			() => days,
 			[],
 			monday
@@ -414,12 +428,12 @@ describe('goalSuggestions', () => {
 		const days = [
 			{
 				date: new Date(2026, 11, 4),
-				goals: bedtime(['  [goal::consistency /yes 5x @week]']),
+				goals: bedtime(['  goal: consistency /yes 5x @week']),
 			},
-			{ date: new Date(2026, 11, 11), goals: bedtime(['  [goal::mood /]']) },
+			{ date: new Date(2026, 11, 11), goals: bedtime(['  goal: mood /']) },
 		]
 		const { offered } = daySuggestions(
-			parseTasks(['- [ ] Getting to bed']),
+			parseTasks(['- [ ] Getting to bed'], NOTE_DAY),
 			() => days,
 			[],
 			monday
@@ -495,15 +509,18 @@ describe('dismissals', () => {
 
 describe('unmetMetricGoals', () => {
 	it('lists the metric targets not reached, never time goals', () => {
-		const [task] = parseTasks([
-			'- [ ] Run',
-			'      [goal::1h]',
-			'      [goal::distance 8/10 km]',
-			'      [goal::speed 13/12 km/h]',
-			'      [goal::pace /6 min/km]',
-			'      [goal::heart rate 160/<150 bpm]',
-			'      [goal::snacks 1/<2]',
-		])
+		const [task] = parseTasks(
+			[
+				'- [ ] Run',
+				'      goal: 1h',
+				'      goal: distance 8/10 km',
+				'      goal: speed 13/12 km/h',
+				'      goal: pace /6 min/km',
+				'      goal: heart rate 160/<150 bpm',
+				'      goal: snacks 1/<2',
+			],
+			NOTE_DAY
+		)
 		expect(unmetMetricGoals(task!).map((goal) => goal.metric)).toEqual([
 			'distance',
 			'pace',
@@ -512,13 +529,16 @@ describe('unmetMetricGoals', () => {
 	})
 
 	it('asks every yes/no goal not answered yet, avoidances included', () => {
-		const [task] = parseTasks([
-			'- [ ] Evening',
-			'      [goal::stretched /yes]',
-			'      [goal::snacks /no]',
-			'      [goal::wine yes/no]',
-			'      [goal::journal]',
-		])
+		const [task] = parseTasks(
+			[
+				'- [ ] Evening',
+				'      goal: stretched /yes',
+				'      goal: snacks /no',
+				'      goal: wine yes/no',
+				'      goal: journal',
+			],
+			NOTE_DAY
+		)
 		expect(unmetMetricGoals(task!).map((goal) => goal.metric)).toEqual([
 			'stretched',
 			'snacks',
@@ -527,24 +547,30 @@ describe('unmetMetricGoals', () => {
 	})
 
 	it('asks a goal without a target once, until any result is recorded', () => {
-		const [task] = parseTasks([
-			'- [ ] Run',
-			'      [goal::steps 9000]',
-			'      [goal::calories 0 kcal]',
-			'      [goal::distance / km]',
-		])
+		const [task] = parseTasks(
+			[
+				'- [ ] Run',
+				'      goal: steps 9000',
+				'      goal: calories 0 kcal',
+				'      goal: distance / km',
+			],
+			NOTE_DAY
+		)
 		expect(unmetMetricGoals(task!).map((goal) => goal.metric)).toEqual([
 			'distance',
 		])
 	})
 	it("asks a period goal once for the day's result, the week reached or not", () => {
-		const [task] = parseTasks([
-			'- [x] Run',
-			'      [goal::distance /30 km @week]',
-			'      [goal::stretched yes/yes 3x @week]',
-			'      [goal::laps /5]',
-			'      [goal::laps /20 @week]',
-		])
+		const [task] = parseTasks(
+			[
+				'- [x] Run',
+				'      goal: distance /30 km @week',
+				'      goal: stretched yes/yes 3x @week',
+				'      goal: laps /5',
+				'      goal: laps /20 @week',
+			],
+			NOTE_DAY
+		)
 		const unmet = unmetMetricGoals(task!)
 		// The weekly laps are asked through the daily line holding the result.
 		expect(unmet.map((goal) => [goal.metric, goal.period])).toEqual([
@@ -556,14 +582,17 @@ describe('unmetMetricGoals', () => {
 
 describe('missingResults', () => {
 	it("lists each metric once, naming a period goal's period", () => {
-		const tasks = parseTasks([
-			'- [ ] Run',
-			'      [goal::distance /5 km]',
-			'      [goal::distance /30 km @week]',
-			'      [goal::stretched /yes 3x @week]',
-			'- [ ] Evening',
-			'      [goal::snacks /no]',
-		])
+		const tasks = parseTasks(
+			[
+				'- [ ] Run',
+				'      goal: distance /5 km',
+				'      goal: distance /30 km @week',
+				'      goal: stretched /yes 3x @week',
+				'- [ ] Evening',
+				'      goal: snacks /no',
+			],
+			NOTE_DAY
+		)
 		expect(missingResults(tasks)).toEqual([
 			'Run · distance',
 			'Run · stretched (this week)',
@@ -574,8 +603,14 @@ describe('missingResults', () => {
 
 describe('newlyTicked', () => {
 	it('names the tasks the write ticked', () => {
-		const before = parseTasks(['- [x] Read', '- [ ] Run', '- [ ] Swim'])
-		const after = parseTasks(['- [x] Read', '- [x] Run', '- [ ] Swim'])
+		const before = parseTasks(
+			['- [x] Read', '- [ ] Run', '- [ ] Swim'],
+			NOTE_DAY
+		)
+		const after = parseTasks(
+			['- [x] Read', '- [x] Run', '- [ ] Swim'],
+			NOTE_DAY
+		)
 		expect(newlyTicked(before, after)).toEqual(['Run'])
 	})
 })
@@ -584,19 +619,22 @@ describe('missingResults', () => {
 	it('lists the metric goals without a result, with a target or not', () => {
 		const missing = missingResults([
 			...tasks,
-			...parseTasks(['- [ ] Read', '      [goal::pages]']),
+			...parseTasks(['- [ ] Read', '      goal: pages'], NOTE_DAY),
 		])
 		expect(missing).toEqual(['Run · speed', 'Read · pages'])
 	})
 
 	it('says an avoidance left unanswered counts as kept', () => {
 		const missing = missingResults(
-			parseTasks([
-				'- [ ] Evening',
-				'      [goal::stretched /yes]',
-				'      [goal::snacks /no]',
-				'      [goal::wine no/no]',
-			])
+			parseTasks(
+				[
+					'- [ ] Evening',
+					'      goal: stretched /yes',
+					'      goal: snacks /no',
+					'      goal: wine no/no',
+				],
+				NOTE_DAY
+			)
 		)
 		expect(missing).toEqual([
 			'Evening · stretched',
@@ -606,14 +644,17 @@ describe('missingResults', () => {
 })
 
 describe('tag goals', () => {
-	const dayTasks = parseTasks([
-		'- [ ] Write #work',
-		'      [clock::2026-08-16T08:00:00--2026-08-16T11:00:00]',
-		'- [ ] Email #work',
-		'      [clock::2026-08-16T10:00:00--2026-08-16T12:00:00]',
-		'- [ ] Guitar #leisure',
-		'      [clock::2026-08-16T20:00:00--2026-08-16T22:30:00]',
-	])
+	const dayTasks = parseTasks(
+		[
+			'- [ ] Write #work',
+			'      clock: 08:00 - 11:00',
+			'- [ ] Email #work',
+			'      clock: 10:00 - 12:00',
+			'- [ ] Guitar #leisure',
+			'      clock: 20:00 - 22:30',
+		],
+		NOTE_DAY
+	)
 	const tagGoals: TagGoal[] = [
 		{ tag: '#work', minutes: 240, atMost: false, period: 'day' },
 		{ tag: '#leisure', minutes: 120, atMost: true, period: 'day' },
@@ -661,31 +702,40 @@ describe('period goal cards', () => {
 	const notes = [
 		{
 			date: new Date(2026, 7, 17),
-			tasks: parseTasks([
-				'- [x] Run #sport',
-				'  [goal::distance 12/30 km @week]',
-				'  [goal::stretched yes/yes 3x @week]',
-				'  [goal::<2h @week]',
-				'  [clock::2026-08-17T07:00:00--2026-08-17T08:00:00]',
-			]),
+			tasks: parseTasks(
+				[
+					'- [x] Run #sport',
+					'  goal: distance 12/30 km @week',
+					'  goal: stretched yes/yes 3x @week',
+					'  goal: <2h @week',
+					'  clock: 07:00 - 08:00',
+				],
+				new Date(2026, 7, 17)
+			),
 			tagGoals: [],
 		},
 		// After the note shown: never part of its card.
 		{
 			date: new Date(2026, 7, 21),
-			tasks: parseTasks(['- [x] Run', '  [goal::distance 40/30 km @week]']),
+			tasks: parseTasks(
+				['- [x] Run', '  goal: distance 40/30 km @week'],
+				new Date(2026, 7, 21)
+			),
 			tagGoals: [],
 		},
 	]
 	const context = { ...NO_OTHER_NOTES, notes, date: wednesday }
-	const shown = parseTasks([
-		'- [x] Run #sport',
-		'  [goal::distance 10/5 km]',
-		'  [goal::distance /35 km @week]',
-		'  [goal::stretched yes/yes 3x @week]',
-		'  [goal::<2h @week]',
-		'  [clock::2026-08-19T18:00:00--2026-08-19T18:45:00]',
-	])
+	const shown = parseTasks(
+		[
+			'- [x] Run #sport',
+			'  goal: distance 10/5 km',
+			'  goal: distance /35 km @week',
+			'  goal: stretched yes/yes 3x @week',
+			'  goal: <2h @week',
+			'  clock: 18:00 - 18:45',
+		],
+		NOTE_DAY
+	)
 	const byTitle = (dayOver: boolean) =>
 		new Map(
 			goalCards(shown, noon, dayOver, context).map((card) => [
@@ -731,7 +781,7 @@ describe('period goal cards', () => {
 		expect(time).toMatchObject({ achieved: 105, target: 120, state: 'open' })
 		const sunday = new Date(2026, 7, 23)
 		const [last] = goalCards(
-			parseTasks(['- [ ] Run', '  [goal::<2h @week]']),
+			parseTasks(['- [ ] Run', '  goal: <2h @week'], NOTE_DAY),
 			new Date(2026, 7, 23, 23, 0),
 			true,
 			{
@@ -745,7 +795,7 @@ describe('period goal cards', () => {
 
 	it('has no pace for an average', () => {
 		const [pace] = goalCards(
-			parseTasks(['- [ ] Run', '  [goal::pace 5.4/<5.5 min/km @week]']),
+			parseTasks(['- [ ] Run', '  goal: pace 5.4/<5.5 min/km @week'], NOTE_DAY),
 			noon,
 			false,
 			context
@@ -764,10 +814,10 @@ describe('period goal cards', () => {
 				notes: [
 					{
 						date: new Date(2026, 7, 18),
-						tasks: parseTasks([
-							'- [x] Swim #sport',
-							'  [clock::2026-08-18T07:00:00--2026-08-18T09:00:00]',
-						]),
+						tasks: parseTasks(
+							['- [x] Swim #sport', '  clock: 07:00 - 09:00'],
+							new Date(2026, 7, 18)
+						),
 						tagGoals: [],
 					},
 				],
@@ -787,14 +837,14 @@ describe('period goal cards', () => {
 describe('isUnderWay', () => {
 	const sunday = new Date(2026, 7, 16)
 	const saturday = new Date(2026, 7, 15)
-	const clock = '[clock::2026-08-16T09:00:00--2026-08-16T09:20:00]'
+	const clock = 'clock: 09:00 - 09:20'
 
 	/** The one goal of a task, with its clock if any, on a day of the week. */
 	const underWay = (
 		lines: string[],
 		{ dayOver = false, date = saturday, tagGoals = [] as string[] } = {}
 	) => {
-		const read = parseTasks(['- [ ] Task #tag', ...lines])
+		const read = parseTasks(['- [ ] Task #tag', ...lines], NOTE_DAY)
 		const context = { ...NO_OTHER_NOTES, date }
 		const cards = [
 			...goalCards(read, now, dayOver, context),
@@ -805,52 +855,55 @@ describe('isUnderWay', () => {
 	}
 
 	it('holds for a goal without a target once it has an entry', () => {
-		expect(underWay(['      [goal::pages 0]'])).toBe(true)
-		expect(underWay(['      [goal::stretched yes]'])).toBe(true)
-		expect(underWay(['      [goal::pages / pages]'])).toBe(false)
+		expect(underWay(['      goal: pages 0'])).toBe(true)
+		expect(underWay(['      goal: stretched yes'])).toBe(true)
+		expect(underWay(['      goal: pages / pages'])).toBe(false)
 	})
 
 	it("holds for a period's goal not reached with an entry of the day", () => {
-		expect(underWay(['      [goal::distance 5/30 km @week]'])).toBe(true)
-		expect(underWay(['      [goal::stretched no/yes 3x @week]'])).toBe(true)
-		expect(underWay(['      [goal::5h @week]', `      ${clock}`])).toBe(true)
+		expect(underWay(['      goal: distance 5/30 km @week'])).toBe(true)
+		expect(underWay(['      goal: stretched no/yes 3x @week'])).toBe(true)
+		expect(underWay(['      goal: 5h @week', `      ${clock}`])).toBe(true)
 		expect(underWay([`      ${clock}`], { tagGoals: ['#tag 5h @week'] })).toBe(
 			true
 		)
-		expect(underWay(['      [goal::distance /30 km @week]'])).toBe(false)
-		expect(underWay(['      [goal::5h @week]'])).toBe(false)
-		expect(underWay(['      [goal::distance 30/30 km @week]'])).toBe(false)
+		expect(underWay(['      goal: distance /30 km @week'])).toBe(false)
+		expect(underWay(['      goal: 5h @week'])).toBe(false)
+		expect(underWay(['      goal: distance 30/30 km @week'])).toBe(false)
 	})
 
 	it('holds for a limit until it is gone over or its day ends', () => {
-		expect(underWay(['      [goal::cookies /<2]'])).toBe(true)
-		expect(underWay(['      [goal::snacks /no]'])).toBe(true)
-		expect(underWay(['      [goal::cookies 3/<2]'])).toBe(false)
-		expect(underWay(['      [goal::cookies 1/<2]'], { dayOver: true })).toBe(
+		expect(underWay(['      goal: cookies /<2'])).toBe(true)
+		expect(underWay(['      goal: snacks /no'])).toBe(true)
+		expect(underWay(['      goal: cookies 3/<2'])).toBe(false)
+		expect(underWay(['      goal: cookies 1/<2'], { dayOver: true })).toBe(
 			false
 		)
 	})
 
 	it("holds for a period's limit until its last day ends", () => {
-		const weekly = ['      [goal::cookies 1/<5 @week]']
+		const weekly = ['      goal: cookies 1/<5 @week']
 		expect(underWay(weekly, { dayOver: true })).toBe(true)
 		expect(underWay(weekly, { dayOver: true, date: sunday })).toBe(false)
 	})
 
 	it("leaves a day's target not reached yet as it is", () => {
-		expect(underWay(['      [goal::pages 18/30]'])).toBe(false)
+		expect(underWay(['      goal: pages 18/30'])).toBe(false)
 	})
 })
 
 describe('grouping by period', () => {
-	const tasks = parseTasks([
-		'- [ ] Run',
-		'      [goal::distance 8/5 km]',
-		'      [goal::distance /30 km @week]',
-		'- [ ] Read',
-		'      [goal::books /20 @year]',
-		'      [goal::pages 30/30]',
-	])
+	const tasks = parseTasks(
+		[
+			'- [ ] Run',
+			'      goal: distance 8/5 km',
+			'      goal: distance /30 km @week',
+			'- [ ] Read',
+			'      goal: books /20 @year',
+			'      goal: pages 30/30',
+		],
+		NOTE_DAY
+	)
 	const context = { ...NO_OTHER_NOTES, date: now }
 	const cards = goalCards(tasks, now, false, context)
 	const tagCards = tagGoalCards(

@@ -18,8 +18,9 @@ export async function addToPlan(
 	const target = await currentTarget(plugin)
 	if (!target) return
 	const edit = plugin.history.begin()
-	const outcome = await rewriteNote(targetIo(plugin, target, edit), (content) =>
-		addTaskLine(content, name, tags, goals)
+	const outcome = await rewriteNote(
+		targetIo(plugin, target, edit),
+		(content, day) => addTaskLine(content, day, name, tags, goals)
 	)
 	if (outcome === 'busy') showNotice(BUSY_NOTICE)
 	commitSilently(plugin, edit, describeTaskPlanned(name))

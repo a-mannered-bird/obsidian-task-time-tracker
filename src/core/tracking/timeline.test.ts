@@ -45,24 +45,26 @@ import {
 } from './timeline'
 import { plainNoticeText } from 'core/model/noticeText'
 
+const NOTE_DAY = new Date(2026, 7, 3)
+
 const at = (h: number, m = 0, s = 0) => new Date(2026, 7, 3, h, m, s)
 const day = at(0)
 const now = at(14)
 
 const note = [
 	'- [ ] Deep work #project',
-	'      [goal::4h]',
-	'      [clock::2026-08-03T09:00:00--2026-08-03T10:30:00]',
+	'      goal: 4h',
+	'      clock: 09:00 - 10:30',
 	'- [ ] Email',
-	'      [goal::<30m]',
-	'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
-	'      [clock::2026-08-03T13:00:00]',
+	'      goal: <30m',
+	'      clock: 10:00 - 10:20',
+	'      clock: 13:00 - now',
 	'- [ ] Deep work #focus',
-	'      [clock::2026-08-03T10:15:00--2026-08-03T11:00:00]',
+	'      clock: 10:15 - 11:00',
 ].join('\n')
 
 const blocksOf = (content: string) =>
-	timelineBlocks(parseTasks(content.split('\n')), now)
+	timelineBlocks(parseTasks(content.split('\n'), NOTE_DAY), now)
 
 const span = (id: string, from: number, to: number) => ({
 	id,
@@ -98,8 +100,8 @@ describe('timelineBlocks', () => {
 		const blocks = blocksOf(
 			[
 				'- [ ] Email',
-				'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
-				'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
+				'      clock: 10:00 - 10:20',
+				'      clock: 10:00 - 10:20',
 			].join('\n')
 		)
 		expect(new Set(blocks.map((b) => b.id)).size).toBe(2)
@@ -175,7 +177,9 @@ describe('sameTaskOverlaps', () => {
 describe('formatTimelineDay', () => {
 	it('names the weekday, the day, the month and the year', () => {
 		expect(formatTimelineDay(at(9))).toBe('Monday 3rd August 2026')
-		expect(formatTimelineDay(new Date(2026, 11, 11))).toBe('Friday 11th December 2026')
+		expect(formatTimelineDay(new Date(2026, 11, 11))).toBe(
+			'Friday 11th December 2026'
+		)
 	})
 })
 
@@ -585,30 +589,30 @@ describe('retimeClock', () => {
 	it('rewrites only the matching clock line, keeping its indent', () => {
 		const result = retimeClock(
 			note,
+			NOTE_DAY,
 			{ taskName: 'Deep work', start: at(10, 15), end: at(11) },
 			{ start: at(10, 30), end: at(11) }
 		)
 		expect(result).toBe(
-			note.replace(
-				'[clock::2026-08-03T10:15:00--2026-08-03T11:00:00]',
-				'[clock::2026-08-03T10:30:00--2026-08-03T11:00:00]'
-			)
+			note.replace('clock: 10:15 - 11:00', 'clock: 10:30 - 11:00')
 		)
 	})
 
 	it('keeps a running clock open', () => {
 		const result = retimeClock(
 			note,
+			NOTE_DAY,
 			{ taskName: 'Email', start: at(13), end: null },
 			{ start: at(12, 45), end: null }
 		)
-		expect(result?.split('\n')[6]).toBe('      [clock::2026-08-03T12:45:00]')
+		expect(result?.split('\n')[6]).toBe('      clock: 12:45 - now')
 	})
 
 	it('finds nothing when the clock changed elsewhere', () => {
 		expect(
 			retimeClock(
 				note,
+				NOTE_DAY,
 				{ taskName: 'Email', start: at(10), end: at(10, 25) },
 				{ start: at(10), end: at(10, 30) }
 			)
@@ -620,14 +624,15 @@ describe('finishClock', () => {
 	it('ends the running clock and ticks its task', () => {
 		const lines = finishClock(
 			note,
+			NOTE_DAY,
 			{ taskName: 'Email', start: at(13), end: null },
 			at(13, 30)
 		)?.split('\n')
 		expect(lines?.slice(3, 7)).toEqual([
 			'- [x] Email',
-			'      [goal::<30m]',
-			'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
-			'      [clock::2026-08-03T13:00:00--2026-08-03T13:30:00]',
+			'      goal: <30m',
+			'      clock: 10:00 - 10:20',
+			'      clock: 13:00 - 13:30',
 		])
 	})
 
@@ -635,6 +640,7 @@ describe('finishClock', () => {
 		expect(
 			finishClock(
 				note,
+				NOTE_DAY,
 				{ taskName: 'Email', start: at(12), end: null },
 				at(13, 30)
 			)
@@ -749,18 +755,18 @@ describe('addClock', () => {
 	const times = { start: at(11), end: at(11, 30) }
 
 	it('places the clock among the clocks of the task, in time order', () => {
-		expect(addClock(note, { name: 'Email', tags: [] }, times)).toBe(
+		expect(addClock(note, NOTE_DAY, { name: 'Email', tags: [] }, times)).toBe(
 			[
 				'- [ ] Deep work #project',
-				'      [goal::4h]',
-				'      [clock::2026-08-03T09:00:00--2026-08-03T10:30:00]',
+				'      goal: 4h',
+				'      clock: 09:00 - 10:30',
 				'- [ ] Email',
-				'      [goal::<30m]',
-				'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
-				'      [clock::2026-08-03T11:00:00--2026-08-03T11:30:00]',
-				'      [clock::2026-08-03T13:00:00]',
+				'      goal: <30m',
+				'      clock: 10:00 - 10:20',
+				'      clock: 11:00 - 11:30',
+				'      clock: 13:00 - now',
 				'- [ ] Deep work #focus',
-				'      [clock::2026-08-03T10:15:00--2026-08-03T11:00:00]',
+				'      clock: 10:15 - 11:00',
 			].join('\n')
 		)
 	})
@@ -769,35 +775,37 @@ describe('addClock', () => {
 		expect(
 			addClock(
 				note,
+				NOTE_DAY,
 				{ name: 'Email', tags: [] },
 				{ start: at(10), end: at(10, 20) }
 			)
 		).toBe(
 			[
 				'- [ ] Deep work #project',
-				'      [goal::4h]',
-				'      [clock::2026-08-03T09:00:00--2026-08-03T10:30:00]',
+				'      goal: 4h',
+				'      clock: 09:00 - 10:30',
 				'- [ ] Email',
-				'      [goal::<30m]',
-				'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
-				'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
-				'      [clock::2026-08-03T13:00:00]',
+				'      goal: <30m',
+				'      clock: 10:00 - 10:20',
+				'      clock: 10:00 - 10:20',
+				'      clock: 13:00 - now',
 				'- [ ] Deep work #focus',
-				'      [clock::2026-08-03T10:15:00--2026-08-03T11:00:00]',
+				'      clock: 10:15 - 11:00',
 			].join('\n')
 		)
 	})
 
 	it('adds a missing task after the last one, with its tags and goal targets', () => {
-		const [earlier] = parseTasks(['- [ ] Review', '  [goal::PRs 2/3]'])
+		const [earlier] = parseTasks(['- [ ] Review', '  goal: PRs 2/3'], NOTE_DAY)
 		expect(
 			addClock(
 				note,
+				NOTE_DAY,
 				{ name: 'Review', tags: ['#team'], goals: earlier!.goals },
 				times
 			)
 		).toBe(
-			`${note}\n- [ ] Review #team\n      [goal::PRs /3]\n      [clock::2026-08-03T11:00:00--2026-08-03T11:30:00]`
+			`${note}\n- [ ] Review #team\n      goal: PRs /3\n      clock: 11:00 - 11:30`
 		)
 	})
 })
@@ -805,17 +813,16 @@ describe('addClock', () => {
 describe('removeClock', () => {
 	it('removes the clock line and keeps a task that has other clocks', () => {
 		expect(
-			removeClock(note, { taskName: 'Email', start: at(10), end: at(10, 20) })
-		).toBe(
-			note.replace(
-				'\n      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
-				''
-			)
-		)
+			removeClock(note, NOTE_DAY, {
+				taskName: 'Email',
+				start: at(10),
+				end: at(10, 20),
+			})
+		).toBe(note.replace('\n      clock: 10:00 - 10:20', ''))
 	})
 
 	it('keeps an emptied task line', () => {
-		const result = removeClock(note, {
+		const result = removeClock(note, NOTE_DAY, {
 			taskName: 'Deep work',
 			start: at(10, 15),
 			end: at(11),
@@ -825,7 +832,11 @@ describe('removeClock', () => {
 
 	it('finds nothing when the clock changed elsewhere', () => {
 		expect(
-			removeClock(note, { taskName: 'Email', start: at(10), end: at(10, 25) })
+			removeClock(note, NOTE_DAY, {
+				taskName: 'Email',
+				start: at(10),
+				end: at(10, 25),
+			})
 		).toBeNull()
 	})
 })
@@ -835,18 +846,19 @@ describe('moveClock', () => {
 		expect(
 			moveClock(
 				note,
+				NOTE_DAY,
 				{ taskName: 'Deep work', start: at(10, 15), end: at(11) },
 				{ name: 'Email', tags: [] }
 			)?.split('\n')
 		).toEqual([
 			'- [ ] Deep work #project',
-			'      [goal::4h]',
-			'      [clock::2026-08-03T09:00:00--2026-08-03T10:30:00]',
+			'      goal: 4h',
+			'      clock: 09:00 - 10:30',
 			'- [ ] Email',
-			'      [goal::<30m]',
-			'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
-			'      [clock::2026-08-03T10:15:00--2026-08-03T11:00:00]',
-			'      [clock::2026-08-03T13:00:00]',
+			'      goal: <30m',
+			'      clock: 10:00 - 10:20',
+			'      clock: 10:15 - 11:00',
+			'      clock: 13:00 - now',
 			'- [ ] Deep work #focus',
 		])
 	})
@@ -855,28 +867,30 @@ describe('moveClock', () => {
 		expect(
 			moveClock(
 				note,
+				NOTE_DAY,
 				{ taskName: 'Email', start: at(13), end: null },
 				{ name: 'Review', tags: ['#team'] }
 			)?.split('\n')
 		).toEqual([
 			'- [ ] Deep work #project',
-			'      [goal::4h]',
-			'      [clock::2026-08-03T09:00:00--2026-08-03T10:30:00]',
+			'      goal: 4h',
+			'      clock: 09:00 - 10:30',
 			'- [ ] Email',
-			'      [goal::<30m]',
-			'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
+			'      goal: <30m',
+			'      clock: 10:00 - 10:20',
 			'- [ ] Deep work #focus',
-			'      [clock::2026-08-03T10:15:00--2026-08-03T11:00:00]',
+			'      clock: 10:15 - 11:00',
 			'- [ ] Review #team',
-			'      [clock::2026-08-03T13:00:00]',
+			'      clock: 13:00 - now',
 		])
 	})
 
 	it('refuses to make a running task run a second clock', () => {
-		const running = `${note}\n      [clock::2026-08-03T14:00:00]`
+		const running = `${note}\n      clock: 14:00 - now`
 		expect(
 			moveClock(
 				running,
+				NOTE_DAY,
 				{ taskName: 'Email', start: at(13), end: null },
 				{ name: 'Deep work', tags: [] }
 			)
@@ -887,6 +901,7 @@ describe('moveClock', () => {
 		expect(
 			moveClock(
 				note,
+				NOTE_DAY,
 				{ taskName: 'Email', start: at(10), end: at(10, 25) },
 				{ name: 'Deep work', tags: [] }
 			)
@@ -894,6 +909,7 @@ describe('moveClock', () => {
 		expect(
 			moveClock(
 				note,
+				NOTE_DAY,
 				{ taskName: 'Email', start: at(10), end: at(10, 20) },
 				{ name: 'Email', tags: [] }
 			)
@@ -902,7 +918,7 @@ describe('moveClock', () => {
 })
 
 describe('moveTargets', () => {
-	const tasks = parseTasks(note.split('\n'))
+	const tasks = parseTasks(note.split('\n'), NOTE_DAY)
 	const names = (key: Parameters<typeof moveTargets>[0]) =>
 		moveTargets(key, tasks).map((task) => task.name)
 
@@ -914,9 +930,8 @@ describe('moveTargets', () => {
 
 	it('leaves out running tasks for a running clock', () => {
 		const withRunning = parseTasks(
-			`${note}\n- [ ] Call\n      [clock::2026-08-03T13:30:00]\n- [ ] Review`.split(
-				'\n'
-			)
+			`${note}\n- [ ] Call\n      clock: 13:30 - now\n- [ ] Review`.split('\n'),
+			NOTE_DAY
 		)
 		expect(
 			moveTargets(
@@ -1042,7 +1057,7 @@ describe('locateClock', () => {
 	) =>
 		locateClock(
 			day,
-			parseTasks(content.split('\n')),
+			parseTasks(content.split('\n'), NOTE_DAY),
 			{ name, start, lineIndex },
 			now
 		)
@@ -1057,8 +1072,8 @@ describe('locateClock', () => {
 	it('tells duplicated lines apart by their line', () => {
 		const twice = [
 			'- [ ] Email',
-			'      [clock::2026-08-03T10:00:00--2026-08-03T10:20:00]',
-			'      [clock::2026-08-03T10:00:00--2026-08-03T11:00:00]',
+			'      clock: 10:00 - 10:20',
+			'      clock: 10:00 - 11:00',
 		].join('\n')
 		expect(locate(twice, 'Email', at(10), 2)).toEqual({
 			blockId: `Email|${at(10).valueOf()}#1`,
@@ -1073,7 +1088,7 @@ describe('locateClock', () => {
 	it('finds a clock on the day whose end is mistyped to long before', () => {
 		const reversed = [
 			'- [ ] Email',
-			'      [clock::2026-08-03T10:00:00--2026-07-03T11:00:00]',
+			'      clock: 10:00 - 2026-07-03 11:00',
 		].join('\n')
 		expect(locate(reversed, 'Email', at(10), 1)).toEqual({
 			blockId: `Email|${at(10).valueOf()}`,
@@ -1084,7 +1099,7 @@ describe('locateClock', () => {
 	it('says when the clock lies beyond what the timeline stretches to', () => {
 		const mistyped = [
 			'- [ ] Email',
-			'      [clock::2026-07-03T10:00:00--2026-07-03T11:00:00]',
+			'      clock: 2026-07-03 10:00 - 11:00',
 		].join('\n')
 		expect(locate(mistyped, 'Email', new Date(2026, 6, 3, 10), 1)).toBe(
 			'off-timeline'

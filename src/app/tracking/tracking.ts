@@ -205,9 +205,9 @@ export async function runTrackingSteps(
 	})
 	const write = recorder.written()
 	const file = plugin.app.vault.getFileByPath(target.path)
-	const after = write ? new TaskNote(write.after).tasks : []
+	const after = write ? new TaskNote(write.after, target.date).tasks : []
 	const ticked = write
-		? newlyTicked(new TaskNote(write.before).tasks, after)
+		? newlyTicked(new TaskNote(write.before, target.date).tasks, after)
 		: []
 	reportRun(
 		plugin,
@@ -263,13 +263,16 @@ export async function setTaskTicked(
 	const file = (await currentTarget(plugin))?.file
 	if (!file) return
 	const edit = plugin.history.begin()
-	const outcome = await rewriteNote(noteIo(plugin, file, edit), (content) => {
-		const note = new TaskNote(content)
-		const task = note.findTask(taskName)
-		if (!task) return null
-		note.setTicked(task, ticked)
-		return note.toString()
-	})
+	const outcome = await rewriteNote(
+		noteIo(plugin, file, edit),
+		(content, day) => {
+			const note = new TaskNote(content, day)
+			const task = note.findTask(taskName)
+			if (!task) return null
+			note.setTicked(task, ticked)
+			return note.toString()
+		}
+	)
 	commitSilently(plugin, edit, describeTicked(taskName, ticked))
 	if (wrote(outcome) && ticked)
 		await askOnTick(plugin, file, [taskName], { notice: false })

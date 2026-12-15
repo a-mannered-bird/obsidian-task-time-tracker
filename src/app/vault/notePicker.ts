@@ -4,7 +4,7 @@ import type { PickTaskRequest, TaskChoice } from 'core/tracking/toggle'
 import type { VaultPickerEntries } from 'core/tracking/taskPicker'
 import { pickTask, type PickerNote } from 'app/kit/TaskSuggestModal'
 import type TaskTimeTracker from 'main'
-import { noteDay } from './target'
+import { trackingDay } from './target'
 
 /**
  * The task picker over the request's choices of the note, kept current
@@ -30,10 +30,7 @@ export function pickNoteTask(
 		watch: (update) =>
 			watchNote(plugin, path, (version) => update(shown(version))),
 		vaultEntries: request.includeVault ? loadVaultEntries(plugin) : undefined,
-		noteHeading: noteDayHeading(
-			noteDay(plugin, path) ?? new Date(),
-			new Date()
-		),
+		noteHeading: noteDayHeading(trackingDay(plugin, path), new Date()),
 	})
 }
 
@@ -60,6 +57,7 @@ function watchNote(
 	path: string,
 	onNote: (note: TaskNote) => void
 ): () => void {
+	const day = trackingDay(plugin, path)
 	let latest = 0
 	return plugin.dailyLogs.onChange((change) => {
 		if (change && change.path !== path) return
@@ -69,7 +67,7 @@ function watchNote(
 		const read = ++latest
 		plugin.app.vault.cachedRead(file).then(
 			(content) => {
-				if (read === latest) onNote(new TaskNote(content))
+				if (read === latest) onNote(new TaskNote(content, day))
 			},
 			// Deleted or renamed meanwhile: the picker keeps the last version.
 			() => {}

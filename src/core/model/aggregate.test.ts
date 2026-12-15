@@ -2,15 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { sortByMinutes, taskMinutes } from './aggregate'
 import { parseTasks } from './parser'
 
+const NOTE_DAY = new Date(2026, 7, 16)
+
 const now = new Date(2026, 7, 16, 15, 0, 0)
-const tasks = parseTasks([
-	'- [ ] Write plugin #project #selfDev',
-	'      [clock::2026-08-16T09:00:00--2026-08-16T10:00:00]',
-	'      [clock::2026-08-16T14:30:00]',
-	'- [ ] Walk the dog #routine',
-	'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
-	'- [ ] Idle',
-])
+const tasks = parseTasks(
+	[
+		'- [ ] Write plugin #project #selfDev',
+		'      clock: 09:00 - 10:00',
+		'      clock: 14:30 - now',
+		'- [ ] Walk the dog #routine',
+		'      clock: 08:00 - 08:30',
+		'- [ ] Idle',
+	],
+	NOTE_DAY
+)
 
 describe('taskMinutes', () => {
 	it('sums closed clocks and counts a running clock up to now', () => {
@@ -22,20 +27,26 @@ describe('taskMinutes', () => {
 	})
 
 	it('counts nothing for a running clock set to start later', () => {
-		const [later] = parseTasks([
-			'- [ ] Meeting',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T09:20:00]',
-			'      [clock::2026-08-16T15:30:00]',
-		])
+		const [later] = parseTasks(
+			[
+				'- [ ] Meeting',
+				'      clock: 09:00 - 09:20',
+				'      clock: 15:30 - now',
+			],
+			NOTE_DAY
+		)
 		expect(taskMinutes(later!, now)).toBe(20)
 	})
 
 	it('counts nothing for a clock ending before it starts', () => {
-		const [reversed] = parseTasks([
-			'- [ ] Meeting',
-			'      [clock::2026-08-16T09:00:00--2026-08-16T09:20:00]',
-			'      [clock::2026-08-16T10:31:32--2026-08-16T10:27:22]',
-		])
+		const [reversed] = parseTasks(
+			[
+				'- [ ] Meeting',
+				'      clock: 09:00 - 09:20',
+				'      clock: 10:31:32 - 2026-08-16 10:27:22',
+			],
+			NOTE_DAY
+		)
 		expect(taskMinutes(reversed!, now)).toBe(20)
 	})
 })

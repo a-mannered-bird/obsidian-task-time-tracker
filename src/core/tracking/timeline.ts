@@ -721,10 +721,11 @@ export function sameTimes(a: ClockTimes, b: ClockTimes): boolean {
 /** The note with one clock line retimed; null when that clock is gone. */
 export function retimeClock(
 	content: string,
+	day: Date,
 	key: ClockKey,
 	times: ClockTimes
 ): string | null {
-	const note = new TaskNote(content)
+	const note = new TaskNote(content, day)
 	const clock = note.findClock(key)
 	if (!clock) return null
 	note.setClockTimes(clock, times)
@@ -737,10 +738,11 @@ export function retimeClock(
  */
 export function finishClock(
 	content: string,
+	day: Date,
 	key: ClockKey,
 	end: Date
 ): string | null {
-	const note = new TaskNote(content)
+	const note = new TaskNote(content, day)
 	const clock = note.findClock(key)
 	if (!clock) return null
 	note.setClockTimes(clock, { start: clock.start, end })
@@ -862,14 +864,15 @@ export type ClockTarget = { name: string; tags: string[]; goals?: Goal[] }
  */
 export function addClock(
 	content: string,
+	day: Date,
 	target: ClockTarget,
 	times: ClockTimes
 ): string {
-	const note = new TaskNote(content)
+	const note = new TaskNote(content, day)
 	const task =
 		note.findTask(target.name) ??
 		note.insertTask(target.name, target.tags, target.goals)
-	note.insertClock(task, times.start, times.end)
+	note.addClock(task, times.start, times.end)
 	return note.toString()
 }
 
@@ -877,8 +880,12 @@ export function addClock(
  * The note without the clock, its task line kept; null when the clock is no
  * longer there.
  */
-export function removeClock(content: string, key: ClockKey): string | null {
-	const note = new TaskNote(content)
+export function removeClock(
+	content: string,
+	day: Date,
+	key: ClockKey
+): string | null {
+	const note = new TaskNote(content, day)
 	const clock = note.findClock(key)
 	if (!clock) return null
 	note.removeClock(clock)
@@ -893,11 +900,12 @@ export function removeClock(content: string, key: ClockKey): string | null {
  */
 export function moveClock(
 	content: string,
+	day: Date,
 	key: ClockKey,
 	target: ClockTarget
 ): string | null {
 	if (target.name === key.taskName) return null
-	const note = new TaskNote(content)
+	const note = new TaskNote(content, day)
 	const clock = note.findClock(key)
 	if (!clock) return null
 	if (!clock.end && runningNames(note.tasks).has(target.name)) return null
@@ -905,7 +913,7 @@ export function moveClock(
 	const task =
 		note.findTask(target.name) ??
 		note.insertTask(target.name, target.tags, target.goals)
-	note.insertClock(task, clock.start, clock.end)
+	note.addClock(task, clock.start, clock.end)
 	return note.toString()
 }
 

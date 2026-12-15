@@ -50,8 +50,8 @@ describe('yes/no goals', function () {
 	it('answers a goal and an avoidance on their cards, and clears an answer', async function () {
 		let content = await writeNote(today.path, [
 			'- [ ] Evening',
-			'      [goal::stretched /yes]',
-			'      [goal::snacks /no]',
+			'      goal: stretched /yes',
+			'      goal: snacks /no',
 		])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Goals')
@@ -73,8 +73,8 @@ describe('yes/no goals', function () {
 		content = await waitForChange(today.path, content)
 		assert.deepStrictEqual(content.split('\n'), [
 			'- [ ] Evening',
-			'      [goal::stretched yes/yes]',
-			'      [goal::snacks /no]',
+			'      goal: stretched yes/yes',
+			'      goal: snacks /no',
 			'',
 		])
 		await expect(answerButton('Done', 'Evening · stretched')).toHaveAttribute(
@@ -92,8 +92,8 @@ describe('yes/no goals', function () {
 		content = await waitForChange(today.path, content)
 		assert.deepStrictEqual(content.split('\n'), [
 			'- [ ] Evening',
-			'      [goal::stretched yes/yes]',
-			'      [goal::snacks yes/no]',
+			'      goal: stretched yes/yes',
+			'      goal: snacks yes/no',
 			'',
 		])
 		await expect(
@@ -106,8 +106,8 @@ describe('yes/no goals', function () {
 		content = await waitForChange(today.path, content)
 		assert.deepStrictEqual(content.split('\n'), [
 			'- [ ] Evening',
-			'      [goal::stretched yes/yes]',
-			'      [goal::snacks /no]',
+			'      goal: stretched yes/yes',
+			'      goal: snacks /no',
 			'',
 		])
 		await expect(
@@ -119,9 +119,9 @@ describe('yes/no goals', function () {
 		// A goal with a result, already recorded so the tick asks nothing of it.
 		await writeNote(today.path, [
 			'- [ ] Evening',
-			'      [goal::pages 30/30]',
-			'      [goal::stretched /yes]',
-			'      [goal::snacks /no]',
+			'      goal: pages 30/30',
+			'      goal: stretched /yes',
+			'      goal: snacks /no',
 		])
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Tracker')
@@ -147,9 +147,9 @@ describe('yes/no goals', function () {
 		)
 		assert.deepStrictEqual((await obsidianPage.read(today.path)).split('\n'), [
 			'- [x] Evening',
-			'      [goal::pages 30/30]',
-			'      [goal::stretched no/yes]',
-			'      [goal::snacks no/no]',
+			'      goal: pages 30/30',
+			'      goal: stretched no/yes',
+			'      goal: snacks no/no',
 			'',
 		])
 	})
@@ -207,7 +207,7 @@ describe('yes/no goals', function () {
 		const written = await waitForChange(today.path, content)
 		assert.deepStrictEqual(written.split('\n'), [
 			'- [ ] Evening',
-			'      [goal::snacks /no 2x @week]',
+			'      goal: snacks /no 2x @week',
 			'',
 		])
 		await expect(card('Evening · snacks (this week)')).toBeDisplayed()
@@ -216,7 +216,7 @@ describe('yes/no goals', function () {
 	it('adds a goal on a yes/no metric in use from a form asking only how often', async function () {
 		await writeNote('2026-08-01.md', [
 			'- [ ] Morning',
-			'      [goal::stretched yes/yes]',
+			'      goal: stretched yes/yes',
 		])
 		await browser.waitUntil(() =>
 			browser.executeObsidian(({ plugins }) =>
@@ -272,7 +272,7 @@ describe('yes/no goals', function () {
 		const written = await waitForChange(today.path, content)
 		assert.deepStrictEqual(written.split('\n'), [
 			'- [ ] Evening',
-			'      [goal::stretched /yes 3x @week]',
+			'      goal: stretched /yes 3x @week',
 			'',
 		])
 		await expect(card('Evening · stretched (this week)')).toBeDisplayed()
@@ -282,8 +282,8 @@ describe('yes/no goals', function () {
 		const path = '2026-08-02.md'
 		const before = await writeNote(path, [
 			'- [ ] Evening',
-			'      [goal::snacks no/no]',
-			'      [goal::sweets yes/no]',
+			'      goal: snacks no/no',
+			'      goal: sweets yes/no',
 		])
 		await browser.waitUntil(
 			() =>
@@ -339,7 +339,7 @@ describe('yes/no goals', function () {
 		// Kept on one line, slipped on the other: a slip.
 		assert.strictEqual(
 			await obsidianPage.read(path),
-			['- [ ] Evening', '      [goal::snacks yes/no]', ''].join('\n')
+			['- [ ] Evening', '      goal: snacks yes/no', ''].join('\n')
 		)
 	})
 })

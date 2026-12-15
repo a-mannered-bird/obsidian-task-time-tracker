@@ -122,15 +122,12 @@ describe('hasLoggedTime', () => {
 	const log = (day: number, lines: string[]): DailyLog => ({
 		date: d(day),
 		file: { path: `2026-08-${day}.md` } as TFile,
-		tasks: parseTasks(lines),
+		tasks: parseTasks(lines, d(day)),
 		tagGoals: [],
 		dayStart: null,
 		dayEnd: null,
 	})
-	const clocked = [
-		'- [ ] Email',
-		'      [clock::2026-08-09T09:00:00--2026-08-09T09:30:00]',
-	]
+	const clocked = ['- [ ] Email', '      clock: 09:00 - 09:30']
 
 	it('needs a clock on a day of the range, not a note or the day before', () => {
 		const range = { start: d(10), end: d(16) }

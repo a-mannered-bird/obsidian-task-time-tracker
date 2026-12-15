@@ -18,17 +18,22 @@ import {
 } from './taskPicker'
 import type { VaultTaskInfo } from 'core/index/vaultTaskIndex'
 
-const tasks = parseTasks([
-	'- [x] Done early #routine',
-	'      [clock::2026-08-16T08:00:00--2026-08-16T08:30:00]',
-	'- [ ] Never started #project',
-	'- [ ] Worked on last #chores',
-	'      [clock::2026-08-16T10:00:00--2026-08-16T11:00:00]',
-	'- [ ] Running now',
-	'      [clock::2026-08-16T11:00:00]',
-	'- [ ] Worked on first',
-	'      [clock::2026-08-16T09:00:00--2026-08-16T09:30:00]',
-])
+const NOTE_DAY = new Date(2026, 7, 16)
+
+const tasks = parseTasks(
+	[
+		'- [x] Done early #routine',
+		'      clock: 08:00 - 08:30',
+		'- [ ] Never started #project',
+		'- [ ] Worked on last #chores',
+		'      clock: 10:00 - 11:00',
+		'- [ ] Running now',
+		'      clock: 11:00 - now',
+		'- [ ] Worked on first',
+		'      clock: 09:00 - 09:30',
+	],
+	NOTE_DAY
+)
 
 describe('sortForPicker', () => {
 	it('orders running, then unticked by last end, then ticked', () => {
@@ -409,7 +414,7 @@ describe('selectionAfter', () => {
 
 describe('suggestionChoice', () => {
 	it("gives another note's task the tags and goals of its latest occurrence", () => {
-		const [latest] = parseTasks(['- [ ] Run #sport', '  [goal::1h]'])
+		const [latest] = parseTasks(['- [ ] Run #sport', '  goal: 1h'], NOTE_DAY)
 		const choice = suggestionChoice({
 			kind: 'vault',
 			info: { ...info('Run', latest!.tags), goals: latest!.goals },
