@@ -6,15 +6,15 @@ import {
 } from 'core/model/intervals'
 import { addMinutes, toEpochMinute } from 'core/model/time'
 import type { GoalCard } from './goalCards'
-import { noticedCrossings, type GoalCrossing } from './goalCrossings'
+import type { GoalCrossing } from './goalCrossings'
 
-/** A crossing that happened while no alert could tell it, and when. */
+/** A limit gone over while no alert could tell it, and when. */
 export type MissedCrossing = GoalCrossing & { at: Date }
 
 /**
- * The time goals that crossed between `since` and `now`, as the notes now
- * say: those a notice would have told (see `noticedCrossings`), each with
- * the moment its clocks' total passed the target.
+ * The time limits gone over between `since` and `now`, as the notes now say,
+ * each with the moment its clocks' total passed it. Goals reached are left
+ * out: another device has often told them already (dropped 2026-12-15).
  */
 export function missedCrossings(
 	cards: GoalCard[],
@@ -22,21 +22,13 @@ export function missedCrossings(
 	since: Date,
 	now: Date
 ): MissedCrossing[] {
-	const crossings = noticedCrossings(
-		cards.flatMap((card): GoalCrossing[] => {
-			if (card.goal.kind !== 'time' || card.target === null) return []
-			if (card.state === 'over') return [{ card, sound: 'over' }]
-			if (card.state === 'done') return [{ card, sound: 'reached' }]
-			return []
-		})
-	)
-	return crossings.flatMap((crossing) => {
-		const target = crossing.card.target ?? 0
+	return cards.flatMap((card): MissedCrossing[] => {
+		if (card.goal.kind !== 'time' || card.target === null) return []
+		if (card.state !== 'over') return []
 		// Minutes are whole: over a limit is one minute past it.
-		const minutes =
-			crossing.sound === 'over' ? Math.floor(target) + 1 : Math.ceil(target)
-		const at = crossedAt(goalIntervals(crossing.card, tasks, now), minutes)
-		return at && at > since && at <= now ? [{ ...crossing, at }] : []
+		const minutes = Math.floor(card.target) + 1
+		const at = crossedAt(goalIntervals(card, tasks, now), minutes)
+		return at && at > since && at <= now ? [{ card, sound: 'over', at }] : []
 	})
 }
 

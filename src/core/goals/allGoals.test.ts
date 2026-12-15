@@ -282,6 +282,30 @@ describe('goalAlert', () => {
 		expect(celebrates).toBe(false)
 	})
 
+	it("keeps the chime and notice of a week's goal reached on a perfect day", () => {
+		const work = (end: string) =>
+			cards(
+				[
+					...run(10),
+					'- [ ] Write #work',
+					`      [clock::2026-08-16T09:00:00--2026-08-16T${end}:00]`,
+				],
+				{ tagGoals: ['#work 1h @week'] }
+			)
+		const { sound, notices, celebrates } = alert(work('09:50'), work('10:00'))
+		expect(celebrates).toBe(false)
+		expect(sound).toEqual(['chime'])
+		expect(notices.map(({ card }) => card.tag)).toEqual(['#work'])
+	})
+
+	it("celebrates the day's last goal, a week's reached with it keeping its notice", () => {
+		const both = (end: string) =>
+			cards([...write(end), '      [goal::1h @week]'])
+		const { notices, celebrates } = alert(both('09:50'), both('10:00'))
+		expect(celebrates).toBe(true)
+		expect(notices.map(({ card }) => card.goal.period)).toEqual(['week'])
+	})
+
 	it('celebrates limits alone when the day is ended, not when midnight passes', () => {
 		const before = cards(snacks(1))
 		const after = cards(snacks(1), { now: new Date(2026, 7, 17, 0, 1) })

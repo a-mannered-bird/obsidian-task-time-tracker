@@ -76,7 +76,7 @@ A goal can count over a week, a month or a year: "run 30 km a week", "10h of pia
 - **A daily and a weekly goal together:** a task can have both, like "at least 5 km a run, 30 km a week". The day's result is recorded once and counts for both.
 - **Changing the target** during the week: the latest one counts for the whole week. To change a goal from daily to weekly, add the weekly goal and delete the daily one.
 - **Streaks** count weeks (months, years) in a row; the week still running counts once it is met and never breaks a streak.
-- **All goals reached** is about the day, so weekly, monthly and yearly goals are left out of it.
+- **All goals reached** is about the day, so weekly, monthly and yearly goals are left out of it: reaching one has its own sound and notice, and doesn't celebrate the day again.
 
 A **yes/no goal** can count days instead: after **Do it** or **Avoid it**, **How often** offers **Every day**, **Days per week**, **Days per month** and **Days per year**. "Stretch 3 times a week" is done on the third day answered **Done**; its ring has one segment per day and its title counts them, `stretched · 2 of 3 this week`. A goal to avoid takes the slips allowed: "no snacks, 2 slips a week" turns red on the third slip. A day left unanswered counts neither way.
 
@@ -130,7 +130,7 @@ If you sync your vault, each device only tells you what happens on it: a goal it
 
 When Obsidian starts, or your device wakes up, the sounds and notices wait until your vault stops changing for a few seconds, so they don't come from notes not synced yet, such as a clock still running here that you stopped on your computer. Anything you do in the meantime ends the wait.
 
-Then a notice tells you about each time goal that crossed while the device was off or asleep, with the time it happened: "Over the limit at 14:20: **Social media** · 45m for at most 30m." These notices make no sound. A device that was off can tell you about a goal another device already announced.
+Then a notice tells you about each time limit you went over while the device was off or asleep, with the time it happened: "Over the limit at 14:20: **Social media** · 45m for at most 30m." These notices make no sound. A device that was off can tell you about a limit another device already announced. Goals reached in the meantime only show in the Goals tab.
 
 ### All goals reached
 

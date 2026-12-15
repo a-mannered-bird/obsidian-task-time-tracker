@@ -45,7 +45,7 @@ export function showCrossingNotices(crossings: GoalCrossing[]): void {
 		showKept(crossing.card.id, describeCrossing(crossing))
 }
 
-/** One notice per goal that crossed while no alert could tell it. */
+/** One notice per limit gone over while no alert could tell it. */
 export function showMissedNotices(missed: MissedCrossing[]): void {
 	for (const crossing of missed)
 		showKept(crossing.card.id, describeCrossing(crossing, crossing.at))

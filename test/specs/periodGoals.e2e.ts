@@ -155,6 +155,49 @@ describe('period goals', function () {
 		await setFirstDayOfWeek('monday')
 	})
 
+	it('tells nothing of a weekly goal reached by an earlier day synced later', async function () {
+		await setFirstDayOfWeek(new Date().getDay() === 1 ? 'sunday' : 'monday')
+		const yesterday = dayNote(-1)
+		const today = dayNote(0)
+		const ranYesterday = (end: string) => [
+			'- [x] Run',
+			'      [goal::5h @week]',
+			`      [clock::${yesterday.date}T07:00:00--${yesterday.date}T${end}:00]`,
+		]
+		const ranToday = (end: string) => [
+			'- [ ] Run',
+			'      [goal::5h @week]',
+			`      [clock::${today.date}T07:00:00--${today.date}T${end}:00]`,
+		]
+		await writeNote(yesterday.path, ranYesterday('08:00'))
+		await writeNote(today.path, ranToday('08:00'))
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Goals')
+		const total = card('Run · time (this week)').$('.period-total')
+		await expect(total).toHaveText('2h')
+		// A change made here ends the alerts' wait for sync, if still on.
+		await writeOnDevice(today.path, `${ranToday('08:10').join('\n')}\n`)
+		await expect(total).toHaveText('2h10m')
+
+		// A sync brings yesterday to 4h, making the week's 5h with today's.
+		await writeNote(yesterday.path, ranYesterday('11:00'))
+		await expect(total).toHaveText('5h10m')
+		// The next look at today's note finds the goal reached already.
+		await writeOnDevice(today.path, `${ranToday('08:11').join('\n')}\n`)
+		await expect(total).toHaveText('5h11m')
+		const texts = await browser.execute(() =>
+			Array.from(
+				document.querySelectorAll('.notice'),
+				(notice) => notice.textContent ?? ''
+			)
+		)
+		assert.deepStrictEqual(
+			texts.filter((text) => text.includes('Goal reached')),
+			[]
+		)
+		await setFirstDayOfWeek('monday')
+	})
+
 	it('counts the days of a yes/no goal of 3 times a week', async function () {
 		await writeNote(monday, [
 			'- [x] Stretch',

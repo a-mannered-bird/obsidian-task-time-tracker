@@ -136,22 +136,22 @@ export function crossingSound(crossings: GoalCrossing[]): GoalSound | null {
 }
 
 /**
- * The notice naming the goal behind a sound; `at`, for a crossing told
- * later, says when it happened.
+ * The notice naming the goal behind a sound; `at`, for a limit gone over
+ * told later, says when it happened.
  */
 export function describeCrossing(
 	{ card, sound }: GoalCrossing,
 	at: Date | null = null
 ): string {
 	const owner = card.tag ?? noticeTask(card.key.taskName)
-	const when = at
-		? ` at ${formatClockMinutes(at.getHours() * 60 + at.getMinutes())}`
-		: ''
 	const period = periodPhrase(card.goal.period)
 	if (sound === 'reached') {
 		const reached = period ? `Goal reached ${period}` : 'Goal reached'
-		return `${NOTICE_ICON.goal} ${reached}${when}: ${owner} · ${describeCardGoal(card)}.`
+		return `${NOTICE_ICON.goal} ${reached}: ${owner} · ${describeCardGoal(card)}.`
 	}
+	const when = at
+		? ` at ${formatClockMinutes(at.getHours() * 60 + at.getMinutes())}`
+		: ''
 	if (card.goal.kind === 'check') {
 		const slipped = period ? `Slipped ${period}` : 'Slipped'
 		const goal =
@@ -235,6 +235,18 @@ export class GoalCrossingWatch {
 			})),
 			released: cardsReleased(known, cards),
 		}
+	}
+
+	/**
+	 * Another note changed from outside: the goals adding up several days
+	 * move with it, and what they crossed is no news. The day's goals, which
+	 * it cannot change, keep their baseline.
+	 */
+	settlePeriods(path: string, cards: GoalCard[]): void {
+		const known = this.states.get(path)
+		if (!known) return
+		const periodCards = cards.filter((card) => card.goal.period !== 'day')
+		this.states.set(path, new Map([...known, ...goalStates(periodCards)]))
 	}
 
 	/** The cards now showing the target announced for them. */

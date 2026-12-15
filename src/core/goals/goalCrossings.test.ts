@@ -367,6 +367,37 @@ describe('GoalCrossingWatch', () => {
 		})
 	})
 
+	it("settles a week's goal moved by another note, the day's still crossing", () => {
+		const read = (yesterday: number, now: Date) =>
+			noteGoalCards(
+				note([
+					'- [ ] Write',
+					'      [goal::1h]',
+					'      [goal::5h @week]',
+					'      [clock::2026-08-16T09:00:00]',
+				]),
+				now,
+				{
+					...NO_OTHER_NOTES,
+					notes: [
+						{
+							date: new Date(2026, 7, 15),
+							tasks: parseTasks([
+								'- [x] Write',
+								`      [clock::2026-08-15T09:00:00--2026-08-15T${9 + yesterday}:00:00]`,
+							]),
+							tagGoals: [],
+						},
+					],
+				}
+			)
+		const watch = new GoalCrossingWatch()
+		watch.observe(path, read(1, at(9, 59)))
+		watch.settlePeriods(path, read(5, at(10)))
+		const crossings = watch.observe(path, read(5, at(10)))
+		expect(crossings.map(({ card }) => card.goal.period)).toEqual(['day'])
+	})
+
 	it('starts over from a baseline once a note is forgotten', () => {
 		const watch = new GoalCrossingWatch()
 		watch.observe(path, noteGoalCards(running, at(9, 59), NO_OTHER_NOTES))

@@ -3,6 +3,7 @@ import { NO_OTHER_NOTES } from 'test/periods'
 import { plainNoticeText } from 'core/model/noticeText'
 import { parseTasks } from 'core/model/parser'
 import { readTagGoals } from 'core/model/tagGoals'
+import type { GoalCard } from './goalCards'
 import { noteGoalCards } from './goalCrossings'
 import { DEFAULT_TYPE_SOUNDS } from './goalSounds'
 import {
@@ -211,6 +212,35 @@ describe('GoalWarningWatch', () => {
 		expect(observe(at(9, 30))).toEqual([
 			'⏳ 5m left this week: "Social media" · 2h55m of at most 3h.',
 		])
+	})
+
+	it("settles a week's time left moved by another note, without a warning", () => {
+		const weekly = note([
+			'- [ ] Social media',
+			'      [goal::<3h @week]',
+			'      [clock::2026-08-16T09:00:00]',
+		])
+		const path = '2026-08-16.md'
+		const thresholds = (card: GoalCard) =>
+			cardThresholds(card, DEFAULT_TYPE_WARNINGS)
+		const read = (mondayEnd: string) =>
+			noteGoalCards(weekly, at(9, 30), {
+				...NO_OTHER_NOTES,
+				notes: [
+					{
+						date: new Date(2026, 7, 10),
+						tasks: parseTasks([
+							'- [ ] Social media',
+							`      [clock::2026-08-10T20:00:00--2026-08-10T${mondayEnd}:00]`,
+						]),
+						tagGoals: [],
+					},
+				],
+			})
+		const watch = new GoalWarningWatch()
+		watch.observe(path, read('21:00'), null, thresholds)
+		watch.settlePeriods(path, read('22:25'), thresholds)
+		expect(watch.observe(path, read('22:25'), null, thresholds)).toEqual([])
 	})
 
 	it('leaves targets alone by default, and warns before them once asked', () => {

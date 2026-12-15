@@ -35,9 +35,11 @@ export function countedInAllGoals(
 	cards: GoalCard[],
 	leftOut: GoalKey[]
 ): GoalCard[] {
-	return cards.filter(
-		(card) => card.goal.period === 'day' && !hasGoalKey(leftOut, card.key)
-	)
+	return cards.filter((card) => countsInAllGoals(card, leftOut))
+}
+
+function countsInAllGoals(card: GoalCard, leftOut: GoalKey[]): boolean {
+	return card.goal.period === 'day' && !hasGoalKey(leftOut, card.key)
 }
 
 /** The goals that can be reached: with a target, each counted once. */
@@ -123,7 +125,10 @@ export type GoalAlert = {
 	celebrates: boolean
 }
 
-/** A celebration stands for the notices of the goals just reached. */
+/**
+ * A celebration stands for the notices of the day's goals just reached; the
+ * goals taking no part in it (a week's, one left out) keep theirs.
+ */
 export function goalAlert(
 	crossings: GoalCrossing[],
 	cards: GoalCard[],
@@ -145,11 +150,11 @@ export function goalAlert(
 		leftOut?: GoalKey[]
 	}
 ): GoalAlert {
-	const counted = crossings.filter(({ card }) => !hasGoalKey(leftOut, card.key))
+	const isCounted = ({ card }: GoalCrossing) => countsInAllGoals(card, leftOut)
 	const celebrates =
 		celebrate &&
 		completesAllGoals(
-			counted,
+			crossings.filter(isCounted),
 			countedInAllGoals(cards, leftOut),
 			dayEnded,
 			countedInAllGoals(released, leftOut).length > 0
@@ -161,7 +166,11 @@ export function goalAlert(
 			sounds,
 			goalSounds
 		),
-		notices: celebrates ? [] : noticedCrossings(crossings),
+		notices: noticedCrossings(
+			celebrates
+				? crossings.filter((crossing) => !isCounted(crossing))
+				: crossings
+		),
 		celebrates,
 	}
 }

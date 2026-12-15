@@ -41,26 +41,35 @@ describe('missedCrossings', () => {
 		])
 	})
 
-	it('tells a target reached by a clock still running', () => {
+	it('tells a limit gone over by a clock still running', () => {
 		const lines = [
-			'- [ ] Deep work',
-			'      [goal::2h]',
+			'- [ ] Games',
+			'      [goal::<2h]',
 			'      [clock::2026-08-16T09:00:00]',
 		]
 		expect(missed(lines, at(10), at(11, 30))).toEqual([
-			'🎯 Goal reached at 11:00: "Deep work" · 2h.',
+			'⚠️ Over the limit at 11:01: "Games" · 2h30m for at most 2h.',
 		])
+	})
+
+	it('tells nothing of targets reached', () => {
+		const lines = [
+			'- [ ] Deep work #work',
+			'      [goal::1h]',
+			'      [clock::2026-08-16T09:00:00--2026-08-16T10:30:00]',
+		]
+		expect(missed(lines, at(8), at(12), ['#work 1h'])).toEqual([])
 	})
 
 	it('leaves out what crossed before the device was last awake', () => {
 		const lines = [
-			'- [ ] Deep work',
-			'      [goal::1h]',
+			'- [ ] Games',
+			'      [goal::<1h]',
 			'      [clock::2026-08-16T09:00:00--2026-08-16T10:30:00]',
 		]
-		expect(missed(lines, at(10, 0), at(12))).toEqual([])
-		expect(missed(lines, at(9, 59), at(12))).toEqual([
-			'🎯 Goal reached at 10:00: "Deep work" · 1h.',
+		expect(missed(lines, at(10, 1), at(12))).toEqual([])
+		expect(missed(lines, at(10, 0), at(12))).toEqual([
+			'⚠️ Over the limit at 10:01: "Games" · 1h30m for at most 1h.',
 		])
 	})
 
@@ -71,9 +80,9 @@ describe('missedCrossings', () => {
 			'- [ ] Review #work',
 			'      [clock::2026-08-16T09:30:00--2026-08-16T10:30:00]',
 		]
-		// The union runs 09:00–10:30: 80 minutes at 10:20, not at 09:50.
-		expect(missed(lines, at(9), at(11), ['#work 1h20m'])).toEqual([
-			'🎯 Goal reached at 10:20: #work · 1h20m.',
+		// The union runs 09:00–10:30: past 80 minutes at 10:21, not at 09:51.
+		expect(missed(lines, at(9), at(11), ['#work <1h20m'])).toEqual([
+			'⚠️ Over the limit at 10:21: #work · 1h30m for at most 1h20m.',
 		])
 	})
 

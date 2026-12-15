@@ -277,6 +277,20 @@ export class GoalWarningWatch {
 		return warnings
 	}
 
+	/**
+	 * Another note changed from outside: the thresholds it made the goals
+	 * adding up several days pass are marked as given, without a warning.
+	 */
+	settlePeriods(
+		path: string,
+		cards: GoalCard[],
+		thresholds: (card: GoalCard) => WarningThreshold[]
+	): void {
+		if (!this.given.has(path)) return
+		const periodCards = cards.filter((card) => card.goal.period !== 'day')
+		this.observe(path, periodCards, null, thresholds)
+	}
+
 	forget(path: string): void {
 		this.given.delete(path)
 	}

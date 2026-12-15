@@ -32,7 +32,7 @@ function readLastAwake(app: App): number | null {
 type CheckOptions = {
 	/** A change from outside: the alerts' baseline moves, nothing alerts. */
 	quiet?: boolean
-	/** Tell the time goals crossed since then. */
+	/** Tell the time limits gone over since then. */
 	missedSince?: Date | null
 }
 
@@ -149,6 +149,25 @@ export function registerGoalAlerts(
 		showCrossingNotices(alert.notices)
 	}
 
+	/**
+	 * A note changed from outside: a week's goal of the other watched notes
+	 * may have moved with it, and would cross at the next look.
+	 */
+	async function settlePeriodGoals(changedPath: string) {
+		if (!plugin.vaultTasks.isReady) return
+		const { typeWarnings, goalWarnings } = plugin.settings
+		for (const path of watch.paths) {
+			const file = path === changedPath ? null : app.vault.getFileByPath(path)
+			const log = file && (await dailyLogs.loadFile(file))
+			if (!log || !hasPeriodGoals(log)) continue
+			const cards = noteGoalCards(log, new Date(), periodNotes(plugin))
+			watch.settlePeriods(path, cards)
+			warningWatch.settlePeriods(path, cards, (card) =>
+				cardThresholds(card, typeWarnings, goalWarnings)
+			)
+		}
+	}
+
 	/** Today's note and the notes at these paths, each once. */
 	async function notesToWatch(now: Date, paths: string[]): Promise<DailyLog[]> {
 		const logs = [
@@ -183,7 +202,7 @@ export function registerGoalAlerts(
 	/**
 	 * The first look once the wait is over: what the alerts saw before it is
 	 * forgotten, so goals already crossed are no news, apart from the time
-	 * goals crossed since the device was last awake. `change`, made on this
+	 * limits gone over since the device was last awake. `change`, made on this
 	 * device, ended the wait: it alerts as any change would.
 	 */
 	async function firstLook(change?: DailyLogChange) {
@@ -226,6 +245,7 @@ export function registerGoalAlerts(
 			if (!change) return
 			if (!change.log) {
 				forget(change.path)
+				if (!wait.isWaiting) void settlePeriodGoals(change.path)
 				return
 			}
 			if (wait.isWaiting) {
@@ -238,6 +258,7 @@ export function registerGoalAlerts(
 			check(change.log, new Date(), change.previous?.log, {
 				quiet: !change.local,
 			})
+			if (!change.local) void settlePeriodGoals(change.path)
 		})
 	)
 	plugin.register(plugin.clock.onTick((now) => void tick(now)))
