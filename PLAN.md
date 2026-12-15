@@ -569,6 +569,54 @@ Decisions: [Note syntax](docs/decisions/2026-12-15-note-syntax.md).
 - [x] Live Preview: the same, the line being edited showing its text.
 - [x] E2E for both views (`lineIcons.e2e.ts`), guide (note format), screenshots.
 
+## Phase 44: Planned slots
+
+Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
+
+- [ ] Split `TimelineTab.svelte` (about 2,000 lines) into subcomponents first: lane, block, toolbar. No change in behavior, the E2E suite as the check.
+- [ ] Syntax: `plan:` lines in the parser and formatter, sharing the clocks' time grammar without `now`; placed after the notes and before the clocks by every `TaskNote` edit; "Plan line not understood" issue. Unit tests with plan lines in every edit's fixtures.
+- [ ] Every action removing, moving or copying a task line checked for its slots: rename and merge (union on the same day), delete, undo, planning from another note.
+- [ ] Core: planned against tracked per task (slots filled in order, ticking completes them), unplanned time. Unit tests.
+- [ ] Timeline: the Plan lane; draw, move, resize, copy and delete slots, with keyboard and touch; the slot menu with Start now and Split slot; the overlap outline.
+- [ ] Layouts: Side by side, One at a time, Tracked only, kept per device; the smaller date in the toolbar.
+- [ ] End day: the "Planned, never started" group, kept unless ticked.
+- [ ] `plan:` drawn as an icon in Reading view and Live Preview.
+- [ ] E2E (exact markdown), guide (timeline, note format, tracking), tip, screenshots.
+
+## Phase 45: Suggested lengths
+
+Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
+
+- [ ] Core: the suggested length (goal left, median of the last 10 tracked days, last time, 30 minutes) and its text. Unit tests.
+- [ ] The Not scheduled strip, its tasks dragged onto the plan, with a way to do it by keyboard and touch.
+- [ ] The usual time beside each task in the picker of a slot drawn by hand.
+- [ ] E2E, guide, screenshots.
+
+## Phase 46: Plan my day and Replan
+
+Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
+
+- [ ] Core: place tasks and slots in the free gaps until a time, what does not fit, which slots slipped. Unit tests.
+- [ ] The Plan until line, its first value and the one remembered; the free time left against the planned total.
+- [ ] The selection view with its preview on the plan, Select all / Deselect all, accepted as one undoable write.
+- [ ] E2E, guide, tip, screenshots.
+
+## Phase 47: Plan alerts
+
+Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
+
+- [ ] Core: slots starting and planned time used up, after a sleep or a sync included. Unit tests.
+- [ ] Notices (Start on a slot's), system notifications, the two settings and their optional sound, sharing what goal alerts already do.
+- [ ] E2E, guide (timeline, settings).
+
+## Phase 48: Plan tomorrow
+
+Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
+
+- [ ] A note holding only a plan does not end the day before past midnight. Unit tests first, with today's rule in the fixtures.
+- [ ] The Plan tomorrow command and button: the note created from its template (Templater included), its plan opened.
+- [ ] E2E, guide (the command in its table).
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
@@ -594,3 +642,5 @@ Decisions: [Note syntax](docs/decisions/2026-12-15-note-syntax.md).
 - [ ] A documentation link in the merge preview explaining how goals combine. The page exists since Phase 22: `docs/guide/goals.md`, "How results combine" (the preview already names the rule in one line).
 - [ ] Task notes on the Timeline (a task's blocks) and in the statistics on hover ([Task notes](docs/decisions/2026-12-14-task-notes.md)).
 - [ ] Split the three large daily view tabs (`TimelineTab`, `TrackerTab`, `GoalsTab`, 1,300 to 1,500 lines each) into subcomponents (left out of Phase 21).
+- [ ] Accuracy of the estimates in the statistics, carrying over an unfinished plan, the plan in the Tracker tab ([Planning the day](docs/decisions/2026-12-15-planning-the-day.md)).
+- [ ] "Close to" goals (`goal: ~8h`), neither to exceed nor to stay under; a sketch to decide on first ([Planning the day](docs/decisions/2026-12-15-planning-the-day.md)).

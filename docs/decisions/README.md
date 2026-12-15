@@ -44,3 +44,4 @@ Why the plugin is the way it is: one file per decision, named after the day it w
 - 2026-12-14: [Task notes](2026-12-14-task-notes.md)
 - 2026-12-14: [Note templates](2026-12-14-note-templates.md)
 - 2026-12-15: [Note syntax](2026-12-15-note-syntax.md)
+- 2026-12-15: [Planning the day](2026-12-15-planning-the-day.md)
