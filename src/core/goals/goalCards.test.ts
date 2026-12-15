@@ -12,6 +12,7 @@ import {
 	goalCards,
 	goalSuggestions,
 	goalLabel,
+	isUnderWay,
 	groupGoalCards,
 	missingResults,
 	newlyTicked,
@@ -780,6 +781,64 @@ describe('period goal cards', () => {
 			unit: '',
 			period: 'week',
 		})
+	})
+})
+
+describe('isUnderWay', () => {
+	const sunday = new Date(2026, 7, 16)
+	const saturday = new Date(2026, 7, 15)
+	const clock = '[clock::2026-08-16T09:00:00--2026-08-16T09:20:00]'
+
+	/** The one goal of a task, with its clock if any, on a day of the week. */
+	const underWay = (
+		lines: string[],
+		{ dayOver = false, date = saturday, tagGoals = [] as string[] } = {}
+	) => {
+		const read = parseTasks(['- [ ] Task #tag', ...lines])
+		const context = { ...NO_OTHER_NOTES, date }
+		const cards = [
+			...goalCards(read, now, dayOver, context),
+			...tagGoalCards(readTagGoals(tagGoals), read, now, dayOver, context),
+		]
+		expect(cards).toHaveLength(1)
+		return cards.every(isUnderWay)
+	}
+
+	it('holds for a goal without a target once it has an entry', () => {
+		expect(underWay(['      [goal::pages 0]'])).toBe(true)
+		expect(underWay(['      [goal::stretched yes]'])).toBe(true)
+		expect(underWay(['      [goal::pages / pages]'])).toBe(false)
+	})
+
+	it("holds for a period's goal not reached with an entry of the day", () => {
+		expect(underWay(['      [goal::distance 5/30 km @week]'])).toBe(true)
+		expect(underWay(['      [goal::stretched no/yes 3x @week]'])).toBe(true)
+		expect(underWay(['      [goal::5h @week]', `      ${clock}`])).toBe(true)
+		expect(underWay([`      ${clock}`], { tagGoals: ['#tag 5h @week'] })).toBe(
+			true
+		)
+		expect(underWay(['      [goal::distance /30 km @week]'])).toBe(false)
+		expect(underWay(['      [goal::5h @week]'])).toBe(false)
+		expect(underWay(['      [goal::distance 30/30 km @week]'])).toBe(false)
+	})
+
+	it('holds for a limit until it is gone over or its day ends', () => {
+		expect(underWay(['      [goal::cookies /<2]'])).toBe(true)
+		expect(underWay(['      [goal::snacks /no]'])).toBe(true)
+		expect(underWay(['      [goal::cookies 3/<2]'])).toBe(false)
+		expect(underWay(['      [goal::cookies 1/<2]'], { dayOver: true })).toBe(
+			false
+		)
+	})
+
+	it("holds for a period's limit until its last day ends", () => {
+		const weekly = ['      [goal::cookies 1/<5 @week]']
+		expect(underWay(weekly, { dayOver: true })).toBe(true)
+		expect(underWay(weekly, { dayOver: true, date: sunday })).toBe(false)
+	})
+
+	it("leaves a day's target not reached yet as it is", () => {
+		expect(underWay(['      [goal::pages 18/30]'])).toBe(false)
 	})
 })
 

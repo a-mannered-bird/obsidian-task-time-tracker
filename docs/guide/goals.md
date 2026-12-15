@@ -19,6 +19,12 @@ A target starting with `<` is a maximum; anything else is a minimum. An "at leas
 
 The Goals tab of the daily view shows one card per goal of the day, grouped by task. Each card has a ring filling up in the goal's color, its result and target as fields you can type in, and − / + buttons to step the result. Typing `+2` or `-1` adds to or takes from the value already there. A goal that is done closes its ring and gets a green tint and a badge.
 
+A blue tint means a goal is under way, neither met nor missed yet:
+
+- a goal without a target, once it has a result;
+- a weekly, monthly or yearly goal not reached yet, once the day has a result or time for it;
+- an "at most" goal or a goal to avoid still within its limit. It turns green when the day ends, or for a longer goal, when the last day of its period does.
+
 - **Add goal**, the first card, adds a goal: pick a task or a tag, then a metric (or time), then the target. A goal of your own can start without one: leave the target empty, or type only the unit for a new metric.
 - **New goal…**, the first choice of the metric list, opens a form for a metric you have not used yet: its **Name** (what you typed in the list), its **Type**, **Number** or **Yes/no**, then a number goal's **Target and unit**, **Per** and **Total shows** ([How results combine](#how-results-combine)), or a yes/no goal's direction and how often.
 - **Suggestions:** for every task of the day, the goals of the last day it had some are offered as faded cards, along with a weekly, monthly or yearly goal that day lacks if it was set during this period or the one before, each one the note lacks for its period: a daily goal of a task does not hide its weekly one, whose card names its period (`distance · this week`). Nothing is written until you accept a card; ✕ dismisses it for the day, and so does deleting the goal. The toolbar above the cards accepts or rejects them all at once, or brings back those you rejected.

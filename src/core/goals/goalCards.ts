@@ -445,6 +445,25 @@ function cardState(
 	return achieved !== null && achieved >= target ? 'done' : 'open'
 }
 
+/**
+ * Whether an open goal's card shows as under way, neither met nor missed: a
+ * limit still held, or an entry on the note's day that no target judges yet
+ * (a goal without one, or a period's not reached). A day's "at least" goal
+ * short of its target has its ring to say so.
+ */
+export function isUnderWay(card: GoalCard): boolean {
+	if (card.state !== 'open') return false
+	if (isLimit(card.goal) && card.target !== null) return true
+	return (
+		hasDayEntry(card) && (card.target === null || card.goal.period !== 'day')
+	)
+}
+
+/** Time comes from the clocks: a day without any has 0 minutes, no entry. */
+function hasDayEntry({ goal, dayValue }: GoalCard): boolean {
+	return goal.kind === 'time' ? (dayValue ?? 0) > 0 : dayValue !== null
+}
+
 const GOAL_GROUPINGS = ['none', 'task', 'tag', 'period'] as const
 /** How the Goals tab groups the tasks' goals. */
 export type GoalGrouping = (typeof GOAL_GROUPINGS)[number]

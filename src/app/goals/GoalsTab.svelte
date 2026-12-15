@@ -43,6 +43,7 @@
 		groupGoalCards,
 		isDayOver,
 		isGoalGrouping,
+		isUnderWay,
 		placeTagGoals,
 		tagGoalCards,
 		type GoalCard,
@@ -902,6 +903,7 @@
 		class="goal-card"
 		class:is-done={card.state === 'done'}
 		class:is-over={card.state === 'over'}
+		class:is-under-way={isUnderWay(card)}
 		class:is-at-most={isLimit(card.goal)}
 		class:is-highlighted={highlighted === card.id}
 		class:has-issues={found.length > 0}
@@ -1510,6 +1512,20 @@
 		);
 	}
 
+	/* Neither met nor missed: no halo, which is for goals reached. */
+	.goal-card.is-under-way {
+		border-color: color-mix(
+			in srgb,
+			var(--color-blue) 60%,
+			var(--background-modifier-border)
+		);
+		background: color-mix(
+			in srgb,
+			var(--color-blue) 7%,
+			var(--background-primary)
+		);
+	}
+
 	/* Whatever has the focus inside (a field, a stepper, the ⋯ button). */
 	.goal-card:focus-within {
 		outline: 2px solid var(--interactive-accent);
@@ -1812,6 +1828,14 @@
 		background: color-mix(
 			in srgb,
 			var(--color-green) 9%,
+			var(--background-primary)
+		);
+	}
+
+	.goal-card.is-under-way .ring-stack .ring-icon:not(button:hover) {
+		background: color-mix(
+			in srgb,
+			var(--color-blue) 7%,
 			var(--background-primary)
 		);
 	}
