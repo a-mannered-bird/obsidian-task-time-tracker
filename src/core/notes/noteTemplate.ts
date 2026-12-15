@@ -178,6 +178,12 @@ export const TEMPLATE_APPLIED = `${NOTICE_ICON.add} Started today's note from yo
 
 export const TEMPLATER_OFF_NOTICE = `${NOTICE_ICON.warning} Your template holds Templater commands, but the Templater plugin is off: they were left as written.`
 
+/** Templater's setting that runs its commands in new notes, as its settings tab names it. */
+export const TEMPLATER_TRIGGER_SETTING =
+	'Trigger Templater on new file creation'
+
+export const TEMPLATER_TRIGGER_OFF_NOTICE = `${NOTICE_ICON.warning} Your template holds Templater commands, but Templater's "${TEMPLATER_TRIGGER_SETTING}" setting is off: they were left as written. Turn it on to run them.`
+
 export function templaterErrorNotice(message: string): string {
 	return `${NOTICE_ICON.warning} Templater could not run your template: ${message}`
 }

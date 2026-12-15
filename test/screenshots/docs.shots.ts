@@ -231,6 +231,33 @@ describe('Documentation screenshots', () => {
 		await selectDailyViewTab('Tracker')
 	})
 
+	it('shows the strip offering the template', async () => {
+		const path = demoTodayNote()
+		const note = await obsidianPage.read(path)
+		await obsidianPage.write('Templates/Daily.md', '- [ ] Email #admin\n')
+		const setTemplate = (template: string) =>
+			// The core Daily notes plugin's options are private API.
+			browser.executeObsidian(({ app }, template) => {
+				const plugins = Reflect.get(app, 'internalPlugins') as {
+					getPluginById(id: string): { instance: { options: object } }
+				}
+				Reflect.set(
+					plugins.getPluginById('daily-notes').instance.options,
+					'template',
+					template
+				)
+			}, template)
+		await setTemplate('Templates/Daily')
+		await obsidianPage.write(path, '')
+		const strip = browser.$('[role="status"]*=Today\'s note is empty')
+		await expect(strip.$('button=Apply template')).toBeDisplayed()
+		await settle()
+		await strip.saveScreenshot(shot('template-strip'))
+		await setTemplate('')
+		await obsidianPage.write(path, note)
+		await obsidianPage.delete('Templates/Daily.md')
+	})
+
 	it('shows a task-stats block', async () => {
 		await obsidianPage.openFile(REVIEW_NOTE)
 		// Read in the page rather than through a WebDriver handle: Live Preview

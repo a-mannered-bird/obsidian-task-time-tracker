@@ -15,6 +15,8 @@ The plugin uses it whenever it creates a day's note: when you start the first ta
 
 Once you have tracked two days, the daily view shows a strip above its tabs while today's note does not exist yet or is still empty. Its link opens this page.
 
+![The strip above the daily view's tabs, offering to start today's empty note from your template](../assets/template-strip.png)
+
 - With a template set, **Apply template** creates the note from it, or fills the empty note. Filling an empty note can be undone.
 - Without one, the strip suggests setting one. **Open settings** opens the settings where it is set, the template field flashing. Its × hides the strip for a month; closed a second time, it does not come back. Adding or removing a template, or changing [where tracking goes](settings.md#where-tracking-goes), starts this over.
 - When the template you set cannot be found (moved or renamed), the strip says so, with **Open settings** as well.
@@ -70,7 +72,7 @@ This plans six hours of work a day and thirty a week, keeps screens under two ho
 
 ## With Templater
 
-The [Templater](https://github.com/SilentVoid13/Templater) community plugin lets a template run JavaScript: the same template can then plan a weekday and a weekend differently, or add a class on the days it takes place. When Templater is enabled, Task Time Tracker runs its commands in your template each time it creates a note or applies the template, whether or not Templater's **Trigger Templater on new file creation** setting is on. A note created by Obsidian itself, such as with the **Open today's daily note** command, runs them only with that setting on.
+The [Templater](https://github.com/SilentVoid13/Templater) community plugin lets a template run JavaScript: the same template can then plan a weekday and a weekend differently, or add a class on the days it takes place. Task Time Tracker runs its commands in your template each time it creates a note or applies the template, as long as Templater is enabled and its **Trigger Templater on new file creation** setting is on, the setting that lets Templater run the commands of new notes. With that setting off, the template goes in as written and a warning stays until you close it; its **Open settings** button shows you the setting.
 
 Base the day on the note's name, `tp.file.title`, rather than on today's date (`tp.date.now()`): a note created ahead of time, or for a day you missed, then gets that day's plan. Change `"YYYY-MM-DD"` below to your notes' date format.
 
@@ -130,4 +132,4 @@ A few things to know:
 - **The first tag can come before the frontmatter:** with `-%>`, it leaves nothing, and `---` stays the note's first line.
 - **`moment`** is available in Templater commands, as in the example; `tp.date.now("dddd", 0, tp.file.title, "YYYY-MM-DD")` does the same through Templater's own functions.
 - **A template error** shows a notice, and the template's commands are not run.
-- **With Templater off**, its commands stay in the note as written, and a notice says so.
+- **With Templater off**, or its **Trigger Templater on new file creation** setting off, its commands stay in the note as written, and a notice says so.

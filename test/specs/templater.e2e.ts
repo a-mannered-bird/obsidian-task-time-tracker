@@ -6,14 +6,17 @@ import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
+import { closeSettings, settingItem } from './support/settings'
 import { answerStartOfDay } from './support/timePrompt'
 import { resetVault } from './support/vault'
+import { hideObsidian } from './support/window'
 
 /**
  * Templater 2.27.0 (pinned in wdio.conf.mts, installed off for the other
  * specs): its commands run when the plugin creates a note or applies the
- * template, with Templater's own trigger on new files off and on, and the
- * example of docs/guide/templates.md comes out as the guide says.
+ * template while Templater's own trigger on new files is on, stay as
+ * written while it is off, and the example of docs/guide/templates.md comes
+ * out as the guide says.
  */
 
 const TEMPLATER = 'templater-obsidian'
@@ -127,76 +130,72 @@ describe('Templater', function () {
 		await obsidianPage.write(SCRATCH, 'Not a daily note.\n')
 	})
 
-	for (const trigger of [false, true]) {
-		const triggerState = `its trigger on new files ${trigger ? 'on' : 'off'}`
+	it("runs the template's commands in the note Apply template creates", async function () {
+		const today = dayNote(0)
+		await writeTemplate(PLAN_TEMPLATE, true)
+		await obsidianPage.openFile(SCRATCH)
+		await openDailyView('Tracker')
 
-		it(`runs the template's commands in the note Apply template creates, ${triggerState}`, async function () {
-			const today = dayNote(0)
-			await writeTemplate(PLAN_TEMPLATE, trigger)
-			await obsidianPage.openFile(SCRATCH)
-			await openDailyView('Tracker')
+		const offer = strip("Today's note isn't created yet")
+		await expect(offer).toBeDisplayed()
+		await offer.$('button=Apply template').click()
 
-			const offer = strip("Today's note isn't created yet")
-			await expect(offer).toBeDisplayed()
-			await offer.$('button=Apply template').click()
+		await waitForNote(today.path, planned(today.date))
+		await expect(browser.$("h2=Today's plan")).toBeDisplayed()
+		// Templater's trigger fires 300 ms after the creation: it must
+		// find nothing left to run, the note unchanged.
+		await browser.pause(600)
+		assert.strictEqual(await noteText(today.path), planned(today.date))
+	})
 
-			await waitForNote(today.path, planned(today.date))
-			await expect(browser.$("h2=Today's plan")).toBeDisplayed()
-			// Templater's trigger fires 300 ms after the creation: it must
-			// find nothing left to run, the note unchanged.
-			await browser.pause(600)
-			assert.strictEqual(await noteText(today.path), planned(today.date))
-		})
+	it("asks a template's prompt once, before the first clock", async function () {
+		const today = dayNote(0)
+		await writeTemplate(
+			'# <% await tp.system.prompt("Focus of the day") %>\n\n- [ ] Email\n',
+			true
+		)
+		await obsidianPage.openFile(SCRATCH)
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:toggle-task'
+		)
+		const picker = browser.$('.prompt')
+		await expect(picker).toBeDisplayed()
+		await browser.keys([...'Plan the week'])
+		await expect(picker.$('.suggestion-item.is-selected')).toHaveText(
+			expect.stringContaining('Create "Plan the week"')
+		)
+		await browser.keys('Enter')
+		await answerStartOfDay()
 
-		it(`asks a template's prompt once, before the first clock, ${triggerState}`, async function () {
-			const today = dayNote(0)
-			await writeTemplate(
-				'# <% await tp.system.prompt("Focus of the day") %>\n\n- [ ] Email\n',
-				trigger
-			)
-			await obsidianPage.openFile(SCRATCH)
-			await browser.executeObsidianCommand(
-				'obsidian-task-time-tracker:toggle-task'
-			)
-			const picker = browser.$('.prompt')
-			await expect(picker).toBeDisplayed()
-			await browser.keys([...'Plan the week'])
-			await expect(picker.$('.suggestion-item.is-selected')).toHaveText(
-				expect.stringContaining('Create "Plan the week"')
-			)
-			await browser.keys('Enter')
-			await answerStartOfDay()
+		const prompt = await modalTitled('Focus of the day')
+		const answer = prompt.$('input')
+		await answer.setValue('Shipping')
+		await expect(answer).toHaveValue('Shipping')
+		await browser.keys('Enter')
 
-			const prompt = await modalTitled('Focus of the day')
-			const answer = prompt.$('input')
-			await answer.setValue('Shipping')
-			await expect(answer).toHaveValue('Shipping')
-			await browser.keys('Enter')
-
-			await browser.waitUntil(
-				async () => /\[clock::/.test((await noteText(today.path)) ?? ''),
-				{ timeoutMsg: 'the first clock was not written' }
-			)
-			await expect(
-				browser.$('[aria-labelledby="now-title"]*=Plan the week')
-			).toBeDisplayed()
-			// The trigger's late run would ask again: give it time to.
-			await browser.pause(600)
-			assert.strictEqual(
-				(await browser.$$('.modal-container').getElements()).length,
-				0
-			)
-			const text = (await noteText(today.path)) ?? ''
-			assert.match(
-				text,
-				/^---\nday_start: \S+\n---\n# Shipping\n\n- \[ \] Email\n- \[ \] Plan the week\n {6}\[clock::\S+\]\n$/
-			)
-		})
-	}
+		await browser.waitUntil(
+			async () => /\[clock::/.test((await noteText(today.path)) ?? ''),
+			{ timeoutMsg: 'the first clock was not written' }
+		)
+		await expect(
+			browser.$('[aria-labelledby="now-title"]*=Plan the week')
+		).toBeDisplayed()
+		// The trigger's late run would ask again: give it time to.
+		await browser.pause(600)
+		assert.strictEqual(
+			(await browser.$$('.modal-container').getElements()).length,
+			0
+		)
+		const text = (await noteText(today.path)) ?? ''
+		assert.match(
+			text,
+			/^---\nday_start: \S+\n---\n# Shipping\n\n- \[ \] Email\n- \[ \] Plan the week\n {6}\[clock::\S+\]\n$/
+		)
+	})
 
 	it('runs the commands when filling an empty note, undoably', async function () {
 		const today = dayNote(0)
-		await writeTemplate(PLAN_TEMPLATE, false)
+		await writeTemplate(PLAN_TEMPLATE, true)
 		await obsidianPage.write(today.path, '')
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Tracker')
@@ -215,7 +214,7 @@ describe('Templater', function () {
 
 	it('reports a template error on an empty note and writes nothing', async function () {
 		const today = dayNote(0)
-		await writeTemplate('# <% tp.nope.call() %>\n', false)
+		await writeTemplate('# <% tp.nope.call() %>\n', true)
 		await obsidianPage.write(today.path, '')
 		await obsidianPage.openFile(today.path)
 		await openDailyView('Tracker')
@@ -232,7 +231,7 @@ describe('Templater', function () {
 
 	it('creates the note on a template error, the commands left as written', async function () {
 		const today = dayNote(0)
-		await writeTemplate('# <% tp.nope.call() %>\n', false)
+		await writeTemplate('# <% tp.nope.call() %>\n', true)
 		await obsidianPage.openFile(SCRATCH)
 		await openDailyView('Tracker')
 
@@ -242,6 +241,64 @@ describe('Templater', function () {
 
 		await expect(noticeWith('Template parsing error')).toBeDisplayed()
 		await waitForNote(today.path, '# <% tp.nope.call() %>\n')
+		// After an error the note is no longer pending, so Templater's own
+		// trigger runs it again 300 ms after the creation: wait it out, or it
+		// lands on the next test's note at the same path.
+		await browser.pause(600)
+		assert.strictEqual(await noteText(today.path), '# <% tp.nope.call() %>\n')
+	})
+
+	describe('with its trigger on new files off', function () {
+		const warning = () => noticeWith('Trigger Templater on new file creation')
+
+		it('fills an empty note with the template as written, warning until dismissed', async function () {
+			const today = dayNote(0)
+			await writeTemplate(PLAN_TEMPLATE, false)
+			await obsidianPage.write(today.path, '')
+			await obsidianPage.openFile(today.path)
+			await openDailyView('Tracker')
+
+			const offer = strip("Today's note is empty")
+			await expect(offer).toBeDisplayed()
+			await offer.$('button=Apply template').click()
+
+			await waitForNote(today.path, PLAN_TEMPLATE)
+			await expect(warning()).toHaveText(
+				expect.stringContaining('they were left as written')
+			)
+			// Other warnings leave after 8 s; this one stays.
+			await browser.pause(9000)
+			await expect(warning()).toBeDisplayed()
+			await clickNoticeButton(warning(), 'Dismiss')
+			await browser.waitUntil(async () => !(await warning().isExisting()), {
+				timeoutMsg: 'Dismiss left the warning up',
+			})
+			assert.strictEqual(await warning().isExisting(), false)
+		})
+
+		it("creates the note as written, Open settings showing Templater's trigger", async function () {
+			const today = dayNote(0)
+			await writeTemplate(PLAN_TEMPLATE, false)
+			await obsidianPage.openFile(SCRATCH)
+			await openDailyView('Tracker')
+
+			const offer = strip("Today's note isn't created yet")
+			await expect(offer).toBeDisplayed()
+			await offer.$('button=Apply template').click()
+			await waitForNote(today.path, PLAN_TEMPLATE)
+
+			const mainWindow = await browser.getWindowHandle()
+			await clickNoticeButton(warning(), 'Open settings')
+			// Obsidian 1.15 opens Settings in a window of its own.
+			await browser.switchWindow(/^Settings/)
+			await hideObsidian()
+			const trigger = settingItem('Trigger Templater on new file creation')
+			await expect(trigger).toBeDisplayed()
+			await expect(trigger).toHaveElementClass(
+				'task-time-tracker-setting-highlight'
+			)
+			await closeSettings(mainWindow)
+		})
 	})
 
 	describe("the guide's example", function () {

@@ -8,7 +8,6 @@ import {
 	hasTemplaterCommands,
 	isBlankNote,
 	TEMPLATE_APPLIED,
-	TEMPLATER_OFF_NOTICE,
 	templaterErrorNotice,
 } from 'core/notes/noteTemplate'
 import { rewriteNote } from 'core/notes/noteRewrite'
@@ -16,7 +15,7 @@ import { showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
 import { showUndoNotice } from './editHistory'
 import { createTrackingNote, noteIo, wrote } from './target'
-import { findTemplater } from './templater'
+import { findTemplater, warnTemplaterSkipped } from './templater'
 
 /**
  * Starts the target's note from the template: creates it when missing,
@@ -62,12 +61,12 @@ async function renderTemplate(
 ): Promise<string | null> {
 	if (!hasTemplaterCommands(text)) return text
 	const templater = findTemplater(plugin.app)
-	if (!templater) {
-		showNotice(TEMPLATER_OFF_NOTICE)
+	if (templater.kind !== 'ready') {
+		warnTemplaterSkipped(plugin.app, templater)
 		return text
 	}
 	try {
-		return await templater.render(text, templateFile, note)
+		return await templater.engine.render(text, templateFile, note)
 	} catch (error) {
 		showNotice(
 			templaterErrorNotice(
