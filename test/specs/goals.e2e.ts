@@ -525,23 +525,10 @@ describe('goals tab', function () {
 		const reset = toolbar.$('button=Reset')
 		await expect(accept).toBeEnabled()
 		await expect(reject).toBeEnabled()
-		// Nothing rejected yet: Reset shows, disabled, and still teaches its
-		// command.
-		await expect(reset).toBeDisabled()
-		await reset.moveTo()
-		const tooltip = browser.$('.tooltip')
-		await expect(tooltip).toHaveText(
-			'Bring back the suggestions rejected for this day\nNo shortcut yet: set one for "Reset rejected goal suggestions" in Settings → Hotkeys'
-		)
-		// A finger gets it too: disabled, the button has nothing else to do.
-		await tap(toolbar.$('span=Suggestions:'))
-		await waitForNoTooltip()
-		await tap(reset)
-		await expect(tooltip).toHaveText(
-			expect.stringContaining('Bring back the suggestions rejected')
-		)
+		// Nothing rejected yet, nothing to reset: the label and two buttons.
+		await expect(toolbar).toHaveChildren(3)
 
-		// Enabled, a button acts instead.
+		// On a touch screen, a tap on an enabled button only acts.
 		await tap(reject)
 		await expect(noticeWith('2 goal suggestions rejected')).toBeDisplayed()
 		await waitForNoTooltip()
@@ -551,6 +538,10 @@ describe('goals tab', function () {
 		// Nothing left to accept or reject: only the label and Reset remain.
 		await expect(toolbar).toHaveChildren(2)
 		await expect(reset).toBeEnabled()
+		await reset.moveTo()
+		await expect(browser.$('.tooltip')).toHaveText(
+			'Bring back the suggestions rejected for this day\nNo shortcut yet: set one for "Reset rejected goal suggestions" in Settings → Hotkeys'
+		)
 		assert.strictEqual(await obsidianPage.read(today.path), content)
 
 		// The command brings them back in the open tab.
@@ -560,7 +551,7 @@ describe('goals tab', function () {
 		await expect(noticeWith('2 goal suggestions brought back')).toBeDisplayed()
 		await expect(goals).toHaveChildren(8)
 		await expect(accept).toBeEnabled()
-		await expect(reset).toBeDisabled()
+		await expect(toolbar).toHaveChildren(3)
 
 		await browser.executeObsidianCommand(
 			'obsidian-task-time-tracker:accept-goal-suggestions'
@@ -646,9 +637,108 @@ describe('goals tab', function () {
 		await expect(groupBy).toHaveValue('task')
 	})
 
-	it('sets a goal of a new metric from the Add goal card', async function () {
+	it('filters the goals by task, tag, goal or period', async function () {
+		await writeNote(yesterday.path, [
+			'- [x] Swim',
+			'      [goal::laps 10/20]',
+			'- [x] Read',
+			'      [goal::chapters 1/2]',
+		])
+		const content = await writeNote(today.path, [
+			'---',
+			'tag_goals:',
+			'  - "#sport 2h"',
+			'---',
+			'- [ ] Run #sport',
+			'      [goal::distance 8/10 km]',
+			'      [goal::distance /30 km @week]',
+			'- [ ] Read',
+			'      [goal::pages 5/20]',
+			'- [ ] Swim #sport',
+		])
+		await openGoals()
+		const filter = browser.$('input[aria-label="Filter goals"]')
+		const goals = browser.$('section[aria-label="Goals"]')
+		const list = (label: string) =>
+			browser.$(`[role="list"][aria-label="${label}"]`)
+		const toolbar = browser.$('[role="toolbar"][aria-label="Goal suggestions"]')
+		const accept = toolbar.$('button=Accept all')
+		await expect(filter).toHaveValue('')
+		// The two Add cards, then a heading and a list for Run, Read, Swim and
+		// Tags.
+		await expect(goals).toHaveChildren(10)
+
+		// A task: its goals alone, without the empty Tags group.
+		await filter.setValue('read')
+		await expect(goals).toHaveChildren(4)
+		await expect(list('Read')).toHaveChildren(2)
+
+		// A tag: the goals and suggestions of its tasks, and its own.
+		await filter.setValue('#sport')
+		await expect(goals).toHaveChildren(8)
+		await expect(list('Run')).toHaveChildren(2)
+		await expect(list('Swim')).toHaveChildren(1)
+		await expect(list('Tags')).toHaveChildren(1)
+
+		// A period, narrowed by a task.
+		await filter.setValue('run week')
+		await expect(goals).toHaveChildren(4)
+		await expect(list('Run')).toHaveChildren(1)
+		await expect(card('Run · distance (this week)')).toBeDisplayed()
+		await filter.setValue('nothing like it')
+		await expect(goals).toHaveChildren(3)
+		await expect(goals.$('p')).toHaveText('No goal matches the filter.')
+
+		// Accept all adds every suggestion, Read's included, though hidden.
+		await filter.setValue('laps')
+		await expect(list('Swim')).toHaveChildren(1)
+		await accept.click()
+		const added = await waitForChange(content)
+		assert.deepStrictEqual(goalLines(added), [
+			'      [goal::distance 8/10 km]',
+			'      [goal::distance /30 km @week]',
+			'      [goal::pages 5/20]',
+			'      [goal::chapters /2]',
+			'      [goal::laps /20]',
+		])
+		await expect(field('Result of Swim · laps')).toHaveValue('0')
+
+		await browser.$('[aria-label="Clear filter"]').click()
+		await expect(filter).toHaveValue('')
+		await expect(goals).toHaveChildren(10)
+	})
+
+	it('disables the filter of a day without goals, inviting to add one', async function () {
 		const content = await writeNote(today.path, ['- [ ] Read'])
 		await openGoals()
+		const filter = browser.$('input[aria-label="Filter goals"]')
+		await expect(filter).toBeDisabled()
+		const invitation = 'Nothing to filter yet: add a goal to this note first'
+		const tooltip = browser.$('.tooltip')
+		const holder = browser.$(`[role="group"][aria-label="${invitation}"]`)
+		await holder.moveTo()
+		await expect(tooltip).toHaveText(invitation)
+		await tap(browser.$('h3=Tags'))
+		await waitForNoTooltip()
+		await tap(holder)
+		await expect(tooltip).toHaveText(invitation)
+
+		await obsidianPage.write(today.path, `${content}      [goal::pages 5/20]\n`)
+		await expect(field('Result of Read · pages')).toHaveValue('5')
+		await expect(filter).toBeEnabled()
+	})
+
+	it('sets a goal of a new metric from the Add goal card', async function () {
+		const content = await writeNote(today.path, [
+			'- [ ] Run',
+			'      [goal::distance 8/10 km]',
+			'- [ ] Read',
+		])
+		await openGoals()
+		// A filter the new goal does not match, cleared to show its card.
+		const filter = browser.$('input[aria-label="Filter goals"]')
+		await filter.setValue('run')
+		await expect(filter).toHaveValue('run')
 		await browser.$('button=Add goal').click()
 
 		const taskPicker = browser.$('.prompt')
@@ -699,6 +789,8 @@ describe('goals tab', function () {
 		try {
 			const written = await waitForChange(content)
 			assert.deepStrictEqual(written.split('\n'), [
+				'- [ ] Run',
+				'      [goal::distance 8/10 km]',
 				'- [ ] Read',
 				'      [goal::pages /20 pages]',
 				'',
@@ -720,6 +812,7 @@ describe('goals tab', function () {
 			})
 		}
 		await expect(field('Target of Read · pages')).toHaveValue('20')
+		await expect(filter).toHaveValue('')
 		// The new card is brought into view, marked, and its field focused.
 		const added = browser.$('[role="listitem"][aria-label="Read · pages"]')
 		await expect(added).toHaveAttribute('aria-current', 'true')

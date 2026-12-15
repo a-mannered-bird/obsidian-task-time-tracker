@@ -48,6 +48,7 @@
 	import EmptyTable from './EmptyTable.svelte'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon, iconAvailable } from 'app/kit/icon'
+	import { searchField } from 'app/kit/searchField.svelte'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import type { IconName } from 'obsidian'
 	import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
@@ -55,7 +56,6 @@
 	import {
 		refreshWithNotes,
 		RowSelection,
-		searchField,
 		TableSort,
 	} from './managerTable.svelte'
 

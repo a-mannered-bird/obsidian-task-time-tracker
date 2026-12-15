@@ -70,6 +70,7 @@
 		suggestionTitle,
 		streakSkipLabel,
 	} from 'core/goals/periodCards'
+	import { filterGoals } from 'core/goals/goalFilter'
 	import type { GoalPeriod } from 'core/model/types/goals'
 	import { allGoalsStreak } from 'core/goals/allGoalsStreak'
 	import {
@@ -117,6 +118,7 @@
 	import { icon, iconAvailable } from 'app/kit/icon'
 	import { afterLastInput } from 'app/kit/lastInput'
 	import { arrowStep } from 'app/kit/stepper'
+	import { searchField } from 'app/kit/searchField.svelte'
 	import { suggestionFlight } from 'app/kit/suggestionFlight'
 	import { selectOnFocus } from 'app/kit/selectOnFocus'
 	import { instantTooltip } from 'app/kit/tooltip'
@@ -182,6 +184,10 @@
 		const wanted = focusGoal ?? added
 		if (!wanted || loading) return
 		if (![...cards, ...tagCards].some((card) => card.id === wanted)) return
+		if (![...shown.cards, ...shown.tagCards].some((c) => c.id === wanted)) {
+			query = ''
+			return
+		}
 		const card = cardElements.get(wanted)
 		if (!card) return
 		highlighted = wanted
@@ -390,8 +396,6 @@
 		})
 	})
 
-	const tagSuggestions = $derived(suggestions.filter((s) => s.tag !== null))
-
 	const device = Platform.isMobile ? 'mobile' : 'desktop'
 	// svelte-ignore state_referenced_locally -- read once, then owned here
 	let grouping = $state(plugin.settings.goalGrouping[device])
@@ -399,23 +403,50 @@
 	function periodLabel(period: GoalPeriod): string {
 		return periodName(period, log?.date ?? now, now, weekStart)
 	}
+	let query = $state('')
+	const nothingToFilter = $derived(
+		!cards.length && !tagCards.length && !suggestions.length
+	)
+	const filtering = $derived(query.trim() !== '' && !nothingToFilter)
+	/** What the lists show; the banner and the alerts follow every goal. */
+	const shown = $derived(
+		filterGoals(
+			{ cards, tagCards, suggestions },
+			query,
+			log?.tasks ?? [],
+			periodLabel
+		)
+	)
+	const noMatch = $derived(
+		filtering &&
+			!shown.cards.length &&
+			!shown.tagCards.length &&
+			!shown.suggestions.length
+	)
 	const placed = $derived(
 		placeTagGoals(
 			groupGoalCards(
 				log?.tasks ?? [],
-				cards,
-				suggestions,
+				shown.cards,
+				shown.suggestions,
 				grouping,
 				periodLabel
 			),
-			tagCards,
-			tagSuggestions,
+			shown.tagCards,
+			shown.suggestions.filter((s) => s.tag !== null),
 			grouping,
 			periodLabel
 		)
 	)
 	const groups = $derived(placed.groups)
 	const tagGroup = $derived(placed.tagGroup)
+	/** By period, tag goals join their period's group. */
+	const showsTagGroup = $derived(
+		grouping !== 'period' &&
+			(!filtering ||
+				tagGroup.cards.length > 0 ||
+				tagGroup.suggestions.length > 0)
+	)
 
 	/** The metric alone under its task's heading, else with the task. */
 	function cardLabel(item: { title: string; goal: GoalCard['goal'] }) {
@@ -782,36 +813,54 @@
 						Reject all
 					</button>
 				{/if}
-				<button
-					disabled={daySuggestions.rejected.length === 0}
-					use:instantTooltip={() => [
-						'Bring back the suggestions rejected for this day',
-						controlHint(plugin, 'resetSuggestions'),
-					]}
-					onclick={() =>
-						void resetGoalSuggestions(
-							plugin,
-							date,
-							daySuggestions.rejected.length
-						)}
-				>
-					Reset
-				</button>
+				{#if daySuggestions.rejected.length}
+					<button
+						use:instantTooltip={() => [
+							'Bring back the suggestions rejected for this day',
+							controlHint(plugin, 'resetSuggestions'),
+						]}
+						onclick={() =>
+							void resetGoalSuggestions(
+								plugin,
+								date,
+								daySuggestions.rejected.length
+							)}
+					>
+						Reset
+					</button>
+				{/if}
 			</div>
 		{/if}
-		<label class="group-by">
-			Group by
-			<select
-				class="dropdown"
-				aria-label="Group goals by"
-				value={grouping}
-				onchange={setGrouping}
-			>
-				{#each Object.entries(GOAL_GROUPING_NAMES) as [value, name] (value)}
-					<option {value}>{name}</option>
-				{/each}
-			</select>
-		</label>
+		<div class="list-controls">
+			<div
+				class="filter"
+				role="group"
+				aria-label={nothingToFilter
+					? 'Nothing to filter yet: add a goal to this note first'
+					: undefined}
+				use:instantTooltip
+				use:searchField={{
+					placeholder: 'Filter by task, tag, goal or period',
+					label: 'Filter goals',
+					get: () => query,
+					set: (value) => (query = value),
+					disabled: () => nothingToFilter,
+				}}
+			></div>
+			<label class="group-by">
+				Group by
+				<select
+					class="dropdown"
+					aria-label="Group goals by"
+					value={grouping}
+					onchange={setGrouping}
+				>
+					{#each Object.entries(GOAL_GROUPING_NAMES) as [value, name] (value)}
+						<option {value}>{name}</option>
+					{/each}
+				</select>
+			</label>
+		</div>
 	</div>
 
 	<!-- One grid for every list, so each task's cards fill the row after the last. -->
@@ -836,6 +885,10 @@
 			</button>
 		</div>
 
+		{#if noMatch}
+			<p class="no-match">No goal matches the filter.</p>
+		{/if}
+
 		{#each groups as group (group.label)}
 			{#if group.label !== null}
 				<h3 class="group-title">
@@ -858,8 +911,7 @@
 			</div>
 		{/each}
 
-		<!-- By period, tag goals join their period's group. -->
-		{#if grouping !== 'period'}
+		{#if showsTagGroup}
 			<h3 class="group-title">{tagGroup.label}</h3>
 			<div class="card-list" role="list" aria-label={tagGroup.label}>
 				{#each tagGroup.cards as card (card.id)}
@@ -1259,6 +1311,32 @@
 		flex-direction: column;
 		align-items: flex-start;
 		gap: var(--size-4-2);
+	}
+
+	.list-controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--size-4-2) var(--size-4-3);
+		width: 100%;
+	}
+
+	/* Beside Group by in the sidebar, above it once too narrow to type in. */
+	.filter {
+		flex: 1 1 130px;
+		max-width: 320px;
+	}
+
+	/* The pointer goes to the field's container, which holds the tooltip. */
+	.filter :global(input:disabled) {
+		pointer-events: none;
+	}
+
+	.no-match {
+		grid-column: 1 / -1;
+		margin: var(--size-4-2) 0 0;
+		color: var(--text-muted);
+		font-size: var(--font-ui-small);
 	}
 
 	.group-by {

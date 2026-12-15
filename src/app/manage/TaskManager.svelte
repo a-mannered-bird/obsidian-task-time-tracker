@@ -35,13 +35,13 @@
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon } from 'app/kit/icon'
 	import { showNotice } from 'app/kit/notice'
+	import { searchField } from 'app/kit/searchField.svelte'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
 	import type TaskTimeTracker from 'main'
 	import {
 		refreshWithNotes,
 		RowSelection,
-		searchField,
 		TableSort,
 	} from './managerTable.svelte'
 
