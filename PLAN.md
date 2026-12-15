@@ -547,6 +547,28 @@ Decisions: [Note templates](docs/decisions/2026-12-14-note-templates.md).
 - [x] Strip, second pass (2026-12-14): no icon; the guide link on the words naming the template ("your template", "set a template") instead of a separate link; Open settings flashes the template field (`openSettingAt`, by its name as shown: "Template file location" in the Daily notes tab, the plugin's "Template", or "Where tracking goes" until a location is chosen); shown only once two notes of earlier days exist (`countNotesBefore`). Warning notices (warning and time left) stay 8 s instead of 4 s when they have no buttons (`isWarningNotice`). The hint lost its × the same day, then got it back with rules: hidden a month after the first dismissal, for good after the second, both forgotten once a template is added or removed or the location changes (`templateHint`, `isHintHidden`, `seenHintContext`); Open settings in the accent color.
 - [x] Screenshot of the strip in `docs/assets/` once its look settles (`template-strip.png`, taken by `docs.shots.ts`, shown in `templates.md`).
 
+## Phase 42: New note syntax
+
+Decisions: [Note syntax](docs/decisions/2026-12-15-note-syntax.md).
+
+- [ ] Migration script, written first, while the old parser is there to check it: tracking notes and note templates, dry run by default, each note compared before and after, safe to run again. Clock dates dropped when they are the note's; a clock that was reversed keeps a dated end, so it stays reversed. Templater expressions in goal and note lines kept as they are, those in clock lines reported.
+- [ ] Parser and formatter: `clock:`, `goal:`, `note:` lines; clocks read against their note's date (every caller of `parseTasks` has to give it), `now`, dated starts and ends, the lenient separators; one `note:` per line of text. Unit tests.
+- [ ] The task's block: the user's lines skipped, the end at the first line not indented or the next checkbox. Every `TaskNote` edit leaves those lines in place, their position checked for inserted and sorted lines. Merge moves them to the surviving line; delete, and any other action removing a task line, turns that line into a plain bullet when it has some. Unit tests with user lines in every edit's fixtures, E2E for merge and delete.
+- [ ] Clocks by the minute, seconds written only for an end in its start's minute and for a start in the minute of another clock of the task (the migration script follows the same rule); the workarounds for seconds reviewed, those no longer needed removed. Unit tests.
+- [ ] Issues: "Clock line not understood" beside the goal one, showing the line; "Clock ending before it starts" kept for ends that can still be reversed (a dated one, or seconds within one minute); the long session warning unchanged. Unit tests, guide (task management).
+- [ ] Metric names: lift the refusal of brackets if nothing else needs it (`metricOperations.ts`: they would end the `[goal::…]` field).
+- [ ] Fixtures, unit tests, E2E specs, demo vault and screenshots in the new format.
+- [ ] Guide (note format, goals, templates, task management) and `AGENTS.md`.
+- [ ] Run the script on the real vault and its templates (by Damien, after a backup), then delete it.
+
+## Phase 43: Light styling of the plugin's lines
+
+Decisions: [Note syntax](docs/decisions/2026-12-15-note-syntax.md).
+
+- [ ] Reading view: the words `clock:`, `goal:` and `note:` drawn as their icons in a softer color, repeated `note:` labels hidden, in tracking notes only.
+- [ ] Live Preview: the same, the line being edited showing its text.
+- [ ] E2E for both views, guide (note format), screenshots.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
@@ -567,8 +589,8 @@ Decisions: [Note templates](docs/decisions/2026-12-14-note-templates.md).
 - [ ] A calendar of the year for goals: each day colored by its share of goals met, with the current and best streaks of all goals reached (Phase 28).
 - [x] A goal's color from its card's ⋯ menu (Phase 27). Done on 2026-11-25: hiding a goal from the tracker tab (Hide bar in tracker) and its emoji (the button in the card's ring).
 - [x] Rename a metric across the vault (bulk operation, migrating its settings). Done in Phase 17.
-- [ ] Reading view and Live Preview rendering of clock and goal lines as chips.
-- [ ] Rethink the note syntax for clocks and goals, free of any Dataview compatibility constraint (vault-wide migration).
+- [ ] ~~Reading view and Live Preview rendering of clock and goal lines as chips.~~ Superseded by Phase 43 (light styling).
+- [x] Rethink the note syntax for clocks and goals, free of any Dataview compatibility constraint (vault-wide migration). Decided on 2026-12-15, built in Phase 42.
 - [ ] A documentation link in the merge preview explaining how goals combine. The page exists since Phase 22: `docs/guide/goals.md`, "How results combine" (the preview already names the rule in one line).
 - [ ] Task notes on the Timeline (a task's blocks) and in the statistics on hover ([Task notes](docs/decisions/2026-12-14-task-notes.md)).
 - [ ] Split the three large daily view tabs (`TimelineTab`, `TrackerTab`, `GoalsTab`, 1,300 to 1,500 lines each) into subcomponents (left out of Phase 21).
