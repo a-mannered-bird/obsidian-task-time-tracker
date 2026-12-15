@@ -13,11 +13,11 @@ The plugin uses it whenever it creates a day's note: when you start the first ta
 
 ## From the daily view
 
-While today's note does not exist yet or is still empty, the daily view shows a strip above its tabs:
+Once you have tracked two days, the daily view shows a strip above its tabs while today's note does not exist yet or is still empty. Its link opens this page.
 
-- with a template set, **Apply template** creates the note from it, or fills the empty note. Filling an empty note can be undone;
-- without one, the strip points to the setting above, with **Open settings**. Close it with its × button if you don't want a template; it does not come back;
-- when the template you set cannot be found (moved or renamed), the strip says so.
+- With a template set, **Apply template** creates the note from it, or fills the empty note. Filling an empty note can be undone.
+- Without one, the strip suggests setting one. **Open settings** opens the settings where it is set, the template field flashing. Its × hides the strip for a month; closed a second time, it does not come back. Adding or removing a template, or changing [where tracking goes](settings.md#where-tracking-goes), starts this over.
+- When the template you set cannot be found (moved or renamed), the strip says so, with **Open settings** as well.
 
 ## What goes in a template
 

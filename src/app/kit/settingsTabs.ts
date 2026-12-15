@@ -57,6 +57,39 @@ export function openPluginSettings(app: App, id: string): void {
 }
 
 /**
+ * Opens Settings on a tab (a plugin's id, or a core tab such as
+ * `daily-notes`) and draws the eye to one setting, found by its name as
+ * shown: scrolled to the middle and flashed. Nothing is flashed when the
+ * tab has no such setting, or shows it in another language.
+ */
+export function openSettingAt(app: App, tabId: string, name: string): void {
+	const tab = openSettingsTab(app, tabId)
+	if (!isRecord(tab) || !(tab.containerEl instanceof HTMLElement)) return
+	const { containerEl } = tab
+	whenSized(containerEl, () =>
+		containerEl.win.requestAnimationFrame(() => {
+			const item = Array.from(
+				containerEl.querySelectorAll<HTMLElement>('.setting-item')
+			).find(
+				(el) =>
+					el.querySelector('.setting-item-name')?.textContent?.trim() === name
+			)
+			if (!item) return
+			item.scrollIntoView({ block: 'center' })
+			item.removeClass(HIGHLIGHT)
+			// Read the layout so the animation restarts when already flashed.
+			void item.offsetWidth
+			item.addClass(HIGHLIGHT)
+			item.addEventListener('animationend', () => item.removeClass(HIGHLIGHT), {
+				once: true,
+			})
+		})
+	)
+}
+
+const HIGHLIGHT = 'task-time-tracker-setting-highlight'
+
+/**
  * Obsidian 1.15 opens Settings in a window of its own, sized only after it
  * shows: a scroll before then moves a list squeezed to a few pixels, and
  * ends up wrong once the list grows.

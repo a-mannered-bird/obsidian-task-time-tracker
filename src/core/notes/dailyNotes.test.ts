@@ -11,6 +11,7 @@ import {
 	renderDailyNoteTemplate,
 	resolveTarget,
 	carryOverCandidate,
+	countNotesBefore,
 } from './dailyNotes'
 
 const date = new Date(2026, 7, 16, 13, 0, 0)
@@ -79,6 +80,27 @@ describe('renderDailyNoteTemplate', () => {
 		expect(renderDailyNoteTemplate('{{weather}}', config, date, now)).toBe(
 			'{{weather}}'
 		)
+	})
+})
+
+describe('countNotesBefore', () => {
+	const paths = [
+		'Journal/2026-12-12.md',
+		'Journal/2026-12-14.md',
+		'Journal/2026-12-15.md',
+		'Journal/Ideas.md',
+		'Elsewhere/2026-12-10.md',
+	]
+
+	it('counts the daily notes of earlier days only', () => {
+		expect(countNotesBefore(config, paths, new Date(2026, 11, 14, 9), 5)).toBe(
+			1
+		)
+		expect(countNotesBefore(config, paths, new Date(2026, 11, 16), 5)).toBe(3)
+	})
+
+	it('stops counting at upTo', () => {
+		expect(countNotesBefore(config, paths, new Date(2026, 11, 16), 2)).toBe(2)
 	})
 })
 

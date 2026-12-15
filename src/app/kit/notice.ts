@@ -1,8 +1,11 @@
 import { Notice, setIcon } from 'obsidian'
-import { noticeSegments } from 'core/model/noticeText'
+import { isWarningNotice, noticeSegments } from 'core/model/noticeText'
 
 /** How long a notice without buttons stays: there is nothing to reach. */
 export const NOTICE_DURATION = 4000
+
+/** How long a warning without buttons stays: it may need acting on. */
+export const WARNING_NOTICE_DURATION = 8000
 
 /** How long a notice with buttons stays: long enough to reach Change or Undo. */
 export const ACTION_NOTICE_DURATION = 8000
@@ -28,7 +31,10 @@ export function appendNoticeText(
 	}
 }
 
-export function showNotice(text: string, duration = NOTICE_DURATION): Notice {
+export function showNotice(
+	text: string,
+	duration = isWarningNotice(text) ? WARNING_NOTICE_DURATION : NOTICE_DURATION
+): Notice {
 	const fragment = new DocumentFragment()
 	appendNoticeText(fragment, text)
 	return new Notice(fragment, duration)

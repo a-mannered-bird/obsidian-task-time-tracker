@@ -43,6 +43,22 @@ export function getDailyNoteDate(
 	return parsed.isValid() ? parsed.toDate() : null
 }
 
+/** How many of the paths are notes of days before `day`, counting up to `upTo`. */
+export function countNotesBefore(
+	config: DailyNotesConfig,
+	paths: Iterable<string>,
+	day: Date,
+	upTo: number
+): number {
+	const start = startOfDay(day)
+	let count = 0
+	for (const path of paths) {
+		const date = getDailyNoteDate(config, path)
+		if (date && date < start && ++count >= upTo) break
+	}
+	return count
+}
+
 export function isDailyNote(config: DailyNotesConfig, file: TFile): boolean {
 	return getDailyNoteDate(config, file.path) !== null
 }

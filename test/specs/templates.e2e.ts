@@ -4,7 +4,9 @@ import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
+import { closeSettings, settingItem } from './support/settings'
 import { resetVault } from './support/vault'
+import { hideObsidian } from './support/window'
 
 /**
  * The strip above the daily view's tabs while today's note is missing or
@@ -30,14 +32,6 @@ async function setDailyNotesTemplate(template: string) {
 			template
 		)
 	}, template)
-}
-
-async function setHintDismissed(dismissed: boolean) {
-	await browser.executeObsidian(async ({ plugins }, dismissed) => {
-		const plugin = plugins.obsidianTaskTimeTracker
-		plugin.settings.templateHintDismissed = dismissed
-		await plugin.saveSettings()
-	}, dismissed)
 }
 
 async function noteText(path: string): Promise<string | null> {
@@ -122,33 +116,121 @@ describe('note templates', function () {
 		}
 	})
 
-	it('hints at setting a template until dismissed', async function () {
-		await setHintDismissed(false)
+	it('hints at setting a template, Open settings showing where', async function () {
+		await obsidianPage.openFile(SCRATCH)
+		await openDailyView('Tracker')
+
+		const hint = strip('Start each day with your tasks and goals')
+		await expect(hint).toHaveText(
+			expect.stringContaining(
+				'already planned: set a template in the Daily notes settings.'
+			)
+		)
+		await expect(hint.$('a=set a template')).toHaveAttribute(
+			'href',
+			expect.stringContaining('docs/guide/templates.md')
+		)
+
+		const mainWindow = await browser.getWindowHandle()
+		await hint.$('button=Open settings').click()
+		// Obsidian 1.15 opens Settings in a window of its own.
+		await browser.switchWindow(/^Settings/)
+		await hideObsidian()
+		const templateSetting = settingItem('Template file location')
+		await expect(templateSetting).toBeDisplayed()
+		await expect(templateSetting).toHaveElementClass(
+			'task-time-tracker-setting-highlight'
+		)
+		// The plugin's styles reach the Settings window: the row flashes.
+		assert.strictEqual(
+			await browser.execute(
+				(el) => getComputedStyle(el).animationName,
+				await templateSetting.getElement()
+			),
+			'task-time-tracker-setting-flash'
+		)
+		await closeSettings(mainWindow)
+	})
+
+	it('hides the hint for a month, then for good, until a template is added or removed', async function () {
+		const hint = strip('Start each day with your tasks and goals')
+		const dismiss = hint.$('button[aria-label="Dismiss"]')
+		const hintState = () =>
+			browser.executeObsidian(
+				({ plugins }) => plugins.obsidianTaskTimeTracker.settings.templateHint
+			)
+		/** The view reads the settings and the Daily notes template again. */
+		const reloadView = () =>
+			browser.executeObsidian(({ plugins }) =>
+				plugins.obsidianTaskTimeTracker.refreshViews()
+			)
 		try {
 			await obsidianPage.openFile(SCRATCH)
 			await openDailyView('Tracker')
-
-			const hint = strip('set a template in the Daily notes settings')
 			await expect(hint).toBeDisplayed()
-			await expect(hint.$('button=Open settings')).toBeDisplayed()
-			await expect(hint.$('a=How to build a template')).toHaveAttribute(
-				'href',
-				expect.stringContaining('docs/guide/templates.md')
-			)
 
-			await hint.$('button[aria-label="Dismiss"]').click()
+			await dismiss.click()
 			await browser.waitUntil(async () => !(await hint.isExisting()), {
-				timeoutMsg: 'the hint stayed',
+				timeoutMsg: 'the hint stayed after the first dismissal',
 			})
+			assert.strictEqual((await hintState()).count, 1)
+
+			// A month and a day later, it is back.
+			await browser.executeObsidian(async ({ plugins }) => {
+				const plugin = plugins.obsidianTaskTimeTracker
+				const at = new Date()
+				at.setMonth(at.getMonth() - 1)
+				at.setDate(at.getDate() - 1)
+				plugin.settings.templateHint = {
+					...plugin.settings.templateHint,
+					at: at.toISOString(),
+				}
+				await plugin.saveSettings()
+			})
+			await reloadView()
+			await expect(hint).toBeDisplayed()
+
+			await dismiss.click()
+			await browser.waitUntil(async () => !(await hint.isExisting()), {
+				timeoutMsg: 'the hint stayed after the second dismissal',
+			})
+			assert.strictEqual((await hintState()).count, 2)
+
+			// Adding a template, then removing it, starts over.
+			await setDailyNotesTemplate('Templates/Daily')
+			await reloadView()
+			await expect(strip("Today's note isn't created yet")).toBeDisplayed()
+			await setDailyNotesTemplate('')
+			await reloadView()
+			await expect(hint).toBeDisplayed()
+			assert.strictEqual((await hintState()).count, 0)
+		} finally {
+			await setDailyNotesTemplate('')
+			await browser.executeObsidian(async ({ plugins }) => {
+				const plugin = plugins.obsidianTaskTimeTracker
+				plugin.settings.templateHint = { context: '', count: 0, at: null }
+				await plugin.saveSettings()
+			})
+		}
+	})
+
+	it('offers nothing before two past notes', async function () {
+		const today = dayNote(0)
+		await setDailyNotesTemplate('Templates/Daily')
+		try {
+			// The fixture's three past notes, down to one.
+			await obsidianPage.delete('2026-08-02.md')
+			await obsidianPage.delete('2026-08-03.md')
+			await obsidianPage.openFile(SCRATCH)
+			await openDailyView('Tracker')
+			await expect(browser.$(`span=${today.date.slice(5)}`)).toBeDisplayed()
+			await expect(browser.$('p=Nothing tracked yet')).toBeDisplayed()
 			assert.strictEqual(
-				await browser.executeObsidian(
-					({ plugins }) =>
-						plugins.obsidianTaskTimeTracker.settings.templateHintDismissed
-				),
-				true
+				await strip("Today's note isn't created yet").isExisting(),
+				false
 			)
 		} finally {
-			await setHintDismissed(true)
+			await setDailyNotesTemplate('')
 		}
 	})
 })

@@ -14,6 +14,7 @@ import { openTaskManager } from 'app/manage/TaskManagerModal'
 import type { TagMapping } from 'core/model/types/tags'
 import { NotesSettings } from 'app/notes/notesSettings'
 import type { DailyNotesConfig } from 'core/notes/dailyNotes'
+import { NO_HINT_DISMISSAL, type HintDismissal } from 'core/notes/noteTemplate'
 import {
 	DEFAULT_TRACKING_NOTES,
 	type NoteLocation,
@@ -133,8 +134,8 @@ export interface TaskTimeTrackerSettings {
 	timelineViews: NoteViews
 	/** Tips shown while vault-wide runs go, the latest last (see nextTip). */
 	seenTips: string[]
-	/** The daily view's hint at setting a note template was closed. */
-	templateHintDismissed: boolean
+	/** The daily view's hint at setting a note template, dismissed (see isHintHidden). */
+	templateHint: HintDismissal
 }
 
 export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
@@ -170,7 +171,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	lastDailyViewTab: 'tracker',
 	timelineViews: {},
 	seenTips: [],
-	templateHintDismissed: false,
+	templateHint: NO_HINT_DISMISSAL,
 	tagMappings: [],
 }
 

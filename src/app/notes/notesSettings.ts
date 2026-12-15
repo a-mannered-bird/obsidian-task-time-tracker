@@ -18,6 +18,7 @@ import type TaskTimeTracker from 'main'
 import { confirmLocationSwitch } from 'app/vault/noteLocationPrompts'
 import { openCorePluginsSettings, openSettingsTab } from 'app/kit/settingsTabs'
 import { PathSuggest } from 'app/kit/pathSuggest'
+import { NO_HINT_DISMISSAL } from 'core/notes/noteTemplate'
 
 const MOMENT_FORMAT_DOCS = 'https://momentjs.com/docs/#/displaying/format/'
 
@@ -131,10 +132,10 @@ export class NotesSettings {
 					.setPlaceholder('No template')
 					.setValue(settings.trackingNotes.template)
 					.onChange(async (value) => {
-						settings.trackingNotes = {
-							...settings.trackingNotes,
-							template: value.trim(),
-						}
+						const template = value.trim()
+						if (!template !== !settings.trackingNotes.template)
+							settings.templateHint = NO_HINT_DISMISSAL
+						settings.trackingNotes = { ...settings.trackingNotes, template }
 						await this.plugin.saveSettings()
 					})
 				new PathSuggest(this.app, search.inputEl, 'note', () =>

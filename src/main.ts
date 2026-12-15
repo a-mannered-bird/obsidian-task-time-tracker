@@ -29,6 +29,7 @@ import {
 	type NoteLocation,
 	type NoteSource,
 } from 'core/notes/noteLocation'
+import { NO_HINT_DISMISSAL, readHintDismissal } from 'core/notes/noteTemplate'
 import { DailyLogStore } from 'app/vault/dailyLogStore'
 import { UndoHistory } from 'core/history/history'
 import { isDailyViewTab, type DailyViewTab } from 'core/tracking/dailyViewTabs'
@@ -266,6 +267,8 @@ export default class TaskTimeTracker extends Plugin {
 		delete data.timelineZoom
 		// Dropped setting; joining overlapping clocks always shows its preview.
 		delete data.skipOverlapJoinNotice
+		// Replaced by templateHint, which lets the hint come back.
+		delete data.templateHintDismissed
 		this.settings = Object.assign(
 			{},
 			DEFAULT_SETTINGS,
@@ -298,6 +301,7 @@ export default class TaskTimeTracker extends Plugin {
 		this.settings.timelineViews = readNoteViews(this.settings.timelineViews)
 		this.settings.tagMappings = readTagMappings(data.tagMappings)
 		this.settings.metricSettings = readMetricSettings(data.metricSettings)
+		this.settings.templateHint = readHintDismissal(data.templateHint)
 	}
 
 	async saveSettings() {
@@ -332,6 +336,8 @@ export default class TaskTimeTracker extends Plugin {
 	}
 
 	async setNoteLocation(location: NoteLocation) {
+		if (location !== this.settings.noteLocation)
+			this.settings.templateHint = NO_HINT_DISMISSAL
 		this.settings.noteLocation = location
 		await this.saveSettings()
 		if (this.shownSourceKey() !== this.shownSource) await this.refreshViews()

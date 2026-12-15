@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+	isWarningNotice,
 	NOTICE_ICON,
 	noticeSegments,
 	noticeTask,
@@ -65,5 +66,22 @@ describe('withoutNoticeIcons', () => {
 		expect(
 			withoutNoticeIcons(`${NOTICE_ICON.start} Started ${noticeTask('Email')}`)
 		).toBe(`Started ${noticeTask('Email')}`)
+	})
+})
+
+describe('isWarningNotice', () => {
+	it('is a warning or a goal running out of time, wherever its line is', () => {
+		expect(isWarningNotice(`${NOTICE_ICON.warning} Nothing was written.`)).toBe(
+			true
+		)
+		expect(
+			isWarningNotice(
+				`${NOTICE_ICON.stop} Stopped.\n${NOTICE_ICON.timeLeft} 10m left.`
+			)
+		).toBe(true)
+	})
+
+	it('is not any other notice', () => {
+		expect(isWarningNotice(`${NOTICE_ICON.done} Ticked.`)).toBe(false)
 	})
 })

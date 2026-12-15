@@ -1217,3 +1217,36 @@ body.is-mobile .task-time-tracker-manager-modal .item-icon {
 .task-time-tracker-prompt-reminder {
 	color: var(--text-muted);
 }
+
+/*
+ * A setting the daily view sent the user to (openSettingAt): a tint and an
+ * accent ring reaching past the row's edges (setting rows have no side
+ * padding), as a shadow and an outline that move nothing, held long enough
+ * to be found, then faded.
+ */
+.task-time-tracker-setting-highlight {
+	--highlight-tint: color-mix(
+		in srgb,
+		var(--interactive-accent) 14%,
+		transparent
+	);
+	border-radius: var(--radius-s);
+	outline: 2px solid transparent;
+	outline-offset: 8px;
+	animation: task-time-tracker-setting-flash 3.5s ease-out;
+}
+
+@keyframes task-time-tracker-setting-flash {
+	0%,
+	100% {
+		background-color: transparent;
+		box-shadow: 0 0 0 8px transparent;
+		outline-color: transparent;
+	}
+	8%,
+	75% {
+		background-color: var(--highlight-tint);
+		box-shadow: 0 0 0 8px var(--highlight-tint);
+		outline-color: var(--interactive-accent);
+	}
+}

@@ -96,6 +96,13 @@ const MARKED = new RegExp(
 	'g'
 )
 
+/** A notice warning of something to check: it stays longer to be read. */
+export function isWarningNotice(text: string): boolean {
+	return (
+		text.includes(NOTICE_ICON.warning) || text.includes(NOTICE_ICON.timeLeft)
+	)
+}
+
 /** A task name inside a notice text. */
 export function noticeTask(name: string): string {
 	return `${TASK_OPEN}${name}${TASK_CLOSE}`
