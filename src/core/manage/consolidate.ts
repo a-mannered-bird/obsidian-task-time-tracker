@@ -9,6 +9,12 @@ import {
 } from 'core/model/goals'
 import { mergeIntervals } from 'core/model/intervals'
 import {
+	encodeNoteText,
+	formatNoteLine,
+	joinNoteTexts,
+	noteFieldText,
+} from 'core/model/noteField'
+import {
 	formatClockLine,
 	getIndent,
 	goalLineIndexes,
@@ -35,8 +41,9 @@ export type ConsolidateResult = {
  * The surviving line is the one already bearing the target name, otherwise
  * the first affected line rewritten in place; it keeps its position and its
  * own tags. Ticked when any merged line was. Goal lines come first below it,
- * combined as planGoalMerge says (`ruleOf` gives each metric's rule); clocks
- * are unioned (see unionClocks) and rewritten below them, oldest first.
+ * combined as planGoalMerge says (`ruleOf` gives each metric's rule); then
+ * the note, the merged lines' notes joined (see mergedNoteLines); clocks are
+ * unioned (see unionClocks) and rewritten below them, oldest first.
  */
 export function consolidateTasks(
 	content: string,
@@ -71,6 +78,7 @@ export function consolidateTasks(
 	const survivorBlock = [
 		survivorLine(lines[survivor.lineIndex]!, survivor, targetName, ticked),
 		...goalLines,
+		...mergedNoteLines(lines, affected, survivor),
 		...merged.map((clock) =>
 			formatClockLine(clock.start, clock.end, clockIndent)
 		),
@@ -99,6 +107,30 @@ export function consolidateTasks(
 		removedClockLines: clocks.length - merged.length,
 		combinedGoalLines: countCombinedGoalLines(goalPlan),
 	}
+}
+
+/**
+ * The note lines of the survivor: a single note line among the merged tasks
+ * stays as written; several are joined, the survivor's first, each distinct
+ * note once, so a re-run finds one line and leaves it.
+ */
+function mergedNoteLines(
+	lines: readonly string[],
+	affected: readonly Task[],
+	survivor: Task
+): string[] {
+	const fields = affected.flatMap((task) => task.noteFields)
+	const only = fields.length === 1 ? fields[0] : undefined
+	if (only) return [lines[only.lineIndex]!]
+	const first = fields[0]
+	if (!first) return []
+	const ordered = [survivor, ...affected.filter((task) => task !== survivor)]
+	const joined = encodeNoteText(
+		joinNoteTexts(ordered.map((task) => noteFieldText(task))) ?? ''
+	)
+	if (joined === null) return []
+	const indent = getIndent(lines[(survivor.noteFields[0] ?? first).lineIndex]!)
+	return [formatNoteLine(joined, indent)]
 }
 
 /** A goal line of a task, malformed ones (no goal) included. */
@@ -196,7 +228,7 @@ function survivorLine(
 }
 
 /**
- * The task's lines in the note — each task line with its goal and clock lines, in
+ * The task's lines in the note — each task line with its goal, note and clock lines, in
  * note order — e.g. to show what a rewrite does before and after.
  */
 export function extractTaskBlocks(content: string, name: string): string[] {

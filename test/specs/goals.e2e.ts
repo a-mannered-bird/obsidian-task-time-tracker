@@ -827,7 +827,9 @@ describe('goals tab', function () {
 		// goal comes from the clocks. Dismissed, it is left without a result.
 		const prompt = await topModal()
 		await expect(prompt.$('.modal-title')).toHaveText('Run · distance')
-		const skip = prompt.$("label=Don't ask for goal results when ending a day")
+		const skip = prompt.$(
+			"label=Don't ask for results or notes when ending a day"
+		)
 		assert.strictEqual(await skip.$('input').isSelected(), false)
 		await browser.keys('Escape')
 
@@ -864,7 +866,7 @@ describe('goals tab', function () {
 		const prompt = await topModal()
 		await expect(prompt.$('.modal-title')).toHaveText('Run · distance')
 		const skip = prompt
-			.$("label=Don't ask for goal results when ending a day")
+			.$("label=Don't ask for results or notes when ending a day")
 			.$('input')
 		await skip.click()
 		await expect(skip).toBeSelected()
@@ -879,8 +881,7 @@ describe('goals tab', function () {
 		await expect(confirmation.$('.modal-title')).toHaveText('End day')
 		await expect(confirmation.$('li=Run · pace')).toBeDisplayed()
 		const asks = await browser.executeObsidian(
-			({ plugins }) =>
-				plugins.obsidianTaskTimeTracker.settings.askGoalResultsOnEndDay
+			({ plugins }) => plugins.obsidianTaskTimeTracker.settings.askOnEndDay
 		)
 		assert.strictEqual(asks, false)
 		await confirmation.$('button=End day').click()
@@ -891,7 +892,7 @@ describe('goals tab', function () {
 		])
 
 		await browser.executeObsidian(async ({ plugins }) => {
-			plugins.obsidianTaskTimeTracker.settings.askGoalResultsOnEndDay = true
+			plugins.obsidianTaskTimeTracker.settings.askOnEndDay = true
 			await plugins.obsidianTaskTimeTracker.saveSettings()
 		})
 	})

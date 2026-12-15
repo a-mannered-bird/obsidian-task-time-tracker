@@ -117,8 +117,13 @@ export interface TaskTimeTrackerSettings {
 	soundVolume: number
 	/** Confetti, fanfare, notice and header once a day's goals are all reached. */
 	celebrateAllGoals: boolean
-	/** End day asks for the goals its ticked tasks have not reached. */
-	askGoalResultsOnEndDay: boolean
+	/**
+	 * End day asks for the goals its ticked tasks have not reached, and for
+	 * the notes of those in noteAskingTasks.
+	 */
+	askOnEndDay: boolean
+	/** Tasks whose note is asked for whenever the plugin ticks them. */
+	noteAskingTasks: string[]
 	/** End day's "Has goals" boxes start ticked, deleting those tasks. */
 	deleteGoalTasksOnEndDay: boolean
 	/** The day weeks start on, for weekly goals and the stats' weeks. */
@@ -155,7 +160,8 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	goalBadges: [],
 	goalGrouping: DEFAULT_GOAL_GROUPINGS,
 	firstDayOfWeek: DEFAULT_WEEK_START,
-	askGoalResultsOnEndDay: true,
+	askOnEndDay: true,
+	noteAskingTasks: [],
 	playSounds: true,
 	typeSounds: DEFAULT_TYPE_SOUNDS,
 	goalSounds: [],
@@ -310,17 +316,15 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 			)
 
 		new Setting(containerEl)
-			.setName('Ask for goal results when ending a day')
+			.setName('Ask for goal results and notes when ending a day')
 			.setDesc(
-				'End day asks for the result of each goal its ticked tasks have not reached. Time goals are never asked: their result comes from the clocks.'
+				'End day asks for the result of each goal its ticked tasks have not reached, and for the note of the tasks set to always ask for one. Time goals are never asked: their result comes from the clocks.'
 			)
 			.addToggle((toggle) =>
-				toggle
-					.setValue(settings.askGoalResultsOnEndDay)
-					.onChange(async (value) => {
-						settings.askGoalResultsOnEndDay = value
-						await this.plugin.saveSettings()
-					})
+				toggle.setValue(settings.askOnEndDay).onChange(async (value) => {
+					settings.askOnEndDay = value
+					await this.plugin.saveSettings()
+				})
 			)
 
 		new Setting(containerEl)

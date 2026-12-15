@@ -150,3 +150,28 @@ describe('parseTaskInput', () => {
 		})
 	})
 })
+
+describe('parseTasks: note lines', () => {
+	const lines = [
+		'- [ ] Run #sport',
+		'      [goal::1h]',
+		'      [note::Good session<br>see [[Race plan]]]',
+		'      [clock::2026-08-16T07:00:00--2026-08-16T07:50:00]',
+		'- [ ] Email',
+		'Some paragraph',
+		'      [note::Not a task note]',
+	]
+	const [run, email] = parseTasks(lines)
+
+	it('keeps the clocks below a note line in the task', () => {
+		expect(run!.noteFields).toEqual([
+			{ lineIndex: 2, written: 'Good session<br>see [[Race plan]]' },
+		])
+		expect(run!.clocks).toHaveLength(1)
+		expect(taskBlockEnd(run!)).toBe(4)
+	})
+
+	it('ignores a note line that is not directly below a task', () => {
+		expect(email!.noteFields).toEqual([])
+	})
+})

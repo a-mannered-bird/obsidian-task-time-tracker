@@ -15,6 +15,7 @@ import {
 const settings: NameKeyedSettings = {
 	taskColors: { 'Deep wok': '#123456', 'Task A': 'var(--color-blue)' },
 	hiddenTasks: ['Deep wok', 'Task B'],
+	noteAskingTasks: ['Task B', 'Task C'],
 	dismissedIssues: [
 		'["similar-name","Deep wok","Deep work"]',
 		'["tag-drift","Task A","#project"]',
@@ -224,7 +225,30 @@ describe('migrateTaskNames', () => {
 	})
 })
 
+describe('migrateTaskNames: asking for a note', () => {
+	it('asks for the target when any merged task asked', () => {
+		const migrated = migrateTaskNames(
+			settings,
+			['Deep wok', 'Task B'],
+			'Task A',
+			true
+		)
+		expect(migrated.noteAskingTasks).toEqual(['Task C', 'Task A'])
+	})
+
+	it('leaves the list alone when no merged task asked', () => {
+		const migrated = migrateTaskNames(settings, ['Deep wok'], 'Task A', true)
+		expect(migrated.noteAskingTasks).toEqual(['Task B', 'Task C'])
+	})
+})
+
 describe('forgetTaskName', () => {
+	it("stops asking for the deleted task's note", () => {
+		expect(forgetTaskName(settings, 'Task B').noteAskingTasks).toEqual([
+			'Task C',
+		])
+	})
+
 	it("drops the deleted task's entries", () => {
 		const forgotten = forgetTaskName(settings, 'Deep wok')
 		expect(forgotten.taskColors).toEqual({ 'Task A': 'var(--color-blue)' })

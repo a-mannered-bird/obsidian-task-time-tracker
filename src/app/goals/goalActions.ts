@@ -829,7 +829,8 @@ export async function recordGoalResultFlow(
 	await recordGoalResult(plugin, file, task.name, goal, { notice: true })
 }
 
-const SKIP_END_DAY_RESULTS = "Don't ask for goal results when ending a day"
+export const SKIP_END_DAY_QUESTIONS =
+	"Don't ask for results or notes when ending a day"
 
 /**
  * After tasks were ticked, ask for the result of each metric goal they have
@@ -851,17 +852,17 @@ export async function askUnmetResults(
 			.filter((task) => task.name === taskName)
 			.flatMap(unmetMetricGoals)
 		for (const goal of goals) {
-			if (endingDay && !settings.askGoalResultsOnEndDay) return
+			if (endingDay && !settings.askOnEndDay) return
 			if (asked.has(`${taskName}\n${goal.metric}`)) continue
 			asked.add(`${taskName}\n${goal.metric}`)
 			await recordGoalResult(plugin, file, taskName, goal, {
 				notice,
 				checkbox: endingDay
 					? {
-							label: SKIP_END_DAY_RESULTS,
+							label: SKIP_END_DAY_QUESTIONS,
 							checked: false,
 							onChange: (skip) => {
-								settings.askGoalResultsOnEndDay = !skip
+								settings.askOnEndDay = !skip
 								void plugin.saveSettings()
 							},
 						}

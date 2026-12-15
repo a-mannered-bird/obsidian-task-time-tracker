@@ -15,6 +15,7 @@ import {
 import { registerTrackingCommands } from 'app/tracking/tracking'
 import { stopTasks } from 'app/tracking/trackerActions'
 import { registerPlanCommand } from 'app/tracking/plan'
+import { registerNoteFieldCommands } from 'app/tracking/noteFieldActions'
 import { registerHistory } from 'app/history/undo'
 import { registerUserEditLog, type UserEdit } from 'app/vault/userEdits'
 import {
@@ -233,6 +234,7 @@ export default class TaskTimeTracker extends Plugin {
 
 		registerTrackingCommands(this)
 		registerPlanCommand(this)
+		registerNoteFieldCommands(this)
 		registerFrontmatterTimeCommands(this)
 		registerCompleteJournalCommand(this)
 		registerGoalCommands(this)
@@ -269,6 +271,10 @@ export default class TaskTimeTracker extends Plugin {
 		delete data.skipOverlapJoinNotice
 		// Replaced by templateHint, which lets the hint come back.
 		delete data.templateHintDismissed
+		// Renamed when End day started asking for notes too.
+		if (typeof data.askGoalResultsOnEndDay === 'boolean')
+			data.askOnEndDay ??= data.askGoalResultsOnEndDay
+		delete data.askGoalResultsOnEndDay
 		this.settings = Object.assign(
 			{},
 			DEFAULT_SETTINGS,

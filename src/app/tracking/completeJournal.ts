@@ -19,7 +19,7 @@ import { confirmChoosing } from 'app/kit/ConfirmModal'
 import { showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
 import { promptEndOfDay } from './frontmatterTime'
-import { askUnmetResults } from 'app/goals/goalActions'
+import { askOnTick } from './noteFieldActions'
 import {
 	currentTarget,
 	noteIo,
@@ -61,9 +61,9 @@ export async function endDay(
 	const file = app.vault.getFileByPath(target.path)
 	if (!file || isEmptyPlan(planCompletion(await readTaskNote(plugin, file))))
 		return
-	if (plugin.settings.askGoalResultsOnEndDay) {
+	if (plugin.settings.askOnEndDay) {
 		const { toTick } = planCompletion(await readTaskNote(plugin, file))
-		await askUnmetResults(
+		await askOnTick(
 			plugin,
 			file,
 			toTick.map((task) => task.name),

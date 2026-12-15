@@ -337,3 +337,79 @@ describe("TaskNote keeps the edited task's block in order", () => {
 		])
 	})
 })
+
+describe('TaskNote.setNote', () => {
+	const day = [
+		'- [ ] Run',
+		'  [goal::distance /10 km]',
+		'  [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
+		'- [ ] Email',
+	].join('\n')
+
+	it('writes the note between the goal lines and the clocks, indented like them', () => {
+		const note = new TaskNote(day)
+		note.setNote(note.findTask('Run')!, 'Good<br>see [[Race plan]]')
+		expect(note.toString().split('\n')).toEqual([
+			'- [ ] Run',
+			'  [goal::distance /10 km]',
+			'  [note::Good<br>see [[Race plan]]]',
+			'  [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
+			'- [ ] Email',
+		])
+	})
+
+	it('gives a task without other lines a note at the default indent', () => {
+		const note = new TaskNote(day)
+		note.setNote(note.findTask('Email')!, 'Inbox zero')
+		expect(note.toString().split('\n').slice(3)).toEqual([
+			'- [ ] Email',
+			'      [note::Inbox zero]',
+		])
+	})
+
+	it('replaces hand-written note lines with one, and removes it with null', () => {
+		const note = new TaskNote(
+			[
+				'- [ ] Run',
+				'    [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
+				'    [note::First]',
+				'    [note::Second]',
+			].join('\n')
+		)
+		note.setNote(note.findTask('Run')!, 'Both')
+		expect(note.toString().split('\n')).toEqual([
+			'- [ ] Run',
+			'    [note::Both]',
+			'    [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
+		])
+		note.setNote(note.findTask('Run')!, null)
+		expect(note.toString().split('\n')).toEqual([
+			'- [ ] Run',
+			'    [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
+		])
+	})
+
+	it('moves a hand-written note line above the clocks on the next edit', () => {
+		const note = new TaskNote(
+			[
+				'- [ ] Run',
+				'  [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
+				'  [note::Knee hurt]',
+			].join('\n')
+		)
+		note.setTicked(note.findTask('Run')!, true)
+		expect(note.toString().split('\n')).toEqual([
+			'- [x] Run',
+			'  [note::Knee hurt]',
+			'  [clock::2026-08-16T08:00:00--2026-08-16T08:55:00]',
+		])
+	})
+
+	it('removes the note with its task', () => {
+		const note = new TaskNote(
+			['- [ ] Run', '  [note::Knee hurt]', '- [ ] Email'].join('\n')
+		)
+		note.removeTask(note.findTask('Run')!)
+		expect(note.toString()).toBe('- [ ] Email')
+	})
+})

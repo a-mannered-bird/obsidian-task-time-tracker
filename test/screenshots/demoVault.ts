@@ -147,6 +147,7 @@ function todayNote(now: Date): string {
 		'      [goal::stretching yes/yes]',
 		// Its week adds up the runs of the past days.
 		'      [goal::distance /30 km @week]',
+		'      [note::Felt light, new shoes]',
 		clock(365, 300),
 		// No goal today: the one of its past days shows as a suggestion.
 		'- [ ] Deep work #work',

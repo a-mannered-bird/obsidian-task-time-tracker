@@ -306,6 +306,8 @@ export type RowAction =
 	| 'move-down'
 	| 'move-to-bottom'
 	| 'move-to-top'
+	| 'add-note'
+	| 'edit-note'
 	| 'show-task'
 	| 'show-clock'
 	| 'show-last-clock'
@@ -338,6 +340,7 @@ export function rowActions(
 			'change-start',
 			'set-stop',
 			'migrate-clock',
+			noteAction(task),
 			'show-task',
 			'show-clock',
 			'show-in-manager',
@@ -364,12 +367,17 @@ export function rowActions(
 		...when(notLast, 'move-down'),
 		...when(notLast, 'move-to-bottom'),
 		...when(notFirst, 'move-to-top'),
+		noteAction(task),
 		'show-task',
 		...when(clocked, 'show-last-clock'),
 		'show-in-manager',
 		...when(clocked, 'delete-last-clock'),
 		'delete-task',
 	]
+}
+
+function noteAction(task: Task): RowAction {
+	return task.noteFields.length > 0 ? 'edit-note' : 'add-note'
 }
 
 function when(condition: boolean, action: RowAction): RowAction[] {

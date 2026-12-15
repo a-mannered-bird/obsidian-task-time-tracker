@@ -5,7 +5,7 @@
  * puts the focus back (and selects the value) once the modal has settled.
  */
 export function focusInput(
-	input: HTMLInputElement,
+	input: HTMLInputElement | HTMLTextAreaElement,
 	{ select }: { select: boolean }
 ): void {
 	input.focus()

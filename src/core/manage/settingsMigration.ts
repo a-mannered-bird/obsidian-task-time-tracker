@@ -48,6 +48,8 @@ type GoalKeyedSettings = {
 export type NameKeyedSettings = GoalKeyedSettings & {
 	taskColors: Record<string, string>
 	hiddenTasks: string[]
+	/** Tasks whose note is asked for whenever they are ticked. */
+	noteAskingTasks: string[]
 }
 
 /** The settings keyed by tag. */
@@ -61,8 +63,9 @@ export type TagKeyedSettings = GoalKeyedSettings & {
  *
  * Colors: the target's own wins, else the first source with one transfers.
  * Hidden: the target's own flag when it already existed as a task, else
- * hidden only when every source was. Source entries are dropped. Goal
- * settings follow as moveGoalKeyed says.
+ * hidden only when every source was. Asking for a note: when any of the
+ * merged tasks did. Source entries are dropped. Goal settings follow as
+ * moveGoalKeyed says.
  */
 export function migrateTaskNames(
 	settings: NameKeyedSettings,
@@ -90,9 +93,16 @@ export function migrateTaskNames(
 	)
 	if (targetHidden) hiddenTasks.push(targetName)
 
+	const merged = (name: string) => isSource(name) || name === targetName
+	const noteAskingTasks = settings.noteAskingTasks.filter(
+		(name) => !merged(name)
+	)
+	if (settings.noteAskingTasks.some(merged)) noteAskingTasks.push(targetName)
+
 	return {
 		taskColors,
 		hiddenTasks,
+		noteAskingTasks,
 		...moveGoalKeyed(settings, isSource, targetName),
 	}
 }
@@ -379,8 +389,8 @@ export function migrateMetricUnit(
 }
 
 /**
- * Drop the deleted task's own entries (color, hide flag, dismissed warnings
- * and goal suggestions, per-goal settings).
+ * Drop the deleted task's own entries (color, hide flag, note asking,
+ * dismissed warnings and goal suggestions, per-goal settings).
  */
 export function forgetTaskName(
 	settings: NameKeyedSettings,
@@ -391,6 +401,9 @@ export function forgetTaskName(
 	return {
 		taskColors,
 		hiddenTasks: settings.hiddenTasks.filter((hidden) => hidden !== name),
+		noteAskingTasks: settings.noteAskingTasks.filter(
+			(asking) => asking !== name
+		),
 		...forgetGoalKeyed(settings, name),
 	}
 }

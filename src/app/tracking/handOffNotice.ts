@@ -26,6 +26,7 @@ import { promptTime } from 'app/kit/timePrompt'
 import type TaskTimeTracker from 'main'
 import { stopContext, targetIo } from 'app/vault/target'
 import { showUndoNotice } from 'app/vault/editHistory'
+import type { NoticeAction } from 'app/kit/undoNotice'
 
 /**
  * Tell what a tracking run did. A single run that started or stopped
@@ -33,6 +34,7 @@ import { showUndoNotice } from 'app/vault/editHistory'
  * happened) and Undo, in place of the engine's per-clock "toggled" notices;
  * any other write gets the run's notices with Undo. A sequence of runs
  * (log interruption) is no single hand-off, so it only offers Undo.
+ * `actions` go before Undo on whichever notice shows.
  */
 export function reportRun(
 	plugin: TaskTimeTracker,
@@ -40,7 +42,8 @@ export function reportRun(
 	edit: Edit,
 	notices: string[],
 	write: NoteWrite | null,
-	singleRun: boolean
+	singleRun: boolean,
+	actions: NoticeAction[] = []
 ): void {
 	if (!write) {
 		for (const message of notices) showNotice(message)
@@ -57,7 +60,7 @@ export function reportRun(
 		for (const notice of notices) {
 			if (!isToggleNotice(notice)) showNotice(notice)
 		}
-		offerHandOff(plugin, target, edit, handOff, message, write)
+		offerHandOff(plugin, target, edit, handOff, message, write, actions)
 		return
 	}
 	const lines = [
@@ -67,7 +70,8 @@ export function reportRun(
 	showUndoNotice(
 		plugin,
 		edit,
-		lines.join('\n') || `${NOTICE_ICON.updated} Note updated.`
+		lines.join('\n') || `${NOTICE_ICON.updated} Note updated.`,
+		actions
 	)
 }
 
@@ -77,7 +81,8 @@ function offerHandOff(
 	edit: Edit,
 	handOff: HandOff,
 	message: string,
-	write: NoteWrite
+	write: NoteWrite,
+	actions: NoticeAction[] = []
 ): void {
 	// The start of day the run set with its first clock, said in the same
 	// notice: its Change moves both, its Undo removes both.
@@ -90,6 +95,7 @@ function offerHandOff(
 			label: 'Change',
 			run: () => void changeHandOff(plugin, target, handOff, message),
 		},
+		...actions,
 	])
 }
 

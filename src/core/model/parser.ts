@@ -1,5 +1,6 @@
 import type { Clock, Task } from 'core/model/types/tasks'
 import { GOAL_KEY, parseGoal } from './goals'
+import { readNoteLine } from './noteField'
 import { formatLocalDateTime, parseLocalDateTime } from './time'
 
 const TASK_LINE = /^(\s*)- \[([ xX])\] (.*)$/
@@ -30,8 +31,8 @@ export function parseTaskInput(text: string): { name: string; tags: string[] } {
 }
 
 /**
- * Parse every task of a note. Clock and goal lines directly below a task, in
- * any order, belong to it; anywhere else they are ignored. A goal line that
+ * Parse every task of a note. Clock, goal and note lines directly below a
+ * task, in any order, belong to it; anywhere else they are ignored. A goal line that
  * does not read as a goal still belongs to the task, as a malformed one.
  * Line indexes are kept so the model can be written back by the note editor.
  */
@@ -50,6 +51,7 @@ export function parseTasks(lines: string[]): Task[] {
 				clocks: [],
 				goals: [],
 				malformedGoals: [],
+				noteFields: [],
 			}
 			tasks.push(current)
 			return
@@ -75,6 +77,12 @@ export function parseTasks(lines: string[]): Task[] {
 			return
 		}
 
+		const written = current ? readNoteLine(line) : null
+		if (written !== null && current) {
+			current.noteFields.push({ lineIndex, written })
+			return
+		}
+
 		current = null
 	})
 
@@ -92,14 +100,15 @@ function parseClockLine(line: string, lineIndex: number): Clock | null {
 	return { start, end, lineIndex }
 }
 
-/** Index of the first line after the task line and its clock and goal lines. */
+/** Index of the first line after the task line and its clock, goal and note lines. */
 export function taskBlockEnd(task: Task): number {
 	return (
 		Math.max(
 			task.lineIndex,
 			...task.clocks.map((clock) => clock.lineIndex),
 			...task.goals.map((goal) => goal.lineIndex),
-			...task.malformedGoals.map((goal) => goal.lineIndex)
+			...task.malformedGoals.map((goal) => goal.lineIndex),
+			...task.noteFields.map((field) => field.lineIndex)
 		) + 1
 	)
 }

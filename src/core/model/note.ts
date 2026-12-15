@@ -1,6 +1,7 @@
 import type { Goal } from 'core/model/types/goals'
 import type { Clock, ClockKey, ClockTimes, Task } from 'core/model/types/tasks'
 import { formatGoalLine, targetOnly } from './goals'
+import { formatNoteLine } from './noteField'
 import {
 	DEFAULT_CLOCK_INDENT,
 	formatClockLine,
@@ -51,8 +52,8 @@ export function chronologicalClockLines(
  * Editable representation of a note's lines. Every mutation invalidates the
  * parsed tasks, so callers must re-fetch a task (by name) after each change:
  * line indexes shift when lines are inserted or removed. Edits to a task
- * leave its block in order: goal lines first, as written, then the clocks
- * by start.
+ * leave its block in order: goal lines first, as written, then the note
+ * lines, then the clocks by start.
  */
 export class TaskNote {
 	private lines: string[]
@@ -250,7 +251,31 @@ export class TaskNote {
 		if (owner) this.normalizeBlock(owner.lineIndex)
 	}
 
-	/** Remove the task line and all its clock and goal lines. */
+	/**
+	 * Give the task this note, written as in the field (`<br>` for breaks), or
+	 * none with null. Several hand-written note lines become this one line.
+	 */
+	setNote(task: Task, written: string | null): void {
+		const sibling =
+			task.noteFields[0]?.lineIndex ??
+			goalLineIndexes(task)[0] ??
+			task.clocks[0]?.lineIndex
+		const indent =
+			sibling === undefined
+				? DEFAULT_CLOCK_INDENT
+				: getIndent(this.lines[sibling]!)
+		const kept = this.lines.filter(
+			(_, index) => !task.noteFields.some((field) => field.lineIndex === index)
+		)
+		if (written !== null) {
+			kept.splice(task.lineIndex + 1, 0, formatNoteLine(written, indent))
+		}
+		this.lines = kept
+		this.invalidate()
+		this.normalizeBlock(task.lineIndex)
+	}
+
+	/** Remove the task line and all its clock, goal and note lines. */
 	removeTask(task: Task): void {
 		const count = taskBlockEnd(task) - task.lineIndex
 		this.lines.splice(task.lineIndex, count)
@@ -258,7 +283,7 @@ export class TaskNote {
 	}
 
 	/**
-	 * Move the task line and its clock and goal lines right before or after
+	 * Move the task line and its clock, goal and note lines right before or after
 	 * the block of `other`. Lines between tasks (notes, subtasks) stay put.
 	 */
 	moveTask(task: Task, other: Task, side: 'before' | 'after'): void {
@@ -276,7 +301,7 @@ export class TaskNote {
 	/**
 	 * Put the block of the task on this line in order: goal lines first, in
 	 * the order written (a hand-written one below the clocks moves up), then
-	 * the clocks by start.
+	 * the note lines, then the clocks by start.
 	 */
 	private normalizeBlock(taskLineIndex: number): void {
 		const task = this.tasks.find((t) => t.lineIndex === taskLineIndex)
@@ -285,6 +310,7 @@ export class TaskNote {
 		const current = this.lines.slice(start, taskBlockEnd(task))
 		const ordered = [
 			...goalLineIndexes(task).map((index) => this.lines[index]!),
+			...task.noteFields.map((field) => this.lines[field.lineIndex]!),
 			...(chronologicalClockLines(this.lines, task) ??
 				task.clocks.map((clock) => this.lines[clock.lineIndex]!)),
 		]

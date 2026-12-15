@@ -301,3 +301,43 @@ describe('extractTaskBlocks', () => {
 		])
 	})
 })
+
+describe('consolidateTasks: notes', () => {
+	it('joins the notes of merged lines, the target first, each distinct one once', () => {
+		const content = [
+			'- [ ] Run #sport',
+			'  [note::Knee hurt]',
+			'  [clock::2026-08-02T08:00:00--2026-08-02T08:30:00]',
+			'- [ ] Jog',
+			'      [note::Rainy<br>slow]',
+			'- [ ] Running',
+			'      [note::Knee hurt]',
+		].join('\n')
+		const result = consolidateTasks(content, ['Jog', 'Running'], 'Run')
+		expect(result.content.split('\n')).toEqual([
+			'- [ ] Run #sport',
+			'  [note::Knee hurt<br>Rainy<br>slow]',
+			'  [clock::2026-08-02T08:00:00--2026-08-02T08:30:00]',
+		])
+		// Re-running finds one note line and nothing to join.
+		expect(
+			consolidateTasks(result.content, ['Jog', 'Running'], 'Run').changed
+		).toBe(false)
+	})
+
+	it('carries a single note over as written', () => {
+		const content = [
+			'- [ ] Run',
+			'- [ ] Jog',
+			'   [note::Good<br/>see [[Race plan]]]',
+			'   [clock::2026-08-02T08:00:00--2026-08-02T08:30:00]',
+		].join('\n')
+		expect(
+			consolidateTasks(content, ['Jog'], 'Run').content.split('\n')
+		).toEqual([
+			'- [ ] Run',
+			'   [note::Good<br/>see [[Race plan]]]',
+			'      [clock::2026-08-02T08:00:00--2026-08-02T08:30:00]',
+		])
+	})
+})

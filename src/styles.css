@@ -121,6 +121,26 @@ body:not(.is-phone) .modal.task-time-tracker-text-prompt .setting-item {
 	align-items: center;
 }
 
+/* A task's note: a field as wide as the modal, its links offered below it. */
+.task-time-tracker-note-input {
+	display: block;
+	width: 100%;
+	min-height: 6lh;
+	resize: vertical;
+}
+
+.task-time-tracker-note-links {
+	margin-top: var(--size-4-1);
+	border: var(--border-width) solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	max-height: 12lh;
+	overflow-y: auto;
+}
+
+.task-time-tracker-note-links .suggestion-item {
+	cursor: pointer;
+}
+
 /* The new goal form is a long one: tighter rows than Obsidian's settings. */
 .modal.task-time-tracker-new-goal .modal-content > .setting-item {
 	padding-block: var(--size-4-3);

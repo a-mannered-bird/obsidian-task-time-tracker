@@ -9,18 +9,21 @@ export type CompletionPlan = {
 	toClose: Task[]
 	/** Clocked tasks not ticked yet. */
 	toTick: Task[]
-	/** Tasks without any clock nor goal; they get deleted. */
+	/** Tasks without any clock, goal or note; they get deleted. */
 	toRemove: Task[]
 	/**
-	 * Tasks without any clock but with goal lines: often done without a
-	 * clock, so they are kept unless the user picks them (see withRemovals).
+	 * Tasks without any clock or note but with goal lines: often done without
+	 * a clock, so they are kept unless the user picks them (see withRemovals).
+	 * Unclocked tasks with a note are in no list: always kept, nothing to ask.
 	 */
 	withGoals: Task[]
 }
 
 export function planCompletion(note: TaskNote): CompletionPlan {
 	const tasks = note.tasks
-	const unclocked = tasks.filter((task) => task.clocks.length === 0)
+	const unclocked = tasks.filter(
+		(task) => task.clocks.length === 0 && task.noteFields.length === 0
+	)
 	return {
 		toClose: tasks.filter(isRunning),
 		toTick: tasks.filter((task) => task.clocks.length > 0 && !task.ticked),

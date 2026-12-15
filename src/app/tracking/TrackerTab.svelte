@@ -64,6 +64,8 @@
 		type TaskMove,
 	} from 'core/tracking/tracker'
 	import type { Task } from 'core/model/types/tasks'
+	import { NOTE_FIELD_ICON, noteFieldText } from 'core/model/noteField'
+	import { editTaskNote } from './noteFieldActions'
 	import {
 		SET_CLOCK_ICON,
 		START_AT_ICON,
@@ -414,7 +416,7 @@
 
 	// ----- row menu -----
 
-	type MenuGroup = 'track' | 'move' | 'show' | 'delete'
+	type MenuGroup = 'track' | 'move' | 'note' | 'show' | 'delete'
 
 	const ROW_ITEMS: Record<
 		RowAction,
@@ -482,6 +484,16 @@
 			title: 'Move to the top',
 			icon: 'arrow-up-to-line',
 			group: 'move',
+		},
+		'add-note': {
+			title: 'Add note',
+			icon: NOTE_FIELD_ICON,
+			group: 'note',
+		},
+		'edit-note': {
+			title: 'Edit note',
+			icon: NOTE_FIELD_ICON,
+			group: 'note',
 		},
 		'show-task': {
 			title: 'Show task in note',
@@ -578,6 +590,9 @@
 				return void moveTask(plugin, file, name, 'bottom')
 			case 'move-to-top':
 				return void moveTask(plugin, file, name, 'top')
+			case 'add-note':
+			case 'edit-note':
+				return void editTaskNote(plugin, file, name, { notice: false })
 			case 'show-task':
 				return reveal(task)
 			case 'show-clock':
@@ -647,6 +662,21 @@
 			opens="the task manager"
 			onclick={() => openTaskManager(plugin, task.name)}
 		/>
+	{/if}
+{/snippet}
+
+{#snippet noteButton(task: Task)}
+	{@const text = noteFieldText(task)}
+	{#if log && text !== null}
+		{@const file = log.file}
+		<button
+			class="row-button note-button"
+			aria-label={`Edit note on ${task.name}`}
+			use:instantTooltip={() => text.split('\n')}
+			use:icon={NOTE_FIELD_ICON}
+			onclick={() =>
+				void editTaskNote(plugin, file, task.name, { notice: false })}
+		></button>
 	{/if}
 {/snippet}
 
@@ -991,6 +1021,7 @@
 							{@render tags(task)}
 							{@render taskName(task)}
 							{@render issueButton(task)}
+							{@render noteButton(task)}
 							{@render elapsedTime(task)}
 							<span class="row-actions">
 								<button
@@ -1041,6 +1072,7 @@
 						{@render tags(task)}
 						{@render taskName(task)}
 						{@render issueButton(task)}
+						{@render noteButton(task)}
 						{#if since}
 							<span class="muted total">since {formatTimeOfDay(since)}</span>
 						{/if}
@@ -1090,6 +1122,7 @@
 							{@render tags(task)}
 							{@render taskName(task, layout.open)}
 							{@render issueButton(task)}
+							{@render noteButton(task)}
 							{#if paused.includes(task)}
 								<span class="paused-label">paused</span>
 							{/if}
@@ -1128,6 +1161,7 @@
 							{@render tags(task)}
 							{@render taskName(task, layout.done)}
 							{@render issueButton(task)}
+							{@render noteButton(task)}
 							{#if minutes > 0}
 								<span class="muted total">{formatHoursMinutes(minutes)}</span>
 							{/if}

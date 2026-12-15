@@ -52,6 +52,19 @@ describe('planCompletion', () => {
 		expect(isEmptyPlan(planCompletion(note))).toBe(true)
 	})
 
+	it('keeps unclocked tasks with a note without listing them, goals or not', () => {
+		const note = new TaskNote(
+			[
+				'- [ ] Physio',
+				'      [note::Cancelled, knee pain]',
+				'- [ ] Anki',
+				'      [goal::cards /200]',
+				'      [note::Skipped]',
+			].join('\n')
+		)
+		expect(isEmptyPlan(planCompletion(note))).toBe(true)
+	})
+
 	it('is not empty while an unclocked task has goals', () => {
 		const note = new TaskNote(['- [ ] Anki', '  [goal::cards /200]'].join('\n'))
 		expect(isEmptyPlan(planCompletion(note))).toBe(false)

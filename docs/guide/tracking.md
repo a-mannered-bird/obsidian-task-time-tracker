@@ -41,7 +41,7 @@ Each running task shows the time of its current session; its tooltip gives the s
 
 Every prompt asking for a time takes either a **time of day** or **minutes ago**, side by side: type `14:30` in Time, or `15` in Minutes ago (a negative number is in the future). The line under the fields shows the full date and time you are about to set when it is not today, and always in a note whose day is over. A stop time earlier than the clock's start means the next day, for work past midnight.
 
-After a start, a stop or a switch, a notice says what happened (`Stopped "Chores" (25m of 1h 10m today) at 10:42`, or `Finished …` when the stop also ticked the task) with two buttons: **Change** moves that start or stop to another time, **Undo** reverts it.
+After a start, a stop or a switch, a notice says what happened (`Stopped "Chores" (25m of 1h 10m today) at 10:42`, or `Finished …` when the stop also ticked the task) with two buttons: **Change** moves that start or stop to another time, **Undo** reverts it. A notice about a finished task also offers **Add note** (or **Edit note**), see [Notes](#notes).
 
 ### Interruptions
 
@@ -51,8 +51,8 @@ After a start, a stop or a switch, a notice says what happened (`Stopped "Chores
 
 Every row ends with a ⋯ button for the actions that do not need a button of their own:
 
-- **Running tasks:** stop when the last task ended, change the clock's start time, set its stop time, move the clock to another task (you clocked the wrong one), show the task or clock line in the note, delete the clock, delete the task and all its clocks.
-- **Other tasks:** switch to it or start it alongside, start it from when the last task ended (or now, while the bar starts from the last end), move its last clock to another task, move it up, down, to the top or the bottom, show it in the note, show it in the task manager, delete its last clock, delete the task.
+- **Running tasks:** stop when the last task ended, change the clock's start time, set its stop time, move the clock to another task (you clocked the wrong one), add or edit its note, show the task or clock line in the note, delete the clock, delete the task and all its clocks.
+- **Other tasks:** switch to it or start it alongside, start it from when the last task ended (or now, while the bar starts from the last end), move its last clock to another task, move it up, down, to the top or the bottom, add or edit its note, show it in the note, show it in the task manager, delete its last clock, delete the task.
 
 A warning triangle on a row means something about the task looks wrong, such as a name close to another task's or overlapping clocks. Click it to see the task and the fix in [Task management](task-management.md#warnings).
 
@@ -68,6 +68,16 @@ When other notes hold the task with other tags, saving asks where the change goe
 - **This note only** leaves the other notes as they are. A task whose tags differ from one note to another has drifted: statistics by tag count its time under different tags depending on the day. **Keep a warning as a reminder** marks the task until its tags match again; turn it off when the difference is what you want. The warning only comes back if the task's tags change again.
 
 [Manage tasks](task-management.md) also changes a task's tags everywhere.
+
+### Notes
+
+A task can have a note for the day: how it went, what got in the way, a link to a note with more. Choose **Add note** in its row menu, or **Add note** on the notice of a task you just finished. Type `[[` to link one of your notes: the notes whose name matches show under the field; pick one with the arrow keys and Enter, or a click. **Save** (or Ctrl+Enter, ⌘+Enter on macOS) keeps it, **Delete** removes it, and saving an empty note removes it too.
+
+A task with a note shows a note icon after its name: hover it to read the note, click it to edit. Each day has its own note, so planning the task on another day starts without one.
+
+**Always ask when completing this task**, in the note's window, opens the note every time you tick that task, after any goal results to fill in. Untick it there to stop. **End day** asks the same for the tasks it ticks, unless you turned that off (see [Settings](settings.md#goals)).
+
+Merging two tasks that both have a note on the same day keeps both texts in one note. **End day** never removes a task that has a note, even if it was never clocked.
 
 ### Goals in the tracker
 
@@ -86,8 +96,8 @@ The start and end of day frame your day for the statistics (see [Note format](no
 1. asks when the day ended;
 2. stops the clocks still running at that time;
 3. ticks every task that has a clock;
-4. removes the tasks never clocked, after a confirmation listing them. Tasks with goals are listed apart and kept unless you tick them;
-5. asks for the results of goals you have not filled in yet (this can be turned off in [Settings](settings.md#goals)).
+4. removes the tasks never clocked, after a confirmation listing them. Tasks with goals are listed apart and kept unless you tick them; tasks with a [note](#notes) are always kept;
+5. asks for the results of goals you have not filled in yet, and for the notes of tasks set to always ask for one (this can be turned off in [Settings](settings.md#goals)).
 
 ### Another day
 
@@ -120,6 +130,7 @@ All commands act on the note you are in when it is a tracking note, otherwise on
 | Migrate current task       | Move the running clock to another task (you clocked the wrong one), asking which clock when several run. |
 | Set task duration          | Stop a running task so that its session lasted the number of minutes you type.                           |
 | Plan a task                | Add a task to the note without starting it.                                                              |
+| Edit task note…            | Pick a task of the note, then add, edit or delete its [note](#notes).                                    |
 | Set start of day           | Set when the day started.                                                                                |
 | Set end of day             | Set when the day ended.                                                                                  |
 | End day                    | The end-of-day cleanup described [above](#start-and-end-of-day).                                         |

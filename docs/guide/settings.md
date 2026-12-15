@@ -35,7 +35,7 @@ The plugin asks once, the first time you use it, when you already keep daily not
 | Show system notifications                         | While Obsidian is in the background, goal warnings and goals reached or over their limit also show as your system's notifications. Desktop only.                                         |
 | Volume                                            | Under Play sounds: the loudness of every sound.                                                                                                                                          |
 | Celebrate when all goals are reached              | [Confetti, a fanfare and a notice](goals.md#all-goals-reached) when you reach the last goal of the day, and a banner in the Goals tab.                                                   |
-| Ask for goal results when ending a day            | End day asks for the result of each goal of the tasks it ticks that is not reached yet.                                                                                                  |
+| Ask for goal results and notes when ending a day  | End day asks for the result of each goal of the tasks it ticks that is not reached yet, and for the note of those set to always ask for one.                                             |
 | Always delete unclocked tasks with goals          | End day pre-selects the never-clocked tasks that have goals for removal, instead of keeping them.                                                                                        |
 
 ## Warnings

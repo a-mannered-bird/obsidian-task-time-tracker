@@ -392,6 +392,7 @@ describe('rowActions', () => {
 			'change-start',
 			'set-stop',
 			'migrate-clock',
+			'add-note',
 			'show-task',
 			'show-clock',
 			'show-in-manager',
@@ -409,6 +410,7 @@ describe('rowActions', () => {
 			'move-down',
 			'move-to-bottom',
 			'move-to-top',
+			'add-note',
 			'show-task',
 			'show-in-manager',
 			'delete-task',
@@ -426,7 +428,7 @@ describe('rowActions', () => {
 
 	it('does not offer to start from the last task end before any ended', () => {
 		const fresh = parseTasks(['- [ ] Email'])
-		expect(rowActions(fresh[0]!, fresh, 'start')[0]).toBe('show-task')
+		expect(rowActions(fresh[0]!, fresh, 'start')[0]).toBe('add-note')
 	})
 
 	it('offers nothing that starts, stops or migrates on a past day', () => {
@@ -435,6 +437,7 @@ describe('rowActions', () => {
 		expect(pastActions('Write blog post')).toEqual([
 			'move-down',
 			'move-to-bottom',
+			'add-note',
 			'show-task',
 			'show-last-clock',
 			'show-in-manager',
@@ -443,12 +446,19 @@ describe('rowActions', () => {
 		])
 		// A clock left running there is shown like a finished one.
 		expect(pastActions('Email')).toEqual([
+			'add-note',
 			'show-task',
 			'show-last-clock',
 			'show-in-manager',
 			'delete-last-clock',
 			'delete-task',
 		])
+	})
+
+	it('offers to edit the note of a task that has one', () => {
+		const noted = parseTasks(['- [ ] Run', '      [note::Knee hurt]'])
+		expect(rowActions(noted[0]!, noted, 'start')).toContain('edit-note')
+		expect(rowActions(noted[0]!, noted, 'start')).not.toContain('add-note')
 	})
 
 	it('offers the way of starting that the row buttons do not', () => {

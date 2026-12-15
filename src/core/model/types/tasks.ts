@@ -21,6 +21,12 @@ export type FinishedClockTimes = ClockTimes & { end: Date }
  */
 export type ClockKey = ClockTimes & { taskName: string }
 
+/** A `[note::…]` line under a task, its text as written (breaks as `<br>`). */
+export type NoteFieldLine = {
+	lineIndex: number
+	written: string
+}
+
 export type Task = {
 	/** Task label without checkbox and tags. */
 	name: string
@@ -31,6 +37,8 @@ export type Task = {
 	/** Goal lines under the task, in note order; normally above the clocks. */
 	goals: GoalLine[]
 	malformedGoals: MalformedGoalLine[]
+	/** Note lines, normally one, between the goal lines and the clocks. */
+	noteFields: NoteFieldLine[]
 }
 
 /** A closed time span, used for all interval arithmetic. */

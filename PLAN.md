@@ -524,14 +524,14 @@ Decisions: [Days without a start or end](docs/decisions/2026-12-11-days-without-
 
 Decisions: [Task notes](docs/decisions/2026-12-14-task-notes.md).
 
-- [ ] Syntax: `[note::…]` line kind in the parser, placed after goal lines and before clocks by every `TaskNote` edit, `<br>` to and from line breaks, the field read up to its last `]` (wikilinks); the text rules (empty removes, outer blank lines trimmed); unit tests with note lines in every edit's fixtures. Recheck the Live Preview rendering of a link closing next to the field's `]`.
-- [ ] Core edits: merge and rename join notes (target first, identical kept once, idempotent); planning from another note never copies the note; End day and Complete journal keep unclocked tasks with a note; unit tests.
-- [ ] Settings: the "always ask" task list, migrated on rename, merge and delete; `askGoalResultsOnEndDay` renamed for results and notes, with its migration.
-- [ ] The note modal (multi-line field, `[[` completion through `AbstractInputSuggest` once checked against the installed `obsidian.d.ts`, Delete, Always ask when completing), from the row ⋯ menu (Add note / Edit note) and a command; undoable, no notice in the Tracker tab.
-- [ ] Row note icon with the note in its tooltip, click to edit; "Add note" / "Edit note" action on the tick notices.
-- [ ] Ticks: the note modal as the last step of the goal result round for "always ask" tasks, End day included, its skip checkbox covering both.
-- [ ] Tip in `core/manage/tips.ts`; guide (note-format, tracking; the command in its table); screenshots.
-- [ ] E2E: a note added, edited with a link and deleted from the row (exact markdown), a tick asking for it, a merge joining two notes, End day keeping an unclocked task with a note.
+- [x] Syntax: `[note::…]` line kind in the parser, placed after goal lines and before clocks by every `TaskNote` edit, `<br>` to and from line breaks, the field read up to its last `]` (wikilinks); the text rules (empty removes, outer blank lines trimmed); unit tests with note lines in every edit's fixtures. Recheck the Live Preview rendering of a link closing next to the field's `]`. (2026-12-15: `core/model/noteField.ts`; `Task.noteFields`, several hand-written note lines read as one note and become one line on the next save. Rechecked in Obsidian 1.15.1: in Live Preview the link works and is drawn as a link, but Obsidian hides its closing `]]` and keeps its opening `[[`, so the line reads `[note::see [[Race plan]`; cosmetic, left as is.)
+- [x] Core edits: merge and rename join notes (target first, identical kept once, idempotent); planning from another note never copies the note; End day and Complete journal keep unclocked tasks with a note; unit tests.
+- [x] Settings: the "always ask" task list, migrated on rename, merge and delete; `askGoalResultsOnEndDay` renamed for results and notes, with its migration.
+- [x] The note modal (multi-line field, `[[` completion (2026-12-15: a list of the plugin's own, `AbstractInputSuggest` refusing a textarea), Delete, Always ask when completing), from the row ⋯ menu (Add note / Edit note) and a command; undoable, no notice in the Tracker tab.
+- [x] Row note icon with the note in its tooltip, click to edit; "Add note" / "Edit note" action on the tick notices.
+- [x] Ticks: the note modal as the last step of the goal result round for "always ask" tasks, End day included, its skip checkbox covering both.
+- [x] Tip in `core/manage/tips.ts`; guide (note-format, tracking; the command in its table); screenshots.
+- [x] E2E: a note added, edited with a link and deleted from the row (exact markdown), a tick asking for it, a merge joining two notes, End day keeping an unclocked task with a note. (2026-12-15: `test/specs/taskNotes.e2e.ts`, plus Add note on a finished task's notice.)
 
 ## Phase 41: Note templates
 

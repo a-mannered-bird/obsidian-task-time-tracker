@@ -1,15 +1,17 @@
-import { type IconName } from 'obsidian'
+import { type IconName, type TFile } from 'obsidian'
 import { newlyTicked } from 'core/goals/goalCards'
 import { TaskNote } from 'core/model/note'
+import type { Task } from 'core/model/types/tasks'
 import type { Prompts, TaskChoice, ToggleOptions } from 'core/tracking/toggle'
 import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import { describeTicked } from 'core/tracking/tracker'
 import { applyTrackingSteps } from 'core/tracking/trackingRun'
 import { promptMinutes } from 'app/kit/MinutesPromptModal'
 import { showNotice } from 'app/kit/notice'
+import type { NoticeAction } from 'app/kit/undoNotice'
 import { promptTime } from 'app/kit/timePrompt'
 import type TaskTimeTracker from 'main'
-import { askUnmetResults } from 'app/goals/goalActions'
+import { askOnTick, editTaskNote } from './noteFieldActions'
 import { reportRun } from './handOffNotice'
 import { pickNoteTask } from 'app/vault/notePicker'
 import { currentTarget, noteIo, targetIo, wrote } from 'app/vault/target'
@@ -202,15 +204,44 @@ export async function runTrackingSteps(
 		endPreviousDay: () => askPreviousDayEnd(plugin, target),
 	})
 	const write = recorder.written()
-	reportRun(plugin, target, edit, notices, write, steps.length === 1)
 	const file = plugin.app.vault.getFileByPath(target.path)
-	if (!write || !file) return
-	const ticked = newlyTicked(
-		new TaskNote(write.before).tasks,
-		new TaskNote(write.after).tasks
+	const after = write ? new TaskNote(write.after).tasks : []
+	const ticked = write
+		? newlyTicked(new TaskNote(write.before).tasks, after)
+		: []
+	reportRun(
+		plugin,
+		target,
+		edit,
+		notices,
+		write,
+		steps.length === 1,
+		file ? noteActions(plugin, file, ticked, after) : []
 	)
-	if (ticked.length)
-		await askUnmetResults(plugin, file, ticked, { notice: !fromTab })
+	if (!file || ticked.length === 0) return
+	await askOnTick(plugin, file, ticked, { notice: !fromTab })
+}
+
+/**
+ * Add note (Edit note when it has one) on the notice of a run that ticked
+ * one task, unless its note is asked for anyway.
+ */
+function noteActions(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	ticked: string[],
+	tasks: Task[]
+): NoticeAction[] {
+	const [name] = ticked
+	const task = tasks.find((t) => t.name === name)
+	if (ticked.length !== 1 || !task) return []
+	if (plugin.settings.noteAskingTasks.includes(task.name)) return []
+	return [
+		{
+			label: task.noteFields.length > 0 ? 'Edit note' : 'Add note',
+			run: () => void editTaskNote(plugin, file, task.name, { notice: true }),
+		},
+	]
 }
 
 function interactivePrompts(plugin: TaskTimeTracker, path: string): Prompts {
@@ -241,5 +272,5 @@ export async function setTaskTicked(
 	})
 	commitSilently(plugin, edit, describeTicked(taskName, ticked))
 	if (wrote(outcome) && ticked)
-		await askUnmetResults(plugin, file, [taskName], { notice: false })
+		await askOnTick(plugin, file, [taskName], { notice: false })
 }

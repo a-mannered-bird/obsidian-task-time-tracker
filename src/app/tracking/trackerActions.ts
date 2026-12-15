@@ -34,7 +34,7 @@ import {
 import { confirmAction } from 'app/kit/ConfirmActionModal'
 import { promptClock } from './SetClockModal'
 import { showNotice } from 'app/kit/notice'
-import { askUnmetResults } from 'app/goals/goalActions'
+import { askOnTick } from './noteFieldActions'
 import { promptTime } from 'app/kit/timePrompt'
 import type TaskTimeTracker from 'main'
 import { promptFirstDayStart } from './frontmatterTime'
@@ -279,8 +279,7 @@ export async function setStop(
 		? await finishClockLine(plugin, log.file, key, at)
 		: await retimeClockLine(plugin, log.file, key, { start, end: at })
 	if (!stopped) return
-	if (tick)
-		await askUnmetResults(plugin, log.file, [taskName], { notice: false })
+	if (tick) await askOnTick(plugin, log.file, [taskName], { notice: false })
 	if (stale) await promptDayEndWhenOver(plugin, log)
 }
 
