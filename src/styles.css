@@ -101,6 +101,11 @@
 	display: none;
 }
 
+/* A prompt's "don't ask again" box, on its own row above the buttons. */
+.task-time-tracker-prompt-checkbox {
+	margin-top: var(--size-4-3);
+}
+
 /* One field and its buttons: Obsidian's default gap leaves the modal hollow. */
 .task-time-tracker-text-prompt .modal-button-container {
 	margin-top: var(--size-4-2);
@@ -129,11 +134,10 @@ body:not(.is-phone) .modal.task-time-tracker-text-prompt .setting-item {
 	resize: vertical;
 }
 
+/* Obsidian's suggestion popover, under the field and above the modal. */
 .task-time-tracker-note-links {
-	margin-top: var(--size-4-1);
-	border: var(--border-width) solid var(--background-modifier-border);
-	border-radius: var(--radius-s);
-	max-height: 12lh;
+	position: fixed;
+	z-index: var(--layer-menu);
 	overflow-y: auto;
 }
 
@@ -1006,6 +1010,14 @@ body.is-phone
 
 .task-time-tracker-tooltip-warning {
 	color: var(--color-orange);
+}
+
+.task-time-tracker-tooltip-accent {
+	color: var(--text-accent);
+}
+
+.task-time-tracker-tooltip-italic {
+	font-style: italic;
 }
 
 .task-time-tracker-tooltip-aside {

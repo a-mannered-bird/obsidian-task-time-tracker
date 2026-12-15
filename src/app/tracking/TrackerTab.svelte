@@ -73,6 +73,7 @@
 	} from 'app/kit/customIcons'
 	import { icon, iconAvailable } from 'app/kit/icon'
 	import IssueButton from 'app/manage/IssueButton.svelte'
+	import MarkerButton from 'app/kit/MarkerButton.svelte'
 	import { openTaskManager } from 'app/manage/TaskManagerModal'
 	import { rowMotion } from 'app/kit/rowMotion'
 	import { instantTooltip } from 'app/kit/tooltip'
@@ -669,14 +670,18 @@
 	{@const text = noteFieldText(task)}
 	{#if log && text !== null}
 		{@const file = log.file}
-		<button
-			class="row-button note-button"
-			aria-label={`Edit note on ${task.name}`}
-			use:instantTooltip={() => text.split('\n')}
-			use:icon={NOTE_FIELD_ICON}
+		{@const label = `Edit note on ${task.name}`}
+		<MarkerButton
+			iconId={NOTE_FIELD_ICON}
+			{label}
+			color="var(--text-accent)"
+			hint={() => [
+				[{ text: label, accent: true }],
+				...text.split('\n').map((line) => [{ text: line, italic: true }]),
+			]}
 			onclick={() =>
 				void editTaskNote(plugin, file, task.name, { notice: false })}
-		></button>
+		/>
 	{/if}
 {/snippet}
 

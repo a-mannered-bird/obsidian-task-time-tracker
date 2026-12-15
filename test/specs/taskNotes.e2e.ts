@@ -4,6 +4,7 @@ import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
+import { hoverForTooltip } from './support/tooltip'
 import { resetVault } from './support/vault'
 
 /**
@@ -100,11 +101,23 @@ describe('task notes', function () {
 		await expect(field).toHaveValue('')
 		await browser.keys([...'Good session'])
 		await browser.keys('Enter')
+		const height = (await modal.getSize()).height
 		await browser.keys([...'see [[Race'])
-		const option = modal.$('[role="option"][aria-selected="true"]')
+		const links = browser.$('[role="listbox"][aria-label="Notes to link"]')
+		const option = links.$('[role="option"][aria-selected="true"]')
 		await expect(option).toHaveText('Race plan')
-		await browser.keys('Enter')
+		// The list floats over the modal rather than growing it.
+		assert.strictEqual((await modal.getSize()).height, height)
+
+		// Escape closes the list only, until the next key.
+		await browser.keys('Escape')
+		await expect(modal.$('.modal-title')).toHaveText('Note on Run')
+		assert.strictEqual(await links.isDisplayed(), false)
+		await browser.keys(' ')
+		await expect(option).toHaveText('Race plan')
+		await option.click()
 		await expect(field).toHaveValue('Good session\nsee [[Race plan]]')
+		assert.strictEqual(await links.isDisplayed(), false)
 		await modal.$('button=Save').click()
 
 		content = await waitForChange(content)
@@ -118,9 +131,21 @@ describe('task notes', function () {
 			].join('\n')
 		)
 
-		// The row now shows the note's icon, which opens it again.
+		// The row now shows the note's icon: its tooltip reads the note, its
+		// click opens it again.
 		const noteButton = button('Edit note on Run')
 		await expect(noteButton).toBeDisplayed()
+		await hoverForTooltip(noteButton)
+		const tooltip = browser.$('.tooltip')
+		await expect(tooltip).toHaveText(
+			'Edit note on Run\nGood session\nsee [[Race plan]]'
+		)
+		await expect(tooltip.$('.task-time-tracker-tooltip-accent')).toHaveText(
+			'Edit note on Run'
+		)
+		await expect(
+			tooltip.$('div:nth-child(2) > .task-time-tracker-tooltip-italic')
+		).toHaveText('Good session')
 		await noteButton.click()
 		modal = await modalTitled('Note on Run')
 		await expect(modal.$('textarea')).toHaveValue(
@@ -145,6 +170,7 @@ describe('task notes', function () {
 	})
 
 	it('offers Add note on the notice of a finished task', async function () {
+		await obsidianPage.write('Race plan.md', '# Race plan\n')
 		let content = await writeToday([
 			'---',
 			`day_start: ${today.date}T07:00:00`,
@@ -162,15 +188,20 @@ describe('task notes', function () {
 		await clickNoticeButton(notice, 'Add note')
 
 		const modal = await modalTitled('Note on Run')
-		await browser.keys([...'Short one'])
-		await expect(modal.$('textarea')).toHaveValue('Short one')
+		await browser.keys([...'Short one, [[Race'])
+		const option = browser
+			.$('[role="listbox"][aria-label="Notes to link"]')
+			.$('[role="option"][aria-selected="true"]')
+		await expect(option).toHaveText('Race plan')
+		await browser.keys('Enter')
+		await expect(modal.$('textarea')).toHaveValue('Short one, [[Race plan]]')
 		await modal.$('button=Save').click()
 
 		content = await waitForChange(content)
 		const [task, note, clock] = content.split('\n').slice(3, 6)
 		assert.deepStrictEqual(
 			[task, note],
-			['- [x] Run', '      [note::Short one]']
+			['- [x] Run', '      [note::Short one, [[Race plan]]]']
 		)
 		// Stopped now: its end is the time of the click.
 		assert.match(clock!, /^ {6}\[clock::\S+--\S+\]$/)

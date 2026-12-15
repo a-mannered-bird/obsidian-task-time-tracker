@@ -3,9 +3,9 @@ import {
 	openLinkQuery,
 	rankLinkTargets,
 } from 'core/model/noteField'
-import { ButtonComponent, Modal, Setting, type App } from 'obsidian'
+import { ButtonComponent, Modal, Scope, Setting, type App } from 'obsidian'
 import { focusInput } from 'app/kit/focusInput'
-import type { PromptCheckbox } from 'app/kit/TextPromptModal'
+import { addCheckboxRow, type PromptCheckbox } from 'app/kit/TextPromptModal'
 
 export type NoteFieldAnswer =
 	| { kind: 'save'; text: string }
@@ -41,6 +41,14 @@ class NoteFieldModal extends Modal {
 	private listEl!: HTMLElement
 	private suggestions: string[] = []
 	private selected = 0
+	/** Escape closed the list: it stays closed until the next key. */
+	private dismissed = false
+	/**
+	 * On top of the modal's while the list shows, so that Escape closes the
+	 * list rather than the modal, as in Obsidian's own suggestions.
+	 */
+	private listScope = new Scope(this.scope)
+	private listScoped = false
 
 	constructor(
 		app: App,
@@ -67,11 +75,18 @@ class NoteFieldModal extends Modal {
 		this.field.addEventListener('input', () => this.refreshSuggestions())
 		this.field.addEventListener('click', () => this.refreshSuggestions())
 		this.field.addEventListener('keydown', (event) => this.onKey(event))
-		this.listEl = this.contentEl.createDiv({
-			cls: 'task-time-tracker-note-links',
+		// Floating over the modal, as Obsidian's own suggestions do: inside
+		// it, the list would push the rows below it down.
+		this.listEl = this.contentEl.doc.body.createDiv({
+			cls: ['suggestion-container', 'task-time-tracker-note-links'],
 			attr: { role: 'listbox', 'aria-label': 'Notes to link' },
 		})
 		this.listEl.hide()
+		this.listScope.register([], 'Escape', () => {
+			this.dismissed = true
+			this.refreshSuggestions()
+			return false
+		})
 		focusInput(this.field, { select: false })
 
 		new Setting(this.contentEl)
@@ -81,14 +96,8 @@ class NoteFieldModal extends Modal {
 				toggle.setValue(alwaysAsk.checked).onChange(alwaysAsk.onChange)
 			)
 
+		if (checkbox) addCheckboxRow(this.contentEl, checkbox)
 		const buttons = this.contentEl.createDiv({ cls: 'modal-button-container' })
-		if (checkbox) {
-			const label = buttons.createEl('label', { cls: 'mod-checkbox' })
-			const box = label.createEl('input', { type: 'checkbox' })
-			box.checked = checkbox.checked
-			box.addEventListener('change', () => checkbox.onChange(box.checked))
-			label.appendText(checkbox.label)
-		}
 		if (text !== null) {
 			new ButtonComponent(buttons)
 				.setButtonText('Delete')
@@ -105,11 +114,14 @@ class NoteFieldModal extends Modal {
 	}
 
 	onClose(): void {
+		this.scopeList(false)
+		this.listEl.remove()
 		this.contentEl.empty()
 		if (!this.answered) this.resolve(null)
 	}
 
 	private onKey(event: KeyboardEvent): void {
+		if (event.key !== 'Escape') this.dismissed = false
 		if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
 			event.preventDefault()
 			this.save()
@@ -139,7 +151,7 @@ class NoteFieldModal extends Modal {
 
 	private refreshSuggestions(): void {
 		const caret = this.field.selectionStart
-		const open = openLinkQuery(this.field.value, caret)
+		const open = this.dismissed ? null : openLinkQuery(this.field.value, caret)
 		this.suggestions = open
 			? rankLinkTargets(this.linkTargets(), open.query)
 			: []
@@ -150,6 +162,8 @@ class NoteFieldModal extends Modal {
 	private renderSuggestions(): void {
 		this.listEl.empty()
 		this.listEl.toggle(this.suggestions.length > 0)
+		this.scopeList(this.suggestions.length > 0)
+		this.placeList()
 		this.suggestions.forEach((linktext, index) => {
 			const row = this.listEl.createDiv({
 				cls: [
@@ -167,6 +181,24 @@ class NoteFieldModal extends Modal {
 				event.preventDefault()
 				this.pick(linktext)
 			})
+		})
+	}
+
+	private scopeList(shown: boolean): void {
+		if (shown === this.listScoped) return
+		this.listScoped = shown
+		if (shown) this.app.keymap.pushScope(this.listScope)
+		else this.app.keymap.popScope(this.listScope)
+	}
+
+	/** Under the field, over whatever of the modal is below it. */
+	private placeList(): void {
+		const field = this.field.getBoundingClientRect()
+		this.listEl.setCssStyles({
+			top: `${field.bottom + 4}px`,
+			left: `${field.left}px`,
+			width: `${field.width}px`,
+			maxHeight: `${Math.max(120, window.innerHeight - field.bottom - 16)}px`,
 		})
 	}
 

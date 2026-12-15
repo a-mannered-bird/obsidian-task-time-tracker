@@ -830,7 +830,7 @@ export async function recordGoalResultFlow(
 }
 
 export const SKIP_END_DAY_QUESTIONS =
-	"Don't ask for results or notes when ending a day"
+	"Don't ask for goal results or notes when ending a day"
 
 /**
  * After tasks were ticked, ask for the result of each metric goal they have

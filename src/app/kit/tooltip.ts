@@ -168,9 +168,18 @@ export function instantTooltip(el: HTMLElement, hint?: TooltipHint) {
 }
 
 function appendRichLine(parent: HTMLElement, line: RichLine) {
-	for (const run of line) {
-		if (run.strong) parent.createEl('strong', { text: run.text })
-		else parent.appendText(run.text)
+	for (const { text, strong, accent, italic } of line) {
+		if (!strong && !accent && !italic) {
+			parent.appendText(text)
+			continue
+		}
+		parent.createEl(strong ? 'strong' : 'span', {
+			text,
+			cls: [
+				...(accent ? ['task-time-tracker-tooltip-accent'] : []),
+				...(italic ? ['task-time-tracker-tooltip-italic'] : []),
+			],
+		})
 	}
 }
 

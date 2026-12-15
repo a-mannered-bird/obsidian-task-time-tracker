@@ -828,7 +828,7 @@ describe('goals tab', function () {
 		const prompt = await topModal()
 		await expect(prompt.$('.modal-title')).toHaveText('Run · distance')
 		const skip = prompt.$(
-			"label=Don't ask for results or notes when ending a day"
+			"label=Don't ask for goal results or notes when ending a day"
 		)
 		assert.strictEqual(await skip.$('input').isSelected(), false)
 		await browser.keys('Escape')
@@ -866,7 +866,7 @@ describe('goals tab', function () {
 		const prompt = await topModal()
 		await expect(prompt.$('.modal-title')).toHaveText('Run · distance')
 		const skip = prompt
-			.$("label=Don't ask for results or notes when ending a day")
+			.$("label=Don't ask for goal results or notes when ending a day")
 			.$('input')
 		await skip.click()
 		await expect(skip).toBeSelected()

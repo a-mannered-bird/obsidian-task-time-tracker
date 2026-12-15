@@ -1,5 +1,13 @@
-/** A run of text; strong runs show bold (task names in tooltips). */
-export type TextRun = { text: string; strong?: boolean }
+/**
+ * A run of text; strong runs show bold (task names in tooltips), accent
+ * ones in the accent color, italic ones in italics (quoted text).
+ */
+export type TextRun = {
+	text: string
+	strong?: boolean
+	accent?: boolean
+	italic?: boolean
+}
 
 /** One line of a tooltip, as runs. */
 export type RichLine = TextRun[]

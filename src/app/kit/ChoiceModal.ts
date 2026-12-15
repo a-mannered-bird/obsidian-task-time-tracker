@@ -1,5 +1,5 @@
 import { ButtonComponent, Modal, setIcon, type App } from 'obsidian'
-import type { PromptCheckbox } from './TextPromptModal'
+import { addCheckboxRow, type PromptCheckbox } from './TextPromptModal'
 
 export type Choice<T> = {
 	label: string
@@ -52,16 +52,8 @@ class ChoiceModal<T> extends Modal {
 		} = this.options
 		this.setTitle(title)
 		if (description) this.contentEl.createEl('p', { text: description })
-		// Obsidian's own layout for a "don't ask again" box: on the left of
-		// the buttons' row.
+		if (checkbox) addCheckboxRow(this.contentEl, checkbox)
 		const row = this.contentEl.createDiv({ cls: 'modal-button-container' })
-		if (checkbox) {
-			const label = row.createEl('label', { cls: 'mod-checkbox' })
-			const box = label.createEl('input', { type: 'checkbox' })
-			box.checked = checkbox.checked
-			box.addEventListener('change', () => checkbox.onChange(box.checked))
-			label.appendText(checkbox.label)
-		}
 		const buttons = choices.map((choice, index) => {
 			const button = new ButtonComponent(row).onClick(() => {
 				this.chosen = { value: choice.value }

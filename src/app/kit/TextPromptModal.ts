@@ -14,6 +14,19 @@ export type PromptCheckbox = {
 	onChange: (checked: boolean) => void
 }
 
+/**
+ * The checkbox on a row of its own above the buttons: beside them, a
+ * long label left the buttons' row cramped.
+ */
+export function addCheckboxRow(parent: HTMLElement, checkbox: PromptCheckbox) {
+	const row = parent.createDiv({ cls: 'task-time-tracker-prompt-checkbox' })
+	const label = row.createEl('label', { cls: 'mod-checkbox' })
+	const box = label.createEl('input', { type: 'checkbox' })
+	box.checked = checkbox.checked
+	box.addEventListener('change', () => checkbox.onChange(box.checked))
+	label.appendText(checkbox.label)
+}
+
 export type PromptField = {
 	label: string
 	/** How to fill the input, under its label. */
@@ -138,17 +151,9 @@ class TextPromptModal extends Modal {
 			)
 		}
 
-		// Obsidian's own layout for a "don't ask again" box: on the left of
-		// the buttons' row.
-		const buttons = this.contentEl.createDiv({ cls: 'modal-button-container' })
 		const { checkbox } = this.options
-		if (checkbox) {
-			const label = buttons.createEl('label', { cls: 'mod-checkbox' })
-			const box = label.createEl('input', { type: 'checkbox' })
-			box.checked = checkbox.checked
-			box.addEventListener('change', () => checkbox.onChange(box.checked))
-			label.appendText(checkbox.label)
-		}
+		if (checkbox) addCheckboxRow(this.contentEl, checkbox)
+		const buttons = this.contentEl.createDiv({ cls: 'modal-button-container' })
 		new ButtonComponent(buttons)
 			.setButtonText('Cancel')
 			.onClick(() => this.close())

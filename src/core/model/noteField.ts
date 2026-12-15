@@ -117,7 +117,7 @@ export function rankLinkTargets(
 }
 
 /** The Lucide icon of a task's note, on its row and in its menu. */
-export const NOTE_FIELD_ICON = 'sticky-note'
+export const NOTE_FIELD_ICON = 'feather'
 
 export function describeNoteSaved(taskName: string, added: boolean): string {
 	return `${added ? NOTICE_ICON.add : NOTICE_ICON.edit} ${added ? 'Note added to' : 'Note edited on'} ${noticeTask(taskName)}.`
