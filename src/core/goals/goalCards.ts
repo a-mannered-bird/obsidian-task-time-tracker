@@ -541,7 +541,8 @@ export type GoalCardGroup = {
  * task's suggestions after its group's cards: in one group (`none`), under
  * their task, or under their task's first tag, groups in order of first
  * appearance; or under their period, named by `periodLabel`, shortest
- * first. A group with neither cards nor suggestions is left out.
+ * first. A group with neither cards nor suggestions is left out, and so are
+ * the suggested tag goals, which placeTagGoals adds.
  */
 export function groupGoalCards(
 	tasks: Task[],
@@ -550,11 +551,12 @@ export function groupGoalCards(
 	grouping: GoalGrouping,
 	periodLabel: (period: GoalPeriod) => string
 ): GoalCardGroup[] {
+	const taskSuggestions = suggestions.filter((s) => s.tag === null)
 	if (grouping === 'period') {
 		return GOAL_PERIODS.map((period) => ({
 			label: periodLabel(period),
 			cards: cards.filter((card) => card.goal.period === period),
-			suggestions: suggestions.filter((s) => s.goal.period === period),
+			suggestions: taskSuggestions.filter((s) => s.goal.period === period),
 		})).filter((group) => group.cards.length || group.suggestions.length)
 	}
 	const names = [...new Set(tasks.map((task) => task.name))]
@@ -570,7 +572,7 @@ export function groupGoalCards(
 		const group = groups.get(label) ?? { label, cards: [], suggestions: [] }
 		group.cards.push(...cards.filter((card) => card.key.taskName === name))
 		group.suggestions.push(
-			...suggestions.filter((s) => s.key.taskName === name)
+			...taskSuggestions.filter((s) => s.key.taskName === name)
 		)
 		groups.set(label, group)
 	}

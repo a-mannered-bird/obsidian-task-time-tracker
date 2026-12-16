@@ -22,6 +22,7 @@ import {
 	restoreDismissals,
 	unmetMetricGoals,
 	tagGoalCards,
+	tagGoalSuggestions,
 	type GoalGrouping,
 } from './goalCards'
 import { goalKeyId } from './goalEdits'
@@ -929,5 +930,37 @@ describe('grouping by period', () => {
 			['year!', ['Read · books']],
 		])
 		expect(placed.tagGroup.cards).toEqual([])
+	})
+
+	it('shows each suggestion once, tag goals after the tasks of their period', () => {
+		const note = parseTasks(['- [ ] Run'], NOTE_DAY)
+		const suggestions = [
+			...goalSuggestions(note, () => [
+				{ kind: 'time', minutes: 60, atMost: false, period: 'day' },
+			]),
+			...tagGoalSuggestions(
+				[],
+				[
+					{ tag: '#home', minutes: 90, atMost: true, period: 'day' },
+					{ tag: '#work', minutes: 420, atMost: false, period: 'week' },
+				]
+			),
+		]
+		const placed = placeTagGoals(
+			groupGoalCards(note, [], suggestions, 'period', label),
+			[],
+			suggestions.filter((s) => s.tag !== null),
+			'period',
+			label
+		)
+		expect(
+			placed.groups.map((group) => [
+				group.label,
+				group.suggestions.map((s) => s.title),
+			])
+		).toEqual([
+			['day!', ['Run · time', '#home']],
+			['week!', ['#work']],
+		])
 	})
 })
