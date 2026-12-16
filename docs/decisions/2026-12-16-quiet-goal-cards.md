@@ -10,3 +10,8 @@ Period totals, the pace, the day's result and the [speed](2026-12-07-goal-speed.
 - **An unanswered yes/no goal keeps its ✕ and ✓:** answering is all its card is for.
 - **Nothing changes the card's height,** so no card moves under the pointer: the speed takes the place of the unit, which its tooltip tells, and a period's second line keeps its place while hidden.
 - Left aside: the number inside the ring (long values do not fit, and the icon, a button, has to go elsewhere), the day's stepper on a row under the total (tidier, as tall), one row per goal (loses the tints and the badges' place).
+
+Changed 2026-12-16, after trying it:
+
+- A period card always shows the day's result, after its sun: with the total alone, its second line was an empty space, and what was done today is worth seeing at a glance.
+- The values of a card share one baseline on lines of whole pixels. The fields' half pixel (1.5 × 13px) was rounded otherwise than the text beside them, which sat a pixel off.

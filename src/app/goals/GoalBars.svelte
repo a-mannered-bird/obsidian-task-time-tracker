@@ -109,9 +109,15 @@
 
 	.goal-bars > li {
 		display: grid;
-		grid-template-columns: 1fr 1.4em;
+		/* As wide as the row's buttons above, so the icon sits under the
+		   three dots. */
+		grid-template-columns: 1fr 28px;
 		align-items: center;
 		gap: 6px;
+	}
+
+	:global(body.is-mobile) .goal-bars > li {
+		grid-template-columns: 1fr 36px;
 	}
 
 	.goal-bar,

@@ -1886,6 +1886,7 @@
 
 	.values.is-counter {
 		flex-direction: column;
+		align-items: center;
 		gap: 2px;
 	}
 
@@ -1904,13 +1905,14 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
-		align-items: center;
+		align-items: baseline;
 		gap: 4px;
 	}
 
 	.counter-icon {
 		display: grid;
 		place-items: center;
+		align-self: center;
 		color: var(--text-faint);
 		--icon-size: 14px;
 	}
@@ -2085,9 +2087,15 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
-		align-items: center;
+		align-items: baseline;
 		gap: 4px;
 		font-size: var(--font-ui-small);
+		/*
+		 * Whole pixels: at 1.5 of 13px, the text of a field and the one beside
+		 * it round half a pixel apart.
+		 */
+		--values-line: 20px;
+		line-height: var(--values-line);
 	}
 
 	/* Clear of the warning in the corner; on both sides, to stay centered. */
@@ -2117,6 +2125,7 @@
 	/* Obsidian makes text inputs full width on mobile. */
 	.values .field {
 		width: auto;
+		line-height: var(--values-line);
 	}
 
 	.field.is-readonly {
@@ -2126,26 +2135,21 @@
 
 	/*
 	 * At rest a card says how far along its goal is. Its details (the speed,
-	 * the note's day of a period, the fields' boxes) show under the mouse, with
-	 * the keyboard's focus, or once tapped; so do − and +, which touch screens
-	 * always show. Nothing here changes the card's height.
+	 * the fields' boxes, the period's icon) show under the mouse, with the
+	 * keyboard's focus, or once tapped; so do − and +, which touch screens
+	 * always show. Nothing here moves a value up or down.
 	 */
 	:global(body:not(.is-mobile))
 		.goal-card:not(.is-suggested, :hover, :has(:focus-visible)),
 	:global(body.is-mobile)
 		.goal-card:not(.is-suggested, .is-touched, :has(:focus-visible)) {
 		.speed,
-		.counter-icon {
+		.counter-line:not(.counter-day) .counter-icon {
 			display: none;
 		}
 
-		/* Kept in place, and in the keyboard's way; a tap goes to the card. */
-		.counter-day {
-			opacity: 0;
-			pointer-events: none;
-		}
-
 		.values .field {
+			min-width: 0;
 			padding-inline: 0;
 			border-color: transparent;
 			background: transparent;
@@ -2160,10 +2164,6 @@
 	/* The speed takes the place of the unit, which its tooltip tells. */
 	.unit:has(+ .speed) {
 		display: none;
-	}
-
-	.counter-day {
-		transition: opacity 120ms;
 	}
 
 	:global(body:not(.is-mobile))

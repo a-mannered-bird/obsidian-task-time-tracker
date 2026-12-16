@@ -901,24 +901,42 @@ describe('goals tab', function () {
 		await openGoals()
 		const daily = card('Run · distance')
 		const weekly = card('Run · distance (this week)')
+		const dayResult = field('Result of Run · distance (this week)')
 		const increase = (name: string) =>
 			browser.$(`button[aria-label="Increase ${name}"]`)
 		await browser.$('[placeholder^="Filter by task"]').moveTo()
 		await expectOpacity(increase('Run · distance'), 0)
-		await expectOpacity(weekly.$('.counter-day'), 0)
+		// The day's result shows beside the week's, hovered or not.
+		await expect(weekly.$('.counter-day')).toHaveText('km')
+		await expect(dayResult).toBeDisplayed()
 		await expect(daily.$('.speed')).toHaveStyle({ display: 'none' })
 		// Answering is all an open yes/no goal is for.
 		await expectOpacity(
 			card('Run · stretched').$('button[aria-label="Done"]'),
 			1
 		)
+		// Both lines are centered on the card.
+		const offCenter = await browser.execute(
+			(el) => {
+				const middle = (box: DOMRect) => box.left + box.width / 2
+				return Array.from(el.querySelectorAll('.counter-line'), (line) =>
+					Math.round(
+						middle(line.getBoundingClientRect()) -
+							middle(el.getBoundingClientRect())
+					)
+				)
+			},
+			await weekly.getElement()
+		)
+		assert.deepStrictEqual(offCenter, [0, 0])
 		const { height } = await weekly.getSize()
+		const { y } = await dayResult.getLocation()
 
 		await weekly.$('.title').moveTo()
 		await expectOpacity(increase('Run · distance (this week)'), 1)
-		await expectOpacity(weekly.$('.counter-day'), 1)
 		await expect(weekly.$('.speed')).toHaveText('8/h')
 		await expect(weekly).toHaveHeight(height)
+		assert.strictEqual((await dayResult.getLocation()).y, y)
 		await expectOpacity(increase('Run · distance'), 0)
 	})
 
@@ -944,15 +962,13 @@ describe('goals tab', function () {
 			await selectDailyViewTab('Goals')
 			const weekly = card('Run · distance (this week)')
 			await expectOpacity(weekly.$('button[aria-label^="Increase"]'), 1)
-			await expectOpacity(weekly.$('.counter-day'), 0)
 			await expect(weekly.$('.speed')).toHaveStyle({ display: 'none' })
 
 			await weekly.$('.title').click()
-			await expectOpacity(weekly.$('.counter-day'), 1)
 			await expect(weekly.$('.speed')).toHaveText('8/h')
 
 			await browser.$('h3=Tags').click()
-			await expectOpacity(weekly.$('.counter-day'), 0)
+			await expect(weekly.$('.speed')).toHaveStyle({ display: 'none' })
 		} finally {
 			await browser.executeObsidian(({ app }) => {
 				document.body.classList.remove('is-mobile')

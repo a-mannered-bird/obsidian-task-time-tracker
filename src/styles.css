@@ -145,6 +145,37 @@ body:not(.is-phone) .modal.task-time-tracker-text-prompt .setting-item {
 	cursor: pointer;
 }
 
+/*
+ * A phone gives a modal wide margins and stacks its buttons full width, each
+ * one tall: the note's modal is small, so it keeps tighter margins and its
+ * buttons side by side at the height of a normal button.
+ */
+body.is-phone .modal.task-time-tracker-note-field {
+	padding: var(--size-4-4);
+}
+
+body.is-phone .modal.task-time-tracker-note-field .modal-content {
+	margin-top: var(--size-4-2);
+	padding-bottom: 0;
+}
+
+body.is-phone .modal.task-time-tracker-note-field .modal-button-container {
+	flex-direction: row;
+	justify-content: flex-end;
+	gap: var(--size-4-2);
+	margin: var(--size-4-3) 0 0;
+	padding: 0;
+}
+
+body.is-phone
+	.modal.task-time-tracker-note-field
+	.modal-button-container
+	button {
+	width: auto;
+	height: var(--input-height);
+	margin: 0;
+}
+
 /* The new goal form is a long one: tighter rows than Obsidian's settings. */
 .modal.task-time-tracker-new-goal .modal-content > .setting-item {
 	padding-block: var(--size-4-3);
@@ -1286,7 +1317,8 @@ body.is-mobile .task-time-tracker-manager-modal .item-icon {
 /* The icon drawn for the word opening a clock, goal or note line of a note. */
 .task-time-tracker-line-icon {
 	display: inline-flex;
-	vertical-align: text-bottom;
+	/* Centered on the digits and capitals, not on the line box. */
+	vertical-align: -0.15em;
 	margin-inline-end: var(--size-4-2);
 	color: var(--text-faint);
 }
@@ -1294,6 +1326,28 @@ body.is-mobile .task-time-tracker-manager-modal .item-icon {
 .task-time-tracker-line-icon svg {
 	width: 1em;
 	height: 1em;
+}
+
+/*
+ * In Live Preview the indent and the icon of a line are one box of a width
+ * of its own, and the line wraps back to the end of it: Obsidian's hanging
+ * indent follows the list's levels, not the width of the spaces typed, so
+ * the text of a wrapped line would not meet the text of the first.
+ */
+.task-time-tracker-line-label {
+	display: inline-block;
+	width: var(--ttt-label-width);
+	text-indent: 0;
+}
+
+.task-time-tracker-labelled-line {
+	--ttt-label-width: calc(var(--list-indent, 2em) + 1em + var(--size-4-2));
+	padding-inline-start: var(--ttt-label-width) !important;
+	text-indent: calc(-1 * var(--ttt-label-width)) !important;
+}
+
+.task-time-tracker-line-label .task-time-tracker-line-icon {
+	margin-inline-start: var(--list-indent, 2em);
 }
 
 .task-time-tracker-line-icon.is-repeated {

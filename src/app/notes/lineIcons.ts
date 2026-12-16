@@ -22,7 +22,6 @@ import {
 	type LineLabel,
 } from 'core/model/lineLabels'
 import { NOTE_FIELD_ICON } from 'core/model/noteField'
-import { getIndent } from 'core/model/parser'
 import { PLAN_ICON } from 'core/model/plannedTime'
 import { noteDay } from 'app/vault/target'
 import type TaskTimeTracker from 'main'
@@ -139,7 +138,10 @@ class LabelWidget extends WidgetType {
 	}
 
 	toDOM(): HTMLElement {
-		return labelIcon(this.label)
+		const slot = window.activeDocument.createElement('span')
+		slot.addClass('task-time-tracker-line-label')
+		slot.append(labelIcon(this.label))
+		return slot
 	}
 
 	/** A click on the icon puts the cursor on the line, as on its text. */
@@ -147,6 +149,10 @@ class LabelWidget extends WidgetType {
 		return false
 	}
 }
+
+const LABELLED_LINE = Decoration.line({
+	class: 'task-time-tracker-labelled-line',
+})
 
 function livePreviewLabels(plugin: TaskTimeTracker) {
 	class LivePreviewLabels implements PluginValue {
@@ -194,8 +200,9 @@ function livePreviewLabels(plugin: TaskTimeTracker) {
 						({ from, to }) => from <= line.to && to >= line.from
 					)
 				if (edited) continue
+				builder.add(line.from, line.from, LABELLED_LINE)
 				builder.add(
-					line.from + getIndent(line.text).length,
+					line.from,
 					line.from + labelEnd(line.text),
 					Decoration.replace({ widget: new LabelWidget(label) })
 				)
