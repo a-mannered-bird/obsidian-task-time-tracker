@@ -58,7 +58,7 @@ export type TaskIssue =
 			checkLines: number
 			numberLines: number
 	  }
-	/** A closed session far longer than the task's usual ones, or ≥ 16 h. */
+	/** A closed session far longer than the task's usual ones, or ≥ 16 h (the relative rule starts at 6 h). */
 	| ({ kind: 'long-session'; name: string; minutes: number } & ClockRef)
 	/** The task's lines do not all carry the same tags. */
 	| { kind: 'tag-drift'; name: string; tagSets: string[][] }
@@ -421,8 +421,13 @@ export function visibleIssues(
 export const LONG_SESSION_MINUTES = 16 * 60
 /** Below this many sessions the relative outlier rule stays silent. */
 export const MIN_SESSIONS_FOR_OUTLIER = 5
-/** A session longer than this many times the task's median is flagged. */
+/** A session longer than this many times the task's median is flagged... */
 export const OUTLIER_MEDIAN_FACTOR = 5
+/**
+ * ...but only from this long: a day given wholly to a task that usually takes
+ * an hour is a plan, not a mistake (2026-12-16).
+ */
+export const OUTLIER_MIN_MINUTES = 6 * 60
 
 /**
  * Every issue over the vault's tasks, in one pass over the index. The
@@ -697,8 +702,11 @@ function longSessions(
 	)
 	const usual =
 		sessions.length >= MIN_SESSIONS_FOR_OUTLIER
-			? median(sessions.map((session) => session.minutes)) *
-				OUTLIER_MEDIAN_FACTOR
+			? Math.max(
+					median(sessions.map((session) => session.minutes)) *
+						OUTLIER_MEDIAN_FACTOR,
+					OUTLIER_MIN_MINUTES - 1
+				)
 			: Infinity
 	return sessions
 		.filter(

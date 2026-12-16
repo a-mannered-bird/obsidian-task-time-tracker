@@ -143,7 +143,7 @@ describe('detectIssues: long sessions', () => {
 	const clock = (day: string, from: string, to: string) =>
 		`      clock: ${from} - ${to}`
 
-	it('flags a session over five times the median once there are five', async () => {
+	it('flags a session over five times the median and six hours once there are five sessions', async () => {
 		const usual = ['01', '02', '03', '04', '05'].map((day) =>
 			['- [ ] Deep work', clock(day, '09:00', '09:30')].join('\n')
 		)
@@ -152,7 +152,7 @@ describe('detectIssues: long sessions', () => {
 		)
 		notes['2026-08-06.md'] = [
 			'- [ ] Deep work',
-			clock('06', '09:00', '12:00'),
+			clock('06', '09:00', '20:00'),
 		].join('\n')
 		const issues = ofKind(await issuesOf(notes), 'long-session')
 		expect(issues).toEqual([
@@ -162,9 +162,23 @@ describe('detectIssues: long sessions', () => {
 				path: '2026-08-06.md',
 				lineIndex: 1,
 				start: new Date(2026, 7, 6, 9, 0, 0),
-				minutes: 180,
+				minutes: 660,
 			},
 		])
+	})
+
+	it('lets a five-hour day on a task that usually takes minutes pass', async () => {
+		const notes = Object.fromEntries(
+			['01', '02', '03', '04', '05'].map((day) => [
+				`2026-08-${day}.md`,
+				['- [ ] Deep work', clock(day, '09:00', '09:30')].join('\n'),
+			])
+		)
+		notes['2026-08-06.md'] = [
+			'- [ ] Deep work',
+			clock('06', '09:00', '14:00'),
+		].join('\n')
+		expect(ofKind(await issuesOf(notes), 'long-session')).toEqual([])
 	})
 
 	it('stays silent on the relative rule below five sessions', async () => {

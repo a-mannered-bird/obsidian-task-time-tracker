@@ -79,7 +79,7 @@ The Issues column flags what looks wrong, and **Issues only** keeps the rows tha
 | Warning                                | What it means and the fix offered                                                                                           |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Name close to another task             | Probably a typo of another task (`Emial`, `Email`): merge them.                                                             |
-| Unusually long session                 | A clock of 16 hours or more, or far longer than the task's usual sessions: show it.                                         |
+| Unusually long session                 | A clock of 16 hours or more, or of 6 hours or more and far longer than the task's usual sessions: show it.                  |
 | Tags differ between notes              | The task carries different tags on different days: change its tags.                                                         |
 | Overlapping clocks                     | Two clocks of the same task overlap, so the time counts twice: preview and join them.                                       |
 | Clock ending before it starts          | Its times are wrong, so it counts no time: show it.                                                                         |
