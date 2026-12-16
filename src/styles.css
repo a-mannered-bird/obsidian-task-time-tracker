@@ -150,6 +150,26 @@ body:not(.is-phone) .modal.task-time-tracker-text-prompt .setting-item {
  * one tall: the note's modal is small, so it keeps tighter margins and its
  * buttons side by side at the height of a normal button.
  */
+/*
+ * A phone's keyboard covers the page without resizing it, so a modal centered
+ * on the screen has its lower part under the keys. Obsidian keeps
+ * `--keyboard-height` current: every modal centers in what the keyboard
+ * leaves free, and a tall one stops below the status bar and scrolls inside.
+ */
+body.is-phone .modal-container {
+	padding-top: var(--safe-area-inset-top);
+	padding-bottom: var(--keyboard-height);
+	--modal-max-height: calc(
+		100vh - var(--safe-area-inset-top) - var(--keyboard-height)
+	);
+	--dialog-max-height: var(--modal-max-height);
+}
+
+body.is-phone .modal-container .modal {
+	max-height: var(--modal-max-height);
+	overflow-y: auto;
+}
+
 body.is-phone .modal.task-time-tracker-note-field {
 	padding: var(--size-4-4);
 }
