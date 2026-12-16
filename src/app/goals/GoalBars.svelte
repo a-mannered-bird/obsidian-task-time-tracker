@@ -1,5 +1,11 @@
 <script lang="ts">
-	import type { GoalCard } from 'core/goals/goalCards'
+	import {
+		periodPhrase,
+		type GoalCard,
+		type PeriodContext,
+	} from 'core/goals/goalCards'
+	import { cardSpeed, describeCardSpeed } from 'core/goals/goalSpeed'
+	import type { Task } from 'core/model/types/tasks'
 	import { isLimit } from 'core/model/goals'
 	import type { MetricGoal } from 'core/model/types/goals'
 	import {
@@ -16,6 +22,10 @@
 	type Props = {
 		/** The task's goals, in note order. */
 		cards: GoalCard[]
+		/** Every task of the note. */
+		tasks: Task[]
+		periods: PeriodContext
+		now: Date
 		metricSettings: MetricSettings
 		/** The bars the user hid or showed against their default. */
 		choices: GoalBarChoice[]
@@ -25,7 +35,16 @@
 		onedit: (goalId: string) => void
 	}
 
-	const { cards, metricSettings, choices, onrecord, onedit }: Props = $props()
+	const {
+		cards,
+		tasks,
+		periods,
+		now,
+		metricSettings,
+		choices,
+		onrecord,
+		onedit,
+	}: Props = $props()
 
 	const bars = $derived(trackerGoals(cards, choices, metricSettings))
 </script>
@@ -34,6 +53,7 @@
 	<ul class="goal-bars" aria-label="Goals">
 		{#each bars as { card, longer } (card.id)}
 			{@const description = describeGoalBar(card, longer)}
+			{@const speed = cardSpeed(tasks, card, periods, now)}
 			<li
 				style:--goal-color={goalColor(card.goal, metricSettings)}
 				style:--progress={card.progress}
@@ -46,6 +66,7 @@
 					aria-label={description}
 					use:instantTooltip={() => [
 						description,
+						speed && describeCardSpeed(speed, periodPhrase(card.goal.period)),
 						card.goal.kind === 'time'
 							? 'Click to open it in the Goals tab'
 							: 'Click to record the result',

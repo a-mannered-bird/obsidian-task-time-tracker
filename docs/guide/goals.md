@@ -19,6 +19,8 @@ A target starting with `<` is a maximum; anything else is a minimum. An "at leas
 
 The Goals tab of the daily view shows one card per goal of the day, grouped by task. Each card has a ring filling up in the goal's color, its result and target as fields you can type in, and − / + buttons to step the result. Typing `+2` or `-1` adds to or takes from the value already there. A goal that is done closes its ring and gets a green tint and a badge.
 
+At rest, a card only shows how far along the goal is. Move the mouse over it, or reach it with the keyboard, for the rest: the − / + buttons, the [speed](#speed) and, on a [weekly, monthly or yearly goal](#weekly-monthly-and-yearly-goals), the day's result. On a phone or tablet, − / + are always there; tap the card for the rest. A yes/no goal shows its two buttons until you answer it.
+
 A blue tint means a goal is under way, neither met nor missed yet:
 
 - a goal without a target, once it has a result;
@@ -56,6 +58,27 @@ On a time or tag goal, **Goal warnings…** follows **Goal sound…**: [its own 
 
 The icon inside the ring is a button that changes the [icon](task-management.md#icons) of every goal of that metric; a task's time goals always keep theirs. A warning triangle means the metric has several units or a name close to another's; click it to see it in [Manage goals](task-management.md#warnings).
 
+### Speed
+
+A goal whose results add up (cards, pages, km: its **Total shows** is "Sum of results", see [How results combine](#how-results-combine)) shows its speed beside its values, after a gauge icon, when you hover or tap its card, once it has a result and time tracked on its task: `60/h` for 60 cards in an hour. It is always per hour, so one day compares with the next, and it keeps changing while the task's clock runs. Goals that are already a level or a rate (a pace in `min/km`, a weight, a mood), time goals and yes/no goals have none.
+
+Hover or tap the speed to see where it comes from and how it compares with your last 30 days, split by how you spent them:
+
+```
+60 cards in 1h 00m of tracked time
+Today:
+40m alone
+20m alongside "Walk dog"
+Last 30 days:
+100 cards/h on days you focused on this task alone (12 days)
+50 cards/h on days you mainly did it alongside "Walk dog" (4 days)
+70 cards/h on other days (3 days)
+```
+
+A day counts as one you focused on the task alone, or mainly did it alongside another task, when at least 80% of the task's time that day was spent that way; the rest are the other days. Two tasks running alongside at once count as a way of their own: alongside "Podcast" and "Walk dog". The number of days tells you how much to trust each figure.
+
+A [weekly, monthly or yearly goal](#weekly-monthly-and-yearly-goals) shows the speed of its period so far, beside the period's total, from the days with both a result and tracked time.
+
 ### Yes/no goals
 
 A yes/no goal's card keeps the ring, but its − and + buttons become a cross and a check. They answer by outcome, so the check always means the goal is met:
@@ -76,7 +99,7 @@ A goal can count over a week, a month or a year: "run 30 km a week", "10h of pia
 ![A weekly distance goal: 10 km recorded today, 32 km this week for a target of 30, its ring full](../assets/period-goal.png)
 
 - **Adding one:** in **Add goal**, **Set goal…** and **Set tag goal…**, choose the period in **Per** under the target: Day, Week, Month or Year (for a new yes/no goal, in **How often**). It starts on the period the goal had last time.
-- **The card** shows the period so far, up to the note's day, on two lines. The first, after a calendar icon, is the period's total and its target: `22 / 30 km`; a metric that averages says so, `avg 7.1 / 7`. The second, after a sun, is that day's result, which − / + and typing change. Hover an icon to see what its line counts. On a past note, the card shows the week as it stood that day, never later days.
+- **The card** shows the period so far, up to the note's day, on two lines. The first, after a calendar icon, is the period's total and its target: `22 / 30 km`; a metric that averages says so, `avg 7.1 / 7`. The second, after a sun, is that day's result, which − / + and typing change; it shows when you hover or tap the card, with the icons. Hover an icon to see what its line counts. On a past note, the card shows the week as it stood that day, never later days.
 - **The ring** shows the period in two tones: the earlier days in a muted color, the note's day in the goal's full color. A reached goal's ring is all in the full color. On a limit, the part that day used up shows faintly after what is left.
 - **The pace:** an even pace by Wednesday is three sevenths of the week, and a thin gray arc just inside the ring runs that far: a fill shorter than the arc is behind (a limit's ring, which shows what is left, should stay longer than its arc). The arc goes once the goal is reached. When the total falls behind it (or a limit uses more than it), the period's line turns to the warning color. Hover the ring or the calendar icon for `22 km of 30 km · on pace (expected 13 km)` or `behind pace by 4 km`. Averages have no pace.
 - **Reached:** the goal stamps its badge and chimes the moment the period's total crosses its target, and stays done on the following days. A time or tag goal crossed by its clocks also gets a notice, `Goal reached this week`, as a daily one does. A limit turns red as soon as the period goes over it, and counts as kept once the period ends.
@@ -89,7 +112,7 @@ A **yes/no goal** can count days instead: after **Do it** or **Avoid it**, **How
 
 ### In the tracker
 
-Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers; click it to record a result, or click its icon to open the card on the Goals tab. Yes/no goals don't show in the tracker. A number goal whose total is the latest, lowest or highest result starts with its bar hidden: uncheck **Hide goal bar in tracker** in its ⋯ menu to show it. A metric with goals for several periods shows one bar, the shortest period's, whose tooltip adds the others: `distance · 10 / 5 km · 100% · this week 22 / 30 km`; a period's bar marks where an even pace would be. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one. A goal without a target that day shows as a dotted line, which records a result all the same.
+Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.md#goals-in-the-tracker). Hover it for the numbers and the [speed](#speed); click it to record a result, or click its icon to open the card on the Goals tab. Yes/no goals don't show in the tracker. A number goal whose total is the latest, lowest or highest result starts with its bar hidden: uncheck **Hide goal bar in tracker** in its ⋯ menu to show it. A metric with goals for several periods shows one bar, the shortest period's, whose tooltip adds the others: `distance · 10 / 5 km · 100% · this week 22 / 30 km`; a period's bar marks where an even pace would be. The bar shows the new result, without a notice; the **Record goal result…** command, which works with the daily view closed, confirms it with one, ending with the day's speed. A goal without a target that day shows as a dotted line, which records a result all the same.
 
 ### Results asked when you tick
 
@@ -231,9 +254,11 @@ Time goals have no such setting: statistics add up their time. Neither have yes/
 
 ## Goals in statistics
 
-The `goals` metric of a [`task-stats` block](stats.md) adds a Goals table: each goal's result against its target over the range, the share of the target, the days it was met, and a streak with one dot per day (met, missed, no goal; today's dot stays pending). Rows of the main table with a time goal also show how much of it was reached.
+The `goals` metric of a [`task-stats` block](stats.md) adds a Goals table: each goal's result against its target over the range, the share of the target, its [speed](#speed) once a goal has one, the days it was met, and a streak with one dot per day (met, missed, no goal; today's dot stays pending). Rows of the main table with a time goal also show how much of it was reached.
 
 Days without a target count apart: the result against the target and the share only take the days that had one, and a day without one shows as "no goal" in the streak. When those days recorded results, the row adds the total of every day: "19 / 18 km · 27 km in all". Hover it for the part from days without a target.
+
+The **Speed** column counts the days with both a result and tracked time. Hover a speed to see it split by how you spent those days: those you focused on the task alone, those you mainly did it alongside another task, and the other days. A speed with nothing to split, every day spent the same way, has no tooltip.
 
 A yes/no goal's row counts days: "5 of 7 days" met, with "yes on 9 days in all" when days without a target recorded an answer.
 

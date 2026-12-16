@@ -105,6 +105,13 @@
 		stampText,
 		tagGoalStreak,
 	} from 'core/goals/goalStyle'
+	import {
+		cardSpeed,
+		describeDaySpeed,
+		describePeriodSpeed,
+		formatShortSpeed,
+		speedHistory,
+	} from 'core/goals/goalSpeed'
 	import type { IssuesByName } from 'core/manage/vaultIssues'
 	import { formatLocalDate } from 'core/model/time'
 	import {
@@ -176,6 +183,26 @@
 	 * focus leaves it, so the eye lands on it among the others.
 	 */
 	let highlighted = $state<string | null>(null)
+
+	/** The card last tapped, showing its details: touch screens cannot hover. */
+	let touched = $state<string | null>(null)
+
+	/**
+	 * On the tab's own element: iOS sends no click to the document for a tap
+	 * on something that is not a control.
+	 */
+	function trackTouched(node: HTMLElement) {
+		const onClick = ({ target }: MouseEvent) => {
+			const card = [...cardElements].find(
+				([, element]) => target instanceof Node && element.contains(target)
+			)
+			touched = card?.[0] ?? null
+		}
+		node.addEventListener('click', onClick)
+		return {
+			destroy: () => node.removeEventListener('click', onClick),
+		}
+	}
 
 	/** A goal just added from the tab, shown once its card renders. */
 	let added = $state<string | null>(null)
@@ -294,6 +321,30 @@
 		}
 	})
 	const cards = $derived(goalCards(log?.tasks ?? [], now, dayOver, periods))
+
+	/** The card's speed, its tooltip comparing it with other days. */
+	function speedOf(card: GoalCard) {
+		const speed = cardSpeed(log?.tasks ?? [], card, periods, now)
+		if (!speed) return null
+		const { goal, days } = speed
+		return {
+			text: formatShortSpeed(speed.perHour, goal),
+			details: () => {
+				const [day] = days
+				if (goal.period !== 'day' || !day) return describePeriodSpeed(speed)
+				const { notes, ruleOf, date } = periods
+				const history = speedHistory(
+					notes,
+					card.key.taskName,
+					goal,
+					ruleOf,
+					date,
+					now
+				)
+				return describeDaySpeed(goal, day, history, date, now)
+			},
+		}
+	}
 	const daySuggestions = $derived.by(() => {
 		void dismissals
 		if (!log || !indexReady) return { offered: [], rejected: [] }
@@ -756,7 +807,12 @@
 	const isToday = $derived(log ? isSameDay(log.date, now) : true)
 </script>
 
-<div class="goals-tab" aria-busy={loading} bind:this={tabElement}>
+<div
+	class="goals-tab"
+	aria-busy={loading}
+	bind:this={tabElement}
+	use:trackTouched
+>
 	<!-- Always there, for screen readers to be told when the banner comes. -->
 	<div
 		class="all-goals"
@@ -958,6 +1014,8 @@
 		class:is-under-way={isUnderWay(card)}
 		class:is-at-most={isLimit(card.goal)}
 		class:is-highlighted={highlighted === card.id}
+		class:is-touched={touched === card.id}
+		class:awaits-answer={check !== null && card.dayValue === null}
 		class:has-issues={found.length > 0}
 		class:is-returned={returned.has(card.id)}
 		role="listitem"
@@ -1075,8 +1133,9 @@
 					></span>
 					<span class="period-total">{counter.total}</span>
 					{@render targetFields(card)}
+					{@render speedText(card)}
 				</span>
-				<span class="counter-line">
+				<span class="counter-line counter-day">
 					<span
 						class="counter-icon"
 						role="img"
@@ -1105,6 +1164,7 @@
 					{@render dayField(card)}
 				{/if}
 				{@render targetFields(card)}
+				{@render speedText(card)}
 			{/if}
 		</div>
 		{#if card.state === 'done'}
@@ -1135,6 +1195,22 @@
 			{/if}
 		{/if}
 	</div>
+{/snippet}
+
+<!-- Results per hour, in place of the unit while the card shows its
+     details: a line of its own would make every card of the row taller. -->
+{#snippet speedText(card: GoalCard)}
+	{@const speed = speedOf(card)}
+	{#if speed}
+		<span
+			class="speed"
+			aria-label="Speed of {cardName(card, periodLabel(card.goal.period))}"
+			use:instantTooltip={speed.details}
+		>
+			<span class="speed-icon" aria-hidden="true" use:icon={'gauge'}
+			></span>{speed.text}
+		</span>
+	{/if}
 {/snippet}
 
 {#snippet dayField(card: GoalCard)}
@@ -1814,6 +1890,22 @@
 		gap: 2px;
 	}
 
+	/* As the counter's lines: a faint icon and a value. */
+	.speed {
+		display: flex;
+		align-items: center;
+		gap: 3px;
+		white-space: nowrap;
+		color: var(--text-muted);
+	}
+
+	.speed-icon {
+		display: grid;
+		place-items: center;
+		color: var(--text-faint);
+		--icon-size: 14px;
+	}
+
 	.counter-line {
 		display: flex;
 		flex-wrap: wrap;
@@ -2036,6 +2128,55 @@
 	.field.is-readonly {
 		border: 1px dashed var(--background-modifier-border);
 		color: var(--text-muted);
+	}
+
+	/*
+	 * At rest a card says how far along its goal is. Its details (the speed,
+	 * the note's day of a period, the fields' boxes) show under the mouse, with
+	 * the keyboard's focus, or once tapped; so do − and +, which touch screens
+	 * always show. Nothing here changes the card's height.
+	 */
+	:global(body:not(.is-mobile))
+		.goal-card:not(.is-suggested, :hover, :has(:focus-visible)),
+	:global(body.is-mobile)
+		.goal-card:not(.is-suggested, .is-touched, :has(:focus-visible)) {
+		.speed,
+		.counter-icon {
+			display: none;
+		}
+
+		/* Kept in place, and in the keyboard's way; a tap goes to the card. */
+		.counter-day {
+			opacity: 0;
+			pointer-events: none;
+		}
+
+		.values .field {
+			padding-inline: 0;
+			border-color: transparent;
+			background: transparent;
+			box-shadow: none;
+		}
+
+		.unit:has(+ .speed) {
+			display: inline;
+		}
+	}
+
+	/* The speed takes the place of the unit, which its tooltip tells. */
+	.unit:has(+ .speed) {
+		display: none;
+	}
+
+	.counter-day {
+		transition: opacity 120ms;
+	}
+
+	:global(body:not(.is-mobile))
+		.goal-card:not(.is-suggested, .awaits-answer, :hover, :has(:focus-visible))
+		.ring-row
+		.step {
+		opacity: 0;
 	}
 
 	.unit,

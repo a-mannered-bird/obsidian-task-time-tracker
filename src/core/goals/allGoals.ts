@@ -1,5 +1,5 @@
 import { formatGoal, isLimit } from 'core/model/goals'
-import { noticeIconOf, noticeTask } from 'core/model/noticeText'
+import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import type { TagMapping } from 'core/model/types/tags'
 import { heldByDayEnd, type GoalCard, type GoalDayStatus } from './goalCards'
 import { hasGoalKey, type GoalKey } from './goalEdits'
@@ -15,7 +15,7 @@ import {
 	type TypeSounds,
 } from './goalSounds'
 import { cardColor, cardIcon, type MetricSettings } from './goalStyle'
-import type { IconAvailable, ShownIcon } from 'core/model/icons'
+import type { IconAvailable } from 'core/model/icons'
 
 /**
  * Where a day stands with its goals taken together. Every "at least" goal
@@ -246,13 +246,12 @@ export function describeStreak(count: number): string {
 
 /**
  * The celebration's notice, naming the goal when it is the only one, and
- * the streak from its second day on. `iconOf` gives a goal's own icon, used
- * when it is the only one; several goals keep the party popper.
+ * the streak from its second day on. It starts with the party popper even
+ * then: it celebrates the day, not the goal.
  */
 export function describeCelebration(
 	cards: GoalCard[],
-	streak: number,
-	iconOf: (card: GoalCard) => ShownIcon | null = () => null
+	streak: number
 ): string | null {
 	const text = describeAllGoals(cards)
 	if (!text) return null
@@ -266,5 +265,5 @@ export function describeCelebration(
 		streak > 1 ? describeStreak(streak) : null,
 		text.hint,
 	].filter((sentence) => sentence !== null)
-	return `${noticeIconOf('celebration', only ? iconOf(only) : null)} ${sentences.map((s) => `${s}.`).join(' ')}`
+	return `${NOTICE_ICON.celebration} ${sentences.map((s) => `${s}.`).join(' ')}`
 }

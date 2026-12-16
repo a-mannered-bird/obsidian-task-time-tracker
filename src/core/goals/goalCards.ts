@@ -203,6 +203,24 @@ type PeriodProgress = {
 }
 
 /**
+ * The days of the period holding the note's day, through that day, the
+ * note's own tasks standing for it; that day alone for a day's goal.
+ */
+export function periodDaysSoFar(
+	periods: PeriodContext,
+	period: GoalPeriod,
+	tasks: Task[],
+	tagGoals: TagGoal[] = []
+): PeriodDay[] {
+	const noteDay = startOfDay(periods.date)
+	const span = periodOf(noteDay, period, periods.weekStart)
+	const earlier = daysThrough(periods.notes, span, noteDay).filter(
+		(note) => startOfDay(note.date).valueOf() !== noteDay.valueOf()
+	)
+	return [...earlier, { date: noteDay, tasks, tagGoals }]
+}
+
+/**
  * The period holding the note's day, through that day: the total `valueOf`
  * gives over its days (the note's own tasks standing for its day) and
  * over the note's day alone.
@@ -217,12 +235,10 @@ function periodProgress(
 	const span = periodOf(periods.date, period, periods.weekStart)
 	const noteDay = startOfDay(periods.date)
 	const today: PeriodDay = { date: noteDay, tasks, tagGoals }
-	const earlier = daysThrough(periods.notes, span, noteDay).filter(
-		(note) => startOfDay(note.date).valueOf() !== noteDay.valueOf()
-	)
 	const day = valueOf([today])
 	return {
-		achieved: valueOf([...earlier, today]).achieved,
+		achieved: valueOf(periodDaysSoFar(periods, period, tasks, tagGoals))
+			.achieved,
 		// A day without a result or an answer has none, not a 0.
 		dayValue: day.daysCounted ? day.achieved : null,
 		pace: spanDays({ start: span.start, end: noteDay }) / spanDays(span),
@@ -932,8 +948,14 @@ export function describeGoalSet(taskName: string, goal: Goal): string {
 	return `${NOTICE_ICON.goal} Goal set: ${noticeGoal(taskName, goal)}.`
 }
 
-export function describeGoalRecorded(taskName: string, goal: Goal): string {
-	return `${NOTICE_ICON.goal} Recorded ${noticeGoal(taskName, goal)}.`
+/** Ends with the speed of that day, when the goal has one: `· 60 cards/h`. */
+export function describeGoalRecorded(
+	taskName: string,
+	goal: Goal,
+	speed: string | null = null
+): string {
+	const after = speed ? ` · ${speed}` : ''
+	return `${NOTICE_ICON.goal} Recorded ${noticeGoal(taskName, goal)}${after}.`
 }
 
 export function describeGoalDeleted(taskName: string, goal: Goal): string {

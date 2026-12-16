@@ -81,7 +81,7 @@ Merging two tasks that both have a note on the same day keeps both texts in one 
 
 ### Goals in the tracker
 
-A task with [goals](goals.md) shows one thin bar per goal under its row, one above the other, filling up as you go. Hover it for the numbers; click it to record a result. A goal without a target that day shows as a dotted line instead. Yes/no goals don't show in the tracker: ticking the task asks for their answers.
+A task with [goals](goals.md) shows one thin bar per goal under its row, one above the other, filling up as you go. Hover it for the numbers and, for results that add up, the [speed](goals.md#speed) per hour; click it to record a result. A goal without a target that day shows as a dotted line instead. Yes/no goals don't show in the tracker: ticking the task asks for their answers.
 
 A number goal whose total is the latest, lowest or highest result (see [How results combine](goals.md#how-results-combine)) has its bar hidden to begin with. Uncheck **Hide goal bar in tracker** in its card's ⋯ menu to show it.
 

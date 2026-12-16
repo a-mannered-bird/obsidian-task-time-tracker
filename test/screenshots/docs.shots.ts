@@ -168,7 +168,18 @@ describe('Documentation screenshots', () => {
 		// second line sits.
 		await setStatusBarShown(false)
 		await card.scrollIntoView({ block: 'center' })
+		// Under the mouse, it shows its details: the day's line and the speed.
+		// Not moveTo, which scrolls the card to the window's edge.
+		await browser
+			.action('pointer')
+			.move({ origin: await card.getElement() })
+			.perform()
 		await settle()
+		// The tooltip naming the card, which would cover it.
+		await browser.pause(1000)
+		await browser.execute(() => {
+			document.querySelectorAll('.tooltip').forEach((tip) => tip.remove())
+		})
 		await card.saveScreenshot(shot('period-goal'))
 		await setStatusBarShown(true)
 	})

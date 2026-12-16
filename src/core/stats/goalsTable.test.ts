@@ -100,13 +100,16 @@ describe('buildGoalsTable', () => {
 			'Goal',
 			'Achieved',
 			'%',
+			'Speed',
 			'Met',
 			'Streak',
 		])
+		// 17 km over 1h 30m of running, the 18th having no result yet.
 		expect(table.rows[3]?.cells.map((cell) => cell.text)).toEqual([
 			'Run · distance',
 			'17 / 30 km',
 			'57%',
+			'11 km/h',
 			'1 / 3',
 			'1 of 4 met',
 		])
@@ -120,6 +123,7 @@ describe('buildGoalsTable', () => {
 			'All goals',
 			'4 / 11',
 			'36%',
+			'–',
 			'0 / 3',
 			'0 of 4 met',
 			'▲ 3 · +300%',
@@ -134,6 +138,7 @@ describe('buildGoalsTable', () => {
 			'Perfect days',
 			'0 of 3 days',
 			'0%',
+			'–',
 			'0 / 3',
 			'0 of 4 met',
 			'No change',
@@ -169,10 +174,61 @@ describe('buildGoalsTable', () => {
 		).toEqual(['Snacks · cookies'])
 	})
 
+	it('shows the speed column only once a goal has a speed', () => {
+		const untimed = computeRangeStats(logs, {
+			weekStart: 'monday',
+			range,
+			groupBy: 'task',
+			filter: ['Snacks'],
+			now,
+		})
+		expect(
+			buildGoalsTable(untimed, 'monday').columns.map((column) => column.label)
+		).toEqual(['Goal', 'Achieved', '%', 'Met', 'Streak'])
+	})
+
+	it('splits the speed by what ran alongside in its tooltip', () => {
+		const cardLog = (day: number, cards: number, walk: string | null) =>
+			log(day, [
+				'- [ ] Anki',
+				`      goal: cards ${cards}/100`,
+				clock('09:00', '10:00'),
+				...(walk ? ['- [ ] Walk dog', clock(walk, '10:00')] : []),
+				...(day === 18 ? ['- [ ] Podcast', clock('09:00', '10:00')] : []),
+			])
+		const timed = computeRangeStats(
+			[
+				cardLog(15, 100, null),
+				cardLog(16, 25, '09:00'),
+				// Half of the hour with the dog: neither alone nor with it.
+				cardLog(17, 40, '09:30'),
+				// With the dog and the podcast all along.
+				cardLog(18, 30, '09:00'),
+			],
+			{ weekStart: 'monday', range, groupBy: 'task', now }
+		)
+		const speed = buildGoalsTable(timed, 'monday').rows[0]?.cells[3]
+		expect(speed?.text).toBe('49 cards/h')
+		expect(speed?.tooltip?.map(plainLine)).toEqual([
+			'Anki · cards',
+			'100 cards/h on days you focused on this task alone (1 day)',
+			'25 cards/h on days you mainly did it alongside "Walk dog" (1 day)',
+			'30 cards/h on days you mainly did it alongside "Podcast" and "Walk dog" (1 day)',
+			'40 cards/h on other days (1 day)',
+		])
+	})
+
+	it('leaves out the tooltip of a speed with a single figure, its own', () => {
+		// Both days of running were alone.
+		const speed = buildGoalsTable(stats, 'monday').rows[3]?.cells[3]
+		expect(speed?.text).toBe('11 km/h')
+		expect(speed?.tooltip).toBeUndefined()
+	})
+
 	it('colors a change its goal calls good: a fall under a limit, not a fall of a minimum', () => {
 		const table = buildGoalsTable(stats, 'monday', comparison)
 		const trend = (title: string) =>
-			table.rows.find((row) => row.cells[0]?.text === title)?.cells[5]
+			table.rows.find((row) => row.cells[0]?.text === title)?.cells.at(-1)
 		// Distance fell from 20 to 17 km, an "at least" goal: neutral.
 		expect(trend('Run · distance')).toMatchObject({
 			text: '▼ 3 km · −15%',

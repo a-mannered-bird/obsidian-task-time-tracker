@@ -30,6 +30,7 @@ Why the plugin is the way it is: one file per decision, named after the day it w
 - 2026-12-04: [Clock warnings open the timeline](2026-12-04-clock-warnings-open-the-timeline.md)
 - 2026-12-04: [Where colors come from](2026-12-04-where-colors-come-from.md)
 - 2026-12-05: [Goal sounds](2026-12-05-goal-sounds.md)
+- 2026-12-07: [Goal speed](2026-12-07-goal-speed.md)
 - 2026-12-07: [Goals without a target](2026-12-07-goals-without-a-target.md)
 - 2026-12-08: [Test coverage](2026-12-08-test-coverage.md)
 - 2026-12-08: [Goal warnings](2026-12-08-goal-warnings.md)
@@ -45,3 +46,4 @@ Why the plugin is the way it is: one file per decision, named after the day it w
 - 2026-12-14: [Note templates](2026-12-14-note-templates.md)
 - 2026-12-15: [Note syntax](2026-12-15-note-syntax.md)
 - 2026-12-15: [Planning the day](2026-12-15-planning-the-day.md)
+- 2026-12-16: [Quiet goal cards](2026-12-16-quiet-goal-cards.md)

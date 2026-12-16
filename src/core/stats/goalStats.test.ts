@@ -126,6 +126,20 @@ describe('computeGoalStats', () => {
 		).toEqual(['missed', 'none', 'met', 'pending'])
 	})
 
+	it('measures the speed of summed metrics over the days with a result and time', () => {
+		// 5 km in 1h, then 12 km in 30m: 17 km in 1h 30m.
+		expect(byTitle.get('Run · distance')?.speed?.perHour).toBeCloseTo(11.33, 2)
+		// Speed averages, cookies were never timed, time and tags have none.
+		for (const title of [
+			'Run · speed',
+			'Snacks · cookies',
+			'Run · time',
+			'#sport',
+		]) {
+			expect(byTitle.get(title)?.speed).toBeNull()
+		}
+	})
+
 	it("measures a tag goal by the tag's covered time", () => {
 		expect(byTitle.get('#sport')).toMatchObject({
 			tag: '#sport',

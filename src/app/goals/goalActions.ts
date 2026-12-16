@@ -72,6 +72,7 @@ import { iconAvailable } from 'app/kit/icon'
 import { TaskNote } from 'core/model/note'
 import { noteGoalCards } from 'core/goals/goalCrossings'
 import { formatCardValue } from 'core/goals/periodCards'
+import { recordedSpeed } from 'core/goals/goalSpeed'
 import { metricTarget } from 'core/model/goals'
 import { recordWrites, rewriteNote } from 'core/notes/noteRewrite'
 import { NOTICE_ICON } from 'core/model/noticeText'
@@ -83,7 +84,7 @@ import type { TaskChoice } from 'core/tracking/toggle'
 import { pickOption, type PickerOption } from 'app/kit/OptionSuggestModal'
 import { promptChoice } from 'app/kit/ChoiceModal'
 import { promptPerPeriod } from 'app/kit/periodPrompt'
-import { periodNotes } from 'app/kit/periodNotes'
+import { periodNotes, periodRules } from 'app/kit/periodNotes'
 import { promptFields, type PromptCheckbox } from 'app/kit/TextPromptModal'
 import { showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
@@ -967,7 +968,18 @@ export async function recordGoalResult(
 	)
 	const write = recorder.written()
 	if (!wrote(outcome) || !write || !recorded) return
-	const message = describeGoalRecorded(taskName, recorded)
+	const message = describeGoalRecorded(
+		taskName,
+		recorded,
+		recordedSpeed(
+			new TaskNote(write.after, recorder.io.day).tasks,
+			taskName,
+			recorded,
+			periodRules(plugin.settings).ruleOf,
+			recorder.io.day,
+			new Date()
+		)
+	)
 	if (notice) showUndoNotice(plugin, edit, message)
 	else commitSilently(plugin, edit, message)
 }

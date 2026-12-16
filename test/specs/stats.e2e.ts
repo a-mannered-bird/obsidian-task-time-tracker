@@ -208,6 +208,7 @@ describe('task-stats block', function () {
 			'All goals',
 			'2 / 4',
 			'50%',
+			'–',
 			'0 / 2',
 			'',
 			'▲ 2',
@@ -217,6 +218,7 @@ describe('task-stats block', function () {
 			'Perfect days',
 			'0 of 2 days',
 			'0%',
+			'–',
 			'0 / 2',
 			'',
 			'No change',
@@ -226,15 +228,18 @@ describe('task-stats block', function () {
 			'Run · time',
 			'1h 30m / 2h 00m',
 			'75%',
+			'–',
 			'1 / 2',
 			'',
 			'▲ 1h 15m · +500%',
 		])
 		// Distance adds up: 8 + 10 of 10 + 10; the previous days held 6.
+		// Its speed: 18 km in 1h 30m of running.
 		await expectRow(goals.$('tbody tr:nth-child(4)'), [
 			'Run · distance',
 			'18 / 20 km',
 			'90%',
+			'12 km/h',
 			'1 / 2',
 			'',
 			'▲ 12 km · +200%',
@@ -242,6 +247,46 @@ describe('task-stats block', function () {
 		await expect(goals.$('tbody tr:nth-child(4) [role="img"]')).toHaveAttribute(
 			'aria-label',
 			'1 of 2 met'
+		)
+	})
+
+	it("gives a goal's speed over the range, and by what ran alongside", async function () {
+		const day = (cards: number, walk: string | null) =>
+			[
+				'- [ ] Anki',
+				`      goal: cards ${cards}/100`,
+				'      clock: 09:00 - 10:00',
+				...(walk ? ['- [ ] Walk dog', `      clock: ${walk} - 10:00`] : []),
+				'',
+			].join('\n')
+		await obsidianPage.write('2026-07-27.md', day(100, null))
+		await obsidianPage.write('2026-07-28.md', day(25, '09:00'))
+		// Half of the hour with the dog: one of the other days.
+		await obsidianPage.write('2026-07-29.md', day(40, '09:30'))
+		await obsidianPage.write(
+			STATS_NOTE,
+			statsNote(['range: 2026-07-27..2026-07-29', 'metrics: [total, goals]'])
+		)
+		await obsidianPage.openFile(STATS_NOTE)
+		const block = browser.$('.block-language-task-stats')
+		await expect(block.$('h4=Goals')).toBeDisplayed()
+		const goals = (await block.$$('table').getElements())[1]
+		assert.ok(goals)
+
+		await expect(goals.$('thead tr th:nth-child(4)')).toHaveText('Speed')
+		await expect(goals.$('tbody')).toHaveChildren(1)
+		// 100 + 25 + 40 cards in three hours.
+		await expectRow(goals.$('tbody tr:nth-child(1)'), [
+			'Anki · cards',
+			'165 / 300',
+			'55%',
+			'55 cards/h',
+			'1 / 3',
+			'',
+		])
+		await goals.$('tbody tr:nth-child(1) td:nth-child(4) span').moveTo()
+		await expect(browser.$('.tooltip')).toHaveText(
+			/^Anki · cards\s+100 cards\/h on days you focused on this task alone \(1 day\)\s+25 cards\/h on days you mainly did it alongside "Walk dog" \(1 day\)\s+40 cards\/h on other days \(1 day\)$/
 		)
 	})
 

@@ -68,6 +68,22 @@ describe('period goal rows', () => {
 		])
 	})
 
+	it('measures the speed over the whole of the periods it judges', () => {
+		const run = (day: number, goal: string, end: string) =>
+			log(day, ['- [ ] Run', `      goal: ${goal}`, clock('07:00', end)])
+		const row = rowOf([
+			// Outside the range, in a week it touches.
+			run(3, 'distance 10/20 km @week', '08:00'),
+			// The day's own goal holds the result: the week's total has it.
+			run(4, 'distance 5/5 km', '08:00'),
+			run(6, 'distance 12/20 km @week', '08:00'),
+			// A week without the weekly goal is not judged.
+			run(12, 'distance 99/5 km', '08:00'),
+		])
+		expect(row.goal.period).toBe('week')
+		expect(row.speed).toMatchObject({ perHour: 9 })
+	})
+
 	it('leaves a week still running pending until it is met', () => {
 		const midWeek = new Date(2026, 7, 12, 12, 0)
 		const row = rowOf(runs.slice(0, 3), midWeek)

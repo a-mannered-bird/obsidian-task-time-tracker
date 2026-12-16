@@ -5,6 +5,7 @@ import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
 import { noticeWith } from './support/notices'
 import { closeSettings, openSettings, settingItem } from './support/settings'
+import { hoverForTooltip } from './support/tooltip'
 import { resetVault, writeOnDevice } from './support/vault'
 
 /**
@@ -97,6 +98,39 @@ describe('period goals', function () {
 		await expect(field(`Result of ${weekly}`)).toHaveValue('11')
 		await expect(card(weekly).$('.period-total')).toHaveText('23')
 		await expect(field('Result of Run · distance')).toHaveValue('11')
+	})
+
+	it("shows the week's speed on the weekly card, the day's on the daily one", async function () {
+		await writeNote(monday, [
+			'- [x] Run',
+			'      goal: distance 12/30 km @week',
+			'      clock: 07:00 - 08:00',
+		])
+		await writeNote(wednesday, [
+			'- [x] Run',
+			'      goal: distance 6/5 km',
+			'      goal: distance /30 km @week',
+			'      clock: 07:00 - 08:00',
+		])
+		await obsidianPage.openFile(wednesday)
+		await openDailyView('Goals')
+		await card('Run · distance').$('.title').moveTo()
+		await expect(
+			browser.$('[aria-label="Speed of Run · distance"]')
+		).toHaveText('6/h')
+		// 12 km and 6 km, an hour each.
+		const speed = browser.$(`[aria-label="Speed of ${weekly}"]`)
+		// Out from under the status bar, which would take the pointer.
+		await browser.execute(
+			(el) => el.scrollIntoView({ block: 'center' }),
+			await card(weekly).getElement()
+		)
+		await card(weekly).$('.title').moveTo()
+		await expect(speed).toHaveText('9/h')
+		await hoverForTooltip(speed)
+		await expect(browser.$('.tooltip')).toHaveText(
+			'18 km in 2h 00m of tracked time (2 days)'
+		)
 	})
 
 	it("hands the day's result to the weekly line when the daily goal goes", async function () {

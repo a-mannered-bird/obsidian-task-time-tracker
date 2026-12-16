@@ -37,6 +37,15 @@ import {
 	type WeekStart,
 } from 'core/notes/periods'
 import { formatHoursMinutes } from 'core/model/time'
+import { plural } from 'core/model/plural'
+import {
+	daySpeeds,
+	hasSpeed,
+	rangeSpeed,
+	splitSpeeds,
+	type SpeedSplit,
+} from 'core/goals/goalSpeed'
+import type { DayTasks } from 'core/notes/periodGoals'
 
 /** A goal over a range: the task's goal lines (or the tag goal) of each day. */
 export type GoalStatsRow = {
@@ -64,6 +73,11 @@ export type GoalStatsRow = {
 	 */
 	withoutTarget: { achieved: number; inAll: number } | null
 	daysMet: number
+	/**
+	 * Results per hour of the task's tracked time, over the days with both,
+	 * and by how those days were spent; null for goals without a speed.
+	 */
+	speed: (SpeedSplit & { perHour: number }) | null
 	/**
 	 * One status per day of the range, oldest first; for a period goal, one
 	 * per period overlapping the range, dated by its first day.
@@ -230,6 +244,7 @@ function togetherRow(
 		daysWithTarget: days.filter((day) => day.status !== 'none').length,
 		withoutTarget: null,
 		daysMet: days.filter((day) => day.status === 'met').length,
+		speed: null,
 		days,
 	}
 }
@@ -251,8 +266,7 @@ export function computeGoalStats(
 	)
 	const days = rangeDays(range)
 
-	type Entry = { date: Date; card: GoalCard; dayOver: boolean }
-	const entries = new Map<string, Entry[]>()
+	const entries = new Map<string, GoalEntry[]>()
 	for (const date of days) {
 		const log = byDay.get(date.valueOf())
 		if (!log) continue
@@ -268,7 +282,7 @@ export function computeGoalStats(
 			seen.add(card.id)
 			entries.set(card.id, [
 				...(entries.get(card.id) ?? []),
-				{ date, card, dayOver },
+				{ date, card, dayOver, tasks: log.tasks },
 			])
 		}
 	}
@@ -281,7 +295,7 @@ export function computeGoalStats(
 		.map((list) => {
 			const latest = list[list.length - 1]!.card
 			return latest.goal.period === 'day'
-				? goalRow(list, days, periods.ruleOf)
+				? goalRow(list, days, now, periods.ruleOf)
 				: periodRow(latest, latest.goal.period, logs, range, now, periods)
 		})
 }
@@ -340,6 +354,14 @@ function periodRow(
 				? null
 				: { achieved: untargeted, inAll },
 		daysMet: judged.filter((p) => p.verdict === 'met').length,
+		speed: goalSpeed(
+			latest,
+			notes.filter(({ date }) =>
+				verdictOn.has(periodOf(date, period, weekStart).start.valueOf())
+			),
+			now,
+			ruleOf
+		),
 		days: spansBetween(first, last, period, weekStart).map((span) => ({
 			date: span.start,
 			status: periodStatus(verdictOn.get(span.start.valueOf())),
@@ -397,9 +419,13 @@ export function wholePeriodsSpan(
 	}
 }
 
+/** A day of a goal; `tasks` are all of the note's, shown or filtered out. */
+type GoalEntry = { date: Date; card: GoalCard; dayOver: boolean; tasks: Task[] }
+
 function goalRow(
-	list: { date: Date; card: GoalCard; dayOver: boolean }[],
+	list: GoalEntry[],
 	days: Date[],
+	now: Date,
 	ruleOf: AggregationRuleOf
 ): GoalStatsRow {
 	const latest = list[list.length - 1]!.card
@@ -443,6 +469,7 @@ function goalRow(
 				? null
 				: { achieved: untargeted, inAll },
 		daysMet: [...statusOn.values()].filter((status) => status === 'met').length,
+		speed: goalSpeed(latest, list, now, ruleOf),
 		days: days.map((date) => ({
 			date,
 			status: statusOn.get(date.valueOf()) ?? 'none',
@@ -450,15 +477,24 @@ function goalRow(
 	}
 }
 
+function goalSpeed(
+	{ goal, key }: GoalCard,
+	days: DayTasks[],
+	now: Date,
+	ruleOf: AggregationRuleOf
+): GoalStatsRow['speed'] {
+	if (!hasSpeed(goal, ruleOf)) return null
+	const speeds = daySpeeds(days, key.taskName, goal, ruleOf, now)
+	const perHour = rangeSpeed(speeds)
+	return perHour === null ? null : { perHour, ...splitSpeeds(speeds) }
+}
+
 /**
  * A yes/no goal's row: achieved is the days met, target the days it had a
  * target, so the share is the days met's. Days without a target count their
  * `yes` answers.
  */
-function checkRow(
-	list: { date: Date; card: GoalCard; dayOver: boolean }[],
-	days: Date[]
-): GoalStatsRow {
+function checkRow(list: GoalEntry[], days: Date[]): GoalStatsRow {
 	const latest = list[list.length - 1]!.card
 	const statusOn = new Map(
 		list.map(({ date, card, dayOver }) => [
@@ -484,6 +520,7 @@ function checkRow(
 		withoutTarget:
 			yesWithout > 0 ? { achieved: yesWithout, inAll: yesInAll } : null,
 		daysMet,
+		speed: null,
 		days: days.map((date) => ({
 			date,
 			status: statusOn.get(date.valueOf()) ?? 'none',
@@ -632,10 +669,6 @@ function describeCheckAchieved(row: GoalStatsRow): string {
 
 function days(count: number): string {
 	return plural(count, 'day')
-}
-
-function plural(count: number, noun: string): string {
-	return `${count} ${noun}${count === 1 ? '' : 's'}`
 }
 
 /**

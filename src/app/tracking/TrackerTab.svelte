@@ -714,11 +714,12 @@
 
 {#snippet bars(task: Task)}
 	{#if task.goals.length > 0 && log}
+		{@const context = { ...periods, date: log.date }}
 		<GoalBars
-			cards={goalCards([task], now, isDayOver(log, now), {
-				...periods,
-				date: log.date,
-			})}
+			cards={goalCards([task], now, isDayOver(log, now), context)}
+			{tasks}
+			periods={context}
+			{now}
 			{metricSettings}
 			choices={goalBarChoices}
 			onrecord={(taskName, goal) =>

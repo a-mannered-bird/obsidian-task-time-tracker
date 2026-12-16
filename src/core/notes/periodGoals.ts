@@ -8,6 +8,9 @@ import type { DailyLog } from './dailyLogs'
 /** One day of a period as its goals read it. */
 export type PeriodDay = Pick<DailyLog, 'date' | 'tasks' | 'tagGoals'>
 
+/** One day as the goals of its tasks read it. */
+export type DayTasks = Pick<PeriodDay, 'date' | 'tasks'>
+
 /**
  * A goal's value over the days given: minutes for time and tag goals, the
  * results combined with the metric's rule, or the days answered `yes`.
@@ -34,7 +37,7 @@ function sameMetricLine(line: Goal, goal: Goal): boolean {
 	)
 }
 
-function tasksNamed(day: PeriodDay, taskName: string): Task[] {
+function tasksNamed(day: DayTasks, taskName: string): Task[] {
 	return day.tasks.filter((task) => task.name === taskName)
 }
 
@@ -46,7 +49,7 @@ function tasksNamed(day: PeriodDay, taskName: string): Task[] {
  * the days answered `yes`, a day of several lines being `yes` if one is.
  */
 export function taskGoalTotal(
-	days: PeriodDay[],
+	days: DayTasks[],
 	taskName: string,
 	goal: Goal,
 	ruleOf: AggregationRuleOf,
@@ -66,7 +69,7 @@ export function taskGoalTotal(
 			daysCounted: days.length,
 		}
 	}
-	const lines = (day: PeriodDay) =>
+	const lines = (day: DayTasks) =>
 		tasksNamed(day, taskName).flatMap((task) =>
 			task.goals.filter((line) => sameMetricLine(line, goal))
 		)

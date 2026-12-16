@@ -17,6 +17,7 @@ import {
 	type ReadyComparison,
 } from './progression'
 import { strong, type RichLine } from 'core/model/richText'
+import { describeSpeedSplit, formatSpeed } from 'core/goals/goalSpeed'
 import type { RangeStats } from './stats'
 import {
 	plural,
@@ -51,11 +52,20 @@ const PERFECT_DAYS_HELP: RichLine[] = [
 	],
 ]
 
+const SPEED_HELP: RichLine[] = [
+	[
+		{
+			text: "Results per hour of the task's tracked time, over the days with both.",
+		},
+	],
+	[{ text: 'Only for goals whose "Total shows" is the sum of results.' }],
+]
+
 /**
  * The Goals table of a `task-stats` block: per goal, achieved and target
  * over the days with a target (combined with the metric's rule), the share
- * reached, the days met, the streak, and a Trend column once compared, in
- * the success color when the goal's direction calls the change good. Above
+ * reached, the speed once a goal has one, the days met, the streak, and a
+ * Trend column once compared, in the success color when the goal's direction calls the change good. Above
  * them, all goals together and the perfect days, which would only repeat a
  * single goal.
  */
@@ -68,6 +78,7 @@ export function buildGoalsTable(
 	weekStart: WeekStart,
 	comparison: ReadyComparison | null = null
 ): { columns: TableColumn[]; rows: StatsRow[] } {
+	const hasSpeeds = goals.some((row) => row.speed !== null)
 	const columns: TableColumn[] = [
 		{ label: 'Goal' },
 		{
@@ -92,6 +103,9 @@ export function buildGoalsTable(
 			],
 		},
 		{ label: '%', centered: true },
+		...(hasSpeeds
+			? [{ label: 'Speed', centered: true, tooltip: SPEED_HELP }]
+			: []),
 		{
 			label: 'Met',
 			centered: true,
@@ -127,6 +141,7 @@ export function buildGoalsTable(
 			help ? { text: row.title, tooltip: help } : { text: row.title },
 			achievedCell(row),
 			{ text: share ?? '–' },
+			...(hasSpeeds ? [speedCell(row)] : []),
 			metCell(row),
 			{
 				text: `${dots.filter((dot) => dot.status === 'met').length} of ${dots.length} met`,
@@ -137,6 +152,21 @@ export function buildGoalsTable(
 		return { key: row.id, cells, ...(help ? { emphasis: true } : {}) }
 	})
 	return { columns, rows }
+}
+
+/**
+ * The speed, its tooltip splitting it by what ran alongside; none when the
+ * split holds a single figure, the cell's own.
+ */
+function speedCell({ goal, speed, title }: GoalStatsRow): TableCell {
+	if (!speed || goal.kind !== 'metric') return { text: '–' }
+	const text = formatSpeed(speed.perHour, goal)
+	const lines = describeSpeedSplit(speed, goal)
+	if (lines.length < 2) return { text }
+	return {
+		text,
+		tooltip: [[strong(title)], ...lines.map((line) => [{ text: line }])],
+	}
 }
 
 /** `3 / 4`, or `3 / 4 weeks` naming the periods judged in its tooltip. */

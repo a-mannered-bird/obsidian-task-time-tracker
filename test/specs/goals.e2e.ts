@@ -3,11 +3,11 @@ import process from 'node:process'
 import { browser, expect } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { obsidianPage } from 'wdio-obsidian-service'
-import { openDailyView } from './support/dailyView'
+import { openDailyView, selectDailyViewTab } from './support/dailyView'
 import { dayNote } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
 import { typeTime } from './support/timePrompt'
-import { tap, waitForNoTooltip } from './support/tooltip'
+import { hoverForTooltip, tap, waitForNoTooltip } from './support/tooltip'
 import { expectIcon, pickIconBySearch } from './support/icons'
 import { resetVault, writeOnDevice } from './support/vault'
 
@@ -80,6 +80,16 @@ async function typeInto(input: ChainablePromiseElement, value: string) {
 	// Control+A made. Obsidian runs on this machine, so its platform is ours.
 	await browser.keys([process.platform === 'darwin' ? 'Meta' : 'Control', 'a'])
 	await browser.keys([...value, 'Enter'])
+}
+
+/** toHaveStyle cannot: WebdriverIO reads an opacity as a number, typed a string. */
+async function expectOpacity(element: ChainablePromiseElement, opacity: 0 | 1) {
+	const read = async () =>
+		Number((await element.getCSSProperty('opacity')).value)
+	await browser.waitUntil(async () => (await read()) === opacity, {
+		timeoutMsg: `the opacity did not become ${opacity}`,
+	})
+	assert.strictEqual(await read(), opacity)
 }
 
 /** The modal on top of the stack, once it holds a picker or prompt. */
@@ -878,6 +888,147 @@ describe('goals tab', function () {
 		assert.deepStrictEqual(goalLines(retargeted), [
 			'      goal: weight 79.5/<78 kg',
 		])
+	})
+
+	it('keeps a card quiet until the mouse is over it', async function () {
+		await writeNote(today.path, [
+			'- [ ] Run',
+			'      goal: distance 8/10 km',
+			'      goal: distance /30 km @week',
+			'      goal: stretched /yes',
+			'      clock: 08:00 - 09:00',
+		])
+		await openGoals()
+		const daily = card('Run · distance')
+		const weekly = card('Run · distance (this week)')
+		const increase = (name: string) =>
+			browser.$(`button[aria-label="Increase ${name}"]`)
+		await browser.$('[placeholder^="Filter by task"]').moveTo()
+		await expectOpacity(increase('Run · distance'), 0)
+		await expectOpacity(weekly.$('.counter-day'), 0)
+		await expect(daily.$('.speed')).toHaveStyle({ display: 'none' })
+		// Answering is all an open yes/no goal is for.
+		await expectOpacity(
+			card('Run · stretched').$('button[aria-label="Done"]'),
+			1
+		)
+		const { height } = await weekly.getSize()
+
+		await weekly.$('.title').moveTo()
+		await expectOpacity(increase('Run · distance (this week)'), 1)
+		await expectOpacity(weekly.$('.counter-day'), 1)
+		await expect(weekly.$('.speed')).toHaveText('8/h')
+		await expect(weekly).toHaveHeight(height)
+		await expectOpacity(increase('Run · distance'), 0)
+	})
+
+	it('shows − and + on touch screens, and the details once tapped', async function () {
+		await writeNote(today.path, [
+			'- [ ] Run',
+			'      goal: distance 8/30 km @week',
+			'      clock: 08:00 - 09:00',
+		])
+		await openGoals()
+		// In the main area: a phone's sidebars are drawers, closed here.
+		await browser.executeObsidian(async ({ app }) => {
+			const sidebar = app.workspace.rightSplit
+			const leaf = app.workspace
+				.getLeavesOfType('task-time-tracker-daily-view')
+				.find((candidate) => candidate.getRoot() === sidebar)
+			const state = leaf?.getViewState()
+			leaf?.detach()
+			if (state) await app.workspace.getLeaf('tab').setViewState(state)
+			document.body.classList.add('is-mobile')
+		})
+		try {
+			await selectDailyViewTab('Goals')
+			const weekly = card('Run · distance (this week)')
+			await expectOpacity(weekly.$('button[aria-label^="Increase"]'), 1)
+			await expectOpacity(weekly.$('.counter-day'), 0)
+			await expect(weekly.$('.speed')).toHaveStyle({ display: 'none' })
+
+			await weekly.$('.title').click()
+			await expectOpacity(weekly.$('.counter-day'), 1)
+			await expect(weekly.$('.speed')).toHaveText('8/h')
+
+			await browser.$('h3=Tags').click()
+			await expectOpacity(weekly.$('.counter-day'), 0)
+		} finally {
+			await browser.executeObsidian(({ app }) => {
+				document.body.classList.remove('is-mobile')
+				app.workspace.detachLeavesOfType('task-time-tracker-daily-view')
+			})
+		}
+	})
+
+	it("shows a goal's speed in the notice, on its card and its bar, by what ran alongside", async function () {
+		const twoDaysAgo = dayNote(-2)
+		await writeNote(twoDaysAgo.path, [
+			'- [ ] Anki',
+			'      goal: cards 25/100',
+			'      clock: 08:00 - 09:00',
+			'- [ ] Walk dog',
+			'      clock: 08:00 - 09:00',
+		])
+		await writeNote(yesterday.path, [
+			'- [ ] Anki',
+			'      goal: cards 100/100',
+			'      clock: 08:00 - 09:00',
+		])
+		const content = await writeNote(today.path, [
+			'- [ ] Anki',
+			'      goal: cards /100',
+			'      clock: 08:00 - 09:00',
+			'- [ ] Walk dog',
+			'      clock: 08:40 - 09:00',
+		])
+		await obsidianPage.openFile(today.path)
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:record-goal-result'
+		)
+		await expect(browser.$('.prompt .suggestion-item')).toHaveText('Anki')
+		await browser.keys('Enter')
+		const prompt = await topModal()
+		await expect(prompt.$('.modal-title')).toHaveText('Anki · cards')
+		await browser.keys([...'60', 'Enter'])
+		const recorded = await waitForChange(content)
+		assert.deepStrictEqual(goalLines(recorded), ['      goal: cards 60/100'])
+		// 60 cards in the hour Anki ran.
+		await expect(noticeWith('Recorded')).toHaveText(
+			expect.stringContaining('cards 60/100 · 60 cards/h.')
+		)
+
+		await openDailyView('Goals')
+		await browser.waitUntil(
+			() =>
+				browser.executeObsidian(
+					({ plugins }, paths) =>
+						paths.every((path) =>
+							plugins.obsidianTaskTimeTracker.vaultTasks
+								.notes()
+								.some((note) => note.path === path)
+						),
+					[twoDaysAgo.path, yesterday.path]
+				),
+			{ timeoutMsg: 'the index did not pick the earlier days up' }
+		)
+		await card('Anki · cards').$('.title').moveTo()
+		const speed = card('Anki · cards').$('[aria-label="Speed of Anki · cards"]')
+		await expect(speed).toHaveText('60/h')
+		// Each earlier day was spent one way all along: 100 cards alone, 25
+		// while walking the dog.
+		await hoverForTooltip(speed)
+		await expect(browser.$('.tooltip')).toHaveText(
+			/^60 cards in 1h 00m of tracked time\s+Today:\s+40m alone\s+20m alongside "Walk dog"\s+Last 30 days:\s+100 cards\/h on days you focused on this task alone \(1 day\)\s+25 cards\/h on days you mainly did it alongside "Walk dog" \(1 day\)$/
+		)
+		await expect(browser.$('.tooltip u')).toHaveText('Today')
+
+		await openDailyView('Tracker')
+		const bar = browser.$('button[aria-label="cards · 60 / 100 · 60%"]')
+		await hoverForTooltip(bar)
+		await expect(browser.$('.tooltip')).toHaveText(
+			/^cards · 60 \/ 100 · 60%\s+60 cards\/h\s+Click to record the result$/
+		)
 	})
 
 	it('asks for the unmet results when the day ends, then warns of those still missing', async function () {

@@ -617,6 +617,23 @@ Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
 - [ ] The Plan tomorrow command and button: the note created from its template (Templater included), its plan opened.
 - [ ] E2E, guide (the command in its table).
 
+## Phase 49: Goal speed
+
+Decisions: [Goal speed](docs/decisions/2026-12-07-goal-speed.md).
+
+Built on 2026-12-08 as "Goal pace" on the branch `claude/goal-pace`, which was never merged; ported on 2026-12-16 under its new name, "pace" now being a period goal's.
+
+- [x] Core (`core/goals/goalSpeed.ts`): the speed of a goal (summed metrics only, over the task's tracked time), its text per hour, the split of a day by the tasks running alongside, the speed by how days were spent; a period goal's over its period so far. Unit tests.
+- [x] Goals tab: the speed beside the values and its tooltip. Tracker: the speed in the goal bar's tooltip. The result notice ends with it.
+- [x] Stats: the Goals table's Speed column, shown once a goal has one, period goals over the periods they judge. Unit tests.
+- [x] E2E (`goals.e2e.ts`, `periodGoals.e2e.ts`, `stats.e2e.ts`) and guide (goals, stats, tracking).
+
+## Phase 50: Quiet goal cards
+
+Decisions: [Quiet goal cards](docs/decisions/2026-12-16-quiet-goal-cards.md).
+
+- [x] Goals tab: the cards' details (− / +, the speed, a period's day, the fields' boxes) under the mouse, with the keyboard's focus, or once tapped; − / + always on touch screens. E2E (`goals.e2e.ts`), guide and screenshots.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
