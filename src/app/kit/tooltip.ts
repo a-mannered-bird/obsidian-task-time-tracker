@@ -168,6 +168,9 @@ export function instantTooltip(el: HTMLElement, hint?: TooltipHint) {
 }
 
 function appendRichLine(parent: HTMLElement, line: RichLine) {
+	if (line.some((run) => run.clamp)) {
+		parent.addClass('task-time-tracker-tooltip-clamped')
+	}
 	for (const { text, strong, accent, italic, underline } of line) {
 		if (!strong && !accent && !italic && !underline) {
 			parent.appendText(text)

@@ -1051,6 +1051,16 @@ body.is-phone
 	font-style: italic;
 }
 
+.task-time-tracker-tooltip-clamped {
+	max-width: 28em;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+
 .task-time-tracker-tooltip-aside {
 	font-style: italic;
 	font-size: 0.9em;

@@ -6,6 +6,7 @@ import {
 	joinNoteTexts,
 	noteFieldText,
 	noteTextLines,
+	noteTooltipLines,
 	openLinkQuery,
 	rankLinkTargets,
 } from './noteField'
@@ -115,5 +116,16 @@ describe('describeNoteSaved', () => {
 		expect(plainNoticeText(describeNoteSaved('Run', false))).toBe(
 			'✏️ Note edited on "Run".'
 		)
+	})
+})
+
+describe('noteTooltipLines', () => {
+	it('quotes a short note whole', () => {
+		expect(noteTooltipLines('a\nb')).toEqual(['a', 'b'])
+	})
+
+	it('cuts a long note and says there is more', () => {
+		const note = ['1', '2', '3', '4', '5', '6', '7', '8'].join('\n')
+		expect(noteTooltipLines(note)).toEqual(['1', '2', '3', '4', '5', '6', '…'])
 	})
 })

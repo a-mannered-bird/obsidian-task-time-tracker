@@ -64,7 +64,11 @@
 		type TaskMove,
 	} from 'core/tracking/tracker'
 	import type { Task } from 'core/model/types/tasks'
-	import { NOTE_FIELD_ICON, noteFieldText } from 'core/model/noteField'
+	import {
+		NOTE_FIELD_ICON,
+		noteFieldText,
+		noteTooltipLines,
+	} from 'core/model/noteField'
 	import { editTaskNote } from './noteFieldActions'
 	import {
 		SET_CLOCK_ICON,
@@ -677,7 +681,9 @@
 			color="var(--text-accent)"
 			hint={() => [
 				[{ text: label, accent: true }],
-				...text.split('\n').map((line) => [{ text: line, italic: true }]),
+				...noteTooltipLines(text).map((line) => [
+					{ text: line, italic: true, clamp: true },
+				]),
 			]}
 			onclick={() =>
 				void editTaskNote(plugin, file, task.name, { notice: false })}

@@ -1,7 +1,8 @@
 /**
  * A run of text; strong runs show bold (task names in tooltips), accent
  * ones in the accent color, italic ones in italics (quoted text),
- * underlined ones head the lines after them.
+ * underlined ones head the lines after them. A line holding a clamped run
+ * is cut with an ellipsis after a few rows, and no wider than a column.
  */
 export type TextRun = {
 	text: string
@@ -9,6 +10,7 @@ export type TextRun = {
 	accent?: boolean
 	italic?: boolean
 	underline?: boolean
+	clamp?: boolean
 }
 
 /** One line of a tooltip, as runs. */

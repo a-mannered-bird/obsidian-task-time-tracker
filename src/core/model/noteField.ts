@@ -19,6 +19,17 @@ export function noteTextLines(text: string): string[] | null {
 	return lines.length === 0 ? null : lines
 }
 
+/** How many lines of a long note its tooltip quotes. */
+const TOOLTIP_NOTE_LINES = 6
+
+/** The lines of a note a tooltip quotes, the last one `…` when there is more. */
+export function noteTooltipLines(text: string): string[] {
+	const lines = text.split('\n')
+	return lines.length <= TOOLTIP_NOTE_LINES
+		? lines
+		: [...lines.slice(0, TOOLTIP_NOTE_LINES), '…']
+}
+
 export function formatNoteLine(text: string, indent: string): string {
 	return text === '' ? `${indent}${NOTE_KEY}:` : `${indent}${NOTE_KEY}: ${text}`
 }
