@@ -1,11 +1,6 @@
 <script lang="ts">
 	import { Menu } from 'obsidian'
-	import {
-		formatShortTimelineDay,
-		formatTimelineDay,
-		ZOOM_MAX,
-		ZOOM_MIN,
-	} from 'core/tracking/timeline'
+	import { formatTimelineDay, ZOOM_MAX, ZOOM_MIN } from 'core/tracking/timeline'
 	import {
 		TIMELINE_LAYOUT_LABELS,
 		TIMELINE_LAYOUTS,
@@ -83,11 +78,7 @@
 
 <div class="timeline-toolbar" bind:this={element} bind:offsetHeight={height}>
 	<div class="controls">
-		<span
-			class="timeline-day task-time-tracker-has-tooltip"
-			use:instantTooltip={() => [formatTimelineDay(date)]}
-			>{formatShortTimelineDay(date)}</span
-		>
+		<span class="timeline-day">{formatTimelineDay(date)}</span>
 		{#if layout === 'one-at-a-time'}
 			<div class="layer-switch" role="group" aria-label="Show">
 				{#each LAYERS as choice (choice.layer)}

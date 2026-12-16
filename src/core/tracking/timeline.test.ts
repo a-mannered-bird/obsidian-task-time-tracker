@@ -15,7 +15,6 @@ import {
 	dragTimes,
 	drawnTimes,
 	fitRange,
-	formatShortTimelineDay,
 	formatTimelineDay,
 	gridLines,
 	initialScrollTime,
@@ -176,17 +175,8 @@ describe('sameTaskOverlaps', () => {
 })
 
 describe('formatTimelineDay', () => {
-	it('names the weekday, the day, the month and the year', () => {
-		expect(formatTimelineDay(at(9))).toBe('Monday 3rd August 2026')
-		expect(formatTimelineDay(new Date(2026, 11, 11))).toBe(
-			'Friday 11th December 2026'
-		)
-	})
-})
-
-describe('formatShortTimelineDay', () => {
-	it('leaves the year and the long names to the tooltip', () => {
-		expect(formatShortTimelineDay(new Date(2026, 11, 11))).toBe('Fri 11th Dec')
+	it('names the weekday, the day and the month, shortened', () => {
+		expect(formatTimelineDay(new Date(2026, 11, 11))).toBe('Fri 11th Dec')
 	})
 })
 

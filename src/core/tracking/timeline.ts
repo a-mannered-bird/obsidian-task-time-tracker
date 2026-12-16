@@ -980,13 +980,8 @@ export function describeClockAdded(name: string, times: ClockTimes): string {
  * The note's day over its timeline, `Fri 11th Dec`, in Obsidian's language:
  * short, to leave the toolbar's width to its controls.
  */
-export function formatShortTimelineDay(day: Date): string {
-	return moment(day).format('ddd Do MMM')
-}
-
-/** The same in full, `Friday 11th December 2026`, for its tooltip. */
 export function formatTimelineDay(day: Date): string {
-	return moment(day).format('dddd Do MMMM YYYY')
+	return moment(day).format('ddd Do MMM')
 }
 
 export function formatTimeOfDay(date: Date): string {

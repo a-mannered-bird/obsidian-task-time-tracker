@@ -6,7 +6,7 @@ The Timeline tab shows the day as a calendar: one block per clock line, from mid
 
 ## Reading the timeline
 
-- The day's **date** heads the timeline, beside the layout and zoom buttons, and stays there as you scroll. Hover it for the full date.
+- The day's **date** heads the timeline, beside the layout and zoom buttons, and stays there as you scroll.
 - Each **block** is one clock: the task's tag icon and name, then its times and duration, shortened as the block gets smaller. Hover a block for the full text. A clock too short to draw is a thin line in its color.
 - Blocks take the **task's color** (set in [Manage tasks](task-management.md)), or the color of its first tag that has one, or the theme's accent color.
 - Clocks of **different tasks** running at the same time sit side by side. Two clocks of the **same task** overlapping get a warning outline, since the time would count twice.
