@@ -60,7 +60,7 @@ The icon inside the ring is a button that changes the [icon](task-management.md#
 
 ### Speed
 
-A goal whose results add up (cards, pages, km: its **Total shows** is "Sum of results", see [How results combine](#how-results-combine)) shows its speed beside its values, after a gauge icon, when you hover or tap its card, once it has a result and time tracked on its task: `60/h` for 60 cards in an hour. It is always per hour, so one day compares with the next, and it keeps changing while the task's clock runs. Goals that are already a level or a rate (a pace in `min/km`, a weight, a mood), time goals and yes/no goals have none.
+A goal whose results add up (cards, pages, km: its **Total shows** is "Sum of results", see [How results combine](#how-results-combine)) shows its speed beside its values when you hover or tap its card, once it has a result and time tracked on its task: `60/h` for 60 cards in an hour. It is always per hour, so one day compares with the next, and it keeps changing while the task's clock runs. Goals that are already a level or a rate (a pace in `min/km`, a weight, a mood), time goals and yes/no goals have none.
 
 Hover or tap the speed to see where it comes from and how it compares with your last 30 days, split by how you spent them:
 

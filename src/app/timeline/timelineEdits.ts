@@ -27,7 +27,7 @@ import type {
 import type TaskTimeTracker from 'main'
 import { noteIo, readTaskNote, stopContext, wrote } from 'app/vault/target'
 import { pickNoteTask } from 'app/vault/notePicker'
-import { showUndoNotice } from 'app/vault/editHistory'
+import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
 
 /**
  * Write new times to one clock line, found by what it held when the
@@ -37,14 +37,16 @@ export function retimeClockLine(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	key: ClockKey,
-	times: ClockTimes
+	times: ClockTimes,
+	{ notify = true }: { notify?: boolean } = {}
 ): Promise<boolean> {
 	return rewriteWithUndo(
 		plugin,
 		file,
 		(content, day) => retimeClock(content, day, key, times),
 		({ after }) =>
-			describeRetime(key, times, stopContext(plugin, file.path, after))
+			describeRetime(key, times, stopContext(plugin, file.path, after)),
+		notify
 	)
 }
 
@@ -68,21 +70,25 @@ export function finishClockLine(
 }
 
 /**
- * Rewrite the note, then offer to take it back. True when the note holds
- * the change.
+ * Rewrite the note, then offer to take it back (`notify` false: the change
+ * is still undoable but shows no notice, as for a block the user dragged
+ * and sees move). True when the note holds the change.
  */
 export async function rewriteWithUndo(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	transform: (content: string, day: Date) => string | null,
-	describe: (write: NoteWrite) => string
+	describe: (write: NoteWrite) => string,
+	notify = true
 ): Promise<boolean> {
 	const edit = plugin.history.begin()
 	const recorder = recordWrites(noteIo(plugin, file, edit))
 	const outcome = await rewriteNote(recorder.io, transform)
 	const write = recorder.written()
 	if (!wrote(outcome) || !write) return outcome === 'unchanged'
-	showUndoNotice(plugin, edit, describe(write))
+	const message = describe(write)
+	if (notify) showUndoNotice(plugin, edit, message)
+	else commitSilently(plugin, edit, message)
 	return true
 }
 
@@ -107,7 +113,7 @@ export async function addClockLine(
 
 /**
  * Give the task a clock with these times (adding the task to the note when
- * it is new), with Undo. True when the clock was written.
+ * it is new). True when the clock was written.
  */
 export function addClockTo(
 	plugin: TaskTimeTracker,
@@ -153,7 +159,7 @@ export async function duplicateClockLine(
 	)
 }
 
-/** Add a clock, then offer to take it (and the task line it added) back. */
+/** Add a clock, silently: Undo takes it (and the task line it added) back. */
 function writeNewClock(
 	plugin: TaskTimeTracker,
 	file: TFile,
@@ -165,7 +171,27 @@ function writeNewClock(
 		plugin,
 		file,
 		(content, day) => addClock(content, day, target, times),
-		() => message
+		() => message,
+		false
+	)
+}
+
+/**
+ * Copy the clock `key` to `times` under its own task, without asking. True
+ * when the copy was written.
+ */
+export function copyClockLine(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	key: ClockKey & FinishedClockTimes,
+	times: FinishedClockTimes
+): Promise<boolean> {
+	return writeNewClock(
+		plugin,
+		file,
+		{ name: key.taskName, tags: [] },
+		times,
+		describeClockDuplicated(key, key.taskName, times)
 	)
 }
 
@@ -207,6 +233,6 @@ export async function moveClockLine(
 		(content, day) => moveClock(content, day, key, picked)
 	)
 	if (!wrote(outcome)) return false
-	showUndoNotice(plugin, edit, describeClockMoved(key, picked.name))
+	commitSilently(plugin, edit, describeClockMoved(key, picked.name))
 	return true
 }

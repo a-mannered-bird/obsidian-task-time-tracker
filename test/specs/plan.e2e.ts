@@ -5,7 +5,7 @@ import { Key } from 'webdriverio'
 import { TEST_IDS } from '../../src/app/kit/testIds'
 import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
-import { clickNoticeButton, noticeWith } from './support/notices'
+import { noticeWith } from './support/notices'
 import { typeTime } from './support/timePrompt'
 import { resetVault } from './support/vault'
 
@@ -229,7 +229,10 @@ describe('planning the day', function () {
 			PLANNED.replace('- [ ] Walk', '- [ ] Walk\n      plan: 11:45 - 12:30')
 		)
 
-		await clickNoticeButton(noticeWith('Planned "Walk" 11:45–12:30'), 'Undo')
+		// No notice: the command takes it back.
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:undo-tracking-change'
+		)
 		await expect(labelled(MORNING)).toBeDisplayed()
 		assert.strictEqual(await waitForChange(added), PLANNED)
 	})
@@ -493,7 +496,10 @@ describe('planning the day', function () {
 		)
 		await expectNotScheduled([INVOICES, SKETCH])
 
-		await clickNoticeButton(noticeWith('Planned "Letters" 11:45–12:30'), 'Undo')
+		// No notice: the command takes it back.
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:undo-tracking-change'
+		)
 		await expectNotScheduled([LETTERS, INVOICES, SKETCH])
 		assert.strictEqual(await waitForChange(planned, path), UNPLANNED)
 	})

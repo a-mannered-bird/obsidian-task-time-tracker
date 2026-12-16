@@ -18,6 +18,7 @@ import type { BlockAction, LaneKind } from './laneKind'
 import {
 	addClockLine,
 	deleteClockLine,
+	copyClockLine,
 	duplicateClockLine,
 	moveClockLine,
 	retimeClockLine,
@@ -39,11 +40,11 @@ export function clockLane(plugin: TaskTimeTracker, log: DailyLog): LaneKind {
 		emptyHint: Platform.isMobile
 			? 'Tap to add a clock, or hold and drag to draw one'
 			: 'Click to add a clock, or drag to draw one',
-		retime: (key, times) => retimeClockLine(plugin, file, key, times),
+		retime: (key, times) => retimeClockLine(plugin, file, key, times, { notify: false }),
 		add: (times) => addClockLine(plugin, file, times),
 		afterAdd: (times) => askFirstDay(plugin, log, times),
-		duplicate: async (source, times) => {
-			await duplicateClockLine(plugin, file, source, times)
+		copy: async (source, times) => {
+			await copyClockLine(plugin, file, source, times)
 		},
 		actions: (block, key, blocks, retime) => {
 			const entries: Record<ClockAction, BlockAction> = {

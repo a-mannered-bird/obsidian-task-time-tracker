@@ -303,9 +303,9 @@ describe('timeline tab', function () {
 		// The block got a new id from its new start; the focus followed it.
 		await expect(block('Task A, 09:15 to 09:45')).toBeFocused()
 
-		await clickNoticeButton(
-			noticeWith('"Task A" 09:00–09:30 → 09:15–09:45'),
-			'Undo'
+		// A move shows no notice; the command takes it back.
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:undo-tracking-change'
 		)
 		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
 		assert.strictEqual(await waitForChange(moved), before)
@@ -346,9 +346,9 @@ describe('timeline tab', function () {
 			].join('\n')
 		)
 
-		await clickNoticeButton(
-			noticeWith('"Lunch" 12:10–12:20 → 12:00–12:10'),
-			'Undo'
+		// A move shows no notice; the command takes it back.
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:undo-tracking-change'
 		)
 		await expect(block('Lunch, 12:10 to 12:20')).toBeDisplayed()
 		assert.strictEqual(await waitForChange(moved), before)
@@ -548,7 +548,10 @@ describe('timeline tab', function () {
 		)
 
 		// Undo takes the task line it added away with the clock.
-		await clickNoticeButton(noticeWith('Added "Retro" 10:00–10:30'), 'Undo')
+		// No notice: the command takes it back.
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:undo-tracking-change'
+		)
 		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
 		assert.strictEqual(await waitForChange(added), before)
 	})
@@ -1031,9 +1034,9 @@ describe('timeline tab', function () {
 			before.replace('- [ ] Email', '- [ ] Email\n      clock: 09:00 - 09:30')
 		)
 
-		await clickNoticeButton(
-			noticeWith('Duplicated "Task A" 09:00–09:30 as "Email"'),
-			'Undo'
+		// No notice: the command takes it back.
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:undo-tracking-change'
 		)
 		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
 		assert.strictEqual(await waitForChange(duplicated), before)
@@ -1061,9 +1064,9 @@ describe('timeline tab', function () {
 				.replace('- [ ] Email', `- [ ] Email\n${clock}`)
 		)
 
-		await clickNoticeButton(
-			noticeWith('Moved "Task A" 09:00–09:30 to "Email"'),
-			'Undo'
+		// No notice: the command takes it back.
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:undo-tracking-change'
 		)
 		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
 		assert.strictEqual(await waitForChange(migrated), before)
@@ -1148,46 +1151,30 @@ describe('timeline tab', function () {
 		await browser.action('key').up(Key.Alt).perform()
 	}
 
-	it('duplicates a block dragged with Alt where it is dropped, then undoes it', async function () {
+	it('copies a block dragged with Alt under its own task, then undoes it', async function () {
 		await openTimeline()
 		const before = await obsidianPage.read(NOTE)
 
-		// 64 px is 64 minutes: the copy snaps to 10:00 although Alt is held.
+		// 64 px is 64 minutes: the copy snaps to 10:00 although Alt is held,
+		// and no picker asks for a task.
 		await altDrag('Task A, 09:00 to 09:30', 64)
-		await pickTask('Duplicate 10:00–10:30 as…', 'Email', 'Email')
-
-		await expect(block('Email, 10:00 to 10:30')).toBeDisplayed()
-		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
-		const duplicated = await waitForChange(before)
-		assert.strictEqual(
-			duplicated,
-			before.replace('- [ ] Email', '- [ ] Email\n      clock: 10:00 - 10:30')
-		)
-
-		await clickNoticeButton(
-			noticeWith('Duplicated "Task A" 09:00–09:30 as "Email" 10:00–10:30'),
-			'Undo'
-		)
-		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
-		assert.strictEqual(await waitForChange(duplicated), before)
-	})
-
-	it('duplicates a block dragged with Alt to a later time of its own task', async function () {
-		await openTimeline()
-		const before = await obsidianPage.read(NOTE)
-
-		await altDrag('Task A, 09:00 to 09:30', 60)
-		await pickTask('Duplicate 10:00–10:30 as…', 'Task A', 'Task A')
 
 		await expect(block('Task A, 10:00 to 10:30')).toBeDisplayed()
 		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
+		const copied = await waitForChange(before)
 		assert.strictEqual(
-			await waitForChange(before),
+			copied,
 			before.replace(
 				'clock: 09:00 - 09:30',
 				'clock: 09:00 - 09:30\n      clock: 10:00 - 10:30'
 			)
 		)
+
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:undo-tracking-change'
+		)
+		await expect(block('Task A, 09:00 to 09:30')).toBeDisplayed()
+		assert.strictEqual(await waitForChange(copied), before)
 	})
 
 	it('moves a block and resizes its end with the pointer', async function () {

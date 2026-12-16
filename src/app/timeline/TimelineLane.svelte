@@ -92,7 +92,7 @@
 
 	/** Where the block being dragged would land. */
 	let ghost = $state<{ id: string; times: ClockTimes } | null>(null)
-	/** Where the copy of a block would land, shown until its task is picked. */
+	/** Where the copy of a block would land, shown until it is written. */
 	let copyGhost = $state<{ id: string; times: FinishedClockTimes } | null>(null)
 	/** A new block drawn over empty space, shown until its task is picked. */
 	let drawn = $state<FinishedClockTimes | null>(null)
@@ -100,7 +100,7 @@
 	let clickSlot = $state<FinishedClockTimes | null>(null)
 	/** The mouse over empty space, replayed when the canvas scrolls under it. */
 	let hover: PointerEvent | null = null
-	/** The task picker is open for the drawn block or the dropped copy. */
+	/** The task picker is open, or the dropped copy is being written. */
 	let picking = false
 	let focusAfterReload: string | null = null
 	let element = $state<HTMLElement>()
@@ -202,7 +202,7 @@
 						: dragBlock(block, edge, deltaMs, event),
 				onrelease: ({ dragged, held, event }) => {
 					if (dragged && copies) {
-						if (copyGhost) void pickTaskForCopy(block, copyGhost.times)
+						if (copyGhost) void copyBlock(block, copyGhost.times)
 					} else if (dragged) {
 						const landed = ghost
 						ghost = null
@@ -335,13 +335,13 @@
 		if (added) await afterAdd?.(times)
 	}
 
-	async function pickTaskForCopy(
+	async function copyBlock(
 		block: TimelineBlock,
 		times: FinishedClockTimes
 	) {
 		picking = true
 		try {
-			await kind.duplicate({ ...keyOf(block), end: block.end }, times)
+			await kind.copy({ ...keyOf(block), end: block.end }, times)
 		} finally {
 			picking = false
 			copyGhost = null

@@ -1207,8 +1207,7 @@
 			aria-label="Speed of {cardName(card, periodLabel(card.goal.period))}"
 			use:instantTooltip={speed.details}
 		>
-			<span class="speed-icon" aria-hidden="true" use:icon={'gauge'}
-			></span>{speed.text}
+			{speed.text}
 		</span>
 	{/if}
 {/snippet}
@@ -1890,20 +1889,15 @@
 		gap: 2px;
 	}
 
-	/* As the counter's lines: a faint icon and a value. */
 	.speed {
-		display: flex;
-		align-items: center;
-		gap: 3px;
 		white-space: nowrap;
 		color: var(--text-muted);
 	}
 
-	.speed-icon {
-		display: grid;
-		place-items: center;
-		color: var(--text-faint);
-		--icon-size: 14px;
+	/* The separator of the titles; not read out. */
+	.speed::before {
+		content: '·' / '';
+		margin-inline-end: 4px;
 	}
 
 	.counter-line {

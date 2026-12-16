@@ -44,8 +44,8 @@ export type LaneKind = {
 	add: (times: FinishedClockTimes) => Promise<boolean>
 	/** What follows once they are written and shown. */
 	afterAdd?: (times: FinishedClockTimes) => Promise<void>
-	/** Ask which task gets a copy of the block at `times`, then write it. */
-	duplicate: (
+	/** Write a copy of the block at `times`, under the block's own task. */
+	copy: (
 		source: ClockKey & FinishedClockTimes,
 		times: FinishedClockTimes
 	) => Promise<void>

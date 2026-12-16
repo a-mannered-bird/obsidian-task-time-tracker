@@ -46,7 +46,8 @@ export function retimePlanLine(
 		plugin,
 		file,
 		(content, day) => retimeSlot(content, day, key, times),
-		() => describeSlotEdit(key, times)
+		() => describeSlotEdit(key, times),
+		false
 	)
 }
 
@@ -68,7 +69,7 @@ export async function addPlanLine(
 	return picked ? writeNewSlot(plugin, file, picked, times) : false
 }
 
-/** Give the task a slot then, with Undo. True when it was written. */
+/** Give the task a slot then. True when it was written. */
 export function writeNewSlot(
 	plugin: TaskTimeTracker,
 	file: TFile,
@@ -79,7 +80,8 @@ export function writeNewSlot(
 		plugin,
 		file,
 		(content, day) => addSlot(content, day, target, times),
-		() => describeSlotAdded(target.name, times)
+		() => describeSlotAdded(target.name, times),
+		false
 	)
 }
 
@@ -137,8 +139,19 @@ export async function duplicatePlanLine(
 		plugin,
 		file,
 		(content, day) => addSlot(content, day, picked, times),
-		() => describeSlotDuplicated(key, picked.name, times)
+		() => describeSlotDuplicated(key, picked.name, times),
+		false
 	)
+}
+
+/** Copy the slot `key` to `times` under its own task, without asking. */
+export function copyPlanLine(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	key: SlotKey,
+	times: Interval
+): Promise<boolean> {
+	return writeNewSlot(plugin, file, { name: key.taskName, tags: [] }, times)
 }
 
 /** Ask for another task, then move the slot `key` to it with its times. */
@@ -158,7 +171,8 @@ export async function movePlanLine(
 		plugin,
 		file,
 		(content, day) => moveSlot(content, day, key, picked),
-		() => describeSlotMoved(key, picked.name)
+		() => describeSlotMoved(key, picked.name),
+		false
 	)
 }
 
@@ -173,7 +187,8 @@ export async function splitPlanLine(
 		plugin,
 		file,
 		(content, day) => splitSlot(content, day, key, at),
-		() => describeSlotSplit(key, at)
+		() => describeSlotSplit(key, at),
+		false
 	)
 }
 

@@ -19,6 +19,7 @@ import type { BlockAction, LaneKind } from './laneKind'
 import {
 	addPlanLine,
 	deletePlanLine,
+	copyPlanLine,
 	duplicatePlanLine,
 	movePlanLine,
 	retimePlanLine,
@@ -61,8 +62,9 @@ export function planLane(
 				? retimePlanLine(plugin, file, key, { start, end })
 				: false,
 		add: (times) => addPlanLine(plugin, file, times),
-		duplicate: (source, times) =>
-			duplicatePlanLine(plugin, file, source, times),
+		copy: async (source, times) => {
+			await copyPlanLine(plugin, file, source, times)
+		},
 		actions: (block, key) => {
 			if (!isSlotKey(key)) return []
 			const { taskName } = key

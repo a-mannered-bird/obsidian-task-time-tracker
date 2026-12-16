@@ -25,7 +25,7 @@ The Timeline tab shows the day as a calendar: one block per clock line, from mid
 | To…                     | Do this                                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------- |
 | Move a clock            | Drag the block. It keeps its duration.                                                            |
-| Copy a clock            | Hold **Alt** (⌥ on macOS) and drag the block, then pick the task of the copy.                     |
+| Copy a clock            | Hold **Alt** (⌥ on macOS) and drag the block: the copy keeps its task.                          |
 | Change its start or end | Drag the top or bottom edge.                                                                      |
 | Add a clock             | Drag over empty space to draw it, or click empty space for a 30-minute clock, then pick the task. |
 | Open its menu           | Click the block, right-click it, or use its ⋯ button.                                             |
@@ -35,14 +35,14 @@ The block menu offers:
 
 - **Go to clock line**: open the note at that line.
 - **Remove end time**: make the task's latest clock run again.
-- **Duplicate as…**: copy a clock, with the same start and end, to another task or to its own, then resize the copy. Its own task comes first in the list: press **Enter** to pick it. To copy it to another time, drag the block with **Alt** held. A copy that overlaps a clock of its own task gets the warning outline until you resize it.
+- **Duplicate as…**: copy a clock, with the same start and end, to another task or to its own, then resize the copy. Its own task comes first in the list: press **Enter** to pick it. To copy it to another time under its own task, drag the block with **Alt** held, no picker. A copy that overlaps a clock of its own task gets the warning outline until you resize it.
 - **Migrate to…**: move the clock, with its start and end, to another task, when you clocked the wrong one. A running clock keeps running on the task you pick, so tasks already running are not offered.
 - **Delete clock line**: remove the clock and keep the task.
 - **Manage task**: open the task in [Manage tasks](task-management.md), where its warnings show too.
 - **Color of** the task: give it a color of its own, or go back to its tag's (**Use #work's color**).
 - **Color of** its main tag (the first one with a color, else its first one), on a tagged task: set or remove it for all the tag's tasks. A task with a color of its own keeps it, and the menu says so.
 
-Every edit is saved when you let go, and its notice has an **Undo** button (see [Undo and redo](undo-redo.md)).
+Every edit is saved when you let go. Only deleting a clock shows a notice with an **Undo** button: what you draw, move, resize, copy, migrate or split is on screen already. **Undo last tracking change** takes any edit back (see [Undo and redo](undo-redo.md)).
 
 Moving or adding a clock never moves the start or end of day: a clock left before the start or after the end gets the warning outline. The first clock added to a note works as the first task started from the [Tracker tab](tracking.md#start-and-end-of-day): on today's note, when your last day with clocks has no end of day, you are asked when it ended; then, on a day without a start of day, when the day started.
 
@@ -62,7 +62,7 @@ A drawn or clicked clock opens the task picker: today's tasks, then the tasks of
 
 A **planned slot** says when you mean to work on a task. A [goal](goals.md) says how much, a plan says when: planning a task never gives it a goal.
 
-Draw slots under **Plan** the way you draw clocks under **Tracked**: drag over empty space, or click it for a 30-minute slot, then pick the task. Slots move, resize, copy with **Alt** and snap like clocks do, with the pointer, the keyboard or a finger, and every change has an **Undo**. Where you draw decides what you get: past now, the Tracked side still adds a clock, which counts as tracked time at once.
+Draw slots under **Plan** the way you draw clocks under **Tracked**: drag over empty space, or click it for a 30-minute slot, then pick the task. Slots move, resize, copy with **Alt** and snap like clocks do, with the pointer, the keyboard or a finger, and every change can be undone. Where you draw decides what you get: past now, the Tracked side still adds a clock, which counts as tracked time at once.
 
 When you pick the task of a slot you drew, the list shows how long each one usually takes, such as `usually 45m`.
 
