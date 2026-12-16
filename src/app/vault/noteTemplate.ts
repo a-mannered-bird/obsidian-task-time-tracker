@@ -14,7 +14,12 @@ import { rewriteNote } from 'core/notes/noteRewrite'
 import { showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
 import { showUndoNotice } from './editHistory'
-import { createTrackingNote, noteIo, wrote } from './target'
+import {
+	createTrackingNote,
+	noteIo,
+	warnIfTemplateMissing,
+	wrote,
+} from './target'
 import { findTemplater, warnTemplaterSkipped } from './templater'
 
 /**
@@ -31,8 +36,12 @@ export async function applyTemplate(
 	if (!existing) return createTrackingNote(plugin, target.date)
 
 	const config = plugin.getDailyNotesConfig()
-	const templateFile = config ? findTemplateFile(app, config.template) : null
-	if (!config || !templateFile) return null
+	if (!config) return null
+	const templateFile = findTemplateFile(app, config.template)
+	if (!templateFile) {
+		warnIfTemplateMissing(plugin, config)
+		return null
+	}
 	const text = await renderTemplate(
 		plugin,
 		await readDailyNoteTemplate(app, config, target.date),

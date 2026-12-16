@@ -2,6 +2,7 @@ import { MarkdownView, type TFile } from 'obsidian'
 import {
 	carryOverCandidate,
 	createDailyNote,
+	findTemplateFile,
 	getDailyNoteDate,
 	resolveTarget,
 	type DailyNotesConfig,
@@ -13,6 +14,7 @@ import {
 	BLOCKED_NOTICE,
 	describeTrackingNotesPick,
 } from 'core/notes/noteLocation'
+import { templateNotFoundNotice } from 'core/notes/noteTemplate'
 import { TaskNote } from 'core/model/note'
 import { parseTasks } from 'core/model/parser'
 import type { Edit, HistoryNotes } from 'core/history/history'
@@ -81,6 +83,7 @@ export async function createTrackingNote(
 	// under them if the core plugin was turned off in between.
 	if (source.status !== 'ready')
 		throw new Error(plainNoticeText(BLOCKED_NOTICE))
+	warnIfTemplateMissing(plugin, source.config)
 	const file = await createDailyNote(plugin.app, source.config, date)
 	await runTemplaterOnNewNote(plugin.app, file)
 	if (!source.chosen) {
@@ -88,6 +91,15 @@ export async function createTrackingNote(
 		showNotice(describeTrackingNotesPick(file.path), NOTICE_DURATION * 2)
 	}
 	return file
+}
+
+/** Warns when a template is set but no note answers to it. */
+export function warnIfTemplateMissing(
+	plugin: TaskTimeTracker,
+	config: DailyNotesConfig
+): void {
+	if (config.template && !findTemplateFile(plugin.app, config.template))
+		showNotice(templateNotFoundNotice(config.template))
 }
 
 /** The target's file, created when this is its first write. */

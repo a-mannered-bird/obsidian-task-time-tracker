@@ -176,6 +176,10 @@ export function templateSettingTarget(
 
 export const TEMPLATE_APPLIED = `${NOTICE_ICON.add} Started today's note from your template.`
 
+export function templateNotFoundNotice(template: string): string {
+	return `${NOTICE_ICON.warning} Your template "${template}" wasn't found: the note was started without it. Check its path in the settings.`
+}
+
 export const TEMPLATER_OFF_NOTICE = `${NOTICE_ICON.warning} Your template holds Templater commands, but the Templater plugin is off: they were left as written.`
 
 /** Templater's setting that runs its commands in new notes, as its settings tab names it. */

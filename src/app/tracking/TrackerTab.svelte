@@ -818,19 +818,21 @@
 
 <!--
 	A running task's checkbox stops it as it ticks it (Done); one left running
-	asks for the time of day first, as its stop button does.
+	asks for the time of day first, as its stop button does. Unticking a task
+	that is still running only unticks it: its clock keeps running.
 -->
 {#snippet checkbox(task: Task, kind: 'idle' | 'running' | 'ongoing' = 'idle')}
 	{@const finishes = kind !== 'idle' && !task.ticked}
+	{@const stopsNow = kind === 'running' && finishes}
 	<input
 		type="checkbox"
 		class="task-list-item-checkbox"
-		use:instantTooltip={kind === 'running'
+		use:instantTooltip={stopsNow
 			? () => [controlHint(plugin, 'done')]
 			: kind === 'ongoing' && finishes
 				? () => ['Stop it at a time of day and tick it']
 				: undefined}
-		aria-label={kind === 'running'
+		aria-label={stopsNow
 			? `Done: stop and tick ${task.name}`
 			: finishes
 				? `Done: stop ${task.name} at… and tick it`
@@ -839,7 +841,7 @@
 					: `Mark ${task.name} done`}
 		checked={task.ticked}
 		onchange={(event) => {
-			if (kind === 'running') return stop([task.name], true)
+			if (stopsNow) return stop([task.name], true)
 			if (!finishes) return void setTaskTicked(plugin, task.name, !task.ticked)
 			// Ticked only once the stop is written: dismissing the prompt keeps it unticked.
 			event.currentTarget.checked = false
