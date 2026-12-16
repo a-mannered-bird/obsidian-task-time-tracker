@@ -64,6 +64,26 @@ A **planned slot** says when you mean to work on a task. A [goal](goals.md) says
 
 Draw slots under **Plan** the way you draw clocks under **Tracked**: drag over empty space, or click it for a 30-minute slot, then pick the task. Slots move, resize, copy with **Alt** and snap like clocks do, with the pointer, the keyboard or a finger, and every change has an **Undo**. Where you draw decides what you get: past now, the Tracked side still adds a clock, which counts as tracked time at once.
 
+When you pick the task of a slot you drew, the list shows how long each one usually takes, such as `usually 45m`.
+
+### Tasks not scheduled
+
+On today's note and later ones, **Not scheduled** lists the day's unticked tasks that have no slot yet, in the order of the Tracker tab, each with a suggested length. It shows with the plan and goes once every task has a slot.
+
+- **Drag a task onto the plan** to give it a slot of that length. On a touch screen, press and hold it first.
+- **Click or tap it**, or press Enter on it, to type when it starts instead.
+
+The suggested length comes from your own days:
+
+| Your task                               | What it says                  | Length of the slot       |
+| --------------------------------------- | ----------------------------- | ------------------------ |
+| Tracked on 3 days or more               | `usually 45m (30m to 1h 10m)` | The usual time           |
+| Tracked on 1 or 2 days                  | `last time 50m`               | The last time            |
+| Never tracked                           | `new`                         | 30 minutes               |
+| Has an "at least" time goal for the day | `1h 15m left of its goal · …` | What is left of the goal |
+
+The usual time is the middle one of the task's daily totals, over the last 10 days you tracked it, so one very long day does not change it much. The day you are planning does not count, nor does a day where the task's clock still runs. Once a goal is reached, the usual time is suggested again.
+
 ### The plan against your clocks
 
 - A slot **fills up** as you track its task, and gets a check mark once it is done. What counts is the task's total for the day, not when you worked: time tracked in the afternoon fills a slot of the morning. A task with several slots fills them in order.
@@ -103,4 +123,5 @@ Each device keeps its own choice.
 ## Keyboard and touch
 
 - **Keyboard:** Tab through the blocks in time order. Enter opens the block menu. ↑ / ↓ moves a block by one step, Shift+↑ / ↓ moves its end, Alt+↑ / ↓ its start. Repeated keys are saved as one edit.
-- **Touch:** a swipe scrolls. Press and hold a block to select it (its handles grow to finger size), then move or resize it. Press and hold on empty space to draw a clock, or tap it to add one. Each block has a ⋯ button for its menu.
+- **Tasks not scheduled:** Tab to one and press Enter to type when it starts. The next one is then selected.
+- **Touch:** a swipe scrolls. Press and hold a block to select it (its handles grow to finger size), then move or resize it. Press and hold on empty space to draw a clock, or tap it to add one. Each block has a ⋯ button for its menu. Press and hold a task under **Not scheduled** to drag it onto the plan, or tap it to type when it starts.

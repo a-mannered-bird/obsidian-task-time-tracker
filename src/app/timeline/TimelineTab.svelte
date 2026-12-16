@@ -7,9 +7,11 @@
 		describePlannedTotal,
 		describeTrackedTotal,
 	} from 'core/model/plannedTime'
-	import type { ClockTimes } from 'core/model/types/tasks'
+	import type { ClockTimes, FinishedClockTimes } from 'core/model/types/tasks'
+	import { startOfDay } from 'core/notes/dailyNotes'
 	import type { DayMark } from 'core/tracking/dayBoundaries'
 	import { slotBlocks } from 'core/tracking/plannedSlots'
+	import { unscheduledTasks } from 'core/tracking/suggestedLength'
 	import type {
 		TimelineLayer,
 		TimelineLayout,
@@ -18,6 +20,7 @@
 		clampZoom,
 		clocksEdge,
 		dragDayMark,
+		droppedTimes,
 		fitRange,
 		formatTimeOfDay,
 		gridLines,
@@ -45,9 +48,11 @@
 		writeDayTime,
 	} from 'app/tracking/frontmatterTime'
 	import type TaskTimeTracker from 'main'
+	import NotScheduled from './NotScheduled.svelte'
 	import TimelineLane from './TimelineLane.svelte'
 	import TimelineToolbar from './TimelineToolbar.svelte'
 	import { clockLane } from './clockLane'
+	import type { IncomingBlock } from './laneKind'
 	import { planLane } from './planLane'
 	import { PressTracker } from './pressTracker.svelte'
 	import {
@@ -93,6 +98,8 @@
 	/** What is in front when shown one at a time. */
 	// svelte-ignore state_referenced_locally -- the plugin never changes
 	let layer = $state(loadTimelineLayer(plugin.app))
+	/** Where the task dragged from the Not scheduled strip would land. */
+	let incoming = $state.raw<IncomingBlock | null>(null)
 	/** Where the start or end of day line being dragged would land. */
 	let markGhost = $state<{ mark: DayMark; at: Date } | null>(null)
 	/** A start or end of day being written, shown until the note reloads. */
@@ -133,6 +140,14 @@
 	/** Everything drawn, in start order: what the axis and the fit take in. */
 	const drawn = $derived(
 		[...shown, ...slots].sort((a, b) => a.start.valueOf() - b.start.valueOf())
+	)
+	const planInFront = $derived(
+		planShown && (timelineLayout !== 'one-at-a-time' || layer === 'plan')
+	)
+	const unscheduled = $derived(
+		log && planInFront && log.date >= startOfDay(now)
+			? unscheduledTasks(log.tasks, log.date)
+			: []
 	)
 	const plan = $derived(dayPlan(log?.tasks ?? [], now))
 	const dayStart = $derived(shownMark('start', log?.dayStart ?? null))
@@ -270,6 +285,21 @@
 	function fitsInAxis(times: ClockTimes): boolean {
 		if (!axis || times.start < axis.start) return false
 		return times.end ? times.end <= axis.end : times.start <= axis.end
+	}
+
+	/**
+	 * The times of a block of `minutes` dropped at the pointer; null away from
+	 * the part of the plan in view.
+	 */
+	function dropOnPlan(
+		event: PointerEvent,
+		minutes: number
+	): FinishedClockTimes | null {
+		const covered = toolbar?.getBoundingClientRect().bottom ?? 0
+		if (!axis || event.clientY < covered) return null
+		if (!plannedLane?.spans(event.clientX)) return null
+		const options = surface.snapOptions(event, slots, null)
+		return droppedTimes(timeAt(event.clientY), minutes, options, axis.end)
 	}
 
 	function issuesOf(block: TimelineBlock) {
@@ -707,7 +737,20 @@
 		onfit={() => void fit()}
 		bind:element={toolbar}
 		bind:height={toolbarPx}
-	/>
+	>
+		{#if unscheduled.length > 0}
+			<NotScheduled
+				{plugin}
+				{log}
+				tasks={unscheduled}
+				{now}
+				{presses}
+				dropTimes={dropOnPlan}
+				onpress={flushNudges}
+				bind:incoming
+			/>
+		{/if}
+	</TimelineToolbar>
 
 	<!-- svelte-ignore a11y_no_static_element_interactions -- background press only clears the touch selection -->
 	<div
@@ -795,7 +838,8 @@
 				issuesOf={() => []}
 				{dayMarks}
 				onmark={(mark, at) => void writeMark(mark, at)}
-				behind={timelineLayout === 'one-at-a-time' && layer !== 'plan'}
+				{incoming}
+				behind={!planInFront}
 				left="var(--gutter)"
 				width={widths.plan}
 			/>

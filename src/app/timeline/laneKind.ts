@@ -14,6 +14,9 @@ export type BlockAction = {
 	run: () => void
 }
 
+/** A task dragged onto a lane, and the block it would make there. */
+export type IncomingBlock = { taskName: string; times: FinishedClockTimes }
+
 /**
  * What a lane of the timeline holds and how its blocks are written: a lane
  * only knows how to show, draw and drag them.

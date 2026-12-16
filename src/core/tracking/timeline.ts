@@ -802,6 +802,25 @@ export function clickedTimes(
 }
 
 /**
+ * The times of a block of a known length dropped with its start at the
+ * pointer: snapped like a moved one, and kept before `until`, the end of the
+ * timeline.
+ */
+export function droppedTimes(
+	at: Date,
+	minutes: number,
+	options: SnapOptions,
+	until: Date
+): FinishedClockTimes {
+	const length = minutes * MINUTE
+	const end = new Date(at.valueOf() + length)
+	const times = movedTimes({ start: at, end }, 0, options)
+	return times.end <= until
+		? times
+		: { start: new Date(until.valueOf() - length), end: until }
+}
+
+/**
  * The time a click on empty space points at: the grid line above the
  * pointer, or a magnet within reach (a whole minute, Alt held).
  */

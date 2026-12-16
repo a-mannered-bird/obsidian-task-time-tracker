@@ -1,7 +1,7 @@
 import { TaskNote } from 'core/model/note'
 import { noteDayHeading } from 'core/tracking/overnight'
 import type { PickTaskRequest, TaskChoice } from 'core/tracking/toggle'
-import type { VaultPickerEntries } from 'core/tracking/taskPicker'
+import type { UsualTimes, VaultPickerEntries } from 'core/tracking/taskPicker'
 import { pickTask, type PickerNote } from 'app/kit/TaskSuggestModal'
 import type TaskTimeTracker from 'main'
 import { trackingDay } from './target'
@@ -15,7 +15,7 @@ export function pickNoteTask(
 	plugin: TaskTimeTracker,
 	path: string,
 	note: TaskNote,
-	request: PickTaskRequest
+	request: PickTaskRequest & { usualTimes?: Promise<UsualTimes> }
 ): Promise<TaskChoice | null> {
 	const { app, settings } = plugin
 	const shown = (version: TaskNote): PickerNote => ({
@@ -30,6 +30,7 @@ export function pickNoteTask(
 		watch: (update) =>
 			watchNote(plugin, path, (version) => update(shown(version))),
 		vaultEntries: request.includeVault ? loadVaultEntries(plugin) : undefined,
+		usualTimes: request.usualTimes,
 		noteHeading: noteDayHeading(trackingDay(plugin, path), new Date()),
 	})
 }

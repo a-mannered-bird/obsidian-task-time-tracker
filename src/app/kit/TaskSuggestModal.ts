@@ -20,6 +20,7 @@ import {
 	VAULT_DISPLAY_LIMIT,
 	type GroupBreak,
 	type TaskSuggestion,
+	type UsualTimes,
 	type VaultPickerEntries,
 } from 'core/tracking/taskPicker'
 import { prepareWordSearch } from 'core/model/wordSearch'
@@ -58,6 +59,11 @@ type Options = {
 	 * text).
 	 */
 	vaultEntries?: Promise<VaultPickerEntries>
+	/**
+	 * How long each task usually takes, shown on its row once known; left out
+	 * of the pickers where it says nothing.
+	 */
+	usualTimes?: Promise<UsualTimes>
 	/** Heading over the note's tasks: `Today`, or the note's day. */
 	noteHeading: string
 }
@@ -83,6 +89,7 @@ class TaskSuggestModal extends FuzzySuggestModal<ModalItem> {
 	private note: PickerNote
 	/** Null while loading. */
 	private vaultEntries: VaultPickerEntries | null = null
+	private usualTimes: UsualTimes | null = null
 	private unwatch: (() => void) | null = null
 	/** The heading or separator shown above a row, by row. */
 	private breaks = new Map<ModalItem, GroupBreak>()
@@ -102,6 +109,10 @@ class TaskSuggestModal extends FuzzySuggestModal<ModalItem> {
 				this.refreshSuggestions()
 			})
 		}
+		void options.usualTimes?.then((usualTimes) => {
+			this.usualTimes = usualTimes
+			this.refreshSuggestions()
+		})
 	}
 
 	onOpen(): void {
@@ -187,7 +198,7 @@ class TaskSuggestModal extends FuzzySuggestModal<ModalItem> {
 			el.addClass('task-time-tracker-create-suggestion')
 		}
 		// Both float right, the first one created outermost.
-		const meta = suggestionMeta(item)
+		const meta = suggestionMeta(item, this.usualTimes)
 		if (meta) {
 			el.createSpan({ cls: 'task-time-tracker-suggestion-meta', text: meta })
 		}

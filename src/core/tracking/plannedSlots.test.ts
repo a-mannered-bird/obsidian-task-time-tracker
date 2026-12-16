@@ -3,6 +3,7 @@ import { plainNoticeText } from 'core/model/noticeText'
 import { parseTasks } from 'core/model/parser'
 import {
 	addSlot,
+	defaultSlotStart,
 	describeSlotDuplicated,
 	describeSlotEdit,
 	moveSlot,
@@ -207,5 +208,33 @@ describe('the notices of the plan', () => {
 		expect(plainNoticeText(describeSlotDuplicated(key, 'Email', times))).toBe(
 			'➕ Duplicated the planned slot of "Report" 09:00–10:30 as "Email" 11:00–12:30'
 		)
+	})
+})
+
+describe('defaultSlotStart', () => {
+	const planned = parseTasks(
+		['- [ ] Report', '      plan: 14:00 - 15:02'],
+		NOTE_DAY
+	)
+
+	it('follows the last slot of the day, on five minutes', () => {
+		expect(defaultSlotStart(planned, NOTE_DAY, at(8), at(10))).toEqual(
+			at(15, 5)
+		)
+	})
+
+	it('never opens before now on the day itself', () => {
+		expect(defaultSlotStart(planned, NOTE_DAY, at(8), at(16, 11))).toEqual(
+			at(16, 15)
+		)
+		expect(defaultSlotStart([], NOTE_DAY, at(8), at(23, 58))).toEqual(
+			at(23, 58)
+		)
+	})
+
+	it('opens a later day at its start, else at 09:00', () => {
+		const before = new Date(2026, 7, 2, 20)
+		expect(defaultSlotStart([], NOTE_DAY, at(7, 30), before)).toEqual(at(7, 30))
+		expect(defaultSlotStart([], NOTE_DAY, null, before)).toEqual(at(9))
 	})
 })

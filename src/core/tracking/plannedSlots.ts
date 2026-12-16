@@ -2,6 +2,7 @@ import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import { isRunning, TaskNote } from 'core/model/note'
 import { getMinutesBetween } from 'core/model/time'
 import type { ClockKey, Interval, SlotKey, Task } from 'core/model/types/tasks'
+import { isSameDay } from 'core/notes/dailyNotes'
 import {
 	formatRange,
 	formatTimeOfDay,
@@ -127,6 +128,31 @@ function planOn(note: TaskNote, target: ClockTarget, times: Interval): void {
 		note.findTask(target.name) ??
 		note.insertTask(target.name, target.tags, target.goals)
 	note.addSlot(task, times)
+}
+
+/** Where the first slot of a later day starts when nothing says otherwise. */
+const DAY_START_HOUR = 9
+const FIVE_MINUTES = 5 * 60 * 1000
+
+/**
+ * The start the prompt of a slot's time opens on: after the last slot of
+ * the day, and never before now, on five minutes. On a later day without a
+ * slot, its start of day or 09:00.
+ */
+export function defaultSlotStart(
+	tasks: Task[],
+	day: Date,
+	dayStart: Date | null,
+	now: Date
+): Date {
+	const opening = new Date(day)
+	opening.setHours(DAY_START_HOUR, 0, 0, 0)
+	const earliest = isSameDay(day, now) ? now : (dayStart ?? opening)
+	const ends = tasks.flatMap((task) => task.slots.map((slot) => slot.end))
+	const latest = Math.max(...[earliest, ...ends].map((date) => date.valueOf()))
+	const at = new Date(Math.ceil(latest / FIVE_MINUTES) * FIVE_MINUTES)
+	// Past midnight, the time of day would mean this day's early hours.
+	return isSameDay(at, day) ? at : earliest
 }
 
 /** From this length on, a slot is cut on a multiple of five minutes. */

@@ -8,6 +8,7 @@ import {
 	selectionAfter,
 	sortForPicker,
 	suggestionChoice,
+	suggestionMeta,
 	suggestionTags,
 	taskQueryMatch,
 	taskSuggestions,
@@ -409,6 +410,26 @@ describe('selectionAfter', () => {
 
 	it('gives null once the highlighted row is gone', () => {
 		expect(selectionAfter([...rows, loading], rows.length, rows)).toBe(null)
+	})
+})
+
+describe('suggestionMeta', () => {
+	const found = { match: null, matchedTags: [] }
+	const running = tasks.find((task) => task.name === 'Running now')!
+	const usualTimes = (name: string) =>
+		name === 'Never tracked' ? null : 'usually 45m'
+
+	it('puts the usual time before what the row says already, when asked for', () => {
+		const row = { kind: 'note' as const, task: running, ...found }
+		expect(suggestionMeta(row)).toBe('running')
+		expect(suggestionMeta(row, usualTimes)).toBe('usually 45m · running')
+	})
+
+	it('says nothing of a time unknown', () => {
+		const task = { ...tasks[1]!, name: 'Never tracked' }
+		expect(suggestionMeta({ kind: 'note', task, ...found }, usualTimes)).toBe(
+			null
+		)
 	})
 })
 

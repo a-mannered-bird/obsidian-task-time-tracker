@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Menu } from 'obsidian'
+	import type { Snippet } from 'svelte'
 	import { formatTimelineDay, ZOOM_MAX, ZOOM_MIN } from 'core/tracking/timeline'
 	import {
 		TIMELINE_LAYOUT_LABELS,
@@ -27,6 +28,8 @@
 		onlayer: (layer: TimelineLayer) => void
 		onzoom: (factor: number) => void
 		onfit: () => void
+		/** Between the controls and the names of the lanes, sticking with them. */
+		children?: Snippet
 		element?: HTMLElement
 		height?: number
 	}
@@ -43,6 +46,7 @@
 		onlayer,
 		onzoom,
 		onfit,
+		children,
 		element = $bindable(),
 		height = $bindable(0),
 	}: Props = $props()
@@ -120,6 +124,7 @@
 			></button>
 		</div>
 	</div>
+	{@render children?.()}
 	{#if layout === 'side-by-side'}
 		<div class="lane-names">
 			{#each LAYERS as { layer, label } (layer)}

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Menu } from 'obsidian'
 	import { onMount, tick } from 'svelte'
-	import { taskColor } from 'core/model/chartColors'
 	import { tagIcon } from 'core/model/icons'
 	import type { TaskIssue } from 'core/index/issues'
 	import { issueLines } from 'core/manage/vaultIssues'
@@ -36,8 +35,9 @@
 	import type TaskTimeTracker from 'main'
 	import GhostBlock from './GhostBlock.svelte'
 	import LaneBlock from './LaneBlock.svelte'
+	import { blockColor } from './blockColor'
 	import { addTaskItems } from './blockMenu'
-	import type { LaneKind } from './laneKind'
+	import type { IncomingBlock, LaneKind } from './laneKind'
 	import type { PressTracker } from './pressTracker.svelte'
 	import type { TimelineSurface } from './timelineSurface'
 
@@ -60,6 +60,8 @@
 		/** How far the start and end of day may go from the empty space's menu. */
 		dayMarks: () => EmptySpaceMarks
 		onmark: (mark: DayMark, at: Date) => void
+		/** Where a task dragged in from outside the lane would land. */
+		incoming?: IncomingBlock | null
 		/** Faded behind the other lane, and out of reach. */
 		behind?: boolean
 		/** CSS lengths across the timeline. */
@@ -80,6 +82,7 @@
 		issuesOf,
 		dayMarks,
 		onmark,
+		incoming = null,
 		behind = false,
 		left,
 		width,
@@ -113,7 +116,7 @@
 	const emptyHintAt = $derived.by(() => {
 		const { axis, visible } = surface
 		if (behind || !axis || !visible) return null
-		if (drawn || clickSlot || copyGhost) return null
+		if (drawn || clickSlot || copyGhost || incoming) return null
 		const from = Math.max(visible.from.valueOf(), axis.start.valueOf())
 		const to = Math.min(visible.to.valueOf(), axis.end.valueOf())
 		if (from >= to) return null
@@ -125,13 +128,13 @@
 		return tasks.find((task) => task.name === taskName)?.tags ?? []
 	}
 
-	// Only colors chosen in settings: the stats cycle assigns colors by rank of
-	// time worked, so a block would change color while its clock is dragged.
-	function blockColor({ key: { taskName } }: TimelineBlock): string {
-		return (
-			taskColor(taskName, tagsOf(taskName), taskColors, tagMappings) ??
-			'var(--interactive-accent)'
-		)
+	function colorOf(taskName: string): string {
+		return blockColor(taskName, tagsOf(taskName), taskColors, tagMappings)
+	}
+
+	function tagIconsOf(tags: string[]): string[] {
+		const tag = tagIcon(tags, tagMappings, iconAvailable)?.id
+		return tag ? [tag] : []
 	}
 
 	function timesOf(block: TimelineBlock): ClockTimes {
@@ -146,10 +149,9 @@
 
 	/** Drawn in the block's text color: a tag's color would vanish on its block. */
 	function iconsOf(block: TimelineBlock): string[] {
-		const tag = tagIcon(block.tags, tagMappings, iconAvailable)?.id
 		return [
 			...(kind.progressOf(block)?.done ? ['lucide-circle-check'] : []),
-			...(tag ? [tag] : []),
+			...tagIconsOf(block.tags),
 		]
 	}
 
@@ -303,6 +305,12 @@
 	/** The canvas scrolled under a still mouse. */
 	export function followScroll() {
 		if (hover) updateClickSlot()
+	}
+
+	/** Whether a horizontal position on screen is over the lane. */
+	export function spans(clientX: number): boolean {
+		const rect = element?.getBoundingClientRect()
+		return Boolean(rect && clientX >= rect.left && clientX <= rect.right)
 	}
 
 	/** The block a click adds, within the timeline. */
@@ -513,7 +521,7 @@
 				times={timesOf(block)}
 				label={kind.labelOf(block)}
 				title={tooltip(block, issues)}
-				color={blockColor(block)}
+				color={colorOf(block.key.taskName)}
 				iconIds={iconsOf(block)}
 				progress={kind.progressOf(block)}
 				{issues}
@@ -540,7 +548,7 @@
 					name={block.key.taskName}
 					iconIds={iconsOf(block)}
 					times={blockLabel({ ...block, start, end: end ?? surface.now }).range}
-					color={blockColor(block)}
+					color={colorOf(block.key.taskName)}
 					top={landingTop}
 					height={surface.yOnAxis(end ?? surface.now) - landingTop}
 					left={blockLeft}
@@ -566,6 +574,18 @@
 			color="var(--interactive-accent)"
 			top={drawnTop}
 			height={surface.yOnAxis(drawn.end) - drawnTop}
+		/>
+	{/if}
+	{#if incoming}
+		{@const { taskName, times } = incoming}
+		{@const incomingTop = surface.yOnAxis(times.start)}
+		<GhostBlock
+			name={taskName}
+			iconIds={tagIconsOf(tagsOf(taskName))}
+			times="{formatTimeOfDay(times.start)}–{formatTimeOfDay(times.end)}"
+			color={colorOf(taskName)}
+			top={incomingTop}
+			height={surface.yOnAxis(times.end) - incomingTop}
 		/>
 	{/if}
 </div>

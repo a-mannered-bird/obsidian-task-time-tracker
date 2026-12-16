@@ -14,6 +14,7 @@ import {
 	dragDayMark,
 	dragTimes,
 	drawnTimes,
+	droppedTimes,
 	fitRange,
 	formatTimelineDay,
 	gridLines,
@@ -702,6 +703,30 @@ describe('drawnTimes', () => {
 			end: at(24),
 		})
 		expect(drawnTimes(at(24), at(24, 30), grid, until)).toBeNull()
+	})
+})
+
+describe('droppedTimes', () => {
+	it('snaps the start dropped and keeps the length', () => {
+		expect(droppedTimes(at(9, 8), 47, grid, until)).toEqual({
+			start: at(9, 15),
+			end: at(10, 2),
+		})
+	})
+
+	it('snaps its end to a magnet within reach', () => {
+		const options = { ...grid, magnets: [at(10)], magnetMs: minutes(5) }
+		expect(droppedTimes(at(9, 12), 50, options, until)).toEqual({
+			start: at(9, 10),
+			end: at(10),
+		})
+	})
+
+	it('stays before the end of the timeline', () => {
+		const start = new Date(until.valueOf() - minutes(60))
+		expect(
+			droppedTimes(new Date(until.valueOf() - minutes(15)), 60, grid, until)
+		).toEqual({ start, end: until })
 	})
 })
 

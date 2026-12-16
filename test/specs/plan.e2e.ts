@@ -50,7 +50,7 @@ async function openPlan(content = PLANNED, path = NOTE) {
 	await obsidianPage.write(path, content)
 	await browser.executeObsidian(async ({ plugins }, path) => {
 		const plugin = plugins.obsidianTaskTimeTracker
-		const top = new Date(2026, 7, 3, 8).valueOf()
+		const top = new Date(`${path.replace('.md', '')}T08:00:00`).valueOf()
 		plugin.settings.timelineViews = { [path]: { zoom: 60, top } }
 		await plugin.saveSettings()
 	}, path)
@@ -106,6 +106,79 @@ async function chooseLayout(from: string, to: string) {
 	await expect(
 		browser.$(`button[aria-label="Timeline layout: ${to}"]`)
 	).toBeDisplayed()
+}
+
+const strip = () => browser.$('section*=Not scheduled')
+
+/** Every row of the Not scheduled strip, in order. */
+async function expectNotScheduled(rows: string[]) {
+	const list = strip().$('ul')
+	await expect(list).toHaveChildren(rows.length)
+	for (const [index, row] of rows.entries()) {
+		await expect(list.$(`li:nth-child(${index + 1}) button`)).toHaveAttribute(
+			'aria-label',
+			row
+		)
+	}
+}
+
+/**
+ * Today's note, with a slot from 09:00 and tasks to plan, after three days
+ * telling how long Letters takes and one telling Invoices'.
+ */
+const UNPLANNED = [
+	'- [ ] Report',
+	'      plan: 09:00 - 10:30',
+	'- [ ] Letters',
+	'- [x] Dishes',
+	'- [ ] Invoices',
+	'      goal: 2h',
+	'      clock: 08:00 - 08:45',
+	'- [ ] Sketch',
+	'',
+].join('\n')
+const LETTERS = 'Letters · usually 45m (30m to 1h 10m)'
+const INVOICES = 'Invoices · 1h 15m left of its goal · last time 50m'
+const SKETCH = 'Sketch · new'
+
+async function openUnplanned() {
+	const past = [
+		['- [x] Letters', '      clock: 09:00 - 09:30'],
+		['- [x] Letters', '      clock: 09:00 - 10:10'],
+		[
+			'- [x] Letters',
+			'      clock: 09:00 - 09:45',
+			'- [x] Invoices',
+			'      clock: 10:00 - 10:50',
+		],
+	]
+	for (const [index, lines] of past.entries()) {
+		await obsidianPage.write(
+			dayNote(index - past.length).path,
+			[...lines, ''].join('\n')
+		)
+	}
+	const { path } = dayNote(0)
+	await openPlan(UNPLANNED, path)
+	await expectNotScheduled([LETTERS, INVOICES, SKETCH])
+	return path
+}
+
+/** Where the plan shows the time `px` below the middle of the 09:00 slot. */
+async function planSpot(px: number) {
+	return browser.execute(
+		(lane, block, px) => {
+			const { left, width } = lane.getBoundingClientRect()
+			const rect = block.getBoundingClientRect()
+			return {
+				x: Math.round(left + width / 2),
+				y: Math.round(rect.top + rect.height / 2 + px),
+			}
+		},
+		await planLane().getElement(),
+		await labelled(MORNING).getElement(),
+		px
+	)
 }
 
 const closeView = () =>
@@ -397,5 +470,175 @@ describe('planning the day', function () {
 			'      plan: 14:00 - 15:00',
 			'',
 		])
+	})
+
+	it('plans a task dragged from the Not scheduled strip for its usual time, then undoes it', async function () {
+		const path = await openUnplanned()
+		await browser
+			.action('pointer', { parameters: { pointerType: 'mouse' } })
+			.move({ origin: labelled(LETTERS) })
+			.down()
+			// 120 px below the middle of the slot, 09:45, is 11:45.
+			.move(await planSpot(120))
+			.up()
+			.perform()
+		await expect(labelled('Planned: Letters, 11:45 to 12:30')).toBeDisplayed()
+		const planned = await waitForChange(UNPLANNED, path)
+		assert.strictEqual(
+			planned,
+			UNPLANNED.replace(
+				'- [ ] Letters',
+				'- [ ] Letters\n      plan: 11:45 - 12:30'
+			)
+		)
+		await expectNotScheduled([INVOICES, SKETCH])
+
+		await clickNoticeButton(noticeWith('Planned "Letters" 11:45–12:30'), 'Undo')
+		await expectNotScheduled([LETTERS, INVOICES, SKETCH])
+		assert.strictEqual(await waitForChange(planned, path), UNPLANNED)
+	})
+
+	it('writes nothing for a task dropped outside the plan', async function () {
+		const path = await openUnplanned()
+		const { y } = await planSpot(120)
+		const x = await browser.execute(
+			(lane) => {
+				const { left, width } = lane.getBoundingClientRect()
+				return Math.round(left + width / 2)
+			},
+			await trackedLane().getElement()
+		)
+		await browser
+			.action('pointer', { parameters: { pointerType: 'mouse' } })
+			.move({ origin: labelled(LETTERS) })
+			.down()
+			.move({ x, y })
+			.up()
+			.perform()
+		await expectNotScheduled([LETTERS, INVOICES, SKETCH])
+		assert.strictEqual(await obsidianPage.read(path), UNPLANNED)
+	})
+
+	it('plans the tasks not scheduled with the keyboard, until none is left', async function () {
+		const path = await openUnplanned()
+		const planWithKeyboard = async (row: string, time: string) => {
+			await browser.keys('Enter')
+			const modal = browser.$('.modal')
+			const name = row.split(' · ')[0]!
+			await expect(modal.$('.modal-title')).toHaveText(`When to plan ${name}?`)
+			await expect(modal.$('p')).toHaveText(row.slice(name.length + 3))
+			await typeTime(modal, time)
+			await browser.keys('Enter')
+		}
+		const first = await labelled(INVOICES).getElement()
+		await browser.execute((el) => el.focus(), first)
+		await expect(labelled(INVOICES)).toBeFocused()
+
+		await planWithKeyboard(INVOICES, '14:00')
+		await expect(labelled('Planned: Invoices, 14:00 to 15:15')).toBeExisting()
+		await expectNotScheduled([LETTERS, SKETCH])
+		await expect(labelled(SKETCH)).toBeFocused()
+		await planWithKeyboard(SKETCH, '11:00')
+		await expectNotScheduled([LETTERS])
+		await expect(labelled(LETTERS)).toBeFocused()
+		await planWithKeyboard(LETTERS, '12:00')
+		await expect(labelled('Planned: Letters, 12:00 to 12:45')).toBeDisplayed()
+		await strip().waitForExist({ reverse: true })
+		assert.strictEqual(
+			await obsidianPage.read(path),
+			UNPLANNED.replace(
+				'      clock:',
+				'      plan: 14:00 - 15:15\n      clock:'
+			)
+				.replace('- [ ] Sketch', '- [ ] Sketch\n      plan: 11:00 - 11:30')
+				.replace('- [ ] Letters', '- [ ] Letters\n      plan: 12:00 - 12:45')
+		)
+	})
+
+	it('plans the last task held with a finger, the strip going with it', async function () {
+		const { path } = dayNote(0)
+		const content = [
+			'- [ ] Report',
+			'      plan: 09:00 - 10:30',
+			'- [ ] Sketch',
+			'',
+		].join('\n')
+		await openPlan(content, path)
+		await expectNotScheduled([SKETCH])
+		await browser
+			.action('pointer', { parameters: { pointerType: 'touch' } })
+			.move({ origin: labelled(SKETCH) })
+			.down()
+			// Longer than the long press that picks the task up.
+			.pause(700)
+			.move({ ...(await planSpot(120)), duration: 100 })
+			.up()
+			.perform()
+		await expect(labelled('Planned: Sketch, 11:45 to 12:15')).toBeDisplayed()
+		assert.strictEqual(
+			await waitForChange(content, path),
+			content.replace('- [ ] Sketch', '- [ ] Sketch\n      plan: 11:45 - 12:15')
+		)
+		await strip().waitForExist({ reverse: true })
+		// The two slots alone: the outline of the drop is gone too.
+		await expect(planLane()).toHaveChildren(2)
+	})
+
+	it('asks when to plan a task that is tapped', async function () {
+		await openUnplanned()
+		await browser
+			.action('pointer', { parameters: { pointerType: 'touch' } })
+			.move({ origin: labelled(LETTERS) })
+			.down()
+			.up()
+			.perform()
+		const modal = browser.$('.modal')
+		await expect(modal.$('.modal-title')).toHaveText('When to plan Letters?')
+		await modal.$('button=Cancel').click()
+		await expectNotScheduled([LETTERS, INVOICES, SKETCH])
+	})
+
+	it('lists the tasks not scheduled with the plan only, from today on', async function () {
+		await openUnplanned()
+		await chooseLayout('Side by side', 'One at a time')
+		await browser.$('button=Tracked').click()
+		await strip().waitForExist({ reverse: true })
+		await browser.$('button=Plan').click()
+		await expectNotScheduled([LETTERS, INVOICES, SKETCH])
+		await chooseLayout('One at a time', 'Tracked only')
+		await strip().waitForExist({ reverse: true })
+		await chooseLayout('Tracked only', 'Side by side')
+
+		const tomorrow = dayNote(1)
+		await openPlan('- [ ] Letters\n', tomorrow.path)
+		await expectNotScheduled([LETTERS])
+		// Walk has no slot there either, but that day is over.
+		await openPlan()
+		await expect(labelled(MORNING)).toBeDisplayed()
+		await strip().waitForExist({ reverse: true })
+	})
+
+	it('shows the usual time of each task when picking one for a drawn slot', async function () {
+		await openUnplanned()
+		await browser
+			.action('pointer', { parameters: { pointerType: 'mouse' } })
+			.move(await planSpot(120))
+			.down()
+			.move({ origin: 'pointer', y: 45 })
+			.up()
+			.perform()
+		const picker = browser.$('.prompt')
+		await expect(picker.$('input')).toHaveAttribute(
+			'placeholder',
+			'Task to plan 11:45–12:30'
+		)
+		const meta = (name: string) =>
+			picker
+				.$(`.suggestion-item*=${name}`)
+				.$('.task-time-tracker-suggestion-meta')
+		await expect(meta('Letters')).toHaveText('usually 45m')
+		await expect(meta('Invoices')).toHaveText('last time 50m')
+		await browser.keys('Escape')
+		await picker.waitForExist({ reverse: true })
 	})
 })

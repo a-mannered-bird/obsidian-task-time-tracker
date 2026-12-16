@@ -1,7 +1,10 @@
 import { type TFile } from 'obsidian'
-import type { Interval, SlotKey } from 'core/model/types/tasks'
+import { addMinutes, formatHoursMinutes } from 'core/model/time'
+import type { Interval, SlotKey, Task } from 'core/model/types/tasks'
+import type { DailyLog } from 'core/notes/dailyLogs'
 import {
 	addSlot,
+	defaultSlotStart,
 	describeSlotAdded,
 	describeSlotDeleted,
 	describeSlotDuplicated,
@@ -13,11 +16,20 @@ import {
 	retimeSlot,
 	splitSlot,
 } from 'core/tracking/plannedSlots'
-import { formatRange } from 'core/tracking/timeline'
-import type { TaskChoice } from 'core/tracking/toggle'
+import {
+	describeSuggestedLength,
+	describeUsualTime,
+	taskHistories,
+	type SuggestedLength,
+} from 'core/tracking/suggestedLength'
+import type { UsualTimes } from 'core/tracking/taskPicker'
+import { formatRange, type ClockTarget } from 'core/tracking/timeline'
+import { taskChoice, type TaskChoice } from 'core/tracking/toggle'
+import { parseToggleTime } from 'core/tracking/typedTime'
 import type TaskTimeTracker from 'main'
+import { promptTime } from 'app/kit/timePrompt'
 import { pickNoteTask } from 'app/vault/notePicker'
-import { readTaskNote } from 'app/vault/target'
+import { readTaskNote, trackingDay } from 'app/vault/target'
 import { rewriteWithUndo } from './timelineEdits'
 
 /**
@@ -50,15 +62,61 @@ export async function addPlanLine(
 	const picked = await pickTask(
 		plugin,
 		file,
-		`Task to plan ${formatRange(times)}`
+		`Task to plan ${formatRange(times)}`,
+		{ usualTimes: loadUsualTimes(plugin, file) }
 	)
-	if (!picked) return false
+	return picked ? writeNewSlot(plugin, file, picked, times) : false
+}
+
+/** Give the task a slot then, with Undo. True when it was written. */
+export function writeNewSlot(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	target: ClockTarget,
+	times: Interval
+): Promise<boolean> {
 	return rewriteWithUndo(
 		plugin,
 		file,
-		(content, day) => addSlot(content, day, picked, times),
-		() => describeSlotAdded(picked.name, times)
+		(content, day) => addSlot(content, day, target, times),
+		() => describeSlotAdded(target.name, times)
 	)
+}
+
+/**
+ * Ask when to plan a task not scheduled yet, then give it a slot of its
+ * suggested length. True when the slot was written.
+ */
+export async function planSuggested(
+	plugin: TaskTimeTracker,
+	{ file, date, tasks, dayStart }: DailyLog,
+	task: Task,
+	length: SuggestedLength
+): Promise<boolean> {
+	const start = await promptTime(plugin.app, {
+		title: `When to plan ${task.name}?`,
+		description: describeSuggestedLength(length),
+		verb: 'Starts',
+		timeOnly: defaultSlotStart(tasks, date, dayStart, new Date()),
+		confirmText: `Plan ${formatHoursMinutes(length.minutes)}`,
+		parse: (text, now) => parseToggleTime(text, now, { day: date }),
+	})
+	if (!start) return false
+	const end = addMinutes(start, length.minutes)
+	return writeNewSlot(plugin, file, taskChoice(task), { start, end })
+}
+
+async function loadUsualTimes(
+	plugin: TaskTimeTracker,
+	file: TFile
+): Promise<UsualTimes> {
+	const { vaultTasks } = plugin
+	await vaultTasks.ensureBuilt()
+	const histories = taskHistories(
+		vaultTasks.notes(),
+		trackingDay(plugin, file.path)
+	)
+	return (name) => describeUsualTime(histories.get(name) ?? [])
 }
 
 /** Ask for a task, then give it a copy of the slot `key` at `times`. */
@@ -137,7 +195,15 @@ async function pickTask(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	placeholder: string,
-	{ first, without }: { first?: string; without?: string } = {}
+	{
+		first,
+		without,
+		usualTimes,
+	}: {
+		first?: string
+		without?: string
+		usualTimes?: Promise<UsualTimes>
+	} = {}
 ): Promise<TaskChoice | null> {
 	const note = await readTaskNote(plugin, file)
 	return pickNoteTask(plugin, file.path, note, {
@@ -145,5 +211,6 @@ async function pickTask(
 		first,
 		placeholder,
 		includeVault: true,
+		usualTimes,
 	})
 }

@@ -587,10 +587,10 @@ Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
 
 Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
 
-- [ ] Core: the suggested length (goal left, median of the last 10 tracked days, last time, 30 minutes) and its text. Unit tests.
-- [ ] The Not scheduled strip, its tasks dragged onto the plan, with a way to do it by keyboard and touch.
-- [ ] The usual time beside each task in the picker of a slot drawn by hand.
-- [ ] E2E, guide, screenshots.
+- [x] Core: the suggested length (goal left, median of the last 10 tracked days, last time, 30 minutes) and its text. Unit tests. (2026-12-16: `core/tracking/suggestedLength.ts`, over the vault index. A day whose clock still runs is left out, its total being unknown; a goal already reached gives way to the history. The length is not rounded to 5 minutes, so the slot is as long as the text says.)
+- [x] The Not scheduled strip, its tasks dragged onto the plan, with a way to do it by keyboard and touch. (2026-12-16: `NotScheduled.svelte`, one line per task, sticking with the toolbar, about three shown before it scrolls. Enter, a click or a tap asks for the start, opening after the last slot or now; a finger drags after a long press. Shown by the note's date, so not on yesterday's note past midnight. The interruption task is never listed.)
+- [x] The usual time beside each task in the picker of a slot drawn by hand. (2026-12-16: without its range, and not in the pickers of Duplicate as… and Migrate to…, whose slot has its length.)
+- [x] E2E, guide, screenshots. (2026-12-16: in `plan.e2e.ts`.)
 
 ## Phase 46: Plan my day and Replan
 
