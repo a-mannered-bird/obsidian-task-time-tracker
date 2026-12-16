@@ -166,6 +166,86 @@ describe('task notes', function () {
 		assert.strictEqual(await button('Edit note on Run').isExisting(), false)
 	})
 
+	it("completes a line from the task's other notes", async function () {
+		await obsidianPage.write(
+			dayNote(-2).path,
+			'- [x] Run\n      note: Good pace, no pain\n'
+		)
+		await obsidianPage.write(
+			dayNote(-1).path,
+			[
+				'- [x] Run',
+				'      note: Good session',
+				'- [x] Read',
+				'      note: Good book',
+				'',
+			].join('\n')
+		)
+		const content = await writeToday(['- [ ] Run'])
+		await openTracker()
+
+		await chooseFromRowMenu('Run', 'Add note')
+		const modal = await modalTitled('Note on Run')
+		const field = modal.$('textarea')
+		await expect(field).toBeFocused()
+		const list = browser.$(
+			'[role="listbox"][aria-label="Lines of other notes"]'
+		)
+		// The notes are read in the background: typed again until they are.
+		await browser.waitUntil(
+			async () => {
+				await field.setValue('')
+				await browser.keys([...'goo'])
+				return list.isDisplayed()
+			},
+			{ timeoutMsg: 'no line was offered' }
+		)
+		// The latest note's line first, the other task's left out.
+		await expect(list).toHaveChildren(2)
+		const option = (n: number) => list.$(`[role="option"]:nth-child(${n})`)
+		await expect(option(1)).toHaveText('Good session')
+		await expect(option(2)).toHaveText('Good pace, no pain')
+		const match = option(1).$('span')
+		await expect(match).toHaveText('Goo')
+		const matchWeight = await match.getCSSProperty('font-weight')
+		const rowWeight = await option(1).getCSSProperty('font-weight')
+		assert.ok(Number(matchWeight.value) > Number(rowWeight.value))
+
+		// None is chosen yet, so Enter breaks the line.
+		await browser.keys('Enter')
+		await expect(field).toHaveValue('goo\n', { trim: false })
+		assert.strictEqual(await list.isDisplayed(), false)
+
+		await browser.keys([...'goo'])
+		await expect(option(1)).toHaveAttribute('aria-selected', 'false')
+		await browser.keys('ArrowDown')
+		await expect(option(1)).toHaveAttribute('aria-selected', 'true')
+		await browser.keys('ArrowDown')
+		await expect(option(2)).toHaveAttribute('aria-selected', 'true')
+		await browser.keys('Enter')
+		await expect(field).toHaveValue('goo\nGood pace, no pain')
+		assert.strictEqual(await list.isDisplayed(), false)
+
+		// Tab takes the first one; the line already in the note is left out.
+		await browser.keys('Enter')
+		await browser.keys([...'good'])
+		await expect(list).toHaveChildren(1)
+		await browser.keys('Tab')
+		await expect(field).toHaveValue('goo\nGood pace, no pain\nGood session')
+		await modal.$('button=Save').click()
+
+		assert.strictEqual(
+			await waitForChange(content),
+			[
+				'- [ ] Run',
+				'      note: goo',
+				'      note: Good pace, no pain',
+				'      note: Good session',
+				'',
+			].join('\n')
+		)
+	})
+
 	it('offers Add note on the notice of a finished task', async function () {
 		await obsidianPage.write('Race plan.md', '# Race plan\n')
 		let content = await writeToday([

@@ -2,8 +2,21 @@ import {
 	completeLink,
 	openLinkQuery,
 	rankLinkTargets,
+	type Suggestion,
 } from 'core/model/noteField'
-import { ButtonComponent, Modal, Scope, Setting, type App } from 'obsidian'
+import {
+	completeLine,
+	openLine,
+	rankNoteLines,
+} from 'core/model/noteLineSuggest'
+import {
+	ButtonComponent,
+	Modal,
+	renderMatches,
+	Scope,
+	Setting,
+	type App,
+} from 'obsidian'
 import { focusInput } from 'app/kit/focusInput'
 import { addCheckboxRow, type PromptCheckbox } from 'app/kit/TextPromptModal'
 
@@ -17,13 +30,26 @@ type Options = {
 	text: string | null
 	/** Where links typed in the note are resolved from. */
 	sourcePath: string
+	/** Lines of the task's other notes, offered for the one being typed. */
+	otherLines: Promise<string[]>
 	alwaysAsk: PromptCheckbox
 	/** A second box by the buttons, End day's way out of its round. */
 	checkbox?: PromptCheckbox
 }
 
+/** Keys moving the caret away from what the list completes. */
+const CARET_KEYS = [
+	'ArrowLeft',
+	'ArrowRight',
+	'Home',
+	'End',
+	'PageUp',
+	'PageDown',
+]
+
 /**
- * Ask for a task's note, several lines, `[[` completing a vault note's link.
+ * Ask for a task's note, several lines, `[[` completing a vault note's link
+ * and each line completed from the task's other notes.
  * Resolves with the text to save, a deletion, or null when dismissed.
  */
 export function promptNoteField(
@@ -39,10 +65,14 @@ class NoteFieldModal extends Modal {
 	private answered = false
 	private field!: HTMLTextAreaElement
 	private listEl!: HTMLElement
-	private suggestions: string[] = []
-	private selected = 0
-	/** Escape closed the list: it stays closed until the next key. */
-	private dismissed = false
+	private suggestions: Suggestion[] = []
+	private kind: 'link' | 'line' = 'link'
+	/**
+	 * Null while no line is chosen: a list of lines opens by itself, so it
+	 * must not take the Enter of someone writing something else.
+	 */
+	private selected: number | null = null
+	private otherLines: string[] = []
 	/**
 	 * On top of the modal's while the list shows, so that Escape closes the
 	 * list rather than the modal, as in Obsidian's own suggestions.
@@ -72,19 +102,24 @@ class NoteFieldModal extends Modal {
 			},
 		})
 		this.field.value = text ?? ''
-		this.field.addEventListener('input', () => this.refreshSuggestions())
-		this.field.addEventListener('click', () => this.refreshSuggestions())
+		this.field.addEventListener('input', () =>
+			this.refreshSuggestions({ typing: true })
+		)
+		this.field.addEventListener('click', () =>
+			this.refreshSuggestions({ typing: false })
+		)
+		this.field.addEventListener('blur', () => this.closeList())
+		void this.options.otherLines.then((lines) => (this.otherLines = lines))
 		this.field.addEventListener('keydown', (event) => this.onKey(event))
 		// Floating over the modal, as Obsidian's own suggestions do: inside
 		// it, the list would push the rows below it down.
 		this.listEl = this.contentEl.doc.body.createDiv({
 			cls: ['suggestion-container', 'task-time-tracker-note-links'],
-			attr: { role: 'listbox', 'aria-label': 'Notes to link' },
+			attr: { role: 'listbox' },
 		})
 		this.listEl.hide()
 		this.listScope.register([], 'Escape', () => {
-			this.dismissed = true
-			this.refreshSuggestions()
+			this.closeList()
 			return false
 		})
 		focusInput(this.field, { select: false })
@@ -121,7 +156,6 @@ class NoteFieldModal extends Modal {
 	}
 
 	private onKey(event: KeyboardEvent): void {
-		if (event.key !== 'Escape') this.dismissed = false
 		if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
 			event.preventDefault()
 			this.save()
@@ -129,15 +163,29 @@ class NoteFieldModal extends Modal {
 		}
 		if (this.suggestions.length === 0) return
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+			if (event.key === 'ArrowUp' && this.selected === null) {
+				this.closeList()
+				return
+			}
 			event.preventDefault()
-			const step = event.key === 'ArrowDown' ? 1 : -1
-			const count = this.suggestions.length
-			this.selected = (this.selected + step + count) % count
-			this.renderSuggestions()
+			this.moveSelection(event.key === 'ArrowDown' ? 1 : -1)
 		} else if (event.key === 'Enter' || event.key === 'Tab') {
+			// With no line chosen, Enter breaks the line as usual.
+			if (event.key === 'Enter' && this.selected === null) return
 			event.preventDefault()
-			this.pick(this.suggestions[this.selected]!)
+			this.pick(this.suggestions[this.selected ?? 0]!)
+		} else if (CARET_KEYS.includes(event.key)) {
+			this.closeList()
 		}
+	}
+
+	private moveSelection(step: 1 | -1): void {
+		const count = this.suggestions.length
+		if (this.selected === null) this.selected = 0
+		else if (this.kind === 'line' && this.selected + step < 0)
+			this.selected = null
+		else this.selected = (this.selected + step + count) % count
+		this.renderSuggestions()
 	}
 
 	private linkTargets(): string[] {
@@ -149,37 +197,59 @@ class NoteFieldModal extends Modal {
 			)
 	}
 
-	private refreshSuggestions(): void {
-		const caret = this.field.selectionStart
-		const open = this.dismissed ? null : openLinkQuery(this.field.value, caret)
-		this.suggestions = open
-			? rankLinkTargets(this.linkTargets(), open.query)
-			: []
-		this.selected = 0
+	/**
+	 * Offer links inside a `[[`, else, while typing, the lines of the task's
+	 * other notes.
+	 */
+	private refreshSuggestions({ typing }: { typing: boolean }): void {
+		const { value, selectionStart: caret } = this.field
+		const link = openLinkQuery(value, caret)
+		const line = typing && !link ? openLine(value, caret) : null
+		if (link) {
+			this.kind = 'link'
+			this.suggestions = rankLinkTargets(this.linkTargets(), link.query)
+			this.selected = 0
+		} else {
+			this.kind = 'line'
+			this.suggestions = line
+				? rankNoteLines(this.otherLines, line.query, value)
+				: []
+			this.selected = null
+		}
+		this.renderSuggestions()
+	}
+
+	private closeList(): void {
+		if (this.suggestions.length === 0) return
+		this.suggestions = []
 		this.renderSuggestions()
 	}
 
 	private renderSuggestions(): void {
 		this.listEl.empty()
+		this.listEl.setAttr(
+			'aria-label',
+			this.kind === 'link' ? 'Notes to link' : 'Lines of other notes'
+		)
 		this.listEl.toggle(this.suggestions.length > 0)
 		this.scopeList(this.suggestions.length > 0)
 		this.placeList()
-		this.suggestions.forEach((linktext, index) => {
+		this.suggestions.forEach((suggestion, index) => {
 			const row = this.listEl.createDiv({
 				cls: [
 					'suggestion-item',
 					...(index === this.selected ? ['is-selected'] : []),
 				],
-				text: linktext,
 				attr: {
 					role: 'option',
 					'aria-selected': String(index === this.selected),
 				},
 			})
+			renderMatches(row, suggestion.text, suggestion.matches)
 			// Before the field loses its focus, so the caret is still known.
 			row.addEventListener('mousedown', (event) => {
 				event.preventDefault()
-				this.pick(linktext)
+				this.pick(suggestion)
 			})
 		})
 	}
@@ -202,15 +272,17 @@ class NoteFieldModal extends Modal {
 		})
 	}
 
-	private pick(linktext: string): void {
-		const caret = this.field.selectionStart
-		const open = openLinkQuery(this.field.value, caret)
+	private pick({ text }: Suggestion): void {
+		const { value, selectionStart: caret } = this.field
+		const isLink = this.kind === 'link'
+		const open = isLink ? openLinkQuery(value, caret) : openLine(value, caret)
 		if (!open) return
-		const done = completeLink(this.field.value, caret, open.start, linktext)
+		const complete = isLink ? completeLink : completeLine
+		const done = complete(value, caret, open.start, text)
 		this.field.value = done.text
 		this.field.setSelectionRange(done.caret, done.caret)
 		this.field.focus()
-		this.refreshSuggestions()
+		this.closeList()
 	}
 
 	private save(): void {

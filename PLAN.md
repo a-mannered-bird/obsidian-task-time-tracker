@@ -532,6 +532,7 @@ Decisions: [Task notes](docs/decisions/2026-12-14-task-notes.md).
 - [x] Ticks: the note modal as the last step of the goal result round for "always ask" tasks, End day included, its skip checkbox covering both.
 - [x] Tip in `core/manage/tips.ts`; guide (note-format, tracking; the command in its table); screenshots.
 - [x] E2E: a note added, edited with a link and deleted from the row (exact markdown), a tick asking for it, a merge joining two notes, End day keeping an unclocked task with a note. (2026-12-15: `test/specs/taskNotes.e2e.ts`, plus Add note on a finished task's notice.)
+- [x] Lines completed from the same task's notes on other days while typing (2026-12-16): `core/model/noteLineSuggest.ts` with unit tests, the modal's list, E2E, guide and tip.
 
 ## Phase 41: Note templates
 

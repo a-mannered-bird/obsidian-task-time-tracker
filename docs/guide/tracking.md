@@ -73,6 +73,8 @@ When other notes hold the task with other tags, saving asks where the change goe
 
 A task can have a note for the day: how it went, what got in the way, a link to a note with more. Choose **Add note** in its row menu, or **Add note** on the notice of a task you just finished. Type `[[` to link one of your notes: the notes whose name matches show under the field; pick one with the arrow keys and Enter, or a click. Escape hides the list until you type again. **Save** (or Ctrl+Enter, ⌘+Enter on macOS) keeps it, **Delete** removes it, and saving an empty note removes it too.
 
+As you type a line, matching lines from the same task's notes on other days show under the field, the most recent first. Press Tab to take the first one, or choose with the arrow keys and Enter, or click one: it replaces the line you are typing. Enter without choosing starts a new line as usual, and Escape hides the list until you type again.
+
 A task with a note shows a feather icon after its name: hover it to read the note, click it to edit. Each day has its own note, so planning the task on another day starts without one.
 
 **Always ask when completing this task**, in the note's window, opens the note every time you tick that task, after any goal results to fill in. Untick it there to stop. **End day** asks the same for the tasks it ticks, unless you turned that off (see [Settings](settings.md#goals)).

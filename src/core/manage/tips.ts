@@ -50,7 +50,7 @@ export const TIPS: readonly Tip[] = [
 	},
 	{
 		id: 'task-notes',
-		text: 'Add a note to a task from its row menu in the Tracker tab, or from the notice of a task you just finished. Type [[ in it to link another note.',
+		text: 'Add a note to a task from its row menu in the Tracker tab, or from the notice of a task you just finished. Type [[ in it to link another note; lines you wrote on other days are offered as you type.',
 	},
 	{
 		id: 'session-time',

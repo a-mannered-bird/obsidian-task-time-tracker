@@ -6,6 +6,7 @@ import {
 	noteFieldText,
 	noteTextLines,
 } from 'core/model/noteField'
+import { otherNoteLines } from 'core/model/noteLineSuggest'
 import { NOTICE_ICON } from 'core/model/noticeText'
 import { rewriteNote } from 'core/notes/noteRewrite'
 import type { TFile } from 'obsidian'
@@ -36,6 +37,7 @@ export async function editTaskNote(
 		taskName,
 		text: shown,
 		sourcePath: file.path,
+		otherLines: linesOfOtherNotes(plugin, file, taskName),
 		alwaysAsk: {
 			label: 'Always ask when completing this task',
 			checked: plugin.settings.noteAskingTasks.includes(taskName),
@@ -63,6 +65,15 @@ export async function editTaskNote(
 			: describeNoteSaved(taskName, shown === null)
 	if (notice) showUndoNotice(plugin, edit, message)
 	else commitSilently(plugin, edit, message)
+}
+
+async function linesOfOtherNotes(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	taskName: string
+): Promise<string[]> {
+	await plugin.vaultTasks.ensureBuilt()
+	return otherNoteLines(plugin.vaultTasks.occurrences(taskName), file.path)
 }
 
 async function setNoteAsking(

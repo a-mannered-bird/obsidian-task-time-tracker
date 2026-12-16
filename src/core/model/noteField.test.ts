@@ -99,12 +99,27 @@ describe('rankLinkTargets', () => {
 			rankLinkTargets(
 				['Marathon race', 'Race plan', 'Recipes', 'race day'],
 				'race'
-			)
+			).map(({ text }) => text)
 		).toEqual(['race day', 'Race plan', 'Marathon race'])
 	})
 
 	it('stops at the limit', () => {
-		expect(rankLinkTargets(['a1', 'a2', 'a3'], 'a', 2)).toEqual(['a1', 'a2'])
+		expect(rankLinkTargets(['a1', 'a2', 'a3'], 'a', 2)).toHaveLength(2)
+	})
+
+	it('tells every part of a name that matches, none before anything is typed', () => {
+		expect(rankLinkTargets(['Marathon race, race day'], 'Race')).toEqual([
+			{
+				text: 'Marathon race, race day',
+				matches: [
+					[9, 13],
+					[15, 19],
+				],
+			},
+		])
+		expect(rankLinkTargets(['Race plan'], '')).toEqual([
+			{ text: 'Race plan', matches: [] },
+		])
 	})
 })
 

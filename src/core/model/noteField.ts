@@ -1,3 +1,4 @@
+import type { SearchMatches, SearchMatchPart } from 'obsidian'
 import type { NoteFieldLine } from 'core/model/types/tasks'
 import { NOTICE_ICON, noticeTask } from './noticeText'
 
@@ -91,6 +92,9 @@ export function completeLink(
 	}
 }
 
+/** A text to offer, with the parts of it matching what is typed. */
+export type Suggestion = { text: string; matches: SearchMatches }
+
 /**
  * The notes to offer for a link query: names containing it, case ignored,
  * those starting with it first, then alphabetically.
@@ -99,13 +103,34 @@ export function rankLinkTargets(
 	names: readonly string[],
 	query: string,
 	limit = 8
-): string[] {
+): Suggestion[] {
 	const needle = query.trim().toLowerCase()
-	const rank = (name: string) => (name.toLowerCase().startsWith(needle) ? 0 : 1)
 	return names
-		.filter((name) => name.toLowerCase().includes(needle))
-		.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+		.filter((text) => text.toLowerCase().includes(needle))
+		.map((text) => ({ text, matches: findMatches(text, needle) }))
+		.sort(
+			(a, b) =>
+				Number(!startsWithMatch(a)) - Number(!startsWithMatch(b)) ||
+				a.text.localeCompare(b.text)
+		)
 		.slice(0, limit)
+}
+
+/** Every place of the text holding `needle` (lowercase), none for an empty one. */
+export function findMatches(text: string, needle: string): SearchMatchPart[] {
+	if (needle === '') return []
+	const matches: SearchMatchPart[] = []
+	const searched = text.toLowerCase()
+	let at = searched.indexOf(needle)
+	while (at !== -1) {
+		matches.push([at, at + needle.length])
+		at = searched.indexOf(needle, at + needle.length)
+	}
+	return matches
+}
+
+export function startsWithMatch({ matches }: Suggestion): boolean {
+	return matches[0]?.[0] === 0
 }
 
 /** The Lucide icon of a task's note, on its row and in its menu. */
