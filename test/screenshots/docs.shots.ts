@@ -249,6 +249,24 @@ describe('Documentation screenshots', () => {
 		await selectDailyViewTab('Tracker')
 	})
 
+	it('shows Plan my day', async () => {
+		const path = demoTodayNote()
+		const note = await obsidianPage.read(path)
+		await obsidianPage.write(
+			path,
+			note
+				.replace('- [x] Email', '- [ ] Email')
+				.replace('- [ ] Cooking #home', '- [ ] Groceries #home\n$&')
+		)
+		await selectDailyViewTab('Timeline')
+		await browser.$('button=Plan my day').click()
+		await expect(browser.$('section*=Plan my day')).toBeDisplayed()
+		await settle()
+		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('plan-my-day'))
+		await obsidianPage.write(path, note)
+		await selectDailyViewTab('Tracker')
+	})
+
 	it('shows the strip offering the template', async () => {
 		const path = demoTodayNote()
 		const note = await obsidianPage.read(path)

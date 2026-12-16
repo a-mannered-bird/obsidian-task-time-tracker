@@ -115,7 +115,7 @@
 	/** Where to ask for a first block: the middle of a view showing none. */
 	const emptyHintAt = $derived.by(() => {
 		const { axis, visible } = surface
-		if (behind || !axis || !visible) return null
+		if (behind || !axis || !visible || !kind.emptyHint) return null
 		if (drawn || clickSlot || copyGhost || incoming) return null
 		const from = Math.max(visible.from.valueOf(), axis.start.valueOf())
 		const to = Math.min(visible.to.valueOf(), axis.end.valueOf())
@@ -178,7 +178,7 @@
 			return
 		}
 		pending = { id, times }
-		const written = await kind.retime(key, times)
+		const written = await kind.retime(key, times, id)
 		if (!written && pending?.id === id) pending = null
 	}
 
@@ -193,13 +193,14 @@
 		event.stopPropagation()
 		flushNudge()
 		// Alt counts as it is when pressing: held only later, it moves freely.
-		const copies = edge === 'move' && event.altKey
+		const copies = edge === 'move' && event.altKey && kind.copy !== null
+		const editable = kind.isEditable(block)
 		presses.start(
 			{
-				ondrag: (deltaMs, event) =>
-					copies
-						? dragCopy(block, deltaMs, event)
-						: dragBlock(block, edge, deltaMs, event),
+				ondrag: (deltaMs, event) => {
+					if (copies) dragCopy(block, deltaMs, event)
+					else if (editable) dragBlock(block, edge, deltaMs, event)
+				},
 				onrelease: ({ dragged, held, event }) => {
 					if (dragged && copies) {
 						if (copyGhost) void copyBlock(block, copyGhost.times)
@@ -252,7 +253,7 @@
 		const clickAdds = presses.selectedId === null
 		presses.selectedId = null
 		clickSlot = null
-		if (event.button !== 0 || picking) return
+		if (event.button !== 0 || picking || !kind.add) return
 		flushNudge()
 		const anchor = surface.timeAt(event.clientY)
 		presses.start(
@@ -284,7 +285,9 @@
 
 	function onLanePointerMove(event: PointerEvent) {
 		hover =
-			event.pointerType === 'mouse' && event.target === event.currentTarget
+			kind.add &&
+			event.pointerType === 'mouse' &&
+			event.target === event.currentTarget
 				? event
 				: null
 		updateClickSlot()
@@ -323,6 +326,7 @@
 
 	async function pickTaskFor(times: FinishedClockTimes) {
 		const { add, afterAdd } = kind
+		if (!add) return
 		drawn = times
 		picking = true
 		let added = false
@@ -335,13 +339,10 @@
 		if (added) await afterAdd?.(times)
 	}
 
-	async function copyBlock(
-		block: TimelineBlock,
-		times: FinishedClockTimes
-	) {
+	async function copyBlock(block: TimelineBlock, times: FinishedClockTimes) {
 		picking = true
 		try {
-			await kind.copy({ ...keyOf(block), end: block.end }, times)
+			await kind.copy?.({ ...keyOf(block), end: block.end }, times)
 		} finally {
 			picking = false
 			copyGhost = null
@@ -359,6 +360,7 @@
 		}
 		if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
 		event.preventDefault()
+		if (!kind.isEditable(block)) return
 		const edge: DragEdge = event.shiftKey
 			? 'end'
 			: event.altKey
@@ -386,7 +388,11 @@
 		if (!current) return
 		nudge = null
 		window.clearTimeout(current.timer)
-		focusAfterReload = kind.idOf(current.key.taskName, current.times.start)
+		focusAfterReload = kind.idOf(
+			current.key.taskName,
+			current.times.start,
+			current.id
+		)
 		void write(current.id, current.key, current.times)
 	}
 
@@ -414,7 +420,8 @@
 		const menu = new Menu()
 		const key = keyOf(block)
 		const retime = (times: ClockTimes) => void write(block.id, key, times)
-		for (const action of kind.actions(block, key, blocks, retime)) {
+		const actions = kind.actions(block, key, blocks, retime)
+		for (const action of actions) {
 			menu.addItem((item) =>
 				item
 					.setTitle(action.title)
@@ -423,7 +430,7 @@
 					.onClick(action.run)
 			)
 		}
-		menu.addSeparator()
+		if (actions.length > 0) menu.addSeparator()
 		addTaskItems(plugin, menu, key.taskName, tagsOf(key.taskName), position)
 		menu.showAtPosition(position)
 	}
@@ -463,7 +470,7 @@
 	function onLaneContextMenu(event: MouseEvent) {
 		if (event.target !== event.currentTarget) return
 		event.preventDefault()
-		if (presses.pressed || !surface.axis || picking) return
+		if (presses.pressed || !surface.axis || picking || !kind.add) return
 		const actions = emptySpaceActions(
 			surface.timeAt(event.clientY),
 			surface.snapOptions(event, blocks, null),
@@ -524,6 +531,7 @@
 				color={colorOf(block.key.taskName)}
 				iconIds={iconsOf(block)}
 				progress={kind.progressOf(block)}
+				proposed={kind.isProposed(block)}
 				{issues}
 				{top}
 				height={Math.max(2, surface.yOnAxis(block.end) - top)}

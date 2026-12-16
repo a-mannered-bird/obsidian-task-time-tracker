@@ -23,6 +23,8 @@
 		iconIds: string[]
 		/** How much of a planned slot is done; null for a clock. */
 		progress: SlotProgress | null
+		/** Not in the note yet. */
+		proposed: boolean
 		issues: TaskIssue[]
 		/** Position in the lane: px down it, CSS lengths across it. */
 		top: number
@@ -52,6 +54,7 @@
 		color,
 		iconIds,
 		progress,
+		proposed,
 		issues,
 		top,
 		height,
@@ -92,6 +95,7 @@
 <div
 	class="block"
 	class:planned={progress !== null}
+	class:proposed
 	class:running={block.running}
 	class:sliver={height < SLIVER_MAX_PX}
 	class:reversed={isReversed(times)}
@@ -205,6 +209,10 @@
 			color-mix(in srgb, var(--block-color) 7%, var(--timeline-background))
 				var(--filled)
 		);
+	}
+
+	.block.proposed {
+		opacity: 0.65;
 	}
 
 	.block.sliver {

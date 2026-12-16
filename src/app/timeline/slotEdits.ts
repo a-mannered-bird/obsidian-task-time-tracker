@@ -3,6 +3,11 @@ import { addMinutes, formatHoursMinutes } from 'core/model/time'
 import type { Interval, SlotKey, Task } from 'core/model/types/tasks'
 import type { DailyLog } from 'core/notes/dailyLogs'
 import {
+	applyPlan,
+	describePlanAccepted,
+	type PlanChange,
+} from 'core/tracking/planDay'
+import {
 	addSlot,
 	defaultSlotStart,
 	describeSlotAdded,
@@ -106,6 +111,23 @@ export async function planSuggested(
 	if (!start) return false
 	const end = addMinutes(start, length.minutes)
 	return writeNewSlot(plugin, file, taskChoice(task), { start, end })
+}
+
+/**
+ * Write every slot of an accepted plan at once, undone at once. True when
+ * the note holds them.
+ */
+export function acceptPlan(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	changes: PlanChange[]
+): Promise<boolean> {
+	return rewriteWithUndo(
+		plugin,
+		file,
+		(content, day) => applyPlan(content, day, changes),
+		() => describePlanAccepted(changes)
+	)
 }
 
 async function loadUsualTimes(

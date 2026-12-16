@@ -596,10 +596,10 @@ Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
 
 Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
 
-- [ ] Core: place tasks and slots in the free gaps until a time, what does not fit, which slots slipped. Unit tests.
-- [ ] The Plan until line, its first value and the one remembered; the free time left against the planned total.
-- [ ] The selection view with its preview on the plan, Select all / Deselect all, accepted as one undoable write.
-- [ ] E2E, guide, tip, screenshots.
+- [x] Core: place tasks and slots in the free gaps until a time, what does not fit, which slots slipped. Unit tests. (2026-12-16: `core/tracking/planDay.ts`. Each goes whole into the first gap long enough, from the next five minutes; a slot that does not fit keeps its place, and its room. The next slot of a running task is under way, never slipped.)
+- [x] The Plan until line, its first value and the one remembered; the free time left against the planned total. (2026-12-16: the setting `planUntil`, in minutes from midnight, synced. The total of the tasks not scheduled is in the strip's title.)
+- [x] The selection view with its preview on the plan, Select all / Deselect all, accepted as one undoable write. (2026-12-16: `PlanSelection.svelte` over `dayPlanner.svelte.ts`, the plan's lane being `proposalLane.ts` meanwhile. A slot moved by hand holds its place, and the others go around it.)
+- [x] E2E, guide, tip, screenshots. (2026-12-16: `test/specs/planDay.e2e.ts`, at a fixed time of day.)
 
 ## Phase 47: Plan alerts
 

@@ -49,6 +49,8 @@ export function planLane(
 			return `Planned: ${block.key.taskName}, ${formatTimeOfDay(block.start)} to ${formatTimeOfDay(block.end)}${done}`
 		},
 		progressOf,
+		isProposed: () => false,
+		isEditable: () => true,
 		detailsOf: (block) => {
 			const task = plan.tasks.get(block.key.taskName)
 			return task ? [describeTaskPlan(task)] : []

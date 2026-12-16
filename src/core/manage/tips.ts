@@ -66,6 +66,10 @@ export const TIPS: readonly Tip[] = [
 		text: 'Plan when each task will happen: in the Timeline tab, draw slots under "Plan" and see them fill up as you track. The layout button shows the plan beside your clocks, one at a time, or not at all.',
 	},
 	{
+		id: 'plan-my-day',
+		text: 'Let the plugin lay out your day: in the Timeline tab, "Plan my day" proposes a slot for each task not scheduled, as long as it usually takes. Running late? "Replan" finds new times for the slots you missed.',
+	},
+	{
 		id: 'duplicate-as',
 		text: 'Two tasks at the same time? In the Timeline tab, click a clock and choose "Duplicate as…" to copy its times to another task.',
 	},

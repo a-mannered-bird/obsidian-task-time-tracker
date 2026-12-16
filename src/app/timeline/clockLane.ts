@@ -35,12 +35,15 @@ export function clockLane(plugin: TaskTimeTracker, log: DailyLog): LaneKind {
 			return `${block.key.taskName}, ${formatTimeOfDay(block.start)} to ${end}`
 		},
 		progressOf: () => null,
+		isProposed: () => false,
+		isEditable: () => true,
 		detailsOf: () => [],
 		addLabel: 'Add a clock at',
 		emptyHint: Platform.isMobile
 			? 'Tap to add a clock, or hold and drag to draw one'
 			: 'Click to add a clock, or drag to draw one',
-		retime: (key, times) => retimeClockLine(plugin, file, key, times, { notify: false }),
+		retime: (key, times) =>
+			retimeClockLine(plugin, file, key, times, { notify: false }),
 		add: (times) => addClockLine(plugin, file, times),
 		afterAdd: (times) => askFirstDay(plugin, log, times),
 		copy: async (source, times) => {

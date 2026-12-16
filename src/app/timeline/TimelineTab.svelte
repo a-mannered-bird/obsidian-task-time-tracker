@@ -10,8 +10,7 @@
 	import type { ClockTimes, FinishedClockTimes } from 'core/model/types/tasks'
 	import { startOfDay } from 'core/notes/dailyNotes'
 	import type { DayMark } from 'core/tracking/dayBoundaries'
-	import { slotBlocks } from 'core/tracking/plannedSlots'
-	import { unscheduledTasks } from 'core/tracking/suggestedLength'
+	import { dayOpening } from 'core/tracking/plannedSlots'
 	import type {
 		TimelineLayer,
 		TimelineLayout,
@@ -39,8 +38,9 @@
 		type TimelineBlock,
 		type TimelineReveal,
 	} from 'core/tracking/timeline'
-	import { dayEndFloor } from 'core/tracking/typedTime'
+	import { dayEndFloor, parseToggleTime } from 'core/tracking/typedTime'
 	import { findScroller } from 'app/kit/scroller'
+	import { promptTime } from 'app/kit/timePrompt'
 	import {
 		DAY_END_COMMAND,
 		DAY_START_COMMAND,
@@ -49,12 +49,16 @@
 	} from 'app/tracking/frontmatterTime'
 	import type TaskTimeTracker from 'main'
 	import NotScheduled from './NotScheduled.svelte'
+	import PlanSelection from './PlanSelection.svelte'
+	import PlanSummary from './PlanSummary.svelte'
 	import TimelineLane from './TimelineLane.svelte'
 	import TimelineToolbar from './TimelineToolbar.svelte'
 	import { clockLane } from './clockLane'
+	import { createDayPlanner } from './dayPlanner.svelte'
 	import type { IncomingBlock } from './laneKind'
 	import { planLane } from './planLane'
 	import { PressTracker } from './pressTracker.svelte'
+	import { proposalLane } from './proposalLane'
 	import {
 		loadTimelineLayer,
 		loadTimelineLayout,
@@ -134,20 +138,26 @@
 	const blocks = $derived(log ? timelineBlocks(log.tasks, now) : [])
 	const shown = $derived(withPending(blocks, pending))
 	const planShown = $derived(timelineLayout !== 'tracked-only')
+	const planInFront = $derived(
+		planShown && (timelineLayout !== 'one-at-a-time' || layer === 'plan')
+	)
+	/** The plan is in front, of a day that is not over. */
+	const plannable = $derived(
+		log !== null && planInFront && log.date >= startOfDay(now)
+	)
+	// svelte-ignore state_referenced_locally -- the plugin never changes
+	const planner = createDayPlanner({
+		plugin,
+		log: () => log,
+		now: () => now,
+		active: () => plannable,
+	})
 	const slots = $derived(
-		log && planShown ? withPending(slotBlocks(log.tasks), pendingSlot) : []
+		planShown ? withPending(planner.blocks, pendingSlot) : []
 	)
 	/** Everything drawn, in start order: what the axis and the fit take in. */
 	const drawn = $derived(
 		[...shown, ...slots].sort((a, b) => a.start.valueOf() - b.start.valueOf())
-	)
-	const planInFront = $derived(
-		planShown && (timelineLayout !== 'one-at-a-time' || layer === 'plan')
-	)
-	const unscheduled = $derived(
-		log && planInFront && log.date >= startOfDay(now)
-			? unscheduledTasks(log.tasks, log.date)
-			: []
 	)
 	const plan = $derived(dayPlan(log?.tasks ?? [], now))
 	const dayStart = $derived(shownMark('start', log?.dayStart ?? null))
@@ -157,7 +167,9 @@
 		log
 			? timelineAxis(log.date, [
 					...drawn.flatMap((block) => [block.start, block.end]),
-					...[log.dayStart, log.dayEnd].filter((date) => date !== null),
+					...[log.dayStart, log.dayEnd, planner.recordedUntil].filter(
+						(date) => date !== null
+					),
 				])
 			: null
 	)
@@ -168,11 +180,11 @@
 	let visible = $state<{ from: Date; to: Date } | null>(null)
 	let toolbarPx = $state(0)
 	const clocksKind = $derived(log ? clockLane(plugin, log) : null)
-	const planKind = $derived(
-		log && planShown
-			? planLane(plugin, log, plan, !past && log.date <= now)
-			: null
-	)
+	const planKind = $derived.by(() => {
+		if (!log || !planShown) return null
+		const kind = planLane(plugin, log, plan, !past && log.date <= now)
+		return planner.planning ? proposalLane(kind, planner) : kind
+	})
 	const totals = $derived({
 		plan: describePlannedTotal(plan),
 		tracked: describeTrackedTotal(plan),
@@ -383,6 +395,66 @@
 			event,
 			event.pointerType !== 'touch'
 		)
+	}
+
+	// ----- planning -----
+
+	/** Open Plan my day or Replan, on a view showing what it proposes. */
+	async function openPlanning() {
+		flushNudges()
+		planner.open()
+		await tick()
+		const first = slots.find((block) => planner.isProposed(block.id))?.start
+		if (!first || !visible) return
+		if (first < visible.from || first >= visible.to) scrollToTime(first)
+	}
+
+	function onUntilPointerDown(event: PointerEvent, at: Date) {
+		if (event.button !== 0 || !log || !axis) return
+		event.stopPropagation()
+		flushNudges()
+		markDragged = false
+		const bounds = { min: log.dayStart ?? axis.start, max: axis.end }
+		let landed: Date | null = null
+		presses.start(
+			{
+				ondrag: (deltaMs, event) => {
+					const options = surface.snapOptions(event, slots, null)
+					landed = dragDayMark(at, deltaMs, bounds, options)
+					planner.dragUntil(landed)
+				},
+				onrelease: ({ dragged }) => {
+					markDragged = dragged
+					if (landed) planner.saveUntil(landed)
+				},
+				oncancel: () => planner.dragUntil(null),
+			},
+			event,
+			event.pointerType !== 'touch'
+		)
+	}
+
+	async function promptUntil(at: Date) {
+		if (markDragged) {
+			markDragged = false
+			return
+		}
+		if (!log) return
+		const { date, dayStart } = log
+		const chosen = await promptTime(plugin.app, {
+			title: 'Until when to plan?',
+			description: 'Kept for the next days too. It never ends the day.',
+			verb: 'Plan until',
+			timeOnly: at,
+			// Before the day opens, it is the night after.
+			parse: (text, now) =>
+				parseToggleTime(text, now, {
+					day: date,
+					after: dayOpening(date, dayStart),
+					afterWhat: 'the start of the day',
+				}),
+		})
+		if (chosen) planner.saveUntil(chosen)
 	}
 
 	// ----- zoom and scroll -----
@@ -738,12 +810,21 @@
 		bind:element={toolbar}
 		bind:height={toolbarPx}
 	>
-		{#if unscheduled.length > 0}
+		{#if plannable}
+			<PlanSummary {planner} onopen={() => void openPlanning()} />
+		{/if}
+		{#if planner.planning}
+			<PlanSelection
+				{plugin}
+				{planner}
+				planning={planner.planning}
+				onaccept={flushNudges}
+			/>
+		{:else if planner.rows.length > 0}
 			<NotScheduled
 				{plugin}
 				{log}
-				tasks={unscheduled}
-				{now}
+				rows={planner.rows}
 				{presses}
 				dropTimes={dropOnPlan}
 				onpress={flushNudges}
@@ -843,6 +924,23 @@
 				left="var(--gutter)"
 				width={widths.plan}
 			/>
+		{/if}
+		{#if planner.until && inAxis(planner.until)}
+			{@const at = planner.until}
+			<div
+				class="mark plan-until"
+				style:top="{y(at)}px"
+				style:width={widths.plan}
+			>
+				<button
+					class="mark-handle"
+					aria-label="Plan until {formatTimeOfDay(at)}, drag or click to change"
+					onpointerdown={(event) => onUntilPointerDown(event, at)}
+					onclick={() => void promptUntil(at)}
+				>
+					Until {formatTimeOfDay(at)}
+				</button>
+			</div>
 		{/if}
 		{#if timelineLayout === 'side-by-side'}
 			<div class="lane-edge" style:left={trackedLeft}></div>
@@ -1032,6 +1130,18 @@
 	.mark.day-start,
 	.mark.day-end {
 		border-top: 1px dashed var(--text-muted);
+	}
+
+	/* Over the plan alone, its handle away from the End line's. */
+	.mark.plan-until {
+		right: auto;
+		border-top: 2px dotted var(--text-accent);
+	}
+
+	.plan-until .mark-handle {
+		right: auto;
+		left: 0;
+		color: var(--text-accent);
 	}
 
 	.mark.now {

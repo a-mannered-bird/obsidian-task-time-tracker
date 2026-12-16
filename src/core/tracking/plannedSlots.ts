@@ -123,7 +123,12 @@ export function splitSlot(
 	return note.toString()
 }
 
-function planOn(note: TaskNote, target: ClockTarget, times: Interval): void {
+/** Give the task a slot, adding its line to the note when missing. */
+export function planOn(
+	note: TaskNote,
+	target: ClockTarget,
+	times: Interval
+): void {
 	const task =
 		note.findTask(target.name) ??
 		note.insertTask(target.name, target.tags, target.goals)
@@ -145,14 +150,34 @@ export function defaultSlotStart(
 	dayStart: Date | null,
 	now: Date
 ): Date {
-	const opening = new Date(day)
-	opening.setHours(DAY_START_HOUR, 0, 0, 0)
-	const earliest = isSameDay(day, now) ? now : (dayStart ?? opening)
+	const earliest = earliestSlotStart(day, dayStart, now)
 	const ends = tasks.flatMap((task) => task.slots.map((slot) => slot.end))
 	const latest = Math.max(...[earliest, ...ends].map((date) => date.valueOf()))
-	const at = new Date(Math.ceil(latest / FIVE_MINUTES) * FIVE_MINUTES)
+	const at = onFiveMinutes(new Date(latest))
 	// Past midnight, the time of day would mean this day's early hours.
 	return isSameDay(at, day) ? at : earliest
+}
+
+/** From when a day can still be planned: now, or a later day's opening. */
+export function earliestSlotStart(
+	day: Date,
+	dayStart: Date | null,
+	now: Date
+): Date {
+	return isSameDay(day, now) ? now : dayOpening(day, dayStart)
+}
+
+/** The day's start, else 09:00. */
+export function dayOpening(day: Date, dayStart: Date | null): Date {
+	if (dayStart) return dayStart
+	const opening = new Date(day)
+	opening.setHours(DAY_START_HOUR, 0, 0, 0)
+	return opening
+}
+
+/** The time itself when on five minutes, else the next one that is. */
+export function onFiveMinutes(date: Date): Date {
+	return new Date(Math.ceil(date.valueOf() / FIVE_MINUTES) * FIVE_MINUTES)
 }
 
 /** From this length on, a slot is cut on a multiple of five minutes. */

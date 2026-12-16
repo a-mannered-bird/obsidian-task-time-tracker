@@ -25,7 +25,7 @@ The Timeline tab shows the day as a calendar: one block per clock line, from mid
 | To…                     | Do this                                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------- |
 | Move a clock            | Drag the block. It keeps its duration.                                                            |
-| Copy a clock            | Hold **Alt** (⌥ on macOS) and drag the block: the copy keeps its task.                          |
+| Copy a clock            | Hold **Alt** (⌥ on macOS) and drag the block: the copy keeps its task.                            |
 | Change its start or end | Drag the top or bottom edge.                                                                      |
 | Add a clock             | Drag over empty space to draw it, or click empty space for a 30-minute clock, then pick the task. |
 | Open its menu           | Click the block, right-click it, or use its ⋯ button.                                             |
@@ -68,7 +68,7 @@ When you pick the task of a slot you drew, the list shows how long each one usua
 
 ### Tasks not scheduled
 
-On today's note and later ones, **Not scheduled** lists the day's unticked tasks that have no slot yet, in the order of the Tracker tab, each with a suggested length. It shows with the plan and goes once every task has a slot.
+On today's note and later ones, **Not scheduled** lists the day's unticked tasks that have no slot yet, in the order of the Tracker tab, each with a suggested length, and their total. It shows with the plan and goes once every task has a slot.
 
 - **Drag a task onto the plan** to give it a slot of that length. On a touch screen, press and hold it first.
 - **Click or tap it**, or press Enter on it, to type when it starts instead.
@@ -83,6 +83,35 @@ The suggested length comes from your own days:
 | Has an "at least" time goal for the day | `1h 15m left of its goal · …` | What is left of the goal |
 
 The usual time is the middle one of the task's daily totals, over the last 10 days you tracked it, so one very long day does not change it much. The day you are planning does not count, nor does a day where the task's clock still runs. Once a goal is reached, the usual time is suggested again.
+
+### The time you have left
+
+A dotted line on the plan, **Until 22:00**, says until when you mean to work. Drag it, or click it to type a time. It starts at your usual end of day, the middle one of the last 10 days with an end of day (22:00 without any), and then keeps the last time you chose, for every day.
+
+Above the timeline, `2h 30m free until 22:00 · 4h 00m planned` compares the time without a slot, from now until that line, with the total of the day's slots. The line never ends your day, and you can still draw slots after it.
+
+### Plan my day
+
+**Plan my day** proposes a slot for each task not scheduled, so you do not have to drag them one by one.
+
+![Plan my day proposing slots for the tasks not scheduled](../assets/plan-my-day.png)
+
+1. Click **Plan my day**. The tasks go into the free time from now until the line, in the order of the Tracker tab, around the slots already there. On a later day, they start at its start of day, or 09:00.
+2. The plan shows the proposed slots faded. Untick a task to leave it out, or use **Select all** and **Deselect all**: the others move to fill the room.
+3. Drag a proposed slot to move or resize it, or choose **Remove from the plan** in its menu. The others go around it.
+4. Click **Accept** to write the slots to your note, or **Cancel**. Nothing is written before, and one **Undo** takes them all back.
+
+A slot is never cut in two: a task too long for every gap **does not fit** and stays not scheduled. Drag the line later, or make room.
+
+### Replan
+
+Once the start of a slot has passed and you have tracked no time for it, the button becomes **Replan**. It works the same way, with your slots in the list:
+
+- The slots you have **not started** come first. Those you missed are ticked; tick the others to move them too.
+- The tasks **not scheduled** follow. Tick them to plan them at the same time.
+- **Select all** repacks the rest of your day from now on.
+
+Slots keep their length, and those left unticked or already started stay where they are. So does a slot that does not fit. To leave one out from the plan itself, choose **Keep where it was** in its menu.
 
 ### The plan against your clocks
 
@@ -113,7 +142,7 @@ The layout button, next to the zoom buttons, offers:
 
 Each device keeps its own choice.
 
-[End day](tracking.md#start-and-end-of-day) lists the tasks you planned and never started, and keeps them unless you tick them. Past days keep their plan, which you can still edit.
+[End day](tracking.md#start-and-end-of-day) lists the tasks you planned and never started, and keeps them unless you tick them. Past days keep their plan, which you can still edit, without **Plan my day** or **Replan**.
 
 ## Zoom and scroll
 
@@ -124,4 +153,5 @@ Each device keeps its own choice.
 
 - **Keyboard:** Tab through the blocks in time order. Enter opens the block menu. ↑ / ↓ moves a block by one step, Shift+↑ / ↓ moves its end, Alt+↑ / ↓ its start. Repeated keys are saved as one edit.
 - **Tasks not scheduled:** Tab to one and press Enter to type when it starts. The next one is then selected.
+- **Plan my day and Replan:** Tab through the list and press Space to tick, and move the proposed slots with the arrow keys like any block. Escape in the list cancels. On the **Until** line, Enter types a time.
 - **Touch:** a swipe scrolls. Press and hold a block to select it (its handles grow to finger size), then move or resize it. Press and hold on empty space to draw a clock, or tap it to add one. Each block has a ⋯ button for its menu. Press and hold a task under **Not scheduled** to drag it onto the plan, or tap it to type when it starts.

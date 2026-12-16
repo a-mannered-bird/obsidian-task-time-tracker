@@ -137,6 +137,11 @@ export interface TaskTimeTrackerSettings {
 	 * opens fitted to its day.
 	 */
 	timelineViews: NoteViews
+	/**
+	 * Until when the day is planned, the last time chosen on the timeline, in
+	 * minutes from the day's midnight; null follows the usual end of day.
+	 */
+	planUntil: number | null
 	/** Tips shown while vault-wide runs go, the latest last (see nextTip). */
 	seenTips: string[]
 	/** The daily view's hint at setting a note template, dismissed (see isHintHidden). */
@@ -176,6 +181,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	stampTexts: DEFAULT_STAMP_TEXTS,
 	lastDailyViewTab: 'tracker',
 	timelineViews: {},
+	planUntil: null,
 	seenTips: [],
 	templateHint: NO_HINT_DISMISSAL,
 	tagMappings: [],

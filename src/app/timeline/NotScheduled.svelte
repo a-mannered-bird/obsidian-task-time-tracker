@@ -1,30 +1,28 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte'
+	import { tick } from 'svelte'
 	import { tagIcon } from 'core/model/icons'
 	import type { FinishedClockTimes, Task } from 'core/model/types/tasks'
 	import type { DailyLog } from 'core/notes/dailyLogs'
 	import {
 		describeSuggestedLength,
-		suggestedLength,
-		taskHistories,
 		type SuggestedLength,
 	} from 'core/tracking/suggestedLength'
 	import { taskChoice } from 'core/tracking/toggle'
+	import { formatHoursMinutes } from 'core/model/time'
 	import { icon, iconAvailable } from 'app/kit/icon'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import type TaskTimeTracker from 'main'
 	import { blockColor } from './blockColor'
 	import type { IncomingBlock } from './laneKind'
 	import type { PressTracker } from './pressTracker.svelte'
+	import type { UnscheduledRow } from './dayPlanner.svelte'
 	import { planSuggested, writeNewSlot } from './slotEdits'
 
 	type Props = {
 		plugin: TaskTimeTracker
 		log: DailyLog
 		/** The day's tasks without a planned slot. */
-		tasks: Task[]
-		/** The view's clock, ticking each minute. */
-		now: Date
+		rows: UnscheduledRow[]
 		presses: PressTracker
 		/** The slot a drop would make; null where it would make none. */
 		dropTimes: (
@@ -40,8 +38,7 @@
 	let {
 		plugin,
 		log,
-		tasks,
-		now,
+		rows,
 		presses,
 		dropTimes,
 		onpress,
@@ -51,21 +48,13 @@
 	const titleId = $props.id()
 	const taskColors = $derived(plugin.liveSettings.current.taskColors)
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
-	/** Bumped when any note changes, or the index is built. */
-	let notesVersion = $state(0)
 	/** Null while the vault index scans. */
-	const histories = $derived.by(() => {
-		void notesVersion
-		return plugin.vaultTasks.isReady
-			? taskHistories(plugin.vaultTasks.notes(), log.date)
-			: null
-	})
-	const rows = $derived(
-		tasks.map((task) => ({
-			task,
-			length:
-				histories && suggestedLength(task.name, log.tasks, histories, now),
-		}))
+	const totalMinutes = $derived(
+		rows.reduce<number | null>(
+			(sum, { length }) =>
+				sum === null || !length ? null : sum + length.minutes,
+			0
+		)
 	)
 
 	let element = $state<HTMLElement>()
@@ -75,20 +64,8 @@
 	let focusNext: { gone: string; index: number } | null = null
 
 	$effect(() => {
-		void notesVersion
-		if (plugin.vaultTasks.isReady) return
-		void plugin.vaultTasks.ensureBuilt().then(() => notesVersion++)
-	})
-
-	onMount(() =>
-		plugin.dailyLogs.viewUpdates.onChange(() => {
-			notesVersion++
-		})
-	)
-
-	$effect(() => {
 		// Read first, for the effect to run again when they change.
-		const names = tasks.map((task) => task.name)
+		const names = rows.map(({ task }) => task.name)
 		const next = focusNext
 		if (!next || names.includes(next.gone)) return
 		focusNext = null
@@ -165,7 +142,7 @@
 <section
 	class="not-scheduled"
 	aria-labelledby={titleId}
-	aria-busy={histories === null}
+	aria-busy={totalMinutes === null}
 	bind:this={element}
 >
 	<span
@@ -175,6 +152,9 @@
 			'Drag a task onto the plan, or choose it to type when it starts',
 		]}>Not scheduled</span
 	>
+	{#if totalMinutes !== null}
+		<span class="total">· {formatHoursMinutes(totalMinutes)}</span>
+	{/if}
 	<ul>
 		{#each rows as { task, length }, index (task.name)}
 			{@const tag = tagIcon(task.tags, tagMappings, iconAvailable)}
@@ -223,7 +203,8 @@
 		--row-height: 2.8em;
 	}
 
-	.title {
+	.title,
+	.total {
 		color: var(--text-muted);
 	}
 
