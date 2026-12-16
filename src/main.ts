@@ -93,6 +93,7 @@ import { showNotice } from 'app/kit/notice'
 import { closeSettings } from 'app/kit/settingsTabs'
 import { DailyItemView, DAILY_VIEW } from 'app/daily-view/DailyItemView'
 import { registerLineIcons } from 'app/notes/lineIcons'
+import { registerNoteTags } from 'app/notes/noteTags'
 import { registerStatsCodeBlock } from 'app/stats/statsCodeBlock'
 
 type TagReplacementListener = (replacement: TagReplacement) => void
@@ -244,6 +245,7 @@ export default class TaskTimeTracker extends Plugin {
 		registerHistory(this)
 		registerStatsCodeBlock(this)
 		registerLineIcons(this)
+		registerNoteTags(this)
 
 		this.addSettingTab(new TaskTimeTrackerSettingTab(this.app, this))
 
@@ -324,6 +326,7 @@ export default class TaskTimeTracker extends Plugin {
 	 */
 	async onExternalSettingsChange() {
 		await this.loadSettings()
+		this.liveSettings.changed()
 		await this.refreshViews()
 	}
 

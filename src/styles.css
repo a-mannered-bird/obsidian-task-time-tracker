@@ -1299,3 +1299,47 @@ body.is-mobile .task-time-tracker-manager-modal .item-icon {
 .task-time-tracker-line-icon.is-repeated {
 	visibility: hidden;
 }
+
+/*
+ * Tags on the task lines of a note, in Reading view and Live Preview: the
+ * colors of the chips, through Obsidian's own tag variables so that the
+ * theme keeps the shape.
+ */
+.task-time-tracker-note-tag.has-color {
+	--tag-color: color-mix(in srgb, var(--chip-color) 70%, var(--text-normal));
+	--tag-color-hover: var(--tag-color);
+	--tag-background: color-mix(in srgb, var(--chip-color) 15%, transparent);
+	--tag-background-hover: color-mix(
+		in srgb,
+		var(--chip-color) 25%,
+		transparent
+	);
+	--tag-border-color: color-mix(in srgb, var(--chip-color) 45%, transparent);
+	--tag-border-color-hover: var(--tag-border-color);
+}
+
+.task-time-tracker-note-tag-icon {
+	display: inline-flex;
+	vertical-align: -0.125em;
+	margin-inline-end: 0.3em;
+	color: var(--icon-color, currentColor);
+}
+
+.task-time-tracker-note-tag-icon svg {
+	width: 1em;
+	height: 1em;
+}
+
+/* Live Preview draws the pill in two halves, `#` then the name: the icon
+   takes over the opening edge, which the `#` gives up. */
+.task-time-tracker-note-tag.has-icon
+	.cm-hashtag-begin:not(.task-time-tracker-note-tag-start) {
+	padding-inline-start: 0;
+	border-inline-start: none;
+	border-start-start-radius: 0;
+	border-end-start-radius: 0;
+}
+
+.task-time-tracker-note-tag-start.cm-hashtag-begin {
+	padding-inline-end: 0;
+}

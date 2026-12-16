@@ -9,8 +9,6 @@ import {
 	type ViewUpdate,
 } from '@codemirror/view'
 import {
-	editorInfoField,
-	editorLivePreviewField,
 	setIcon,
 	type IconName,
 	type MarkdownPostProcessorContext,
@@ -28,6 +26,7 @@ import { getIndent } from 'core/model/parser'
 import { PLAN_ICON } from 'core/model/plannedTime'
 import { noteDay } from 'app/vault/target'
 import type TaskTimeTracker from 'main'
+import { isLivePreview, pathOf } from './livePreview'
 
 const ICON: Record<LineKey, IconName> = {
 	clock: 'lucide-clock',
@@ -207,12 +206,4 @@ function livePreviewLabels(plugin: TaskTimeTracker) {
 	return ViewPlugin.fromClass(LivePreviewLabels, {
 		decorations: (value) => value.decorations,
 	})
-}
-
-function isLivePreview(state: EditorState): boolean {
-	return state.field(editorLivePreviewField, false) ?? false
-}
-
-function pathOf(state: EditorState): string | undefined {
-	return state.field(editorInfoField, false)?.file?.path
 }

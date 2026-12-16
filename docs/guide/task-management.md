@@ -25,7 +25,7 @@ One row per task name found in your notes, with its color, tags, number of notes
 One row per tag used on a task line or given an icon or a color: its color, icon, the tasks carrying it, notes, last use and total time. The goal icons after a tag mean it has tag goals.
 
 - **Filter** by text. `"#work"` in double quotes matches that exact tag only (not `#workout`).
-- **Icon and color:** click them to set them. The icon shows in the task pickers, the Tracker tab and the timeline, the color on tag goals and on tasks without a color of their own. A tag's icon and color can also be changed from its menu in the [Tracker tab](tracking.md#tags).
+- **Icon and color:** click them to set them. The icon shows in the task pickers, the Tracker tab and the timeline, the color on tag goals and on tasks without a color of their own. Both show on the tag itself beside the tasks of your tracking notes, in Reading view and Live Preview. A tag's icon and color can also be changed from its menu in the [Tracker tab](tracking.md#tags).
 - **Rename** a tag on every task line and in the `tag_goals` of every note; renaming onto an existing tag merges them. Nested tags are tags of their own: renaming `#work` leaves `#work/meeting` alone.
 - **Merge** several tags into one, **Color** several at once, or **Delete** tags from every line, with their tag goals.
 
