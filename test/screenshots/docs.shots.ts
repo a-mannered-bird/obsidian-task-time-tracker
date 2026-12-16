@@ -223,6 +223,15 @@ describe('Documentation screenshots', () => {
 			.$(`[data-testid="${TEST_IDS.confetti}"]`)
 			.waitForExist({ reverse: true })
 		await settle()
+		// The weekly goal card shot left the panel scrolled down, past the banner
+		// (2026-12-16).
+		await browser.execute(() => {
+			document.querySelector('[role="tabpanel"]')?.scrollTo({ top: 0 })
+		})
+		await expect(banner).toBeDisplayedInViewport()
+		// The pointer left on the status bar by the shot before shows its tooltip.
+		await browser.action('pointer').move({ x: 5, y: 5 }).perform()
+		await browser.$('.tooltip').waitForExist({ reverse: true })
 		// The rays and the shine never end: held at one moment, mid-sweep, the
 		// picture only changes when the banner does.
 		await browser.execute(() => {
