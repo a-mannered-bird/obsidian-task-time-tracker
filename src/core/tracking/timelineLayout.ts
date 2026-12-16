@@ -16,6 +16,14 @@ export const TIMELINE_LAYOUT_LABELS: Record<TimelineLayout, string> = {
 	'tracked-only': 'Tracked only',
 }
 
+/**
+ * The layout while the plan was asked for: one that hides it gives way to the
+ * switch, which fits any width.
+ */
+export function layoutWithPlan(layout: TimelineLayout): TimelineLayout {
+	return layout === 'tracked-only' ? 'one-at-a-time' : layout
+}
+
 /** The layout saved on the device, else the one that suits its screen. */
 export function readTimelineLayout(
 	saved: unknown,

@@ -25,15 +25,15 @@
 	import { noteDay, resolveCurrentTarget } from 'app/vault/target'
 	import { redoLatest, undoLatest } from 'app/vault/editHistory'
 	import {
+		addDays,
 		getAdjacentDailyNoteFile,
 		getDailyNoteFile,
 		isDailyNote,
-		isPastDay,
 		isSameDay,
 		type DailyNotesConfig,
 		type DailyTarget,
 	} from 'core/notes/dailyNotes'
-	import type { DailyLog } from 'core/notes/dailyLogs'
+	import { isOnlyPlanned, isPastDay, type DailyLog } from 'core/notes/dailyLogs'
 	import {
 		describeOtherNote,
 		entryPaths,
@@ -92,6 +92,10 @@
 	let overnight = $state<OvernightNote | null>(null)
 	let loading = $state(true)
 	let todayExists = $state(true)
+	/** Today's note was planned ahead, and nothing happened in it yet. */
+	let todayOnlyPlanned = $state(false)
+	/** The note of the day after the one shown, which may end it. */
+	let nextDay = $state.raw<DailyLog | null>(null)
 	/** The target is today's note and it is missing or blank. */
 	let todayBlank = $state(false)
 	// svelte-ignore state_referenced_locally -- the history tells its changes
@@ -161,10 +165,11 @@
 		now = new Date()
 	})
 
+	/** Tracking does not go to today's note by itself: it must be opened. */
+	const todayWaits = $derived(!todayExists || todayOnlyPlanned)
+
 	/** Over: the tracker only sets clocks there, nothing starts or stops. */
-	const past = $derived(
-		target ? isPastDay(app, dailyNotes(), target, now) : false
-	)
+	const past = $derived(target ? isPastDay(target.date, nextDay, now) : false)
 
 	let latestReload = 0
 
@@ -179,11 +184,15 @@
 			: null
 		const isToday = isSameDay(next.date, now)
 		const nextOvernight = isToday ? await findOvernight(next.date, now) : null
+		const nextDayLog = await plugin.dailyLogs.loadByDate(addDays(next.date, 1))
+		const todayLog = await plugin.dailyLogs.loadByDate(now)
 		const nextBlank =
 			isToday &&
 			(!next.file || isBlankNote(await app.vault.cachedRead(next.file)))
 		if (reloadId !== latestReload) return
 		todayExists = getDailyNoteFile(app, dailyNotes(), now) !== null
+		todayOnlyPlanned = todayLog !== null && isOnlyPlanned(todayLog, now)
+		nextDay = nextDayLog
 		todayBlank = nextBlank
 		overnight = nextOvernight
 		target = next
@@ -457,16 +466,16 @@
 	</div>
 
 	{#if otherDay}
-		<div class="other-day" class:is-today-missing={!todayExists} role="status">
+		<div class="other-day" class:is-today-waiting={todayWaits} role="status">
 			<span>
-				{#if !todayExists}
+				{#if todayWaits}
 					<span class="other-day-icon" use:icon={'calendar-x'}></span>
 				{/if}
 				<span>You're viewing {otherDay}</span>
 			</span>
 			<button
 				class="back-to-today"
-				class:mod-cta={!todayExists}
+				class:mod-cta={todayWaits}
 				onclick={() => void openToday()}
 			>
 				{todayExists ? 'Back to today' : "Create today's note"}
@@ -693,7 +702,7 @@
 	}
 
 	/* Tracking from here would land on a past day: make it hard to miss. */
-	.other-day.is-today-missing {
+	.other-day.is-today-waiting {
 		padding: 0.6em 0.75em;
 		border: 1px solid rgba(var(--color-orange-rgb), 0.5);
 		background: rgba(var(--color-orange-rgb), 0.15);

@@ -1,6 +1,10 @@
 import type { App } from 'obsidian'
-import type { DailyLog, DailyLogChange } from 'core/notes/dailyLogs'
-import { isPastDay, isSameDay } from 'core/notes/dailyNotes'
+import {
+	isPastDay,
+	type DailyLog,
+	type DailyLogChange,
+} from 'core/notes/dailyLogs'
+import { addDays, isSameDay } from 'core/notes/dailyNotes'
 import { countedInAllGoals, goalAlert } from 'core/goals/allGoals'
 import { hasPeriodGoals, isDayOver, type GoalCard } from 'core/goals/goalCards'
 import { cardShownIcon } from 'core/goals/goalStyle'
@@ -40,9 +44,10 @@ type CheckOptions = {
 
 /**
  * Goal sounds and notices, whether or not a daily view is open. Only the
- * notes not past yet (today's, and yesterday's until a later note exists,
- * for work going on past midnight) and the notes with a running clock are
- * watched: a bulk edit of past notes must not ring for each of them.
+ * notes not past yet (today's, and yesterday's until today's day begins,
+ * for work going on past midnight, see isPastDay) and the notes with a
+ * running clock are watched: a bulk edit of past notes must not ring for
+ * each of them.
  * Only the time passing and changes made on this device alert, after a
  * wait for sync once Obsidian starts or the device wakes (`SyncWait`).
  */
@@ -63,23 +68,27 @@ export function registerGoalAlerts(
 		warningWatch.forget(path)
 	}
 
-	function isWatched(log: DailyLog, now: Date): boolean {
+	function isWatched(
+		log: DailyLog,
+		today: DailyLog | null,
+		now: Date
+	): boolean {
 		if (log.tasks.some(isRunning)) return true
-		if (log.date > now) return false
-		const config = plugin.getDailyNotesConfig()
-		if (!config) return isSameDay(log.date, now)
-		const target = { date: log.date, path: log.file.path, file: log.file }
-		return !isPastDay(app, config, target, now)
+		return log.date <= now && !isPastDay(log.date, today, now)
 	}
 
-	function check(
+	async function check(
 		log: DailyLog,
 		now: Date,
 		before: DailyLog | null = null,
 		{ quiet = false, missedSince = null }: CheckOptions = {}
 	) {
 		const path = log.file.path
-		if (!isWatched(log, now)) {
+		// Only yesterday's note needs today's: the others are checked at once.
+		const today = isSameDay(log.date, addDays(now, -1))
+			? await dailyLogs.loadByDate(now)
+			: null
+		if (!isWatched(log, today, now)) {
 			forget(path)
 			return
 		}
@@ -204,7 +213,8 @@ export function registerGoalAlerts(
 		if (wait.tick(now.valueOf())) schedule()
 		if (wait.isWaiting) return
 		keepAwake()
-		for (const log of await notesToWatch(now, watch.paths)) check(log, now)
+		for (const log of await notesToWatch(now, watch.paths))
+			await check(log, now)
 	}
 
 	/**
@@ -221,10 +231,11 @@ export function registerGoalAlerts(
 		for (const path of paths) forget(path)
 		keepAwake()
 		for (const log of await notesToWatch(now, paths)) {
-			if (log.file.path !== change?.path) check(log, now, null, { missedSince })
+			if (log.file.path !== change?.path)
+				await check(log, now, null, { missedSince })
 		}
 		if (change?.log)
-			check(change.log, now, change.previous?.log, { missedSince })
+			await check(change.log, now, change.previous?.log, { missedSince })
 	}
 
 	function schedule() {
@@ -263,7 +274,7 @@ export function registerGoalAlerts(
 				}
 				return
 			}
-			check(change.log, new Date(), change.previous?.log, {
+			void check(change.log, new Date(), change.previous?.log, {
 				quiet: !change.local,
 			})
 			if (!change.local) void settlePeriodGoals(change.path)

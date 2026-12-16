@@ -244,6 +244,10 @@ describe('Documentation screenshots', () => {
 
 	it('shows the timeline tab', async () => {
 		await selectDailyViewTab('Timeline')
+		// Left on the goal card by an earlier shot, the pointer would be on a
+		// slot here, whose tooltip covers the timeline (2026-12-16).
+		await browser.action('pointer').move({ x: 5, y: 5 }).perform()
+		await browser.$('.tooltip').waitForExist({ reverse: true })
 		await settle()
 		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('timeline-tab'))
 		await selectDailyViewTab('Tracker')

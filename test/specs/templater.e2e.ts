@@ -248,6 +248,21 @@ describe('Templater', function () {
 		assert.strictEqual(await noteText(today.path), '# <% tp.nope.call() %>\n')
 	})
 
+	it("runs the commands once in the note Plan tomorrow creates, for tomorrow's day", async function () {
+		const tomorrow = dayNote(1)
+		await writeTemplate(PLAN_TEMPLATE, true)
+		await obsidianPage.openFile(SCRATCH)
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:plan-tomorrow'
+		)
+
+		await waitForNote(tomorrow.path, planned(tomorrow.date))
+		await expect(browser.$('section*=Not scheduled')).toBeDisplayed()
+		// Templater's own trigger fires 300 ms after the creation.
+		await browser.pause(600)
+		assert.strictEqual(await noteText(tomorrow.path), planned(tomorrow.date))
+	})
+
 	describe('with its trigger on new files off', function () {
 		const warning = () => noticeWith('Trigger Templater on new file creation')
 

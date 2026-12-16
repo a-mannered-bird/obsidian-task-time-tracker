@@ -1,5 +1,5 @@
 import { isWeekStart } from 'core/notes/periods'
-import { Plugin, type Command, type WorkspaceLeaf } from 'obsidian'
+import { Plugin, type Command, type TFile, type WorkspaceLeaf } from 'obsidian'
 import './styles.css'
 import { registerCompleteJournalCommand } from 'app/tracking/completeJournal'
 import { registerDailyViewTabCommands } from 'app/daily-view/dailyViewTabs'
@@ -95,6 +95,7 @@ import { DailyItemView, DAILY_VIEW } from 'app/daily-view/DailyItemView'
 import { registerLineIcons } from 'app/notes/lineIcons'
 import { registerNoteTags } from 'app/notes/noteTags'
 import { registerStatsCodeBlock } from 'app/stats/statsCodeBlock'
+import { registerPlanTomorrowCommand } from 'app/timeline/planTomorrow'
 
 type TagReplacementListener = (replacement: TagReplacement) => void
 
@@ -236,6 +237,7 @@ export default class TaskTimeTracker extends Plugin {
 
 		registerTrackingCommands(this)
 		registerPlanCommand(this)
+		registerPlanTomorrowCommand(this)
 		registerNoteFieldCommands(this)
 		registerFrontmatterTimeCommands(this)
 		registerCompleteJournalCommand(this)
@@ -464,6 +466,14 @@ export default class TaskTimeTracker extends Plugin {
 		const view = (await this.activateDailyView())?.view
 		if (view instanceof DailyItemView)
 			view.reveal({ path, blockId: found.blockId })
+	}
+
+	/** Opens a note and its plan on the Timeline tab, whatever layout it has. */
+	async openPlan(file: TFile) {
+		await this.app.workspace.getLeaf(false).openFile(file)
+		const view = (await this.activateDailyView())?.view
+		if (view instanceof DailyItemView)
+			view.reveal({ path: file.path, plan: true })
 	}
 
 	async activateDailyView(): Promise<WorkspaceLeaf | null> {

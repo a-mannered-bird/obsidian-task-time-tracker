@@ -7,6 +7,7 @@ import {
 } from 'obsidian'
 import {
 	buildDailyLog,
+	isOnlyPlanned,
 	type DailyLog,
 	type DailyLogChange,
 	type DailyLogSource,
@@ -138,13 +139,15 @@ export class DailyLogStore implements DailyLogSource {
 		return earliest
 	}
 
-	/** Date of the latest daily note up to `now`, or null when there is none. */
-	latestDate(now: Date): Date | null {
-		let latest: Date | null = null
-		for (const date of this.noteDates()) {
-			if (date <= now && (!latest || date > latest)) latest = date
+	async latestDate(now: Date): Promise<Date | null> {
+		const latestFirst = this.noteDates()
+			.filter((date) => date <= now)
+			.sort((a, b) => b.valueOf() - a.valueOf())
+		for (const date of latestFirst) {
+			const log = await this.loadByDate(date)
+			if (log && !isOnlyPlanned(log, now)) return date
 		}
-		return latest
+		return null
 	}
 
 	/**

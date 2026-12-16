@@ -241,14 +241,14 @@ export function fitRange(
 /** A clock a warning points at, as the vault index saw it. */
 export type ClockPointer = { name: string; start: Date; lineIndex: number }
 
-/** A block of a note's timeline to bring into view. */
 /**
- * What the timeline is asked to show of a note: a block (outlined), or one
- * end of the day's clocks, for a start or end of day being asked.
+ * What the timeline is asked to show of a note: a block (outlined), one end
+ * of the day's clocks, for a start or end of day being asked, or its plan.
  */
 export type TimelineReveal =
 	| BlockReveal
 	| { path: string; edge: 'start' | 'end' }
+	| { path: string; plan: true }
 
 export type BlockReveal = { path: string; blockId: string }
 

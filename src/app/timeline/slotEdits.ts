@@ -20,6 +20,7 @@ import {
 	removeSlot,
 	retimeSlot,
 	splitSlot,
+	typedSlotFloor,
 } from 'core/tracking/plannedSlots'
 import {
 	describeSuggestedLength,
@@ -106,7 +107,12 @@ export async function planSuggested(
 		verb: 'Starts',
 		timeOnly: defaultSlotStart(tasks, date, dayStart, new Date()),
 		confirmText: `Plan ${formatHoursMinutes(length.minutes)}`,
-		parse: (text, now) => parseToggleTime(text, now, { day: date }),
+		parse: (text, now) =>
+			parseToggleTime(text, now, {
+				day: date,
+				after: typedSlotFloor(date, dayStart, now),
+				afterWhat: 'the start of the day',
+			}),
 	})
 	if (!start) return false
 	const end = addMinutes(start, length.minutes)

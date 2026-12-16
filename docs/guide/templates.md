@@ -9,7 +9,7 @@ Write the template as an ordinary note (a `Templates` folder is a common place),
 - **Daily notes:** in Settings → Daily notes → **Template file location**.
 - **Separate notes:** in Settings → Task Time Tracker → Notes → **Template**.
 
-The plugin uses it whenever it creates a day's note: when you start the first task of the day, open today's note from the daily view, or plan a task.
+The plugin uses it whenever it creates a day's note: when you start the first task of the day, open today's note from the daily view, plan a task, or [plan tomorrow](timeline.md#plan-tomorrow).
 
 ## From the daily view
 
@@ -29,7 +29,7 @@ Anything you like: headings, a journal section, links. The plugin reads only the
 - give goals a **target but no result**: `goal: distance /5 km`, not `goal: distance 0/5 km`. You record the result during the day, and a time goal (`goal: 2h`) takes its result from the clocks;
 - add `@week`, `@month` or `@year` for a goal counted over a period: repeat the line in every day's note, and each day adds to the period's total;
 - put **tag goals** in the frontmatter, under `tag_goals`. They count the time of every task carrying the tag;
-- leave out clock lines and the `day_start` and `day_end` properties: they record what happened.
+- leave out clock lines and the `day_start` and `day_end` properties: they record what happened. In a note created ahead by [Plan tomorrow](timeline.md#plan-tomorrow), they would also end the day before too early.
 
 A task line in the template wins over the plugin's own suggestions: when you add a task that is not in the template, the plugin brings the targets of its most recent goals; a task from the template keeps the goals written there.
 

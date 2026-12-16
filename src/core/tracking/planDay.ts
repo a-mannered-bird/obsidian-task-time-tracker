@@ -9,6 +9,7 @@ import { isRunning, TaskNote } from 'core/model/note'
 import { dayPlan } from 'core/model/plannedTime'
 import { addMinutes, formatHoursMinutes } from 'core/model/time'
 import type { Interval, Task } from 'core/model/types/tasks'
+import { isDayGoingOn, type DailyLog } from 'core/notes/dailyLogs'
 import { addDays, startOfDay } from 'core/notes/dailyNotes'
 import {
 	earliestSlotStart,
@@ -40,6 +41,15 @@ export const PLANNING_TITLES: Record<PlanningMode, string> = {
 }
 
 // ----- what can be planned -----
+
+/**
+ * Whether there is still time to plan in the note's day: today, a later one,
+ * or yesterday while it stays the current day past midnight. `past` is
+ * isPastDay's answer for it.
+ */
+export function isDayToPlan(log: DailyLog, past: boolean, now: Date): boolean {
+	return log.date >= startOfDay(now) || (!past && isDayGoingOn(log))
+}
 
 /** A slot to move or a task to give one, as Plan my day and Replan list it. */
 export type PlanCandidate = {

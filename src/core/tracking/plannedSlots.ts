@@ -2,7 +2,7 @@ import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import { isRunning, TaskNote } from 'core/model/note'
 import { getMinutesBetween } from 'core/model/time'
 import type { ClockKey, Interval, SlotKey, Task } from 'core/model/types/tasks'
-import { isSameDay } from 'core/notes/dailyNotes'
+import { addDays, isSameDay, startOfDay } from 'core/notes/dailyNotes'
 import {
 	formatRange,
 	formatTimeOfDay,
@@ -158,13 +158,29 @@ export function defaultSlotStart(
 	return isSameDay(at, day) ? at : earliest
 }
 
-/** From when a day can still be planned: now, or a later day's opening. */
+/**
+ * From when a day can still be planned: now, past midnight too while the day
+ * goes on, or a later day's opening.
+ */
 export function earliestSlotStart(
 	day: Date,
 	dayStart: Date | null,
 	now: Date
 ): Date {
-	return isSameDay(day, now) ? now : dayOpening(day, dayStart)
+	return now >= startOfDay(day) ? now : dayOpening(day, dayStart)
+}
+
+/**
+ * What a typed time of a slot has to come after, one before it being the
+ * night after: past midnight in a day that goes on, its opening. Null while
+ * any time of the day can be meant.
+ */
+export function typedSlotFloor(
+	day: Date,
+	dayStart: Date | null,
+	now: Date
+): Date | null {
+	return now >= addDays(startOfDay(day), 1) ? dayOpening(day, dayStart) : null
 }
 
 /** The day's start, else 09:00. */

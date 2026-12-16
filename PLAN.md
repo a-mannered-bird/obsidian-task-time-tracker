@@ -613,9 +613,9 @@ Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
 
 Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
 
-- [ ] A note holding only a plan does not end the day before past midnight. Unit tests first, with today's rule in the fixtures.
-- [ ] The Plan tomorrow command and button: the note created from its template (Templater included), its plan opened.
-- [ ] E2E, guide (the command in its table).
+- [x] A note holding only a plan does not end the day before past midnight. Unit tests first, with today's rule in the fixtures. (2026-12-16: `isOnlyPlanned` and `isPastDay` in `core/notes/dailyLogs.ts`, followed by the views, commands, goal alerts, warnings and stats. Yesterday's note can be planned while it is the current day.)
+- [x] The Plan tomorrow command and button: the note created from its template (Templater included), its plan opened. (2026-12-16: `app/timeline/planTomorrow.ts`; the plan shows whatever the layout, which is not changed.)
+- [x] E2E, guide (the command in its table). (2026-12-16: `test/specs/planTomorrow.e2e.ts`, and Templater in `templater.e2e.ts`.)
 
 ## Phase 49: Goal speed
 

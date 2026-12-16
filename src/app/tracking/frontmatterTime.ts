@@ -1,5 +1,5 @@
 import { type IconName } from 'obsidian'
-import { isPastDay, type DailyTarget } from 'core/notes/dailyNotes'
+import type { DailyTarget } from 'core/notes/dailyNotes'
 import { setFrontmatterValue } from 'core/model/frontmatter'
 import { rewriteNote } from 'core/notes/noteRewrite'
 import { BUSY_NOTICE } from 'core/tracking/trackingRun'
@@ -29,7 +29,12 @@ import {
 import { showNotice } from 'app/kit/notice'
 import { promptTime } from 'app/kit/timePrompt'
 import type TaskTimeTracker from 'main'
-import { currentTarget, readTaskNote, targetIo } from 'app/vault/target'
+import {
+	currentTarget,
+	isDayPast,
+	readTaskNote,
+	targetIo,
+} from 'app/vault/target'
 import { showUndoNotice } from 'app/vault/editHistory'
 
 export type TimeCommand = {
@@ -81,14 +86,12 @@ type MarkPrompt = {
 	remind?: boolean
 }
 
-function markPrompt(
+async function markPrompt(
 	plugin: TaskTimeTracker,
 	target: DailyTarget,
 	endingDay = false
-): MarkPrompt {
-	const config = plugin.getDailyNotesConfig()
-	const past = config ? isPastDay(plugin.app, config, target) : false
-	return { past, endingDay }
+): Promise<MarkPrompt> {
+	return { past: await isDayPast(plugin, target.date), endingDay }
 }
 
 /** Ask for the time and write it; the time written, or null when dismissed. */
@@ -98,7 +101,12 @@ export async function runTimeCommand(
 ): Promise<Date | null> {
 	const target = await currentTarget(plugin)
 	if (!target) return null
-	return promptDayMark(plugin, target, command.mark, markPrompt(plugin, target))
+	return promptDayMark(
+		plugin,
+		target,
+		command.mark,
+		await markPrompt(plugin, target)
+	)
 }
 
 /** Ask for the end of day as End day does. */
@@ -107,7 +115,12 @@ export async function promptEndOfDay(
 ): Promise<Date | null> {
 	const target = await currentTarget(plugin)
 	if (!target) return null
-	return promptDayMark(plugin, target, 'end', markPrompt(plugin, target, true))
+	return promptDayMark(
+		plugin,
+		target,
+		'end',
+		await markPrompt(plugin, target, true)
+	)
 }
 
 const DAY_MARK_ICON: Record<DayMark, IconName> = {
@@ -125,7 +138,7 @@ export async function askPreviousDayEnd(
 	plugin: TaskTimeTracker,
 	target: DailyTarget
 ): Promise<void> {
-	if (markPrompt(plugin, target).past) return
+	if ((await markPrompt(plugin, target)).past) return
 	await plugin.vaultTasks.ensureBuilt()
 	const note = previousDayToEnd(plugin.vaultTasks.notes(), target.date)
 	const file = note && plugin.app.vault.getFileByPath(note.path)
@@ -156,7 +169,7 @@ export async function promptMissingDayMarks(
 	for (const mark of missing) {
 		showing(mark)
 		await promptDayMark(plugin, target, mark, {
-			...markPrompt(plugin, target),
+			...(await markPrompt(plugin, target)),
 			remind: true,
 		})
 	}
@@ -256,7 +269,9 @@ export async function writeDayTime(
 		{
 			label: 'Change',
 			run: () =>
-				void promptDayMark(plugin, target, mark, markPrompt(plugin, target)),
+				void markPrompt(plugin, target).then((how) =>
+					promptDayMark(plugin, target, mark, how)
+				),
 		},
 	])
 	return true

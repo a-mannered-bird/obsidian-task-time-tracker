@@ -8,12 +8,13 @@
 		describeTrackedTotal,
 	} from 'core/model/plannedTime'
 	import type { ClockTimes, FinishedClockTimes } from 'core/model/types/tasks'
-	import { startOfDay } from 'core/notes/dailyNotes'
 	import type { DayMark } from 'core/tracking/dayBoundaries'
+	import { isDayToPlan } from 'core/tracking/planDay'
 	import { dayOpening } from 'core/tracking/plannedSlots'
-	import type {
-		TimelineLayer,
-		TimelineLayout,
+	import {
+		layoutWithPlan,
+		type TimelineLayer,
+		type TimelineLayout,
 	} from 'core/tracking/timelineLayout'
 	import {
 		clampZoom,
@@ -40,6 +41,7 @@
 	} from 'core/tracking/timeline'
 	import { dayEndFloor, parseToggleTime } from 'core/tracking/typedTime'
 	import { findScroller } from 'app/kit/scroller'
+	import { controlHint } from 'app/kit/shortcuts'
 	import { promptTime } from 'app/kit/timePrompt'
 	import {
 		DAY_END_COMMAND,
@@ -57,6 +59,7 @@
 	import { createDayPlanner } from './dayPlanner.svelte'
 	import type { IncomingBlock } from './laneKind'
 	import { planLane } from './planLane'
+	import { planTomorrow } from './planTomorrow'
 	import { PressTracker } from './pressTracker.svelte'
 	import { proposalLane } from './proposalLane'
 	import {
@@ -98,10 +101,22 @@
 	let pending = $state<Pending | null>(null)
 	let pendingSlot = $state<Pending | null>(null)
 	// svelte-ignore state_referenced_locally -- the plugin never changes
-	let timelineLayout = $state(loadTimelineLayout(plugin.app))
-	/** What is in front when shown one at a time. */
+	let chosenLayout = $state(loadTimelineLayout(plugin.app))
 	// svelte-ignore state_referenced_locally -- the plugin never changes
-	let layer = $state(loadTimelineLayer(plugin.app))
+	let chosenLayer = $state(loadTimelineLayer(plugin.app))
+	/**
+	 * Set while a note's plan was asked for, which then shows whatever the
+	 * layout chosen: until another note shows, or a layout is chosen. What is
+	 * in front meanwhile is not saved as the user's choice.
+	 */
+	let askedPlan = $state.raw<{ path: string; layer: TimelineLayer } | null>(
+		null
+	)
+	const timelineLayout = $derived(
+		askedPlan ? layoutWithPlan(chosenLayout) : chosenLayout
+	)
+	/** What is in front when shown one at a time. */
+	const layer = $derived(askedPlan?.layer ?? chosenLayer)
 	/** Where the task dragged from the Not scheduled strip would land. */
 	let incoming = $state.raw<IncomingBlock | null>(null)
 	/** Where the start or end of day line being dragged would land. */
@@ -141,9 +156,9 @@
 	const planInFront = $derived(
 		planShown && (timelineLayout !== 'one-at-a-time' || layer === 'plan')
 	)
-	/** The plan is in front, of a day that is not over. */
+	/** The plan is in front, of a day that can still be planned. */
 	const plannable = $derived(
-		log !== null && planInFront && log.date >= startOfDay(now)
+		log !== null && planInFront && isDayToPlan(log, past, now)
 	)
 	// svelte-ignore state_referenced_locally -- the plugin never changes
 	const planner = createDayPlanner({
@@ -255,14 +270,20 @@
 
 	function chooseLayout(layout: TimelineLayout) {
 		flushNudges()
-		timelineLayout = layout
+		chosenLayer = layer
+		askedPlan = null
+		chosenLayout = layout
 		saveTimelineLayout(plugin.app, layout)
 	}
 
 	function chooseLayer(chosen: TimelineLayer) {
 		flushNudges()
 		presses.selectedId = null
-		layer = chosen
+		if (askedPlan) {
+			askedPlan = { ...askedPlan, layer: chosen }
+			return
+		}
+		chosenLayer = chosen
 		saveTimelineLayer(plugin.app, chosen)
 	}
 
@@ -733,11 +754,25 @@
 	}
 
 	$effect(() => {
+		if (askedPlan && log && log.file.path !== askedPlan.path) askedPlan = null
+	})
+
+	$effect(() => {
 		if (!log || !canvas) return
 		const path = log.file.path
 		const asked = reveal?.path === path ? reveal : null
+		if (asked && 'plan' in asked) {
+			askedPlan = { path, layer: 'plan' }
+			revealed = null
+			if (scrolledFor !== path) placeAsLeft(log)
+			onrevealed()
+			return
+		}
 		// What is asked for is a clock: the plan must not hide it.
-		if (asked) layer = 'tracked'
+		if (asked) {
+			askedPlan = null
+			chosenLayer = 'tracked'
+		}
 		if (asked && 'edge' in asked) {
 			revealed = null
 			placeOnEdge(log, asked.edge)
@@ -807,6 +842,8 @@
 		onlayer={chooseLayer}
 		onzoom={zoomBy}
 		onfit={() => void fit()}
+		onplantomorrow={() => void planTomorrow(plugin)}
+		planTomorrowHint={() => [controlHint(plugin, 'planTomorrow')]}
 		bind:element={toolbar}
 		bind:height={toolbarPx}
 	>

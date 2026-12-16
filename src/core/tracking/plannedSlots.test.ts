@@ -13,6 +13,7 @@ import {
 	slotBlocks,
 	splitSlot,
 	splitTime,
+	typedSlotFloor,
 } from './plannedSlots'
 import { sameTaskOverlaps, timelineBlocks } from './timeline'
 
@@ -236,5 +237,21 @@ describe('defaultSlotStart', () => {
 		const before = new Date(2026, 7, 2, 20)
 		expect(defaultSlotStart([], NOTE_DAY, at(7, 30), before)).toEqual(at(7, 30))
 		expect(defaultSlotStart([], NOTE_DAY, null, before)).toEqual(at(9))
+	})
+
+	it('opens at now past midnight, on a day that goes on', () => {
+		const pastMidnight = new Date(2026, 7, 4, 0, 30)
+		expect(defaultSlotStart(planned, NOTE_DAY, at(8), pastMidnight)).toEqual(
+			pastMidnight
+		)
+	})
+})
+
+describe('typedSlotFloor', () => {
+	it('reads a time before the opening as the night after, past midnight only', () => {
+		expect(typedSlotFloor(NOTE_DAY, at(8), at(23, 50))).toBeNull()
+		const pastMidnight = new Date(2026, 7, 4, 0, 30)
+		expect(typedSlotFloor(NOTE_DAY, at(8), pastMidnight)).toEqual(at(8))
+		expect(typedSlotFloor(NOTE_DAY, null, pastMidnight)).toEqual(at(9))
 	})
 })

@@ -9,7 +9,7 @@
 		type TimelineLayout,
 	} from 'core/tracking/timelineLayout'
 	import { icon } from 'app/kit/icon'
-	import { instantTooltip } from 'app/kit/tooltip'
+	import { instantTooltip, type TooltipHint } from 'app/kit/tooltip'
 
 	type Props = {
 		date: Date
@@ -28,6 +28,9 @@
 		onlayer: (layer: TimelineLayer) => void
 		onzoom: (factor: number) => void
 		onfit: () => void
+		onplantomorrow: () => void
+		/** What the Plan tomorrow button says besides its name. */
+		planTomorrowHint: TooltipHint
 		/** Between the controls and the names of the lanes, sticking with them. */
 		children?: Snippet
 		element?: HTMLElement
@@ -46,6 +49,8 @@
 		onlayer,
 		onzoom,
 		onfit,
+		onplantomorrow,
+		planTomorrowHint,
 		children,
 		element = $bindable(),
 		height = $bindable(0),
@@ -95,6 +100,13 @@
 			</div>
 		{/if}
 		<div class="view-buttons">
+			<button
+				class="clickable-icon"
+				aria-label="Plan tomorrow"
+				use:instantTooltip={planTomorrowHint}
+				use:icon={'calendar-plus'}
+				onclick={onplantomorrow}
+			></button>
 			<button
 				class="clickable-icon"
 				aria-label="Timeline layout: {TIMELINE_LAYOUT_LABELS[layout]}"

@@ -353,6 +353,24 @@ describe('detectIssues: stale running clocks', () => {
 		})
 		expect(ofKind(issues, 'stale-clock')).toEqual([])
 	})
+
+	it("ends the day once today's note exists, not when it holds only a plan", async () => {
+		const yesterday = ['- [ ] Deep work', '      clock: 23:00 - now'].join('\n')
+		const fromTemplate = ['- [ ] Email', '      goal: 30m']
+		const created = await issuesOf({
+			'2026-08-04.md': yesterday,
+			'2026-08-05.md': fromTemplate.join('\n'),
+		})
+		expect(ofKind(created, 'stale-clock')).toHaveLength(1)
+
+		const planned = await issuesOf({
+			'2026-08-04.md': yesterday,
+			'2026-08-05.md': [...fromTemplate, '      plan: 14:00 - 14:30'].join(
+				'\n'
+			),
+		})
+		expect(ofKind(planned, 'stale-clock')).toEqual([])
+	})
 })
 
 describe('detectDayIssues', () => {

@@ -49,7 +49,11 @@ Say in advance when each task of the day will happen, with the plugin's help to 
 
 - **End day** lists the tasks planned and never started in a group of their own, kept unless ticked, like Has goals.
 - **Renaming and merging** move the slots with the task; on the same day, overlapping and touching slots become one, as clocks do.
-- **Plan tomorrow** creates tomorrow's note from the template and opens its plan. A note holding only a plan must then not end the day before: past midnight, yesterday stays the current day until today's note exists. Left aside: planning any day from a calendar.
+- **Plan tomorrow** creates tomorrow's note from the template and opens its plan. A note holding only a plan must then not end the day before: past midnight, yesterday stays the current day until today's note exists. Left aside: planning any day from a calendar. Added 2026-12-16, when built:
+  - "Only a plan" (`isOnlyPlanned` in `core/notes/dailyLogs.ts`) is a note with at least one slot and nothing that happened: no clock, start or end of day whose time has come, no ticked task, no goal result. Template tasks, goals, tag goals and text do not count either way. A note without a slot ends the day before as ever: it cannot be told from a note the user created to start the day. Left aside: the file's creation date, which syncing changes on the other devices; a mark in the note.
+  - "Tomorrow" is the day after the current one: past midnight, while yesterday is still current, it is the day just begun.
+  - The plan is in front when it opens, whatever the layout: Tracked only gives way to the Plan | Tracked switch. Nothing of it is saved, and the user's layout is back with the next note.
+  - Yesterday's note can be planned while it stays the current day past midnight (Not scheduled, Plan my day, Replan), from now on.
 - **Past days** keep their slots, visible and editable, without the strip, Plan my day, Replan or alerts.
 
 ## Left for later

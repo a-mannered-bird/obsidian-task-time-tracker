@@ -68,7 +68,7 @@ When you pick the task of a slot you drew, the list shows how long each one usua
 
 ### Tasks not scheduled
 
-On today's note and later ones, **Not scheduled** lists the day's unticked tasks that have no slot yet, in the order of the Tracker tab, each with a suggested length, and their total. It shows with the plan and goes once every task has a slot.
+On today's note and later ones, and on yesterday's while it is still the current day past midnight, **Not scheduled** lists the day's unticked tasks that have no slot yet, in the order of the Tracker tab, each with a suggested length, and their total. It shows with the plan and goes once every task has a slot.
 
 - **Drag a task onto the plan** to give it a slot of that length. On a touch screen, press and hold it first.
 - **Click or tap it**, or press Enter on it, to type when it starts instead.
@@ -112,6 +112,19 @@ Once the start of a slot has passed and you have tracked no time for it, the but
 - **Select all** repacks the rest of your day from now on.
 
 Slots keep their length, and those left unticked or already started stay where they are. So does a slot that does not fit. To leave one out from the plan itself, choose **Keep where it was** in its menu.
+
+### Plan tomorrow
+
+Run **Plan tomorrow**, or click the calendar button next to the layout button, to plan the next day the evening before. It opens tomorrow's note on its plan, where you can drag the tasks not scheduled or use **Plan my day**.
+
+- When tomorrow's note does not exist yet, it is created from your [template](templates.md), with the template's tasks to plan. A note already there opens as it is.
+- The plan shows even if your [layout](#layouts) is **Tracked only**, or **One at a time** on **Tracked**. Your own layout is back as soon as you go to another note.
+- Planning ahead does not cut your evening short. Past midnight, the day before [stays the current day](README.md#the-daily-view) while the new note holds only planned slots, so a running clock keeps running there. The new day takes over at its first clock, ticked task, goal result, or start of day.
+- Past midnight, while the day before is still the current one, **Plan tomorrow** opens the day that has just begun.
+
+| Command       | What it does                                                                                   |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| Plan tomorrow | Open the plan of tomorrow's note, creating the note from your template when it does not exist. |
 
 ### The plan against your clocks
 

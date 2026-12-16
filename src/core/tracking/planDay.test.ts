@@ -1,7 +1,9 @@
+import type { TFile } from 'obsidian'
 import { describe, expect, it } from 'vitest'
 import { plainNoticeText } from 'core/model/noticeText'
 import { parseTasks } from 'core/model/parser'
 import type { Interval } from 'core/model/types/tasks'
+import { buildDailyLog } from 'core/notes/dailyLogs'
 import {
 	applyPlan,
 	atMinutesFromMidnight,
@@ -9,6 +11,7 @@ import {
 	describeCandidate,
 	describePlanAccepted,
 	describeUnfit,
+	isDayToPlan,
 	minutesFromMidnight,
 	planBudget,
 	planChanges,
@@ -144,6 +147,25 @@ describe('slotCandidates', () => {
 				'      clock: 08:00 - 08:30',
 			])
 		).toEqual([['Call', false]])
+	})
+})
+
+describe('isDayToPlan', () => {
+	const file = { path: '2026-08-20.md' } as TFile
+	const log = (lines: string[]) =>
+		buildDailyLog(file, DAY, lines.join('\n'), {})
+	const tracked = log(['- [ ] Report', '      clock: 22:00 - now'])
+
+	it('takes today and later days, whatever they hold', () => {
+		expect(isDayToPlan(log([]), false, NOON)).toBe(true)
+		expect(isDayToPlan(log([]), false, new Date(2026, 7, 19, 21))).toBe(true)
+	})
+
+	it('takes yesterday past midnight only while its day goes on', () => {
+		const pastMidnight = new Date(2026, 7, 21, 0, 30)
+		expect(isDayToPlan(tracked, false, pastMidnight)).toBe(true)
+		expect(isDayToPlan(tracked, true, pastMidnight)).toBe(false)
+		expect(isDayToPlan(log(['- [ ] Report']), false, pastMidnight)).toBe(false)
 	})
 })
 

@@ -14,6 +14,7 @@ import { median } from 'core/model/aggregate'
 import { goalUnit } from 'core/model/goals'
 import { isReversed } from 'core/model/intervals'
 import { isRunning } from 'core/model/note'
+import { isOnlyPlanned } from 'core/notes/dailyLogs'
 import { isPastNote } from 'core/notes/dailyNotes'
 import {
 	formatHoursMinutes,
@@ -782,12 +783,12 @@ function reversedClocks(
 
 // ----- stale running clocks -----
 
-/** The latest note up to today: one made ahead for a later day ends none. */
+/** The latest note up to today that ends the days before it (see isPastNote). */
 function latestNoteDate(index: VaultTaskIndex, now: Date): Date | null {
 	let latest: Date | null = null
-	for (const { date } of index.notes()) {
-		if (date > now) continue
-		if (!latest || date > latest) latest = date
+	for (const note of index.notes()) {
+		if (note.date > now || isOnlyPlanned(note, now)) continue
+		if (!latest || note.date > latest) latest = note.date
 	}
 	return latest
 }
