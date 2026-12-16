@@ -168,24 +168,7 @@ describe('Documentation screenshots', () => {
 		// second line sits.
 		await setStatusBarShown(false)
 		await card.scrollIntoView({ block: 'center' })
-		// Under the mouse, it shows its details: the day's line and the speed.
-		// Not moveTo, which scrolls the card to the window's edge. Moved again
-		// until it counts: the window sometimes misses the first one.
-		const hovered = await card.getElement()
-		await browser.waitUntil(async () => {
-			await browser
-				.action('pointer')
-				.move({ origin: hovered, x: 0, y: -60 })
-				.move({ origin: hovered })
-				.perform()
-			return browser.execute((el) => el.matches(':hover'), hovered)
-		})
 		await settle()
-		// The tooltip naming the card, which would cover it.
-		await browser.pause(1000)
-		await browser.execute(() => {
-			document.querySelectorAll('.tooltip').forEach((tip) => tip.remove())
-		})
 		await expect(card.$('.speed')).toBeDisplayed()
 		await card.saveScreenshot(shot('period-goal'))
 		await setStatusBarShown(true)
@@ -253,8 +236,8 @@ describe('Documentation screenshots', () => {
 
 	it('shows the timeline tab', async () => {
 		await selectDailyViewTab('Timeline')
-		// Left on the goal card by an earlier shot, the pointer would be on a
-		// slot here, whose tooltip covers the timeline (2026-12-16).
+		// An earlier shot can leave the pointer on a slot here, whose tooltip
+		// covers the timeline (2026-12-16).
 		await browser.action('pointer').move({ x: 5, y: 5 }).perform()
 		await browser.$('.tooltip').waitForExist({ reverse: true })
 		await settle()

@@ -114,7 +114,6 @@ describe('period goals', function () {
 		])
 		await obsidianPage.openFile(wednesday)
 		await openDailyView('Goals')
-		await card('Run · distance').$('.title').moveTo()
 		await expect(
 			browser.$('[aria-label="Speed of Run · distance"]')
 		).toHaveText('6/h')
@@ -125,7 +124,6 @@ describe('period goals', function () {
 			(el) => el.scrollIntoView({ block: 'center' }),
 			await card(weekly).getElement()
 		)
-		await card(weekly).$('.title').moveTo()
 		await expect(speed).toHaveText('9/h')
 		await hoverForTooltip(speed)
 		await expect(browser.$('.tooltip')).toHaveText(

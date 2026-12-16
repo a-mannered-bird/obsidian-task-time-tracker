@@ -634,6 +634,7 @@ Built on 2026-12-08 as "Goal pace" on the branch `claude/goal-pace`, which was n
 Decisions: [Quiet goal cards](docs/decisions/2026-12-16-quiet-goal-cards.md).
 
 - [x] Goals tab: the cards' details (− / +, the speed, a period's day, the fields' boxes) under the mouse, with the keyboard's focus, or once tapped; − / + always on touch screens. E2E (`goals.e2e.ts`), guide and screenshots.
+- [x] Reverted on 2026-12-16: the cards show all their details at all times.
 
 ## Later
 

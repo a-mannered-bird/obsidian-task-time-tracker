@@ -19,8 +19,6 @@ A target starting with `<` is a maximum; anything else is a minimum. An "at leas
 
 The Goals tab of the daily view shows one card per goal of the day, grouped by task. Each card has a ring filling up in the goal's color, its result and target as fields you can type in, and − / + buttons to step the result. Typing `+2` or `-1` adds to or takes from the value already there. A goal that is done closes its ring and gets a green tint and a badge.
 
-At rest, a card only shows how far along the goal is. Move the mouse over it, or reach it with the keyboard, for the rest: the − / + buttons and the [speed](#speed). On a phone or tablet, − / + are always there; tap the card for the rest. A yes/no goal shows its two buttons until you answer it.
-
 A blue tint means a goal is under way, neither met nor missed yet:
 
 - a goal without a target, once it has a result;
@@ -60,7 +58,7 @@ The icon inside the ring is a button that changes the [icon](task-management.md#
 
 ### Speed
 
-A goal whose results add up (cards, pages, km: its **Total shows** is "Sum of results", see [How results combine](#how-results-combine)) shows its speed beside its values when you hover or tap its card, once it has a result and time tracked on its task: `60/h` for 60 cards in an hour. It is always per hour, so one day compares with the next, and it keeps changing while the task's clock runs. Goals that are already a level or a rate (a pace in `min/km`, a weight, a mood), time goals and yes/no goals have none.
+A goal whose results add up (cards, pages, km: its **Total shows** is "Sum of results", see [How results combine](#how-results-combine)) shows its speed beside its values once it has a result and time tracked on its task: `60/h` for 60 cards in an hour. It is always per hour, so one day compares with the next, and it keeps changing while the task's clock runs. Goals that are already a level or a rate (a pace in `min/km`, a weight, a mood), time goals and yes/no goals have none.
 
 Hover or tap the speed to see where it comes from and how it compares with your last 30 days, split by how you spent them:
 

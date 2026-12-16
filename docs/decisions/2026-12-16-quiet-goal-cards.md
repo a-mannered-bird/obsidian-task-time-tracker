@@ -15,3 +15,5 @@ Changed 2026-12-16, after trying it:
 
 - A period card always shows the day's result, after its sun: with the total alone, its second line was an empty space, and what was done today is worth seeing at a glance.
 - The values of a card share one baseline on lines of whole pixels. The fields' half pixel (1.5 × 13px) was rounded otherwise than the text beside them, which sat a pixel off.
+
+Changed 2026-12-16: **reverted.** A card shows everything at all times again: − and +, the fields' boxes, the period's icon and the speed, with a mouse or on a touch screen. The speed follows the unit instead of replacing it. The shared baseline of the values stays.
