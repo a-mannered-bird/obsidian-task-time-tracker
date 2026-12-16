@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
 	isWarningNotice,
 	NOTICE_ICON,
+	noticeIconOf,
 	noticeSegments,
 	noticeTask,
 	plainNoticeText,
@@ -83,5 +84,25 @@ describe('isWarningNotice', () => {
 
 	it('is not any other notice', () => {
 		expect(isWarningNotice(`${NOTICE_ICON.done} Ticked.`)).toBe(false)
+	})
+})
+
+describe('noticeIconOf', () => {
+	it("draws another icon in its color, keeping the kind's emoji for text", () => {
+		const text = `${noticeIconOf('goal', { id: 'lucide-book', color: 'red' })} Done.`
+		expect(noticeSegments(text)).toEqual([
+			{
+				kind: 'icon',
+				icon: 'lucide-book',
+				emoji: '🎯',
+				color: 'red',
+			},
+			{ kind: 'text', text: 'Done.' },
+		])
+		expect(plainNoticeText(text)).toBe('🎯 Done.')
+	})
+
+	it("is the kind's own mark without an icon", () => {
+		expect(noticeIconOf('goal', null)).toBe(NOTICE_ICON.goal)
 	})
 })

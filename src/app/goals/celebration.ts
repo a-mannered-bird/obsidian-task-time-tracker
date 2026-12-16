@@ -1,7 +1,8 @@
 import { allGoalsState, describeCelebration } from 'core/goals/allGoals'
 import { allGoalsStreak } from 'core/goals/allGoalsStreak'
 import type { GoalCard } from 'core/goals/goalCards'
-import { cardColor } from 'core/goals/goalStyle'
+import { cardColor, cardShownIcon } from 'core/goals/goalStyle'
+import { iconAvailable } from 'app/kit/icon'
 import { typeSoundChain } from 'core/goals/goalSounds'
 import { afterLastInput } from 'app/kit/lastInput'
 import { periodRules } from 'app/kit/periodNotes'
@@ -118,7 +119,10 @@ export class GoalCelebration {
 			periodRules(this.plugin.settings),
 			this.plugin.settings.allGoalsLeftOut
 		)
-		const message = describeCelebration(cards, count)
+		const { metricSettings, tagMappings } = this.plugin.settings
+		const message = describeCelebration(cards, count, (card) =>
+			cardShownIcon(card, metricSettings, tagMappings, iconAvailable)
+		)
 		if (message)
 			showCelebrationNotice(message, () => void this.openBanner(path))
 	}

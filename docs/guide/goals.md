@@ -97,7 +97,7 @@ When you tick a task from the plugin (its checkbox, Done, a "tick" command, End 
 
 ### Done badges and sounds
 
-A goal reaching its target stamps a badge on its card (a tick, a gold star, a rosette, a rubber stamp with a text of yours, a trophy, a streak flame showing the days in a row, or a random one) and plays a short chime. A goal going over its limit plays two falling notes. A time or tag goal crossed by its clocks also shows a notice naming it; a target you change on its card does not, as the ring already shows it. Badges are chosen in [Settings](settings.md#goals); a goal can have a badge of its own from its ⋯ menu.
+A goal reaching its target stamps a badge on its card (a tick, a gold star, a rosette, a rubber stamp with a text of yours, a trophy, a streak flame showing the days in a row, or a random one) and plays a short chime. A goal going over its limit plays two falling notes. A time or tag goal crossed by its clocks also shows a notice naming it, starting with the goal's own icon in its color; a target you change on its card does not, as the ring already shows it. Badges are chosen in [Settings](settings.md#goals); a goal can have a badge of its own from its ⋯ menu.
 
 #### Warnings before the limit
 

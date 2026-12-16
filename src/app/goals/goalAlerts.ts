@@ -2,7 +2,8 @@ import type { App } from 'obsidian'
 import type { DailyLog, DailyLogChange } from 'core/notes/dailyLogs'
 import { isPastDay, isSameDay } from 'core/notes/dailyNotes'
 import { countedInAllGoals, goalAlert } from 'core/goals/allGoals'
-import { hasPeriodGoals, isDayOver } from 'core/goals/goalCards'
+import { hasPeriodGoals, isDayOver, type GoalCard } from 'core/goals/goalCards'
+import { cardShownIcon } from 'core/goals/goalStyle'
 import { noteGoalCards } from 'core/goals/goalCrossings'
 import { missedCrossings } from 'core/goals/missedCrossings'
 import { SyncWait } from 'core/goals/syncWait'
@@ -13,6 +14,7 @@ import {
 } from 'core/goals/goalWarnings'
 import { isRunning } from 'core/model/note'
 import type TaskTimeTracker from 'main'
+import { iconAvailable } from 'app/kit/icon'
 import { periodNotes } from 'app/kit/periodNotes'
 import {
 	hideWarningNotices,
@@ -116,12 +118,18 @@ export function registerGoalAlerts(
 		hideWarningNotices(
 			cards.filter((card) => !card.running).map((card) => card.id)
 		)
+		const { metricSettings, tagMappings } = plugin.settings
+		const iconOf = (card: GoalCard) =>
+			cardShownIcon(card, metricSettings, tagMappings, iconAvailable)
 		if (quiet) {
 			celebration.follow(day)
 			return
 		}
 		if (missedSince)
-			showMissedNotices(missedCrossings(cards, log.tasks, missedSince, now))
+			showMissedNotices(
+				missedCrossings(cards, log.tasks, missedSince, now),
+				iconOf
+			)
 		const alert = goalAlert(crossings, cards, {
 			dayEnded: log.dayEnd !== null,
 			released,
@@ -146,7 +154,7 @@ export function registerGoalAlerts(
 				if (names.length) await stopTasks(names)
 			})()
 		})
-		showCrossingNotices(alert.notices)
+		showCrossingNotices(alert.notices, iconOf)
 	}
 
 	/**

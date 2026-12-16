@@ -1,7 +1,8 @@
 import type { TagGoal, TimeGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import { formatGoalMinutes, isLimit } from 'core/model/goals'
-import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
+import { NOTICE_ICON, noticeIconOf, noticeTask } from 'core/model/noticeText'
+import type { ShownIcon } from 'core/model/icons'
 import { formatClockMinutes } from 'core/model/time'
 import {
 	goalCards,
@@ -137,17 +138,19 @@ export function crossingSound(crossings: GoalCrossing[]): GoalSound | null {
 
 /**
  * The notice naming the goal behind a sound; `at`, for a limit gone over
- * told later, says when it happened.
+ * told later, says when it happened. A goal reached starts with `icon`,
+ * the goal's own, in place of the generic target.
  */
 export function describeCrossing(
 	{ card, sound }: GoalCrossing,
-	at: Date | null = null
+	at: Date | null = null,
+	icon: ShownIcon | null = null
 ): string {
 	const owner = card.tag ?? noticeTask(card.key.taskName)
 	const period = periodPhrase(card.goal.period)
 	if (sound === 'reached') {
 		const reached = period ? `Goal reached ${period}` : 'Goal reached'
-		return `${NOTICE_ICON.goal} ${reached}: ${owner} · ${describeCardGoal(card)}.`
+		return `${noticeIconOf('goal', icon)} ${reached}: ${owner} · ${describeCardGoal(card)}.`
 	}
 	const when = at
 		? ` at ${formatClockMinutes(at.getHours() * 60 + at.getMinutes())}`

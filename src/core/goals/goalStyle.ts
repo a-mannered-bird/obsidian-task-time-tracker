@@ -292,6 +292,19 @@ export function cardIcon(
 		: goalIcon(card.goal, settings, available)
 }
 
+/** A card's icon with its color, as a notice draws it. */
+export function cardShownIcon(
+	card: Pick<GoalCard, 'goal' | 'tag'>,
+	settings: MetricSettings,
+	mappings: TagMapping[],
+	available: IconAvailable
+): ShownIcon {
+	return {
+		id: cardIcon(card, settings, mappings, available),
+		color: cardColor(card, settings, mappings),
+	}
+}
+
 /** Each metric's rule: the one set, else the default for its unit. */
 export function metricRuleOf(settings: MetricSettings): AggregationRuleOf {
 	return (metric, unit) => settings[metric]?.rule ?? defaultAggregation(unit)

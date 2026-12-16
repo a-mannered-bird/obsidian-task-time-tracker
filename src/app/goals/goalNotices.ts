@@ -1,6 +1,8 @@
 import type { Notice } from 'obsidian'
 import { isLimit } from 'core/model/goals'
+import type { GoalCard } from 'core/goals/goalCards'
 import { describeCrossing, type GoalCrossing } from 'core/goals/goalCrossings'
+import type { ShownIcon } from 'core/model/icons'
 import { describeWarning, type GoalWarning } from 'core/goals/goalWarnings'
 import type { MissedCrossing } from 'core/goals/missedCrossings'
 import { showSystemNotice } from 'app/kit/systemNotice'
@@ -40,15 +42,27 @@ function showKept(id: string, message: string, action?: NoticeAction): void {
 }
 
 /** One notice per goal behind a sound. */
-export function showCrossingNotices(crossings: GoalCrossing[]): void {
+export function showCrossingNotices(
+	crossings: GoalCrossing[],
+	iconOf: (card: GoalCard) => ShownIcon
+): void {
 	for (const crossing of crossings)
-		showKept(crossing.card.id, describeCrossing(crossing))
+		showKept(
+			crossing.card.id,
+			describeCrossing(crossing, null, iconOf(crossing.card))
+		)
 }
 
 /** One notice per limit gone over while no alert could tell it. */
-export function showMissedNotices(missed: MissedCrossing[]): void {
+export function showMissedNotices(
+	missed: MissedCrossing[],
+	iconOf: (card: GoalCard) => ShownIcon
+): void {
 	for (const crossing of missed)
-		showKept(crossing.card.id, describeCrossing(crossing, crossing.at))
+		showKept(
+			crossing.card.id,
+			describeCrossing(crossing, crossing.at, iconOf(crossing.card))
+		)
 }
 
 /**

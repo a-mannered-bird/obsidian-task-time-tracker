@@ -1,3 +1,5 @@
+import type { ShownIcon } from './icons'
+
 /**
  * Each kind of notice: the icon it starts with in Obsidian, in the color of
  * the kind (muted without one), and the emoji standing for it where only
@@ -53,6 +55,17 @@ const ICON_CLOSE = '\uE003'
 
 function isNoticeKind(value: string): value is NoticeKind {
 	return value in NOTICE_KINDS
+}
+
+const ICON_SEPARATOR = '|'
+
+/**
+ * The mark of a kind drawn with another icon, such as a goal's own: the
+ * kind's emoji still stands for it where only text goes.
+ */
+export function noticeIconOf(kind: NoticeKind, icon: ShownIcon | null): string {
+	if (!icon) return NOTICE_ICON[kind]
+	return `${ICON_OPEN}${[kind, icon.id, icon.color ?? ''].join(ICON_SEPARATOR)}${ICON_CLOSE}`
 }
 
 function mark(kind: NoticeKind): string {
@@ -127,8 +140,17 @@ export function noticeSegments(text: string): NoticeSegment[] {
 		const [, task, kind] = match
 		if (task !== undefined) {
 			segments.push({ kind: 'task', text: `"${task}"` })
-		} else if (kind !== undefined && isNoticeKind(kind)) {
-			segments.push({ kind: 'icon', ...NOTICE_KINDS[kind] })
+		} else if (kind !== undefined) {
+			const [name = '', id, color] = kind.split(ICON_SEPARATOR)
+			if (isNoticeKind(name)) {
+				const base: { icon: string; emoji: string; color?: string } =
+					NOTICE_KINDS[name]
+				segments.push({
+					kind: 'icon',
+					...base,
+					...(id ? { icon: id, color: color || undefined } : {}),
+				})
+			}
 		}
 		last = match.index + match[0].length
 	}
