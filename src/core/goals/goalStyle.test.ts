@@ -7,18 +7,14 @@ import {
 	cardColor,
 	cardIcon,
 	describeGoalBar,
-	doneBadgeOf,
 	goalColor,
 	goalIcon,
 	goalStreak,
 	latestTarget,
 	metricColorOrigin,
 	metricRuleOf,
-	ownGoalBadge,
-	parseStampTexts,
 	readMetricSettings,
 	readTagMappings,
-	stampText,
 	tagGoalStreak,
 	trackerGoals,
 	toggleGoalBarChoice,
@@ -187,59 +183,6 @@ describe('the time icon', () => {
 		expect(canChangeCardIcon({ goal: time!, tag: null })).toBe(false)
 		expect(canChangeCardIcon({ goal: time!, tag: '#work' })).toBe(true)
 		expect(canChangeCardIcon({ goal: distance!, tag: null })).toBe(true)
-	})
-})
-
-describe('stamp texts', () => {
-	it('reads one text per line, blank lines ignored', () => {
-		expect(parseStampTexts(' Done\n\nNailed it \n')).toEqual([
-			'Done',
-			'Nailed it',
-		])
-	})
-
-	it('keeps the same text for a card all day', () => {
-		const texts = ['A', 'B', 'C', 'D', 'E']
-		const picked = stampText(texts, '2026-08-16', 'run')
-		expect(stampText(texts, '2026-08-16', 'run')).toBe(picked)
-		expect(texts).toContain(picked)
-		expect(stampText([], '2026-08-16', 'run')).toBeNull()
-	})
-})
-
-describe('done badges', () => {
-	const pages = { taskName: 'Read', metric: 'pages', unit: '' }
-	const time = { taskName: 'Read', metric: null, unit: '' }
-
-	it("finds a goal's own badge, by task and metric", () => {
-		const goalBadges = [{ key: pages, badge: 'trophy' as const }]
-		expect(ownGoalBadge(goalBadges, pages)).toBe('trophy')
-		expect(ownGoalBadge(goalBadges, time)).toBeNull()
-	})
-
-	it('picks a random badge, the same all day for a goal', () => {
-		const picked = doneBadgeOf('random', '2026-08-16', 'run', ['Done'])
-		expect(doneBadgeOf('random', '2026-08-16', 'run', ['Done'])).toBe(picked)
-		expect(picked).not.toBe('none')
-		const days = ['2026-08-16', '2026-08-17', '2026-08-18', '2026-08-19']
-		const goals = ['run', 'read', 'swim', 'anki', 'walk']
-		const all = new Set(
-			days.flatMap((day) =>
-				goals.map((goal) => doneBadgeOf('random', day, goal, ['Done']))
-			)
-		)
-		expect(all.size).toBeGreaterThan(2)
-	})
-
-	it('never picks the rubber stamp at random without texts', () => {
-		const days = Array.from({ length: 30 }, (_, i) => `2026-08-${i + 1}`)
-		const picks = days.map((day) => doneBadgeOf('random', day, 'run', []))
-		expect(picks.includes('stamp')).toBe(false)
-	})
-
-	it('shows a chosen badge as is', () => {
-		expect(doneBadgeOf('none', '2026-08-16', 'run', [])).toBe('none')
-		expect(doneBadgeOf('flame', '2026-08-16', 'run', [])).toBe('flame')
 	})
 })
 

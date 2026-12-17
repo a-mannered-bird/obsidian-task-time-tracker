@@ -5,6 +5,7 @@ import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
 import { noticeWith } from './support/notices'
 import { closeSettings, openSettings, settingItem } from './support/settings'
+import { goalControl, setSidebarWidth, showControls } from './support/goalRows'
 import { hoverForTooltip } from './support/tooltip'
 import { resetVault, writeOnDevice } from './support/vault'
 
@@ -87,7 +88,7 @@ describe('period goals', function () {
 		await expect(field(`Result of ${weekly}`)).toHaveValue('10')
 		await expect(card(weekly).$('.period-total')).toHaveText('22')
 
-		await card(weekly).$(`button[aria-label="Increase ${weekly}"]`).click()
+		await (await goalControl(`Increase ${weekly}`)).click()
 		const written = await waitForChange(wednesday, content)
 		assert.deepStrictEqual(written.split('\n'), [
 			'- [x] Run',
@@ -114,21 +115,29 @@ describe('period goals', function () {
 		])
 		await obsidianPage.openFile(wednesday)
 		await openDailyView('Goals')
+		await showControls(card('Run · distance'))
 		await expect(
 			browser.$('[aria-label="Speed of Run · distance"]')
 		).toHaveText('6/h')
-		// 12 km and 6 km, an hour each.
-		const speed = browser.$(`[aria-label="Speed of ${weekly}"]`)
-		// Out from under the status bar, which would take the pointer.
-		await browser.execute(
-			(el) => el.scrollIntoView({ block: 'center' }),
-			await card(weekly).getElement()
-		)
-		await expect(speed).toHaveText('9/h')
-		await hoverForTooltip(speed)
-		await expect(browser.$('.tooltip')).toHaveText(
-			'18 km in 2h 00m of tracked time (2 days)'
-		)
+		// 12 km and 6 km, an hour each. A narrow period row has no room for
+		// its speed.
+		const width = await setSidebarWidth(420)
+		try {
+			const speed = browser.$(`[aria-label="Speed of ${weekly}"]`)
+			// Out from under the status bar, which would take the pointer.
+			await browser.execute(
+				(el) => el.scrollIntoView({ block: 'center' }),
+				await card(weekly).getElement()
+			)
+			await showControls(card(weekly))
+			await expect(speed).toHaveText('9/h')
+			await hoverForTooltip(speed)
+			await expect(browser.$('.tooltip')).toHaveText(
+				'18 km in 2h 00m of tracked time (2 days)'
+			)
+		} finally {
+			await setSidebarWidth(width)
+		}
 	})
 
 	it("hands the day's result to the weekly line when the daily goal goes", async function () {
@@ -137,9 +146,7 @@ describe('period goals', function () {
 			'      goal: distance 10/5 km',
 			'      goal: distance /30 km @week',
 		])
-		await card('Run · distance')
-			.$('button[aria-label="Actions for Run · distance"]')
-			.click()
+		await (await goalControl('Actions for Run · distance')).click()
 		const deleteItem = browser.$(
 			'.menu-item-title=Delete goal (this note only)'
 		)
@@ -255,6 +262,7 @@ describe('period goals', function () {
 			'Not yet, 2 days of 3 days · on pace (expected 1 day)'
 		)
 
+		await showControls(card(name))
 		await card(name).$('button[aria-label="Done"]').click()
 		const written = await waitForChange(wednesday, content)
 		assert.deepStrictEqual(written.split('\n'), [

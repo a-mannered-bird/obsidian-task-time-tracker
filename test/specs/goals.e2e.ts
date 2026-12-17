@@ -9,6 +9,7 @@ import { clickNoticeButton, noticeWith } from './support/notices'
 import { typeTime } from './support/timePrompt'
 import { hoverForTooltip, tap, waitForNoTooltip } from './support/tooltip'
 import { expectIcon, pickIconBySearch } from './support/icons'
+import { goalControl, restRows, showControls } from './support/goalRows'
 import { resetVault, writeOnDevice } from './support/vault'
 
 /**
@@ -175,9 +176,7 @@ describe('goals tab', function () {
 			'80% of the target'
 		)
 
-		await card('Run · distance')
-			.$('button[aria-label="Increase Run · distance"]')
-			.click()
+		await (await goalControl('Increase Run · distance')).click()
 		content = await waitForChange(content)
 		assert.deepStrictEqual(goalLines(content), [
 			'      goal: 1h',
@@ -346,9 +345,7 @@ describe('goals tab', function () {
 		await openGoals()
 		// Two cards and yesterday's time goal, suggested.
 		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(3)
-		await card('Run · speed')
-			.$('button[aria-label="Actions for Run · speed"]')
-			.click()
+		await (await goalControl('Actions for Run · speed')).click()
 		const deleteItem = browser.$(
 			'.menu-item-title=Delete goal (this note only)'
 		)
@@ -376,9 +373,7 @@ describe('goals tab', function () {
 	it('removes a target from its menu or its field, and adds the latest back', async function () {
 		/** Open the card's menu, holding "Add target" while it has none. */
 		async function addTargetItem() {
-			await card('Run · distance')
-				.$('button[aria-label="Actions for Run · distance"]')
-				.click()
+			await (await goalControl('Actions for Run · distance')).click()
 			const addItem = browser.$('.menu-item-title=Add target')
 			await expect(addItem).toBeDisplayed()
 			return addItem
@@ -395,9 +390,7 @@ describe('goals tab', function () {
 		await openGoals()
 		await expect(field('Target of Run · distance')).toHaveValue('12')
 
-		await card('Run · distance')
-			.$('button[aria-label="Actions for Run · distance"]')
-			.click()
+		await (await goalControl('Actions for Run · distance')).click()
 		const removeItem = browser.$('.menu-item-title=Remove target')
 		await expect(removeItem).toBeDisplayed()
 		await removeItem.click()
@@ -505,10 +498,10 @@ describe('goals tab', function () {
 		const content = await writeNote(today.path, ['- [ ] Anki', '- [ ] Run'])
 		await openGoals()
 
-		// The Add goal and Add tag goal cards, a heading and a list per task,
+		// The Add goal and Add tag goal buttons, a heading and a list per task,
 		// then the Tags heading and its list.
 		const goals = browser.$('section[aria-label="Goals"]')
-		await expect(goals).toHaveChildren(8)
+		await expect(goals).toHaveChildren(7)
 		const toolbar = browser.$('[role="toolbar"][aria-label="Goal suggestions"]')
 		const accept = toolbar.$('button=Accept all')
 		const reject = toolbar.$('button=Reject all')
@@ -524,7 +517,7 @@ describe('goals tab', function () {
 		await waitForNoTooltip()
 		// Only the two Add cards and the Tags group are left, and the note is
 		// untouched.
-		await expect(goals).toHaveChildren(4)
+		await expect(goals).toHaveChildren(3)
 		// Nothing left to accept or reject: only the label and Reset remain.
 		await expect(toolbar).toHaveChildren(2)
 		await expect(reset).toBeEnabled()
@@ -539,7 +532,7 @@ describe('goals tab', function () {
 			'obsidian-task-time-tracker:reset-goal-suggestions'
 		)
 		await expect(noticeWith('2 goal suggestions brought back')).toBeDisplayed()
-		await expect(goals).toHaveChildren(8)
+		await expect(goals).toHaveChildren(7)
 		await expect(accept).toBeEnabled()
 		await expect(toolbar).toHaveChildren(3)
 
@@ -656,27 +649,27 @@ describe('goals tab', function () {
 		await expect(filter).toHaveValue('')
 		// The two Add cards, then a heading and a list for Run, Read, Swim and
 		// Tags.
-		await expect(goals).toHaveChildren(10)
+		await expect(goals).toHaveChildren(9)
 
 		// A task: its goals alone, without the empty Tags group.
 		await filter.setValue('read')
-		await expect(goals).toHaveChildren(4)
+		await expect(goals).toHaveChildren(3)
 		await expect(list('Read')).toHaveChildren(2)
 
 		// A tag: the goals and suggestions of its tasks, and its own.
 		await filter.setValue('#sport')
-		await expect(goals).toHaveChildren(8)
+		await expect(goals).toHaveChildren(7)
 		await expect(list('Run')).toHaveChildren(2)
 		await expect(list('Swim')).toHaveChildren(1)
 		await expect(list('Tags')).toHaveChildren(1)
 
 		// A period, narrowed by a task.
 		await filter.setValue('run week')
-		await expect(goals).toHaveChildren(4)
+		await expect(goals).toHaveChildren(3)
 		await expect(list('Run')).toHaveChildren(1)
 		await expect(card('Run · distance (this week)')).toBeDisplayed()
 		await filter.setValue('nothing like it')
-		await expect(goals).toHaveChildren(3)
+		await expect(goals).toHaveChildren(2)
 		await expect(goals.$('p')).toHaveText('No goal matches the filter.')
 
 		// Accept all adds every suggestion, Read's included, though hidden.
@@ -695,7 +688,7 @@ describe('goals tab', function () {
 
 		await browser.$('[aria-label="Clear filter"]').click()
 		await expect(filter).toHaveValue('')
-		await expect(goals).toHaveChildren(10)
+		await expect(goals).toHaveChildren(9)
 	})
 
 	it('disables the filter of a day without goals, inviting to add one', async function () {
@@ -880,7 +873,39 @@ describe('goals tab', function () {
 		])
 	})
 
-	it('shows the controls and the speed of a card without the mouse over it', async function () {
+	it('outlines only the row holding the keyboard focus', async function () {
+		await writeNote(today.path, [
+			'- [ ] Run',
+			'      goal: distance 8/10 km',
+			'- [ ] Read',
+			'      goal: pages 5/30',
+		])
+		await openGoals()
+		await restRows()
+		const run = card('Run · distance')
+		const read = card('Read · pages')
+		// Focused without the pointer, which would show the controls by itself.
+		await browser.execute(
+			(input) => input.focus(),
+			await field('Result of Run · distance').getElement()
+		)
+		await expect(run).toHaveStyle({ 'outline-style': 'solid' })
+		// Tab past the target and ⋯, which hide once the focus leaves the row.
+		const readIcon = read.$('button[aria-label="Icon of Read · pages"]')
+		await browser.waitUntil(
+			async () => {
+				await browser.keys('Tab')
+				return readIcon.isFocused()
+			},
+			{ timeoutMsg: 'Tab never reached the next row' }
+		)
+		await expect(readIcon).toBeFocused()
+		await expect(read).toHaveStyle({ 'outline-style': 'solid' })
+		// Chromium keeps :focus-within on the row left: it must not outline it.
+		await expect(run).toHaveStyle({ 'outline-style': 'none' })
+	})
+
+	it('shows the controls and the speed of a goal without the mouse over it', async function () {
 		await writeNote(today.path, [
 			'- [ ] Run',
 			'      goal: distance 8/10 km',
@@ -890,33 +915,24 @@ describe('goals tab', function () {
 		await openGoals()
 		const daily = card('Run · distance')
 		const weekly = card('Run · distance (this week)')
-		await browser.$('[placeholder^="Filter by task"]').moveTo()
-		const opacity = await browser
-			.$('button[aria-label="Increase Run · distance"]')
-			.getCSSProperty('opacity')
-		assert.strictEqual(Number(opacity.value), 1)
+		// At rest, a row shows its values alone.
+		await restRows()
 		await expect(daily.$('.unit')).toBeDisplayed()
+		await expect(field('Result of Run · distance (this week)')).toBeDisplayed()
+		await expect(
+			daily.$('button[aria-label="Actions for Run · distance"]')
+		).toHaveStyle({ visibility: 'hidden' })
+		await showControls(daily)
+		await expect(
+			browser.$('button[aria-label="Increase Run · distance"]')
+		).toBeDisplayed()
 		await expect(
 			browser.$('[aria-label="Speed of Run · distance"]')
 		).toHaveText('8/h')
+		await showControls(weekly)
 		await expect(
-			browser.$('[aria-label="Speed of Run · distance (this week)"]')
-		).toHaveText('8/h')
-		await expect(field('Result of Run · distance (this week)')).toBeDisplayed()
-		// Both lines are centered on the card.
-		const offCenter = await browser.execute(
-			(el) => {
-				const middle = (box: DOMRect) => box.left + box.width / 2
-				return Array.from(el.querySelectorAll('.counter-line'), (line) =>
-					Math.round(
-						middle(line.getBoundingClientRect()) -
-							middle(el.getBoundingClientRect())
-					)
-				)
-			},
-			await weekly.getElement()
-		)
-		assert.deepStrictEqual(offCenter, [0, 0])
+			browser.$('button[aria-label="Increase Run · distance (this week)"]')
+		).toBeDisplayed()
 	})
 
 	it("shows a goal's speed in the notice, on its card and its bar, by what ran alongside", async function () {
@@ -970,6 +986,7 @@ describe('goals tab', function () {
 				),
 			{ timeoutMsg: 'the index did not pick the earlier days up' }
 		)
+		await showControls(card('Anki · cards'))
 		const speed = card('Anki · cards').$('[aria-label="Speed of Anki · cards"]')
 		await expect(speed).toHaveText('60/h')
 		// Each earlier day was spent one way all along: 100 cards alone, 25
@@ -1240,9 +1257,7 @@ describe('goals tab', function () {
 				'      goal: weight 80/<78 kg',
 			])
 			await openGoals()
-			await card('Run · speed')
-				.$('button[aria-label="Actions for Run · speed"]')
-				.click()
+			await (await goalControl('Actions for Run · speed')).click()
 			const hide = browser.$('.menu-item-title=Hide goal bar in tracker')
 			await expect(hide).toBeDisplayed()
 			await hide.click()
@@ -1256,9 +1271,7 @@ describe('goals tab', function () {
 
 			// Unchecking the entry brings the bar back.
 			await openDailyView('Goals')
-			await card('Run · weight')
-				.$('button[aria-label="Actions for Run · weight"]')
-				.click()
+			await (await goalControl('Actions for Run · weight')).click()
 			await expect(hide).toBeDisplayed()
 			await hide.click()
 			await openDailyView('Tracker')
@@ -1273,18 +1286,14 @@ describe('goals tab', function () {
 		}
 	})
 
-	it('styles goals from the metric settings and stamps a streak on done cards', async function () {
+	it('styles goals from the metric settings and shows a streak on done goals', async function () {
 		const saved = await browser.executeObsidian(({ plugins }) => {
 			const { settings } = plugins.obsidianTaskTimeTracker
-			return {
-				doneBadge: settings.doneBadge,
-				metricSettings: settings.metricSettings,
-			}
+			return { metricSettings: settings.metricSettings }
 		})
 		// The views read these settings when they mount: reload them.
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker
-			plugin.settings.doneBadge = 'flame'
 			plugin.settings.metricSettings = { cards: { icon: 'lucide-layers' } }
 			await plugin.refreshViews()
 		})
@@ -1306,6 +1315,7 @@ describe('goals tab', function () {
 				'lucide-layers'
 			)
 			// Met today, yesterday and the day before.
+			await restRows()
 			await expect(
 				cards.$('[role="img"][aria-label="Met 3 days in a row"]')
 			).toHaveText('3')
@@ -1321,14 +1331,10 @@ describe('goals tab', function () {
 	it("lets a goal's streak skip the days without it", async function () {
 		const saved = await browser.executeObsidian(({ plugins }) => {
 			const { settings } = plugins.obsidianTaskTimeTracker
-			return {
-				doneBadge: settings.doneBadge,
-				streakSkipsMissingDays: settings.streakSkipsMissingDays,
-			}
+			return { streakSkipsMissingDays: settings.streakSkipsMissingDays }
 		})
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker
-			plugin.settings.doneBadge = 'flame'
 			plugin.settings.streakSkipsMissingDays = []
 			await plugin.refreshViews()
 		})
@@ -1346,18 +1352,18 @@ describe('goals tab', function () {
 			await openGoals()
 
 			// The day before yesterday has no Anki: the streak stops there.
+			await restRows()
 			const flame = card('Anki · cards').$('[aria-label$="days in a row"]')
 			await expect(flame).toHaveText('2')
 
-			await card('Anki · cards')
-				.$('button[aria-label="Actions for Anki · cards"]')
-				.click()
+			await (await goalControl('Actions for Anki · cards')).click()
 			const skip = browser.$(
 				'.menu-item-title=Skip days without goal in streaks'
 			)
 			await expect(skip).toBeDisplayed()
 			await skip.click()
 			// Skipping that day, the streak reaches back three days earlier.
+			await restRows()
 			await expect(flame).toHaveText('3')
 			await expect(flame).toHaveAttribute('aria-label', 'Met 3 days in a row')
 		} finally {
@@ -1443,9 +1449,7 @@ describe('goals tab', function () {
 			])
 			await openGoals()
 			const pick = async (choice: string) => {
-				await card('Read · pages')
-					.$('button[aria-label="Actions for Read · pages"]')
-					.click()
+				await (await goalControl('Actions for Read · pages')).click()
 				const item = browser.$('.menu-item-title=Color of pages goals…')
 				await expect(item).toBeDisplayed()
 				await item.click()
@@ -1500,9 +1504,7 @@ describe('goals tab', function () {
 				),
 			{ timeoutMsg: 'the index did not pick the goals up' }
 		)
-		await card('Run · distance')
-			.$('button[aria-label="Actions for Run · distance"]')
-			.click()
+		await (await goalControl('Actions for Run · distance')).click()
 		const item = browser.$('.menu-item-title=Change unit of distance goals…')
 		await expect(item).toBeDisplayed()
 		await item.click()
@@ -1534,62 +1536,6 @@ describe('goals tab', function () {
 			await obsidianPage.read(yesterday.path),
 			before.replace('km', 'mi')
 		)
-	})
-
-	it('gives a goal a done badge of its own', async function () {
-		const saved = await browser.executeObsidian(({ plugins }) => {
-			const { settings } = plugins.obsidianTaskTimeTracker
-			return { doneBadge: settings.doneBadge, goalBadges: settings.goalBadges }
-		})
-		await browser.executeObsidian(async ({ plugins }) => {
-			const plugin = plugins.obsidianTaskTimeTracker
-			plugin.settings.doneBadge = 'tick'
-			plugin.settings.goalBadges = []
-			await plugin.refreshViews()
-		})
-		try {
-			await writeNote(today.path, [
-				'- [ ] Anki',
-				'      goal: cards 230/200',
-				'- [ ] Read',
-				'      goal: pages 30/20',
-			])
-			await openGoals()
-			const ankiBadge = card('Anki · cards').$(
-				'[role="img"][aria-label="Done"]'
-			)
-			const readBadge = card('Read · pages').$(
-				'[role="img"][aria-label="Done"]'
-			)
-			await expectIcon(ankiBadge, 'lucide-check')
-
-			await card('Anki · cards')
-				.$('button[aria-label="Actions for Anki · cards"]')
-				.click()
-			const item = browser.$('.menu-item-title=Goal done badge…')
-			await expect(item).toBeDisplayed()
-			await item.click()
-			const picker = browser.$('.prompt')
-			await expect(picker.$('.suggestion-item.is-selected')).toHaveText(
-				'Default (Tick)Current'
-			)
-			await browser.keys([...'troph'])
-			await expect(picker.$('.suggestion-item.is-selected')).toHaveText(
-				'Trophy'
-			)
-			await browser.keys(['Enter'])
-
-			// Only that goal changes; the other one keeps the setting's badge.
-			await expectIcon(ankiBadge, 'lucide-trophy')
-			await expectIcon(readBadge, 'lucide-check')
-		} finally {
-			await browser.executeObsidian(async ({ plugins }, values) => {
-				const plugin = plugins.obsidianTaskTimeTracker
-				Object.assign(plugin.settings, values)
-				await plugin.saveSettings()
-				await plugin.refreshViews()
-			}, saved)
-		}
 	})
 
 	it('sets, edits and deletes a tag goal measured by covered time', async function () {
@@ -1636,7 +1582,7 @@ describe('goals tab', function () {
 		assert.strictEqual(content.split('\n')[2], '  - "#work <5h"')
 		await expect(field('Target of #work')).toHaveValue('<5h')
 
-		await card('#work').$('button[aria-label="Actions for #work"]').click()
+		await (await goalControl('Actions for #work')).click()
 		const deleteItem = browser.$(
 			'.menu-item-title=Delete goal (this note only)'
 		)

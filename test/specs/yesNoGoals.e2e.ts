@@ -1,6 +1,7 @@
 import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
+import { showControls } from './support/goalRows'
 import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
 import { resetVault } from './support/vault'
@@ -69,6 +70,7 @@ describe('yes/no goals', function () {
 			card('Evening · snacks').$('[aria-label="Answer of Evening · snacks"]')
 		).toHaveText('On track')
 
+		await showControls(card('Evening · stretched'))
 		await answerButton('Done', 'Evening · stretched').click()
 		content = await waitForChange(today.path, content)
 		assert.deepStrictEqual(content.split('\n'), [
@@ -88,6 +90,7 @@ describe('yes/no goals', function () {
 		).toHaveText('Done')
 
 		// Slipped writes yes: the snack happened.
+		await showControls(card('Evening · snacks'))
 		await answerButton('Slipped', 'Evening · snacks').click()
 		content = await waitForChange(today.path, content)
 		assert.deepStrictEqual(content.split('\n'), [
@@ -102,6 +105,7 @@ describe('yes/no goals', function () {
 		await expect(card('Evening · snacks')).toHaveElementClass('is-over')
 
 		// Clicking the answer again clears it.
+		await showControls(card('Evening · snacks'))
 		await answerButton('Slipped', 'Evening · snacks').click()
 		content = await waitForChange(today.path, content)
 		assert.deepStrictEqual(content.split('\n'), [

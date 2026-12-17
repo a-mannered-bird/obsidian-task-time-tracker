@@ -46,11 +46,7 @@ import {
 	readNoteViews,
 	type ClockPointer,
 } from 'core/tracking/timeline'
-import {
-	isDoneBadgeChoice,
-	readMetricSettings,
-	readTagMappings,
-} from 'core/goals/goalStyle'
+import { readMetricSettings, readTagMappings } from 'core/goals/goalStyle'
 import type { TagReplacement } from 'core/manage/tagOperations'
 import { VaultTaskIndex } from 'core/index/vaultTaskIndex'
 import {
@@ -275,6 +271,10 @@ export default class TaskTimeTracker extends Plugin {
 		delete data.timelineZoom
 		// Dropped setting; joining overlapping clocks always shows its preview.
 		delete data.skipOverlapJoinNotice
+		// Dropped settings; a reached goal shows its streak, no badge to choose.
+		delete data.doneBadge
+		delete data.goalBadges
+		delete data.stampTexts
 		// Replaced by templateHint, which lets the hint come back.
 		delete data.templateHintDismissed
 		// Renamed when End day started asking for notes too.
@@ -301,8 +301,6 @@ export default class TaskTimeTracker extends Plugin {
 			this.settings.lastDailyViewTab = DEFAULT_SETTINGS.lastDailyViewTab
 		if (!isWeekStart(this.settings.firstDayOfWeek))
 			this.settings.firstDayOfWeek = DEFAULT_SETTINGS.firstDayOfWeek
-		if (!isDoneBadgeChoice(this.settings.doneBadge))
-			this.settings.doneBadge = DEFAULT_SETTINGS.doneBadge
 		if (!isNoteLocation(this.settings.noteLocation))
 			this.settings.noteLocation = null
 		this.settings.trackingNotes = readTrackingNotes(this.settings.trackingNotes)

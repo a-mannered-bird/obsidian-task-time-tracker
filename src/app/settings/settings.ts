@@ -19,18 +19,7 @@ import {
 	DEFAULT_TRACKING_NOTES,
 	type NoteLocation,
 } from 'core/notes/noteLocation'
-import {
-	DEFAULT_STAMP_TEXTS,
-	DONE_BADGE_CHOICE_NAMES,
-	DONE_BADGE_CHOICES,
-	isDoneBadgeChoice,
-	parseStampTexts,
-	usesStamps,
-	type DoneBadgeChoice,
-	type GoalBadge,
-	type GoalBarChoice,
-	type MetricSettings,
-} from 'core/goals/goalStyle'
+import { type GoalBarChoice, type MetricSettings } from 'core/goals/goalStyle'
 import { type GoalSuggestionDismissal } from 'core/goals/goalCards'
 import {
 	DEFAULT_TYPE_SOUNDS,
@@ -83,12 +72,6 @@ export interface TaskTimeTrackerSettings {
 	tagMappings: TagMapping[]
 	/** Color, icon and aggregation rule per metric name (see goalStyle). */
 	metricSettings: MetricSettings
-	/** The badge a goal card gets once done, unless it has its own. */
-	doneBadge: DoneBadgeChoice
-	/** Goals with a badge of their own, set from their card's menu. */
-	goalBadges: GoalBadge[]
-	/** The rubber stamp badge's texts, one picked per card and day. */
-	stampTexts: string[]
 	/** Goals whose streak skips the days without them (see goalStreak). */
 	streakSkipsMissingDays: GoalKey[]
 	/** Tracker bars hidden or shown against their default. */
@@ -161,8 +144,6 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	streakSkipsMissingDays: [],
 	goalBarChoices: [],
 	allGoalsLeftOut: [],
-	doneBadge: 'tick',
-	goalBadges: [],
 	goalGrouping: DEFAULT_GOAL_GROUPINGS,
 	firstDayOfWeek: DEFAULT_WEEK_START,
 	askOnEndDay: true,
@@ -178,7 +159,6 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	soundVolume: 1,
 	celebrateAllGoals: true,
 	deleteGoalTasksOnEndDay: false,
-	stampTexts: DEFAULT_STAMP_TEXTS,
 	lastDailyViewTab: 'tracker',
 	timelineViews: {},
 	planUntil: null,
@@ -260,23 +240,6 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 			})
 
 		new Setting(containerEl)
-			.setName('Done badge')
-			.setDesc(
-				"What a goal card shows on its corner once the goal is reached. The streak flame counts the days in a row it was, a random badge changes per goal and day. A goal can have its own in its card's menu."
-			)
-			.addDropdown((dropdown) => {
-				for (const badge of DONE_BADGE_CHOICES) {
-					dropdown.addOption(badge, DONE_BADGE_CHOICE_NAMES[badge])
-				}
-				dropdown.setValue(settings.doneBadge).onChange(async (value) => {
-					if (!isDoneBadgeChoice(value)) return
-					settings.doneBadge = value
-					await this.plugin.saveSettings()
-					this.display()
-				})
-			})
-
-		new Setting(containerEl)
 			.setName('Play sounds')
 			.setDesc(
 				'A sound when a goal is reached, when an "at most" goal goes over its limit, when a time goal comes close to either, and when all goals are reached. When off, nothing plays and your choices are kept.'
@@ -346,25 +309,6 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 						await this.plugin.saveSettings()
 					})
 			)
-
-		if (
-			usesStamps([
-				settings.doneBadge,
-				...settings.goalBadges.map((entry) => entry.badge),
-			])
-		) {
-			new Setting(containerEl)
-				.setName('Stamp texts')
-				.setDesc('One per line; each card gets one of them for the day.')
-				.addTextArea((text) =>
-					text
-						.setValue(settings.stampTexts.join('\n'))
-						.onChange(async (value) => {
-							settings.stampTexts = parseStampTexts(value)
-							await this.plugin.saveSettings()
-						})
-				)
-		}
 	}
 
 	private displaySoundChoices(containerEl: HTMLElement) {

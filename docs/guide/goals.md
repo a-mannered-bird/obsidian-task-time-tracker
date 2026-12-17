@@ -43,7 +43,6 @@ Each card's ⋯ menu has two parts: what all the goals of the metric share, then
 | **Color of distance goals…**          | Every distance goal, whatever the task                                                                |
 | **Change unit of distance goals…**    | Every distance goal, in every note; values are not converted                                          |
 | **Manage distance goals**             | Opens [Manage goals](task-management.md#goals) on that metric                                         |
-| **Goal done badge…**                  | This task's distance goal, on every day                                                               |
 | **Goal sound…**                       | This task's distance goal, on every day                                                               |
 | **Skip days without goal in streaks** | This task's distance goal, on every day; a weekly goal skips weeks                                    |
 | **Leave out of perfect days**         | This task's distance goal, on every day; not on a weekly, monthly or yearly goal, never part of a day |
@@ -79,14 +78,14 @@ A [weekly, monthly or yearly goal](#weekly-monthly-and-yearly-goals) shows the s
 
 ### Yes/no goals
 
-A yes/no goal's card keeps the ring, but its − and + buttons become a cross and a check. They answer by outcome, so the check always means the goal is met:
+A yes/no goal's card keeps the ring, but its − and + buttons become a cross and a check, shown like them when you move the mouse over the goal, reach it with the keyboard or tap it. They answer by outcome, so the check always means the goal is met:
 
 | Goal                          | ✓        | ✕            | Not answered yet                                 |
 | ----------------------------- | -------- | ------------ | ------------------------------------------------ |
 | Something to do: stretched    | **Done** | **Not done** | **Not yet**: missed once the day is over         |
 | Something to avoid: no snacks | **Kept** | **Slipped**  | **On track**: kept once the day is over, quietly |
 
-The answer shows under the ring, and its button stays highlighted; click it again to clear the answer. **Done** and **Kept** stamp the badge and play the chime at once. **Slipped** turns the card red and plays the "over the limit" sound, like a limit going over. Since a goal to avoid counts as kept when the day ends without an answer, you only need to record the slip, and it never holds back **All goals reached** unless it slipped.
+The answer shows under the ring, and its button stays highlighted; click it again to clear the answer. **Done** and **Kept** mark the goal reached and play the chime at once. **Slipped** turns the card red and plays the "over the limit" sound, like a limit going over. Since a goal to avoid counts as kept when the day ends without an answer, you only need to record the slip, and it never holds back **All goals reached** unless it slipped.
 
 To add one, pick **New goal…** in **Add goal** or **Set goal…**, set **Type** to **Yes/no**, then **Goal** to **Do it** or **Avoid it**. Picking a yes/no goal you already have opens a shorter form, without its name and type: **Goal**, with its last direction selected, and **How often**. To turn a goal to do into one to avoid, or back, delete it and add the other. A yes/no goal has no unit, and its ⋯ menu has no **Remove target**.
 
@@ -100,7 +99,7 @@ A goal can count over a week, a month or a year: "run 30 km a week", "10h of pia
 - **The card** shows the period so far, up to the note's day, on two lines. The first, after a calendar icon, is the period's total and its target: `22 / 30 km`; a metric that averages says so, `avg 7.1 / 7`. The second, after a sun, is that day's result, which − / + and typing change. Hover an icon to see what its line counts. On a past note, the card shows the week as it stood that day, never later days.
 - **The ring** shows the period in two tones: the earlier days in a muted color, the note's day in the goal's full color. A reached goal's ring is all in the full color. On a limit, the part that day used up shows faintly after what is left.
 - **The pace:** an even pace by Wednesday is three sevenths of the week, and a thin gray arc just inside the ring runs that far: a fill shorter than the arc is behind (a limit's ring, which shows what is left, should stay longer than its arc). The arc goes once the goal is reached. When the total falls behind it (or a limit uses more than it), the period's line turns to the warning color. Hover the ring or the calendar icon for `22 km of 30 km · on pace (expected 13 km)` or `behind pace by 4 km`. Averages have no pace.
-- **Reached:** the goal stamps its badge and chimes the moment the period's total crosses its target, and stays done on the following days. A time or tag goal crossed by its clocks also gets a notice, `Goal reached this week`, as a daily one does. A limit turns red as soon as the period goes over it, and counts as kept once the period ends.
+- **Reached:** the goal shows as reached and chimes the moment the period's total crosses its target, and stays done on the following days. A time or tag goal crossed by its clocks also gets a notice, `Goal reached this week`, as a daily one does. A limit turns red as soon as the period goes over it, and counts as kept once the period ends.
 - **A daily and a weekly goal together:** a task can have both, like "at least 5 km a run, 30 km a week". The day's result is recorded once and counts for both.
 - **Changing the target** during the week: the latest one counts for the whole week. To change a goal from daily to weekly, add the weekly goal and delete the daily one.
 - **Streaks** count weeks (months, years) in a row; the week still running counts once it is met and never breaks a streak.
@@ -116,9 +115,9 @@ Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.
 
 When you tick a task from the plugin (its checkbox, Done, a "tick" command, End day), the plugin asks for the result of each of its goals not reached yet, one after another. A weekly, monthly or yearly goal is asked for the day's result while the day has none, its prompt showing where the period stands: `Run · distance (this week 22 / 30 km)`. Dismiss a prompt to skip that goal. Every yes/no goal not answered yet is asked too, goals to avoid included, in case you forgot a slip: its prompt has the same two buttons as the card. End day lists the goals still without a result in its confirmation; a goal to avoid is marked "counts as kept if left".
 
-### Done badges and sounds
+### Streaks and sounds
 
-A goal reaching its target stamps a badge on its card (a tick, a gold star, a rosette, a rubber stamp with a text of yours, a trophy, a streak flame showing the days in a row, or a random one) and plays a short chime. A goal going over its limit plays two falling notes. A time or tag goal crossed by its clocks also shows a notice naming it, starting with the goal's own icon in its color; a target you change on its card does not, as the ring already shows it. Badges are chosen in [Settings](settings.md#goals); a goal can have a badge of its own from its ⋯ menu.
+A goal reaching its target shows its streak, a flame with the number of days in a row it was reached (weeks, months or years for a longer goal), and plays a short chime. A goal going over its limit plays two falling notes. A time or tag goal crossed by its clocks also shows a notice naming it, starting with the goal's own icon in its color; a target you change on its card does not, as the ring already shows it.
 
 #### Warnings before the limit
 
@@ -175,7 +174,7 @@ Hover or tap a day for its result.
 What to know about the celebration:
 
 - Every goal with a target counts, tag goals included. One goal is enough.
-- A goal you don't want to hold your days back, such as a stretch target, can stay out of it: choose **Leave out of perfect days** in its card's ⋯ menu. It keeps its ring, badge, sound and own streak, but the celebration, the banner and the streak of perfect days no longer wait for it, on every day, past ones included. Choose it again to count it back in.
+- A goal you don't want to hold your days back, such as a stretch target, can stay out of it: choose **Leave out of perfect days** in its card's ⋯ menu. It keeps its ring, sound and own streak, but the celebration, the banner and the streak of perfect days no longer wait for it, on every day, past ones included. Choose it again to count it back in.
 - "At most" goals only have to be under their limit so far; the banner reminds you to stay there. On a day with nothing but limits, the celebration comes when you end the day under them. Otherwise ending the day does not celebrate again.
 - Add a goal afterwards and reach it, and it is celebrated again.
 - With the Goals tab in view, the celebration waits until you stop clicking there, and there is no notice. Anywhere else, the notice's **See it** button opens the banner.

@@ -7,7 +7,6 @@
 	import {
 		addSuggestedGoals,
 		answerCheckGoal,
-		chooseGoalBadge,
 		chooseGoalSound,
 		chooseGoalIcon,
 		deleteGoal,
@@ -43,7 +42,6 @@
 		groupGoalCards,
 		isDayOver,
 		isGoalGrouping,
-		isUnderWay,
 		placeTagGoals,
 		tagGoalCards,
 		type GoalCard,
@@ -96,13 +94,10 @@
 		cardIcon,
 		canChangeCardIcon,
 		FIXED_CARD_ICON_HELP,
-		doneBadgeOf,
 		goalBarHidden,
 		goalStreak,
 		latestTarget,
 		metricColorOrigin,
-		ownGoalBadge,
-		stampText,
 		tagGoalStreak,
 	} from 'core/goals/goalStyle'
 	import {
@@ -112,6 +107,7 @@
 		formatShortSpeed,
 		speedHistory,
 	} from 'core/goals/goalSpeed'
+	import type { TaskIssue } from 'core/index/issues'
 	import type { IssuesByName } from 'core/manage/vaultIssues'
 	import { formatLocalDate } from 'core/model/time'
 	import {
@@ -164,9 +160,6 @@
 		onfocused,
 	}: Props = $props()
 
-	// svelte-ignore state_referenced_locally -- settings apply on a view reload
-	const { doneBadge, stampTexts } = plugin.settings
-
 	/** The card elements by goal id, to focus one asked for. */
 	const cardElements = new Map<string, HTMLElement>()
 	function registerCard(node: HTMLElement, id: string) {
@@ -183,6 +176,28 @@
 	 * focus leaves it, so the eye lands on it among the others.
 	 */
 	let highlighted = $state<string | null>(null)
+
+	/** The row last tapped, showing its controls: touch screens cannot hover. */
+	let touched = $state<string | null>(null)
+
+	/**
+	 * On the tab's own element, and on pointerup rather than click: iOS sends
+	 * no click for a tap on something that is not a control. A mouse has
+	 * hover, and a row it clicked would keep its controls once it left.
+	 */
+	function trackTouched(node: HTMLElement) {
+		const onPointerUp = ({ target, pointerType }: PointerEvent) => {
+			if (pointerType === 'mouse') return
+			const row = [...cardElements].find(
+				([, element]) => target instanceof Node && element.contains(target)
+			)
+			touched = row?.[0] ?? null
+		}
+		node.addEventListener('pointerup', onPointerUp)
+		return {
+			destroy: () => node.removeEventListener('pointerup', onPointerUp),
+		}
+	}
 
 	/** A goal just added from the tab, shown once its card renders. */
 	let added = $state<string | null>(null)
@@ -215,7 +230,6 @@
 
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
 	const metricSettings = $derived(plugin.liveSettings.current.metricSettings)
-	const goalBadges = $derived(plugin.liveSettings.current.goalBadges)
 	const streakSkips = $derived(
 		plugin.liveSettings.current.streakSkipsMissingDays
 	)
@@ -269,13 +283,6 @@
 	function focusAdded(input: HTMLInputElement) {
 		input.focus()
 		input.select()
-	}
-
-	/** The badge of a done card: its own, else the setting's. */
-	function badgeOf(card: GoalCard) {
-		const choice = ownGoalBadge(goalBadges, card.key) ?? doneBadge
-		const day = formatLocalDate(log?.date ?? now)
-		return doneBadgeOf(choice, day, card.id, stampTexts)
 	}
 
 	// A suggestion and the goal card it becomes share their id (the goal key).
@@ -527,8 +534,8 @@
 
 	/*
 	 * Goals reached or gone over while the window had no focus pulse when it
-	 * gets it back, like a card opened from a tracker bar: their badge or red
-	 * ring may have come unseen.
+	 * gets it back, like a card opened from a tracker bar: their streak or red
+	 * bar may have come unseen.
 	 */
 	let away: { path: string | null; states: GoalStates } | null = null
 	let returned = $state(new Set<string>())
@@ -674,12 +681,6 @@
 		// This goal alone: first what holds on every day, then this note's line.
 		menu.addItem((item) =>
 			item
-				.setTitle('Goal done badge…')
-				.setIcon('award')
-				.onClick(() => void chooseGoalBadge(plugin, card.key))
-		)
-		menu.addItem((item) =>
-			item
 				.setTitle('Goal sound…')
 				.setIcon('volume-2')
 				.onClick(() => void chooseGoalSound(plugin, card))
@@ -787,7 +788,12 @@
 	const isToday = $derived(log ? isSameDay(log.date, now) : true)
 </script>
 
-<div class="goals-tab" aria-busy={loading} bind:this={tabElement}>
+<div
+	class="goals-tab"
+	aria-busy={loading}
+	bind:this={tabElement}
+	use:trackTouched
+>
 	<!-- Always there, for screen readers to be told when the banner comes. -->
 	<div
 		class="all-goals"
@@ -894,25 +900,19 @@
 		</div>
 	</div>
 
-	<!-- One grid for every list, so each task's cards fill the row after the last. -->
+	<!-- One grid for every list: in a wide pane, rows flow into columns. -->
 	<section class="cards" aria-label="Goals">
-		<!-- First in every grouping, side by side, so adding never means scrolling past the goals. -->
-		<div class="new-slot">
+		<!-- First in every grouping, so adding never means scrolling past the goals. -->
+		<div class="add-buttons">
 			<button
-				class="goal-card is-new"
 				onclick={() => void setGoalFlow(plugin).then((id) => (added = id))}
 			>
-				<span class="plus" use:icon={'plus'}></span>
-				<span>Add goal</span>
+				<span class="add-icon" use:icon={'plus'}></span>Add goal
 			</button>
-		</div>
-		<div class="new-slot">
 			<button
-				class="goal-card is-new"
 				onclick={() => void setTagGoalFlow(plugin).then((id) => (added = id))}
 			>
-				<span class="plus" use:icon={'tags'}></span>
-				<span>Add tag goal</span>
+				<span class="add-icon" use:icon={'tags'}></span>Add tag goal
 			</button>
 		</div>
 
@@ -986,142 +986,107 @@
 		class="goal-card"
 		class:is-done={card.state === 'done'}
 		class:is-over={card.state === 'over'}
-		class:is-under-way={isUnderWay(card)}
 		class:is-at-most={isLimit(card.goal)}
+		class:is-neutral={untargeted}
+		class:has-entry={untargeted && card.dayValue !== null}
 		class:is-highlighted={highlighted === card.id}
-		class:has-issues={found.length > 0}
 		class:is-returned={returned.has(card.id)}
+		class:pops={popped.has(card.id)}
+		class:is-touched={touched === card.id}
 		role="listitem"
 		aria-label={cardName(card, periodLabel(card.goal.period))}
 		aria-current={highlighted === card.id ? 'true' : undefined}
 		onfocusout={(event) => unhighlight(event, card.id)}
 		onanimationend={(event) => endPulse(event, card.id)}
+		oncontextmenu={(event) => {
+			event.preventDefault()
+			openMenu(event, card)
+		}}
 		use:flight.arrive={card.id}
 		use:registerCard={card.id}
 		style:--goal-color={color(card)}
 		style:--progress={card.progress}
 	>
-		<span class="title">{cardTitle(card)}</span>
-		<button
-			class="menu-button"
-			aria-label="Actions for {cardName(card, periodLabel(card.goal.period))}"
-			use:icon={'more-horizontal'}
-			onclick={(event) => openMenu(event, card)}
-		></button>
-		<span class="card-issues">
-			<IssueButton
-				name={cardName(card, periodLabel(card.goal.period))}
-				issues={found}
-				opens="the goal manager"
-				onclick={() => openMetricManager(plugin, goalLabel(card.goal))}
-			/>
-		</span>
-		<div class="ring-row">
-			{#if check}
-				{@render answerButton(card, false, labels.missed)}
-			{:else if card.goal.kind === 'metric'}
-				<button
-					class="step"
-					aria-label="Decrease {cardName(card, periodLabel(card.goal.period))}"
-					disabled={!log}
-					use:icon={'minus'}
-					onclick={() => log && void stepGoal(plugin, log.file, card.key, -1)}
-				></button>
-			{/if}
+		{#if !untargeted}
+			<!-- The row's background, under its text: hovering the text shows the
+			     tooltip. Labelled by its tooltip's lines, so it shows them once. -->
 			<div
-				class="ring-stack"
-				class:is-unringed={untargeted}
-				class:pops={popped.has(card.id)}
-			>
-				{#if !untargeted}
-					<!-- Labelled by its tooltip's lines, so it shows them once. -->
-					<div
-						class="ring"
-						class:is-segmented={segments !== null}
-						class:is-full={card.progress >= 1}
-						class:has-earlier={split !== null && 'earlier' in split}
-						class:has-spent={split !== null && 'spent' in split}
-						style:--segments={segments}
-						style:--earlier={split && 'earlier' in split ? split.earlier : null}
-						style:--spent={split && 'spent' in split ? split.spent : null}
-						role="img"
-						aria-label={[describeRing(card), pace]
-							.filter((line) => line !== null)
-							.join(', ')}
-						use:instantTooltip={() => [describeRing(card), pace]}
-					></div>
-				{/if}
-				{#if canChangeCardIcon(card)}
-					<button
-						class="ring-icon"
-						aria-label="Icon of {cardName(card, periodLabel(card.goal.period))}"
-						use:instantTooltip={() => ['Click to change it']}
-						use:icon={cardIconOf(card)}
-						onclick={() => void chooseGoalIcon(plugin, card)}
-					></button>
-				{:else}
-					<span
-						class="ring-icon"
-						role="img"
-						aria-label={FIXED_CARD_ICON_HELP}
-						use:instantTooltip
-						use:icon={cardIconOf(card)}
-					></span>
-				{/if}
-				{#if arc !== null}
-					<svg class="pace-arc" viewBox="0 0 54 54" aria-hidden="true">
-						<circle
-							cx="27"
-							cy="27"
-							r="18.75"
-							pathLength="1"
-							stroke-dasharray="{arc} 1"
-						/>
-					</svg>
-				{/if}
-			</div>
-			{#if check}
-				{@render answerButton(card, true, labels.met)}
-			{:else if card.goal.kind === 'metric'}
-				<button
-					class="step"
-					aria-label="Increase {cardName(card, periodLabel(card.goal.period))}"
-					disabled={!log}
-					use:icon={'plus'}
-					onclick={() => log && void stepGoal(plugin, log.file, card.key, 1)}
-				></button>
+				class="bar"
+				class:is-segmented={segments !== null}
+				class:is-full={card.progress >= 1}
+				class:has-earlier={split !== null && 'earlier' in split}
+				class:has-spent={split !== null && 'spent' in split}
+				style:--segments={segments}
+				style:--earlier={split && 'earlier' in split ? split.earlier : null}
+				style:--spent={split && 'spent' in split ? split.spent : null}
+				role="img"
+				aria-label={[describeRing(card), pace]
+					.filter((line) => line !== null)
+					.join(', ')}
+				use:instantTooltip={() => [
+					[
+						{
+							text: cardName(card, periodLabel(card.goal.period)),
+							strong: true,
+						},
+					],
+					describeRing(card),
+					pace,
+				]}
+			></div>
+			{#if arc !== null}
+				<span class="pace" style:--pace={arc} aria-hidden="true"></span>
 			{/if}
-		</div>
-		<div class="values" class:is-counter={counter !== null}>
-			{#if counter}
-				<span class="counter-line" class:is-off-pace={offPace}>
-					<span
-						class="counter-icon"
-						role="img"
-						aria-label={counter.help}
-						use:instantTooltip={() => [
-							pace && offPace ? { warning: pace } : pace,
-						]}
-						use:icon={'calendar-range'}
-					></span>
-					<span class="period-total">{counter.total}</span>
-					{@render targetFields(card)}
-					{@render speedText(card)}
-				</span>
-				<span class="counter-line">
-					<span
-						class="counter-icon"
-						role="img"
-						aria-label={dayCounterHelp(periodLabel('day'))}
-						use:instantTooltip
-						use:icon={'sun'}
-					></span>
-					{@render dayField(card)}
-					{#if card.goal.kind === 'metric' && card.goal.unit}
-						<span class="unit">{card.goal.unit}</span>
-					{/if}
-				</span>
-			{:else}
+		{/if}
+		{#if canChangeCardIcon(card)}
+			<button
+				class="row-icon"
+				aria-label="Icon of {cardName(card, periodLabel(card.goal.period))}"
+				use:instantTooltip={() => ['Click to change it']}
+				use:icon={cardIconOf(card)}
+				onclick={() => void chooseGoalIcon(plugin, card)}
+			></button>
+		{:else}
+			<span
+				class="row-icon"
+				role="img"
+				aria-label={FIXED_CARD_ICON_HELP}
+				use:instantTooltip
+				use:icon={cardIconOf(card)}
+			></span>
+		{/if}
+		<span class="title">{cardTitle(card)}</span>
+		<!-- Right of the title, which gives them room: as they come and go,
+		     nothing at their right moves. -->
+		{@render speedText(card)}
+		{@render steppers(card, check, labels)}
+		{@render marks(card, found)}
+		{#if counter}
+			<span class="counter-line">
+				<span
+					class="counter-icon"
+					role="img"
+					aria-label={dayCounterHelp(periodLabel('day'))}
+					use:instantTooltip
+					use:icon={'sun'}
+				></span>
+				{@render dayField(card)}
+			</span>
+			<span class="counter-line" class:is-off-pace={offPace}>
+				<span
+					class="counter-icon"
+					role="img"
+					aria-label={counter.help}
+					use:instantTooltip={() => [
+						pace && offPace ? { warning: pace } : pace,
+					]}
+					use:icon={'calendar-range'}
+				></span>
+				<span class="period-total">{counter.total}</span>
+				{@render targetFields(card)}
+			</span>
+		{:else}
+			<span class="values">
 				{#if check}
 					<span
 						class="answer"
@@ -1137,37 +1102,67 @@
 					{@render dayField(card)}
 				{/if}
 				{@render targetFields(card)}
-				{@render speedText(card)}
-			{/if}
-		</div>
-		{#if card.state === 'done'}
-			{@const badge = badgeOf(card)}
-			{#if badge !== 'none'}
-				{@const days = badge === 'flame' ? streak(card) : 0}
-				{@const stamp =
-					badge === 'stamp' && log
-						? stampText(stampTexts, formatLocalDate(log.date), card.id)
-						: null}
-				<span
-					class="badge is-{badge}"
-					class:stamps={popped.has(card.id)}
-					role="img"
-					aria-label={badge === 'flame'
-						? `Met ${days} day${days === 1 ? '' : 's'} in a row`
-						: (stamp ?? 'Done')}
-				>
-					{#if badge === 'tick'}<span class="badge-icon" use:icon={'check'}
-						></span>{:else if badge === 'trophy'}<span
-							class="badge-icon"
-							use:icon={'trophy'}
-						></span>{:else if badge === 'flame'}<span
-							class="flame"
-							use:icon={'flame'}
-						></span>{days}{:else if badge === 'stamp'}{stamp}{/if}
-				</span>
-			{/if}
+			</span>
 		{/if}
+		<button
+			class="menu-button"
+			aria-label="Actions for {cardName(card, periodLabel(card.goal.period))}"
+			use:icon={'more-horizontal'}
+			onclick={(event) => openMenu(event, card)}
+		></button>
 	</div>
+{/snippet}
+
+<!-- How the goal stands, before its values. -->
+{#snippet marks(card: GoalCard, found: TaskIssue[])}
+	{#if card.state === 'done'}
+		{@const days = streak(card)}
+		{#if days > 0}
+			<span
+				class="streak"
+				class:stamps={popped.has(card.id)}
+				role="img"
+				aria-label="Met {days} {card.goal.period}{days === 1
+					? ''
+					: 's'} in a row"
+			>
+				<span class="flame" use:icon={'flame'}></span>{days}
+			</span>
+		{/if}
+	{/if}
+	<IssueButton
+		name={cardName(card, periodLabel(card.goal.period))}
+		issues={found}
+		opens="the goal manager"
+		onclick={() => openMetricManager(plugin, goalLabel(card.goal))}
+	/>
+{/snippet}
+
+<!-- A yes/no goal's ✕ and ✓, or a metric's − and +, after the day's value. -->
+{#snippet steppers(
+	card: GoalCard,
+	check: GoalCard['goal'] | null,
+	labels: { met: string; missed: string }
+)}
+	{#if check}
+		{@render answerButton(card, false, labels.missed)}
+		{@render answerButton(card, true, labels.met)}
+	{:else if card.goal.kind === 'metric'}
+		<button
+			class="step"
+			aria-label="Decrease {cardName(card, periodLabel(card.goal.period))}"
+			disabled={!log}
+			use:icon={'minus'}
+			onclick={() => log && void stepGoal(plugin, log.file, card.key, -1)}
+		></button>
+		<button
+			class="step"
+			aria-label="Increase {cardName(card, periodLabel(card.goal.period))}"
+			disabled={!log}
+			use:icon={'plus'}
+			onclick={() => log && void stepGoal(plugin, log.file, card.key, 1)}
+		></button>
+	{/if}
 {/snippet}
 
 <!-- Results per hour, on the values' line: a line of its own would make every
@@ -1197,6 +1192,7 @@
 			type="text"
 			inputmode="decimal"
 			value={achieved.value}
+			placeholder="–"
 			size={size(achieved.value)}
 			use:selectOnFocus
 			onblur={(event) =>
@@ -1322,6 +1318,12 @@
 		aria-label="Suggested {name}"
 		use:flight.suggestion={suggestion.id}
 	>
+		<button
+			class="add-suggestion"
+			aria-label="Add {name} to {isToday ? 'today' : 'this day'}"
+			use:icon={'plus'}
+			onclick={() => addSuggestions([suggestion])}
+		></button>
 		<span class="title"
 			>{suggestionTitle(
 				suggestion.tag ?? cardLabel(suggestion),
@@ -1330,21 +1332,15 @@
 				grouping === 'period'
 			)}</span
 		>
+		<span class="suggested-target">
+			{describeSuggestedTarget(suggestion.goal)}
+		</span>
 		<button
 			class="menu-button"
 			aria-label="Dismiss {name} for this day"
 			use:icon={'x'}
 			onclick={() => dismiss(suggestion)}
 		></button>
-		<button
-			class="add-suggestion"
-			aria-label="Add {name} to {isToday ? 'today' : 'this day'}"
-			use:icon={'plus'}
-			onclick={() => addSuggestions([suggestion])}
-		></button>
-		<span class="suggested-target">
-			{describeSuggestedTarget(suggestion.goal)}
-		</span>
 	</div>
 {/snippet}
 
@@ -1417,11 +1413,11 @@
 		margin-inline-end: var(--size-4-1);
 	}
 
-	/* Two columns in the sidebar, more in a wide pane, one below 310px. */
+	/* One column in the sidebar, more in a wide pane. */
 	.cards {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
-		gap: 10px;
+		grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+		gap: 4px 12px;
 	}
 
 	.card-list {
@@ -1436,226 +1432,213 @@
 		font-weight: var(--font-semibold);
 	}
 
+	.add-buttons {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--size-4-2);
+	}
+
+	.add-buttons button {
+		gap: var(--size-4-1);
+		cursor: pointer;
+	}
+
+	.add-icon {
+		display: flex;
+		--icon-size: 14px;
+	}
+
 	/*
-	 * Title, ring and values: three rows shared with the cards beside it, so
-	 * a title wrapping on more lines leaves every ring of the row in line.
+	 * A goal's row is its progress bar: the bar is the row's background, its
+	 * fill pale enough for the text on it. Always one line: the title gives
+	 * way to the values, cut short rather than wrapped.
 	 */
 	.goal-card {
+		--row-track: color-mix(
+			in srgb,
+			var(--text-normal) 6%,
+			var(--background-primary)
+		);
+		--row-fill: color-mix(
+			in srgb,
+			var(--goal-color) 34%,
+			var(--background-primary)
+		);
+		--row-fill-faint: color-mix(
+			in srgb,
+			var(--goal-color) 16%,
+			var(--background-primary)
+		);
 		position: relative;
-		grid-row: span 3;
-		display: grid;
-		grid-template-rows: subgrid;
-		justify-items: center;
-		align-items: start;
-		gap: 8px;
+		container: goal-row / inline-size;
+		display: flex;
+		align-items: center;
+		gap: 6px;
 		min-width: 0;
-		padding: 10px 10px 12px;
-		border: 1px solid var(--background-modifier-border);
-		border-radius: 10px;
-		background: var(--background-primary);
-		text-align: center;
+		min-height: 34px;
+		box-sizing: border-box;
+		padding: 4px 6px 4px 8px;
+		border: 1px solid transparent;
+		border-radius: 8px;
+		background: var(--row-track);
+		font-size: var(--font-ui-small);
 		font-variant-numeric: tabular-nums;
 	}
 
-	/* Done badges, on the card's top-left corner. */
-	.badge {
+	.goal-card > :not(.bar, .pace) {
+		position: relative;
+	}
+
+	/*
+	 * Not Obsidian's tooltip of the row's label, which takes over from the
+	 * bar's (its first line names the goal, a cut title included) whenever
+	 * the pointer moves between the row's parts.
+	 */
+	.goal-card {
+		--no-tooltip: true;
+	}
+
+	.goal-card > :not(:global(.task-time-tracker-own-tooltip)) {
+		--no-tooltip: initial;
+	}
+
+	/*
+	 * `--task-time-tracker-ring` is a registered number (styles.css), so it
+	 * transitions: the bar fills or empties itself when the value changes,
+	 * and fills up from empty when the row appears.
+	 */
+	.bar {
+		--task-time-tracker-ring: var(--progress);
 		position: absolute;
-		/* Within the panel's 12px inline padding, which clips what passes it. */
-		top: -8px;
-		left: -8px;
-		z-index: 1;
-		display: grid;
-		place-items: center;
-		line-height: 1;
-		pointer-events: none;
-		rotate: -10deg;
-	}
-
-	.badge.stamps {
-		animation: goal-badge-stamp 500ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
-	}
-
-	@keyframes goal-badge-stamp {
-		0% {
-			scale: 1.8;
-			opacity: 0;
-		}
-		60% {
-			scale: 0.92;
-			opacity: 1;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.badge.stamps {
-			animation: none;
-		}
-	}
-
-	.badge.is-tick {
-		width: 26px;
-		height: 26px;
-		border: 2px solid var(--background-primary);
-		border-radius: 50%;
-		background: var(--color-green);
-		color: var(--background-primary);
-		--icon-size: 15px;
-		--icon-stroke: 3px;
-	}
-
-	.badge-icon {
-		display: flex;
-	}
-
-	.badge.is-star {
-		top: -10px;
-		left: -8px;
-		width: 34px;
-		height: 34px;
-		background: linear-gradient(135deg, #ffe58a, var(--color-yellow) 70%);
-		clip-path: polygon(
-			50% 0%,
-			61% 35%,
-			98% 35%,
-			68% 57%,
-			79% 91%,
-			50% 70%,
-			21% 91%,
-			32% 57%,
-			2% 35%,
-			39% 35%
+		/* Over the row's transparent border too, or its track rims a full bar. */
+		inset: -1px;
+		border-radius: inherit;
+		background: linear-gradient(
+			to right,
+			var(--row-fill) calc(var(--task-time-tracker-ring) * 100%),
+			transparent 0
 		);
+		transition: --task-time-tracker-ring 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 
-	.badge.is-rosette {
-		width: 30px;
-		height: 30px;
-		border-radius: 50%;
-		background:
-			radial-gradient(circle, var(--color-yellow) 0 52%, transparent 53%),
-			repeating-conic-gradient(var(--color-yellow) 0 12deg, #f7dc7c 12deg 24deg);
+	/* An "at most" bar shows the limit left: it starts full and empties. */
+	@starting-style {
+		.bar {
+			--task-time-tracker-ring: 0;
+		}
+
+		.goal-card.is-at-most .bar {
+			--task-time-tracker-ring: 1;
+		}
 	}
 
-	.badge.is-rosette::before,
-	.badge.is-rosette::after {
-		content: '';
-		position: absolute;
-		top: 22px;
-		z-index: -1;
-		width: 10px;
-		height: 15px;
-		background: var(--color-red);
-		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
-	}
-
-	.badge.is-rosette::before {
-		left: 4px;
-		transform: rotate(18deg);
-	}
-
-	.badge.is-rosette::after {
-		left: 16px;
-		transform: rotate(-18deg);
-	}
-
-	.badge.is-stamp {
-		top: -8px;
-		left: -6px;
-		padding: 2px 7px;
-		border: 2px solid var(--color-red);
-		border-radius: var(--radius-s);
-		outline: 1px solid var(--color-red);
-		outline-offset: 2px;
-		background: var(--background-primary);
-		color: var(--color-red);
-		font-size: 0.62rem;
-		font-weight: 800;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-		rotate: -14deg;
-		white-space: nowrap;
-	}
-
-	.badge.is-trophy {
-		width: 32px;
-		height: 32px;
-		border: 2px solid var(--background-primary);
-		border-radius: 50%;
-		background: radial-gradient(
-			circle at 35% 30%,
-			#fff3c2,
-			var(--color-yellow) 75%
-		);
-		color: #854f0b;
-		--icon-size: 17px;
-		--icon-stroke: 2.25px;
-	}
-
-	.badge.is-flame {
-		display: flex;
-		align-items: center;
-		gap: 3px;
-		padding: 3px 8px 3px 6px;
-		border: 2px solid
-			color-mix(in srgb, var(--color-orange) 55%, var(--background-primary));
-		border-radius: 999px;
-		background: color-mix(
+	/* The used part of an "at most" bar is pale red, short of a limit broken. */
+	.goal-card.is-at-most {
+		--row-track: color-mix(
 			in srgb,
-			var(--color-orange) 18%,
+			var(--color-red) 14%,
 			var(--background-primary)
 		);
-		color: var(--text-normal);
-		font-size: var(--font-ui-smaller);
-		font-weight: 700;
-		white-space: nowrap;
-		rotate: -6deg;
-	}
-
-	.flame {
-		--icon-size: 14px;
-		--icon-stroke: 2.25px;
-		display: flex;
-		color: var(--color-orange);
-	}
-
-	.goal-card.is-done {
-		border-color: var(--color-green);
-		background: color-mix(
-			in srgb,
-			var(--color-green) 9%,
-			var(--background-primary)
-		);
-		box-shadow: 0 0 0 3px
-			color-mix(in srgb, var(--color-green) 14%, transparent);
 	}
 
 	.goal-card.is-over {
-		border-color: var(--color-red);
-		background: color-mix(
+		--row-track: color-mix(
 			in srgb,
-			var(--color-red) 7%,
+			var(--color-red) 30%,
 			var(--background-primary)
 		);
 	}
 
-	/* Neither met nor missed: no halo, which is for goals reached. */
-	.goal-card.is-under-way {
-		border-color: color-mix(
-			in srgb,
-			var(--color-blue) 60%,
-			var(--background-modifier-border)
-		);
-		background: color-mix(
-			in srgb,
-			var(--color-blue) 7%,
-			var(--background-primary)
+	.goal-card.is-over .bar {
+		background: none;
+	}
+
+	/*
+	 * Recorded, never judged: no bar to fill, an outline instead, in the
+	 * goal's color once the day has an entry.
+	 */
+	.goal-card.is-neutral {
+		background: none;
+		border-color: var(--background-modifier-border);
+	}
+
+	.goal-card.is-neutral.has-entry {
+		border-color: var(--goal-color);
+	}
+
+	/* One segment per day to answer, gaps between them. */
+	.bar.is-segmented {
+		mask: repeating-linear-gradient(
+			to right,
+			#000 0 calc(100% / var(--segments) - 3px),
+			transparent 0 calc(100% / var(--segments))
 		);
 	}
 
-	/* Whatever has the focus inside (a field, a stepper, the ⋯ button). */
-	.goal-card:focus-within {
+	/*
+	 * A period total in two tones: the earlier days' part faint, the note's
+	 * day in the goal's color. min() keeps the faint part inside the fill
+	 * while it grows from empty.
+	 */
+	.bar.has-earlier {
+		background: linear-gradient(
+			to right,
+			var(--row-fill-faint)
+				calc(min(var(--earlier), var(--task-time-tracker-ring)) * 100%),
+			var(--row-fill) 0 calc(var(--task-time-tracker-ring) * 100%),
+			transparent 0
+		);
+	}
+
+	/* A limit's bar: what the note's day used up, faint, past what is left. */
+	.bar.has-spent {
+		background: linear-gradient(
+			to right,
+			var(--row-fill) calc(var(--task-time-tracker-ring) * 100%),
+			var(--row-fill-faint) 0
+				calc((var(--task-time-tracker-ring) + var(--spent)) * 100%),
+			transparent 0
+		);
+	}
+
+	/* Where an even pace would be: a tick across the bar. */
+	.pace {
+		position: absolute;
+		top: 3px;
+		bottom: 3px;
+		left: calc(var(--pace) * 100% - 1px);
+		width: 2px;
+		border-radius: 1px;
+		background: var(--text-faint);
+		pointer-events: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.bar {
+			transition: none;
+		}
+	}
+
+	/*
+	 * Whatever has the keyboard's focus inside (a field, a stepper, ⋯). Not
+	 * :focus-within: Chromium leaves it set on a row whose focused control was
+	 * hidden as the focus moved on, every row tabbed through keeping its
+	 * outline (2026-12-17).
+	 */
+	.goal-card:has(:focus-visible) {
 		outline: 2px solid var(--interactive-accent);
 		outline-offset: 2px;
+	}
+
+	.goal-card.pops {
+		animation: goal-row-pop 600ms ease-out 1;
+	}
+
+	@keyframes goal-row-pop {
+		40% {
+			scale: 1.02;
+		}
 	}
 
 	/* Opened from a tracker bar, added, or reached while away: pulses draw the eye. */
@@ -1664,7 +1647,7 @@
 		animation: goal-card-highlight 1s ease-out 3;
 	}
 
-	/* A solid accent ring that swells out and fades, the card bumping with it. */
+	/* A solid accent ring that swells out and fades, the row bumping with it. */
 	@keyframes goal-card-highlight {
 		0% {
 			box-shadow: 0 0 0 0
@@ -1673,7 +1656,7 @@
 		}
 
 		25% {
-			scale: 1.04;
+			scale: 1.02;
 		}
 
 		60% {
@@ -1681,45 +1664,146 @@
 		}
 
 		100% {
-			box-shadow: 0 0 0 18px transparent;
+			box-shadow: 0 0 0 14px transparent;
 			scale: 1;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.goal-card.pops,
 		.goal-card.is-highlighted,
 		.goal-card.is-returned {
 			animation: none;
 		}
 	}
 
-	/* Clear of the corner button on both sides, so the text stays centered. */
+	/* The bar under it shows its tooltip. */
 	.title {
-		max-width: 100%;
-		padding: 2px 26px 0;
-		color: var(--text-muted);
-		font-size: var(--font-ui-smaller);
+		flex: 1 1 0;
+		min-width: 0;
+		overflow: hidden;
+		color: var(--text-normal);
 		line-height: 1.35;
-		text-wrap: balance;
-		overflow-wrap: break-word;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+
+	/*
+	 * At rest a row says how far along the goal is; under the mouse, with
+	 * the keyboard's focus or once tapped, it shows the controls, the boxes
+	 * of its fields and the speed. Not with any focus: a menu closing gives
+	 * it back to ⋯, which would keep a row open the mouse has left.
+	 */
+	.goals-tab
+		.goal-card:not(:hover, :has(:focus-visible), .is-touched)
+		:is(button.step, .speed) {
+		display: none;
+	}
+
+	/* Keeping its place, so the values never move when it shows. */
+	.goals-tab
+		.goal-card:not(:hover, :has(:focus-visible), .is-touched)
+		.menu-button {
+		visibility: hidden;
+	}
+
+	/*
+	 * A narrow period row has no room for its speed, nor for its unit (its
+	 * day's value has none); a narrow row gives the streak's to the controls.
+	 */
+	@container goal-row (width < 360px) {
+		.goal-card:has(.counter-line) .speed,
+		.counter-line .unit {
+			display: none;
+		}
+
+		.goal-card:is(:hover, :has(:focus-visible), .is-touched) .streak {
+			display: none;
+		}
+	}
+
+	.goals-tab .goal-card:not(:hover, :has(:focus-visible), .is-touched) .field {
+		border-color: transparent;
+		background: none;
+		box-shadow: none;
+	}
+
+	/*
+	 * Themes restyle every button (radius, height, padding), some with
+	 * selectors like `.theme-dark button:not(.mod-cta):not(.clickable-icon)`:
+	 * the long selector outranks them and the pinned box keeps these round.
+	 * Obsidian also gives buttons `corner-shape: var(--button-corner-shape)`,
+	 * a squircle that squares off even a 50% radius: its variable is reset.
+	 */
+	.goals-tab .goal-card .row-icon,
+	.goals-tab .goal-card button.step,
+	.goals-tab .goal-card .add-suggestion {
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		box-sizing: border-box;
+		width: 22px;
+		min-width: 22px;
+		max-width: 22px;
+		height: 22px;
+		min-height: 22px;
+		max-height: 22px;
+		padding: 0;
+		border: none;
+		border-radius: 50%;
+		--button-corner-shape: round;
+		box-shadow: none;
+		background: none;
+	}
+
+	.goals-tab .goal-card .row-icon {
+		color: var(--goal-color);
+		--icon-size: 16px;
+	}
+
+	.goals-tab .goal-card.is-neutral:not(.has-entry) .row-icon {
+		color: var(--text-faint);
+	}
+
+	.goals-tab .goal-card button.row-icon {
+		cursor: pointer;
+	}
+
+	.goals-tab .goal-card button.row-icon:hover {
+		background: var(--background-modifier-hover);
+	}
+
+	.goals-tab .goal-card button.step {
+		border: 1px solid var(--background-modifier-border);
+		background: var(--background-primary);
+		color: var(--text-muted);
+		--icon-size: 13px;
+	}
+
+	.goals-tab .goal-card button.step:hover:enabled {
+		background: var(--background-modifier-hover);
+		color: var(--text-normal);
+	}
+
+	/* The answer written: green for the outcome wanted, red for the other. */
+	.goals-tab .goal-card button.answer-button[aria-pressed='true'] {
+		border-color: var(--color-red);
+		background: var(--color-red);
+		color: var(--text-on-accent);
+	}
+
+	.goals-tab .goal-card button.answer-button.is-met[aria-pressed='true'] {
+		border-color: var(--color-green);
+		background: var(--color-green);
 	}
 
 	.menu-button {
 		all: unset;
-		position: absolute;
-		top: 10px;
-		right: 10px;
 		display: inline-flex;
 		cursor: pointer;
 		color: var(--text-faint);
 		border-radius: var(--radius-s);
-	}
-
-	.card-issues {
-		position: absolute;
-		bottom: 10px;
-		right: 9px;
-		display: inline-flex;
 	}
 
 	.menu-button:hover {
@@ -1736,333 +1820,13 @@
 		height: var(--icon-s);
 	}
 
-	.ring-row {
-		align-self: center;
-		display: flex;
-		align-items: center;
-		gap: 10px;
-	}
-
-	/*
-	 * `--task-time-tracker-ring` is a registered number (styles.css), so it
-	 * transitions: the ring fills or empties itself when the value changes,
-	 * and fills up from empty when the card appears.
-	 */
-	.ring {
-		--task-time-tracker-ring: var(--progress);
-		--task-time-tracker-ring-track: var(--background-modifier-border);
-		display: grid;
-		place-items: center;
-		flex-shrink: 0;
-		width: 54px;
-		height: 54px;
-		border-radius: 50%;
-		background: conic-gradient(
-			var(--goal-color) calc(var(--task-time-tracker-ring) * 1turn),
-			var(--task-time-tracker-ring-track) 0
-		);
-		transition: --task-time-tracker-ring 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
-	}
-
-	/*
-	 * The used part of an "at most" ring is a pale red, short of the full red
-	 * of a limit broken, and paler than any goal color it borders.
-	 */
-	.goal-card.is-at-most .ring {
-		--task-time-tracker-ring-track: color-mix(
-			in srgb,
-			var(--color-red) 35%,
-			var(--background-modifier-border)
-		);
-	}
-
-	/*
-	 * A full ring's track in its own color: at fractional zoom levels the
-	 * gradient's seam at the top shows a hairline of the track otherwise.
-	 */
-	.goal-card .ring.is-full {
-		--task-time-tracker-ring-track: var(--goal-color);
-	}
-
-	/* An "at most" ring shows the limit left: it starts full and empties. */
-	@starting-style {
-		.ring {
-			--task-time-tracker-ring: 0;
-		}
-
-		.goal-card.is-at-most .ring {
-			--task-time-tracker-ring: 1;
-		}
-	}
-
-	.goal-card.is-over .ring {
-		background: var(--color-red);
-	}
-
-	/*
-	 * A count of days: one segment per day to answer, gaps between them.
-	 * Each gap is centered on a segment's end, where the fill stops: a gap
-	 * starting right there left the fill's antialiased edge on the next
-	 * segment, a pixel of color on an empty one (seen on mobile).
-	 */
-	.ring.is-segmented {
-		mask: repeating-conic-gradient(
-			from 2deg,
-			#000 0 calc(1turn / var(--segments) - 4deg),
-			transparent 0 calc(1turn / var(--segments))
-		);
-	}
-
-	/*
-	 * Where an even pace would be: a thin arc just inside the ring, over the
-	 * icon's disc. Clicks go through it to the icon.
-	 */
-	.pace-arc {
-		width: 54px;
-		height: 54px;
-		pointer-events: none;
-		rotate: -90deg;
-		/* Positioned, to paint above the positioned icon. */
-		position: relative;
-	}
-
-	.pace-arc circle {
-		fill: none;
-		stroke: var(--text-faint);
-		stroke-width: 1.5;
-		stroke-linecap: round;
-	}
-
-	/*
-	 * A period total's fill in two tones: the earlier days' part muted, the
-	 * note's day in the goal's color. min() keeps the muted part inside the
-	 * fill while it grows from empty.
-	 */
-	.ring.has-earlier {
-		background: conic-gradient(
-			color-mix(in srgb, var(--goal-color) 45%, var(--background-primary))
-				calc(min(var(--earlier), var(--task-time-tracker-ring)) * 1turn),
-			var(--goal-color) 0 calc(var(--task-time-tracker-ring) * 1turn),
-			var(--task-time-tracker-ring-track) 0
-		);
-	}
-
-	/* A limit's ring: what the note's day used up, faint, past what is left. */
-	.ring.has-spent {
-		background: conic-gradient(
-			var(--goal-color) calc(var(--task-time-tracker-ring) * 1turn),
-			color-mix(in srgb, var(--goal-color) 35%, var(--background-primary)) 0
-				calc((var(--task-time-tracker-ring) + var(--spent)) * 1turn),
-			var(--task-time-tracker-ring-track) 0
-		);
-	}
-
-	.values.is-counter {
-		flex-direction: column;
-		align-items: center;
-		gap: 2px;
-	}
-
-	.speed {
-		white-space: nowrap;
-		color: var(--text-muted);
-	}
-
-	/* The separator of the titles; not read out. */
-	.speed::before {
-		content: '·' / '';
-		margin-inline-end: 4px;
-	}
-
+	.values,
 	.counter-line {
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		align-items: baseline;
+		align-items: center;
+		flex: none;
 		gap: 4px;
-	}
-
-	.counter-icon {
-		display: grid;
-		place-items: center;
-		align-self: center;
-		color: var(--text-faint);
-		--icon-size: 14px;
-	}
-
-	.period-total {
 		white-space: nowrap;
-	}
-
-	/* Behind an even pace: the period's line, its icon included, warns. */
-	.counter-line.is-off-pace,
-	.counter-line.is-off-pace .counter-icon {
-		color: var(--text-warning);
-	}
-
-	/* The icon is a button laid over the ring, which stays a plain image. */
-	.ring-stack {
-		display: grid;
-		place-items: center;
-		flex-shrink: 0;
-	}
-
-	.ring-stack > * {
-		grid-area: 1 / 1;
-	}
-
-	/* Without its ring, the icon keeps the ring's place: cards stay aligned. */
-	.ring-stack.is-unringed {
-		width: 54px;
-		height: 54px;
-	}
-
-	/* Pinned against theme button styles, as the step buttons below are. */
-	.goal-card .ring-stack .ring-icon {
-		display: grid;
-		place-items: center;
-		box-sizing: border-box;
-		width: 42px;
-		min-width: 42px;
-		max-width: 42px;
-		height: 42px;
-		min-height: 42px;
-		max-height: 42px;
-		padding: 0;
-		border: none;
-		border-radius: 50%;
-		--button-corner-shape: round;
-		box-shadow: none;
-		background: var(--background-primary);
-		color: var(--goal-color);
-		/*
-		 * Positioned, to paint above the ring: a segmented ring's mask makes
-		 * it a stacking context, painted over the unpositioned icon.
-		 */
-		position: relative;
-	}
-
-	.goal-card .ring-stack button.ring-icon {
-		cursor: pointer;
-	}
-
-	.goal-card .ring-stack .ring-icon :global(svg) {
-		width: 22px;
-		height: 22px;
-	}
-
-	/*
-	 * An opaque gray rather than the translucent hover color, so neither the
-	 * filled ring nor a done card's green tints it.
-	 */
-	.goal-card .ring-stack button.ring-icon:hover {
-		background: color-mix(
-			in srgb,
-			var(--text-normal) 15%,
-			var(--background-primary)
-		);
-	}
-
-	.goal-card.is-done .ring-stack .ring-icon:not(button:hover) {
-		background: color-mix(
-			in srgb,
-			var(--color-green) 9%,
-			var(--background-primary)
-		);
-	}
-
-	.goal-card.is-under-way .ring-stack .ring-icon:not(button:hover) {
-		background: color-mix(
-			in srgb,
-			var(--color-blue) 7%,
-			var(--background-primary)
-		);
-	}
-
-	.ring-stack.pops {
-		animation: goal-ring-pop 600ms ease-out 1;
-	}
-
-	@keyframes goal-ring-pop {
-		40% {
-			transform: scale(1.12);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.ring {
-			transition: none;
-		}
-
-		.ring-stack.pops {
-			animation: none;
-		}
-	}
-
-	/*
-	 * Themes restyle every button (radius, height, padding), some with
-	 * selectors like `.theme-dark button:not(.mod-cta):not(.clickable-icon)`:
-	 * the long selector outranks them and the pinned box keeps these round.
-	 * Obsidian also gives buttons `corner-shape: var(--button-corner-shape)`,
-	 * a squircle that squares off even a 50% radius: its variable is reset.
-	 */
-	.goal-card .ring-row button.step {
-		display: grid;
-		place-items: center;
-		flex-shrink: 0;
-		box-sizing: border-box;
-		width: 24px;
-		min-width: 24px;
-		max-width: 24px;
-		height: 24px;
-		min-height: 24px;
-		max-height: 24px;
-		aspect-ratio: 1;
-		padding: 0;
-		border: 1px solid var(--background-modifier-border);
-		border-radius: 50%;
-		--button-corner-shape: round;
-		background: var(--background-primary);
-		box-shadow: none;
-		color: var(--text-muted);
-	}
-
-	.goal-card .ring-row button.step :global(svg) {
-		width: 14px;
-		height: 14px;
-	}
-
-	.goal-card .ring-row button.step:hover:enabled {
-		background: var(--background-modifier-hover);
-		color: var(--text-normal);
-	}
-
-	/* The answer written: green for the outcome wanted, red for the other. */
-	.goal-card .ring-row button.answer-button[aria-pressed='true'] {
-		border-color: var(--color-red);
-		background: var(--color-red);
-		color: var(--text-on-accent);
-	}
-
-	.goal-card .ring-row button.answer-button.is-met[aria-pressed='true'] {
-		border-color: var(--color-green);
-		background: var(--color-green);
-	}
-
-	.values .answer {
-		/* Labelled for screen readers; on screen it says it already. */
-		--no-tooltip: true;
-		padding: 2px 0;
-		color: var(--text-muted);
-	}
-
-	.values {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		align-items: baseline;
-		gap: 4px;
-		font-size: var(--font-ui-small);
 		/*
 		 * Whole pixels: at 1.5 of 13px, the text of a field and the one beside
 		 * it round half a pixel apart.
@@ -2071,16 +1835,27 @@
 		line-height: var(--values-line);
 	}
 
-	/* Clear of the warning in the corner; on both sides, to stay centered. */
-	.goal-card.has-issues .values {
-		box-sizing: border-box;
-		max-width: 100%;
-		padding-inline: 22px;
+	.speed {
+		color: var(--text-muted);
 	}
 
-	.goal-card.has-issues .unit {
-		min-width: 0;
-		overflow-wrap: anywhere;
+	.counter-icon {
+		display: grid;
+		place-items: center;
+		color: var(--text-faint);
+		--icon-size: 14px;
+	}
+
+	/* Behind an even pace: the period's line, its icon included, warns. */
+	.counter-line.is-off-pace,
+	.counter-line.is-off-pace .counter-icon {
+		color: var(--text-warning);
+	}
+
+	.values .answer {
+		/* Labelled for screen readers; on screen it says it already. */
+		--no-tooltip: true;
+		color: var(--text-muted);
 	}
 
 	.field {
@@ -2090,15 +1865,14 @@
 		padding: 0 4px;
 		border-radius: 5px;
 		font-size: var(--font-ui-small);
-		line-height: 1.5;
+		line-height: var(--values-line);
 		text-align: center;
 		font-variant-numeric: tabular-nums;
 	}
 
 	/* Obsidian makes text inputs full width on mobile. */
-	.values .field {
+	.goal-card .field {
 		width: auto;
-		line-height: var(--values-line);
 	}
 
 	.field.is-readonly {
@@ -2111,6 +1885,51 @@
 		color: var(--text-muted);
 	}
 
+	/* The streak of a reached goal, before its values. */
+	.streak {
+		display: inline-flex;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 2px;
+		height: 18px;
+		padding: 0 6px 0 4px;
+		border-radius: 9px;
+		background: color-mix(in srgb, var(--color-orange) 22%, transparent);
+		color: var(--text-normal);
+		font-size: var(--font-ui-smaller);
+		font-weight: var(--font-semibold);
+		line-height: 1;
+		pointer-events: none;
+	}
+
+	.streak.stamps {
+		animation: goal-streak-stamp 500ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+	}
+
+	@keyframes goal-streak-stamp {
+		0% {
+			scale: 1.8;
+			opacity: 0;
+		}
+		60% {
+			scale: 0.92;
+			opacity: 1;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.streak.stamps {
+			animation: none;
+		}
+	}
+
+	.flame {
+		--icon-size: 12px;
+		--icon-stroke: 2.25px;
+		display: flex;
+		color: var(--color-orange);
+	}
+
 	.goal-card.is-suggested {
 		border: 1.5px dashed var(--interactive-accent);
 		background: color-mix(
@@ -2121,35 +1940,26 @@
 	}
 
 	.suggested-target {
+		margin-inline-start: auto;
 		color: var(--text-muted);
-		font-size: var(--font-ui-small);
 	}
 
-	/* Unset: Obsidian's button styles (size, squircle corners) do not apply. */
-	.add-suggestion {
-		all: unset;
-		box-sizing: border-box;
-		align-self: center;
-		display: grid;
-		place-items: center;
-		width: 54px;
-		height: 54px;
+	.goals-tab .goal-card .add-suggestion {
 		border: 1.5px dashed var(--interactive-accent);
-		border-radius: 50%;
 		color: var(--interactive-accent);
 		cursor: pointer;
+		--icon-size: 14px;
 		transition:
 			background-color 150ms ease,
-			border-color 150ms ease,
 			transform 100ms ease;
 	}
 
-	.add-suggestion:hover {
+	.goals-tab .goal-card .add-suggestion:hover {
 		border-style: solid;
 		background: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
 	}
 
-	.add-suggestion:active {
+	.goals-tab .goal-card .add-suggestion:active {
 		background: color-mix(in srgb, var(--interactive-accent) 26%, transparent);
 		transform: scale(0.94);
 	}
@@ -2160,53 +1970,12 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.add-suggestion {
+		.goals-tab .goal-card .add-suggestion {
 			transition: none;
 		}
 
-		.add-suggestion:active {
+		.goals-tab .goal-card .add-suggestion:active {
 			transform: none;
 		}
-	}
-
-	.new-slot {
-		grid-row: span 3;
-		display: grid;
-	}
-
-	.goal-card.is-new {
-		all: unset;
-		box-sizing: border-box;
-		display: grid;
-		justify-items: center;
-		align-content: center;
-		gap: 8px;
-		min-height: 150px;
-		padding: 10px;
-		border: 1.5px dashed var(--text-faint);
-		border-radius: 10px;
-		color: var(--text-muted);
-		font-size: var(--font-ui-small);
-		cursor: pointer;
-	}
-
-	.goal-card.is-new:hover {
-		color: var(--text-normal);
-		border-color: var(--text-muted);
-	}
-
-	.goal-card.is-new:focus-visible {
-		outline: 2px solid var(--interactive-accent);
-		outline-offset: 2px;
-	}
-
-	.plus {
-		display: grid;
-		place-items: center;
-		width: 54px;
-		height: 54px;
-		border: 1.5px dashed var(--text-faint);
-		border-radius: 50%;
-		color: var(--text-faint);
 	}
 </style>

@@ -1,6 +1,7 @@
 import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
+import { goalControl } from './support/goalRows'
 import { TEST_IDS } from '../../src/app/kit/testIds'
 import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
@@ -21,8 +22,7 @@ const today = dayNote(0)
 const confetti = () => browser.$(`[data-testid="${TEST_IDS.confetti}"]`)
 const status = () => browser.$('[role="tabpanel"] [role="status"]')
 const banner = (title: string) => status().$(`span=${title}`)
-const increase = (title: string) =>
-	browser.$(`button[aria-label="Increase ${title}"]`)
+const increase = (title: string) => goalControl(`Increase ${title}`)
 const result = (title: string) =>
 	browser.$(`input[aria-label="Result of ${title}"]`)
 
@@ -117,11 +117,11 @@ describe('all goals reached', function () {
 		await expect(groupBy).toHaveValue('none')
 		await expect(status()).toHaveText('')
 
-		await increase('Run · distance').click()
+		await (await increase('Run · distance')).click()
 		await expect(result('Run · distance')).toHaveValue('10')
 		await expect(status()).toHaveText('')
 
-		await increase('Read · pages').click()
+		await (await increase('Read · pages')).click()
 		await expect(result('Read · pages')).toHaveValue('30')
 		await expect(banner('All 3 goals reached')).toBeDisplayed()
 		await expect(
@@ -148,7 +148,7 @@ describe('all goals reached', function () {
 		await expect(confetti()).toBeDisplayed()
 		await confetti().waitForExist({ reverse: true })
 
-		await increase('Snacks · cookies').click()
+		await (await increase('Snacks · cookies')).click()
 		await expect(result('Snacks · cookies')).toHaveValue('3')
 		await expect(status()).toHaveText('')
 		// The banner's space stays a second past the last click, then closes.
@@ -169,7 +169,7 @@ describe('all goals reached', function () {
 		await expect(result('Read · pages')).toHaveValue('5')
 		await expect(status()).toHaveText('')
 
-		await browser.$('button[aria-label="Actions for Read · pages"]').click()
+		await (await goalControl('Actions for Read · pages')).click()
 		const removeItem = browser.$('.menu-item-title=Remove target')
 		await expect(removeItem).toBeDisplayed()
 		await removeItem.click()
@@ -193,7 +193,7 @@ describe('all goals reached', function () {
 		await expect(status()).toHaveText('')
 
 		try {
-			await browser.$('button[aria-label="Actions for Read · pages"]').click()
+			await (await goalControl('Actions for Read · pages')).click()
 			const leaveOut = browser.$('.menu-item-title=Leave out of perfect days')
 			await expect(leaveOut).toBeDisplayed()
 			await leaveOut.click()
@@ -201,7 +201,7 @@ describe('all goals reached', function () {
 			await expect(status()).toHaveText('')
 
 			// Run alone makes the day: Read is not waited for.
-			await increase('Run · distance').click()
+			await (await increase('Run · distance')).click()
 			await expect(result('Run · distance')).toHaveValue('10')
 			await expect(banner('Goal of the day reached')).toBeDisplayed()
 			await returnToWindow()
@@ -209,7 +209,7 @@ describe('all goals reached', function () {
 			await confetti().waitForExist({ reverse: true })
 
 			// Reaching Read counts no further: still one goal, no confetti.
-			await increase('Read · pages').click()
+			await (await increase('Read · pages')).click()
 			await expect(result('Read · pages')).toHaveValue('30')
 			await expect(banner('Goal of the day reached')).toBeDisplayed()
 			assert.strictEqual(await confetti().isExisting(), false)

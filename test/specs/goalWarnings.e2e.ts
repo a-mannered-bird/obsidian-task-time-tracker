@@ -2,6 +2,7 @@ import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { obsidianPage } from 'wdio-obsidian-service'
+import { goalControl } from './support/goalRows'
 import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
@@ -47,10 +48,7 @@ async function topModal(): Promise<ChainablePromiseElement> {
 }
 
 async function openGoalWarnings() {
-	await browser
-		.$('[role="listitem"][aria-label="Social media · time"]')
-		.$('button[aria-label="Actions for Social media · time"]')
-		.click()
+	await (await goalControl('Actions for Social media · time')).click()
 	const item = browser.$('div=Goal warnings…')
 	await expect(item).toBeDisplayed()
 	await item.click()
