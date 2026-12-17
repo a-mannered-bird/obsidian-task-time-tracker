@@ -74,7 +74,6 @@ describe('Documentation screenshots', () => {
 				playSounds: false,
 				systemNotifications: false,
 				celebrateAllGoals: true,
-				doneBadge: 'flame',
 				seenTips: [],
 				tagMappings: [
 					{
@@ -125,8 +124,7 @@ describe('Documentation screenshots', () => {
 		})
 		await obsidianPage.openFile(demoTodayNote())
 		await openDailyView('Tracker')
-		// Wide enough for the Goals tab to set its cards two by two. The
-		// sidebar's width has no public API: `setSize` is Obsidian's own.
+		// The sidebar's width has no public API: `setSize` is Obsidian's own.
 		await browser.executeObsidian(({ app }, width) => {
 			const resizable = (
 				split: object
@@ -168,6 +166,8 @@ describe('Documentation screenshots', () => {
 		// second line sits.
 		await setStatusBarShown(false)
 		await card.scrollIntoView({ block: 'center' })
+		// Under the mouse, the row shows its speed and controls.
+		await card.$('.title').moveTo()
 		await settle()
 		await expect(card.$('.speed')).toBeDisplayed()
 		await card.saveScreenshot(shot('period-goal'))

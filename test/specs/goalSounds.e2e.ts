@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { browser, expect } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { obsidianPage } from 'wdio-obsidian-service'
+import { goalControl } from './support/goalRows'
 import { openDailyView } from './support/dailyView'
 import { dayNote } from './support/days'
 import {
@@ -34,10 +35,7 @@ function savedGoalSounds() {
 }
 
 async function openGoalSoundPicker() {
-	await browser
-		.$('[role="listitem"][aria-label="Read · pages"]')
-		.$('button[aria-label="Actions for Read · pages"]')
-		.click()
+	await (await goalControl('Actions for Read · pages')).click()
 	const item = browser.$('div=Goal sound…')
 	await expect(item).toBeDisplayed()
 	await item.click()

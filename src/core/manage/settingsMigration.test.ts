@@ -33,14 +33,6 @@ const settings: NameKeyedSettings = {
 		{ key: { taskName: 'Task A', metric: null, unit: '' }, hidden: true },
 	],
 	allGoalsLeftOut: [{ taskName: 'Deep wok', metric: 'pages', unit: '' }],
-	goalBadges: [
-		{ key: { taskName: 'Deep wok', metric: null, unit: '' }, badge: 'star' },
-		{
-			key: { taskName: 'Deep wok', metric: 'pages', unit: '' },
-			badge: 'flame',
-		},
-		{ key: { taskName: 'Task A', metric: 'pages', unit: '' }, badge: 'random' },
-	],
 	goalSounds: [
 		{ key: { taskName: 'Deep wok', metric: null, unit: '' }, sound: 'gong' },
 	],
@@ -72,17 +64,6 @@ describe('migrateTaskNames', () => {
 		expect(migrated.dismissedIssues).toEqual([
 			'["tag-drift","Task A","#project"]',
 		])
-		expect(migrated.goalBadges).toEqual([
-			{ key: { taskName: 'Deep work', metric: null, unit: '' }, badge: 'star' },
-			{
-				key: { taskName: 'Deep work', metric: 'pages', unit: '' },
-				badge: 'flame',
-			},
-			{
-				key: { taskName: 'Task A', metric: 'pages', unit: '' },
-				badge: 'random',
-			},
-		])
 		expect(migrated.goalSounds).toEqual([
 			{ key: { taskName: 'Deep work', metric: null, unit: '' }, sound: 'gong' },
 		])
@@ -113,11 +94,11 @@ describe('migrateTaskNames', () => {
 		const migrated = migrateTaskNames(
 			{
 				...settings,
-				goalBadges: [
-					{ key: { taskName: 'Run', metric: null, unit: '' }, badge: 'star' },
+				goalSounds: [
+					{ key: { taskName: 'Run', metric: null, unit: '' }, sound: 'gong' },
 					{
 						key: { taskName: 'Run', metric: null, unit: '', period: 'week' },
-						badge: 'trophy',
+						sound: 'coin',
 					},
 				],
 			},
@@ -125,11 +106,11 @@ describe('migrateTaskNames', () => {
 			'Running',
 			false
 		)
-		expect(migrated.goalBadges).toEqual([
-			{ key: { taskName: 'Running', metric: null, unit: '' }, badge: 'star' },
+		expect(migrated.goalSounds).toEqual([
+			{ key: { taskName: 'Running', metric: null, unit: '' }, sound: 'gong' },
 			{
 				key: { taskName: 'Running', metric: null, unit: '', period: 'week' },
-				badge: 'trophy',
+				sound: 'coin',
 			},
 		])
 	})
@@ -190,14 +171,6 @@ describe('migrateTaskNames', () => {
 		])
 		expect(migrated.goalBarChoices).toEqual([
 			{ key: { taskName: 'Task A', metric: null, unit: '' }, hidden: true },
-		])
-		// The target's own badge for pages wins; the time goal's moves over.
-		expect(migrated.goalBadges).toEqual([
-			{ key: { taskName: 'Task A', metric: null, unit: '' }, badge: 'star' },
-			{
-				key: { taskName: 'Task A', metric: 'pages', unit: '' },
-				badge: 'random',
-			},
 		])
 		expect(migrated.taskColors).toEqual({ 'Task A': 'var(--color-blue)' })
 		// Task A was visible; the hidden sources do not hide it.
@@ -265,12 +238,6 @@ describe('forgetTaskName', () => {
 		expect(forgotten.goalBarChoices).toEqual([
 			{ key: { taskName: 'Task A', metric: null, unit: '' }, hidden: true },
 		])
-		expect(forgotten.goalBadges).toEqual([
-			{
-				key: { taskName: 'Task A', metric: 'pages', unit: '' },
-				badge: 'random',
-			},
-		])
 	})
 })
 
@@ -285,10 +252,6 @@ const tagSettings: TagKeyedSettings = {
 	streakSkipsMissingDays: [{ taskName: '#job', metric: null, unit: '' }],
 	goalBarChoices: [],
 	allGoalsLeftOut: [{ taskName: '#job', metric: null, unit: '' }],
-	goalBadges: [
-		{ key: { taskName: '#job', metric: null, unit: '' }, badge: 'star' },
-		{ key: { taskName: '#work', metric: null, unit: '' }, badge: 'flame' },
-	],
 	goalSounds: [],
 	goalWarnings: [],
 	goalWarningSounds: [],
@@ -308,9 +271,6 @@ describe('migrateTags', () => {
 			streakSkipsMissingDays: [{ taskName: '#work', metric: null, unit: '' }],
 			goalBarChoices: [],
 			allGoalsLeftOut: [{ taskName: '#work', metric: null, unit: '' }],
-			goalBadges: [
-				{ key: { taskName: '#work', metric: null, unit: '' }, badge: 'flame' },
-			],
 			goalSounds: [],
 			goalWarnings: [],
 			goalWarningSounds: [],
@@ -359,9 +319,6 @@ describe('forgetTag', () => {
 			streakSkipsMissingDays: [],
 			goalBarChoices: [],
 			allGoalsLeftOut: [],
-			goalBadges: [
-				{ key: { taskName: '#work', metric: null, unit: '' }, badge: 'flame' },
-			],
 			goalSounds: [],
 			goalWarnings: [],
 			goalWarningSounds: [],
@@ -390,11 +347,6 @@ const metricSettings: MetricKeyedSettings = {
 		{ key: { taskName: 'Run', metric: 'km', unit: 'km' }, hidden: true },
 		{ key: { taskName: 'Run', metric: 'distance', unit: 'km' }, hidden: true },
 	],
-	goalBadges: [
-		{ key: { taskName: 'Run', metric: 'km', unit: 'km' }, badge: 'tick' },
-		{ key: { taskName: 'Run', metric: 'distance', unit: 'km' }, badge: 'star' },
-		{ key: { taskName: 'Bike', metric: 'km', unit: 'km' }, badge: 'flame' },
-	],
 	goalSounds: [],
 	goalWarnings: [],
 	goalWarningSounds: [],
@@ -407,17 +359,7 @@ describe('migrateMetrics', () => {
 		expect(migrated.metricSettings).toEqual({
 			distance: { color: '#00ff00', icon: 'lucide-footprints', rule: 'max' },
 		})
-		// Run's distance goal already had a badge and a hidden bar: they win.
-		expect(migrated.goalBadges).toEqual([
-			{
-				key: { taskName: 'Run', metric: 'distance', unit: 'km' },
-				badge: 'star',
-			},
-			{
-				key: { taskName: 'Bike', metric: 'distance', unit: 'km' },
-				badge: 'flame',
-			},
-		])
+		// Run's distance goal already had a hidden bar: it wins.
 		expect(migrated.goalBarChoices).toEqual([
 			{
 				key: { taskName: 'Run', metric: 'distance', unit: 'km' },
@@ -465,12 +407,6 @@ describe('forgetMetrics', () => {
 	it("drops the metrics' settings and their goals' settings", () => {
 		const forgotten = forgetMetrics(metricSettings, ['km'])
 		expect(Object.keys(forgotten.metricSettings)).toEqual(['distance', 'dist'])
-		expect(forgotten.goalBadges).toEqual([
-			{
-				key: { taskName: 'Run', metric: 'distance', unit: 'km' },
-				badge: 'star',
-			},
-		])
 		expect(forgotten.streakSkipsMissingDays).toEqual([])
 	})
 })
@@ -481,6 +417,5 @@ describe('migrateMetricUnit', () => {
 		expect(migrated.streakSkipsMissingDays).toEqual([
 			{ taskName: 'Run', metric: 'km', unit: 'km' },
 		])
-		expect(migrated.goalBadges).toEqual(metricSettings.goalBadges)
 	})
 })

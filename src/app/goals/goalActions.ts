@@ -56,15 +56,11 @@ import {
 } from 'core/goals/goalEdits'
 import { startOfDay } from 'core/notes/dailyNotes'
 import {
-	DONE_BADGE_CHOICE_NAMES,
-	DONE_BADGE_CHOICES,
 	metricColor,
 	metricIcon,
-	ownGoalBadge,
 	toggleGoalBarChoice,
 	lastPeriod,
 	withMetricSetting,
-	type DoneBadgeChoice,
 } from 'core/goals/goalStyle'
 import { CREATE_ICON } from 'core/model/icons'
 import { promptNewGoal } from './NewGoalModal'
@@ -491,50 +487,6 @@ export async function chooseGoalIcon(
 	const { goal, tag } = card
 	if (tag !== null) return chooseTagIcon(plugin, tag)
 	return chooseMetricIcon(plugin, goalLabel(goal))
-}
-
-/** Set the goal's own done badge; null goes back to the "Done badge" setting. */
-export async function setGoalBadge(
-	plugin: TaskTimeTracker,
-	key: GoalKey,
-	badge: DoneBadgeChoice | null
-): Promise<void> {
-	const { settings } = plugin
-	const others = settings.goalBadges.filter(
-		(entry) => goalKeyId(entry.key) !== goalKeyId(key)
-	)
-	settings.goalBadges = badge === null ? others : [...others, { key, badge }]
-	await plugin.saveSettings()
-}
-
-/** Pick the goal's own done badge, or the default one. */
-export async function chooseGoalBadge(
-	plugin: TaskTimeTracker,
-	key: GoalKey
-): Promise<boolean> {
-	const { settings } = plugin
-	const own = ownGoalBadge(settings.goalBadges, key)
-	const choice = await pickOption<{ badge: DoneBadgeChoice | null }>(
-		plugin.app,
-		{
-			placeholder: 'Which badge once done?',
-			options: [
-				{
-					label: `Default (${DONE_BADGE_CHOICE_NAMES[settings.doneBadge]})`,
-					note: own === null ? 'Current' : undefined,
-					value: { badge: null },
-				},
-				...DONE_BADGE_CHOICES.map((badge) => ({
-					label: DONE_BADGE_CHOICE_NAMES[badge],
-					note: own === badge ? 'Current' : undefined,
-					value: { badge },
-				})),
-			],
-		}
-	)
-	if (!choice) return false
-	await setGoalBadge(plugin, key, choice.badge)
-	return true
 }
 
 /** Set the goal's own sound; null goes back to its type's. */

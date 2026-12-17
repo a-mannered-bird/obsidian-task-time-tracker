@@ -4,7 +4,6 @@ import type { GoalOwnSound } from 'core/goals/goalSounds'
 import type { GoalOwnWarnings } from 'core/goals/goalWarnings'
 import {
 	tagMapping,
-	type GoalBadge,
 	type GoalBarChoice,
 	type MetricSetting,
 	type MetricSettings,
@@ -34,8 +33,6 @@ type GoalKeyedSettings = {
 	goalBarChoices: GoalBarChoice[]
 	/** Goals left out of "All goals reached"; they follow their task. */
 	allGoalsLeftOut: GoalKey[]
-	/** Goals with a badge of their own; they follow their task. */
-	goalBadges: GoalBadge[]
 	/** Goals with a sound of their own; they follow their task. */
 	goalSounds: GoalOwnSound[]
 	/** Goals with warnings of their own; they follow their task. */
@@ -250,13 +247,6 @@ function remapGoalKeys(
 			(key) => key,
 			byKey,
 			goalKeyId,
-			remap
-		),
-		goalBadges: remapEntries(
-			settings.goalBadges,
-			(entry) => entry.key,
-			(entry, key) => ({ ...entry, key }),
-			(entry) => goalKeyId(entry.key),
 			remap
 		),
 		goalSounds: remapEntries(
