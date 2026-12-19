@@ -300,30 +300,6 @@ describe('detectIssues: clock lines that cannot be read', () => {
 	})
 })
 
-describe('detectIssues: plan lines that cannot be read', () => {
-	it('flags each one with the fix, the others left alone', async () => {
-		const path = '2026-08-04.md'
-		const issues = await issuesOf({
-			[path]: [
-				'- [ ] Report',
-				'      plan: 09:00 - 10:30',
-				'      plan: 09:15 - 10:00',
-				'      plan: 14:00 - now',
-			].join('\n'),
-		})
-		// Two slots of a task may overlap: a plan is no record to clean up.
-		expect(issues).toMatchObject([
-			{
-				kind: 'plan-syntax',
-				name: 'Report',
-				path,
-				lineIndex: 3,
-				text: '14:00 - now',
-			},
-		])
-	})
-})
-
 describe('detectIssues: stale running clocks', () => {
 	it('flags a running clock in a past note only', async () => {
 		const issues = await issuesOf({
@@ -366,24 +342,6 @@ describe('detectIssues: stale running clocks', () => {
 			'2026-08-07.md': '- [ ] Email',
 		})
 		expect(ofKind(issues, 'stale-clock')).toEqual([])
-	})
-
-	it("ends the day once today's note exists, not when it holds only a plan", async () => {
-		const yesterday = ['- [ ] Deep work', '      clock: 23:00 - now'].join('\n')
-		const fromTemplate = ['- [ ] Email', '      goal: 30m']
-		const created = await issuesOf({
-			'2026-08-04.md': yesterday,
-			'2026-08-05.md': fromTemplate.join('\n'),
-		})
-		expect(ofKind(created, 'stale-clock')).toHaveLength(1)
-
-		const planned = await issuesOf({
-			'2026-08-04.md': yesterday,
-			'2026-08-05.md': [...fromTemplate, '      plan: 14:00 - 14:30'].join(
-				'\n'
-			),
-		})
-		expect(ofKind(planned, 'stale-clock')).toEqual([])
 	})
 })
 

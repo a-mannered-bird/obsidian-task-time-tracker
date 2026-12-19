@@ -236,30 +236,12 @@ describe('Documentation screenshots', () => {
 
 	it('shows the timeline tab', async () => {
 		await selectDailyViewTab('Timeline')
-		// An earlier shot can leave the pointer on a slot here, whose tooltip
+		// An earlier shot can leave the pointer on a block here, whose tooltip
 		// covers the timeline (2026-12-16).
 		await browser.action('pointer').move({ x: 5, y: 5 }).perform()
 		await browser.$('.tooltip').waitForExist({ reverse: true })
 		await settle()
 		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('timeline-tab'))
-		await selectDailyViewTab('Tracker')
-	})
-
-	it('shows Plan my day', async () => {
-		const path = demoTodayNote()
-		const note = await obsidianPage.read(path)
-		await obsidianPage.write(
-			path,
-			note
-				.replace('- [x] Email', '- [ ] Email')
-				.replace('- [ ] Cooking #home', '- [ ] Groceries #home\n$&')
-		)
-		await selectDailyViewTab('Timeline')
-		await browser.$('button=Plan my day').click()
-		await expect(browser.$('section*=Plan my day')).toBeDisplayed()
-		await settle()
-		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('plan-my-day'))
-		await obsidianPage.write(path, note)
 		await selectDailyViewTab('Tracker')
 	})
 

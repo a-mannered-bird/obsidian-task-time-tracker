@@ -14,7 +14,7 @@ export type DeleteResult = {
 }
 
 /**
- * Remove the tasks with the plugin's lines under them. What the user
+ * Remove the tasks with their clock, goal and note lines. What the user
  * wrote under one stays, under a plain bullet (see linesWithoutTask).
  */
 export function deleteTaskLines(

@@ -53,7 +53,7 @@ export async function loadRangeStats(
 			groupBy: options.groupBy,
 			filter: options.filter,
 			now,
-			latestNote: await store.latestDate(now),
+			latestNote: store.latestDate(now),
 			...settings,
 		}
 	)

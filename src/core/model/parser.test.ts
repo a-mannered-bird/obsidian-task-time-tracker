@@ -204,23 +204,3 @@ describe('parseTasks: note lines', () => {
 		expect(email!.noteFields).toEqual([])
 	})
 })
-
-describe('parseTasks: plan lines', () => {
-	it('reads the slots of a task, and keeps the lines it cannot read', () => {
-		const [task] = parseTasks(
-			[
-				'- [ ] Report',
-				'      plan: 14:00 - 15:00',
-				'      plan: 2h',
-				'      Plan: 09:00 - 10:30',
-				'      clock: 09:20 - 11:15',
-			],
-			NOTE_DAY
-		)
-		expect(task!.slots.map((slot) => slot.lineIndex)).toEqual([1, 3])
-		expect(task!.malformedPlans).toMatchObject([{ lineIndex: 2, text: '2h' }])
-		expect(task!.clocks.map((clock) => clock.lineIndex)).toEqual([4])
-		expect(task!.userLines).toEqual([])
-		expect(taskBlockEnd(task!)).toBe(5)
-	})
-})

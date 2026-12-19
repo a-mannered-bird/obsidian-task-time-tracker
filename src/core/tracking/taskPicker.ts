@@ -238,27 +238,14 @@ export function suggestionRunning(row: TaskSuggestion<unknown>): boolean {
 	return row.kind === 'note' && isRunning(row.task)
 }
 
-/** How long a task usually takes, by name, in words; null when unknown. */
-export type UsualTimes = (name: string) => string | null
-
-/**
- * `running` for a running task of the note, the note count of a vault one,
- * with how long the task usually takes when asked for.
- */
-export function suggestionMeta(
-	row: TaskSuggestion<unknown>,
-	usualTimes?: UsualTimes | null
-): string | null {
-	if (row.kind !== 'note' && row.kind !== 'vault') return null
-	const name = row.kind === 'note' ? row.task.name : row.info.name
-	const parts = [usualTimes?.(name) ?? null, rowState(row)]
-	return parts.filter((part) => part !== null).join(' · ') || null
-}
-
-function rowState(row: PickerEntry): string | null {
+/** `running` for a running task of the note, the note count of a vault one. */
+export function suggestionMeta(row: TaskSuggestion<unknown>): string | null {
 	if (row.kind === 'note') return isRunning(row.task) ? 'running' : null
-	const count = row.info.noteCount
-	return `${count} note${count === 1 ? '' : 's'}`
+	if (row.kind === 'vault') {
+		const count = row.info.noteCount
+		return `${count} note${count === 1 ? '' : 's'}`
+	}
+	return null
 }
 
 /**

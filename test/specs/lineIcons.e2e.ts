@@ -16,7 +16,6 @@ const LINES = [
 	'      goal: distance 8/10 km',
 	'      note: Knee hurt',
 	'      note: see [[Race plan]]',
-	'      plan: 08:00 - 09:00',
 	'      clock: 08:00 - 08:55',
 	'      clock: 9h00 - 10:15',
 	'    - clock: the one on the wall',
@@ -28,7 +27,6 @@ const DRAWN = [
 	'[goal] distance 8/10 km',
 	'[note] Knee hurt',
 	'[] see Race plan',
-	'[plan] 08:00 - 09:00',
 	'[clock] 08:00 - 08:55',
 	'clock: 9h00 - 10:15',
 	'clock: the one on the wall',
@@ -61,9 +59,7 @@ function shownLines(root: string): Promise<string[]> {
 			.split('\n')
 			.map((line) => line.replace(/[^\x20-\x7e]/g, '').trim())
 			.filter((line) =>
-				/^(- )?(\[(goal|note|plan|clock)?\] |(goal|note|plan|clock):)/.test(
-					line
-				)
+				/^(- )?(\[(goal|note|clock)?\] |(goal|note|clock):)/.test(line)
 			)
 			.map((line) => line.replace(/^- /, ''))
 	}, root)
@@ -125,7 +121,7 @@ describe('icons on the lines of a note', function () {
 				.catch(() => undefined)
 			assert.strictEqual(
 				text,
-				'Run #sport [goal] distance 8/10 km [note] Knee hurt [] see Race plan [plan] 08:00 - 09:00 [clock] 08:00 - 08:55 clock: 9h00 - 10:15 clock: the one on the wall [clock] 11:00 - 11:30'
+				'Run #sport [goal] distance 8/10 km [note] Knee hurt [] see Race plan [clock] 08:00 - 08:55 clock: 9h00 - 10:15 clock: the one on the wall [clock] 11:00 - 11:30'
 			)
 		})
 	})
@@ -142,10 +138,8 @@ describe('icons on the lines of a note', function () {
 				editor?.focus()
 				editor?.setCursor({ line, ch: 10 })
 			}, line)
-		await moveTo(5)
-		await expectLines(EDITOR, drawnWith(4, 'clock: 08:00 - 08:55'))
 		await moveTo(4)
-		await expectLines(EDITOR, drawnWith(3, 'plan: 08:00 - 09:00'))
+		await expectLines(EDITOR, drawnWith(3, 'clock: 08:00 - 08:55'))
 		// The line left is drawn again; one typed into keeps its text.
 		await moveTo(1)
 		await browser.keys('End')

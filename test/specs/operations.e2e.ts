@@ -217,13 +217,10 @@ describe('bulk operations', function () {
 		const before = [
 			'- [ ] Task A #project',
 			'      goal: 1h',
-			'      plan: 09:00 - 10:00',
 			'      clock: 09:00 - 09:30',
 			'- [ ] Task B #project',
 			'      goal: 30m',
 			'      goal: calories 200 kcal',
-			'      plan: 14:00 - 15:00',
-			'      plan: 10:00 - 10:30',
 			'      clock: 09:15 - 09:45',
 			'- [ ] Email',
 			'',
@@ -251,9 +248,6 @@ describe('bulk operations', function () {
 		// Pages on the 2nd and the time goals on the 3rd: two lines each.
 		await expect(confirm).toHaveText(
 			expect.stringContaining('4 goals will be combined on 2 days.')
-		)
-		await expect(confirm).toHaveText(
-			expect.stringContaining('1 plan line removed by joining')
 		)
 		const mergeButton = confirm.$('button=Merge')
 		await expect(mergeButton).toBeDisabled()
@@ -290,9 +284,6 @@ describe('bulk operations', function () {
 				'- [ ] Task A #project',
 				'      goal: 1h30m',
 				'      goal: calories 200 kcal',
-				// Slots that touch become one, as clocks do.
-				'      plan: 09:00 - 10:30',
-				'      plan: 14:00 - 15:00',
 				'      clock: 09:00 - 09:45',
 				'- [ ] Email',
 				'',

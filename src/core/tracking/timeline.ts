@@ -10,7 +10,6 @@ import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import { isRunning, TaskNote } from 'core/model/note'
 import { addDays } from 'core/notes/dailyNotes'
 import { startOfDay } from 'core/stats/ranges'
-import type { DayMark } from './dayBoundaries'
 import { outsideDaySide } from 'core/index/issues'
 import {
 	formatClockMinutes,
@@ -241,14 +240,14 @@ export function fitRange(
 /** A clock a warning points at, as the vault index saw it. */
 export type ClockPointer = { name: string; start: Date; lineIndex: number }
 
+/** A block of a note's timeline to bring into view. */
 /**
- * What the timeline is asked to show of a note: a block (outlined), one end
- * of the day's clocks, for a start or end of day being asked, or its plan.
+ * What the timeline is asked to show of a note: a block (outlined), or one
+ * end of the day's clocks, for a start or end of day being asked.
  */
 export type TimelineReveal =
 	| BlockReveal
 	| { path: string; edge: 'start' | 'end' }
-	| { path: string; plan: true }
 
 export type BlockReveal = { path: string; blockId: string }
 
@@ -475,7 +474,7 @@ export type SnapOptions = {
  */
 export function magnetsFor(
 	blocks: TimelineBlock[],
-	draggedId: string | null,
+	draggedId: string,
 	extra: (Date | null)[]
 ): Date[] {
 	const magnets = blocks
@@ -802,25 +801,6 @@ export function clickedTimes(
 }
 
 /**
- * The times of a block of a known length dropped with its start at the
- * pointer: snapped like a moved one, and kept before `until`, the end of the
- * timeline.
- */
-export function droppedTimes(
-	at: Date,
-	minutes: number,
-	options: SnapOptions,
-	until: Date
-): FinishedClockTimes {
-	const length = minutes * MINUTE
-	const end = new Date(at.valueOf() + length)
-	const times = movedTimes({ start: at, end }, 0, options)
-	return times.end <= until
-		? times
-		: { start: new Date(until.valueOf() - length), end: until }
-}
-
-/**
  * The time a click on empty space points at: the grid line above the
  * pointer, or a magnet within reach (a whole minute, Alt held).
  */
@@ -832,18 +812,12 @@ function clickedTime(at: Date, options: SnapOptions): Date {
 
 /** An entry of the menu of empty timeline space. */
 export type EmptySpaceAction =
-	| { kind: 'add'; label: string; times: FinishedClockTimes }
-	| { kind: 'mark'; label: string; mark: DayMark; at: Date }
-
-/** The start and end of day, and how far each may go. */
-export type EmptySpaceMarks = Record<
-	DayMark,
-	{ recorded: Date | null; bounds: MarkBounds }
->
+	| { kind: 'clock'; label: string; times: FinishedClockTimes }
+	| { kind: 'mark'; label: string; mark: 'start' | 'end'; at: Date }
 
 /**
  * What a right-click on empty timeline space offers, at the time a click
- * there points at: adding a block (as a click does), starting or ending the
+ * there points at: adding a clock (as a click does), starting or ending the
  * day there. A start or end is offered only within its `bounds` (those of
  * dragging its line) and when it moves it.
  */
@@ -851,15 +825,17 @@ export function emptySpaceActions(
 	at: Date,
 	options: SnapOptions,
 	until: Date,
-	marks: EmptySpaceMarks,
-	addLabel = 'Add a clock at'
+	marks: {
+		start: { recorded: Date | null; bounds: MarkBounds }
+		end: { recorded: Date | null; bounds: MarkBounds }
+	}
 ): EmptySpaceAction[] {
 	const time = clickedTime(at, options)
 	const shown = formatTimeOfDay(time)
 	const actions: EmptySpaceAction[] = []
 	const times = clickedTimes(at, options, until)
 	if (times) {
-		actions.push({ kind: 'add', label: `${addLabel} ${shown}`, times })
+		actions.push({ kind: 'clock', label: `Add a clock at ${shown}`, times })
 	}
 	for (const mark of ['start', 'end'] as const) {
 		const { recorded, bounds } = marks[mark]
@@ -996,11 +972,11 @@ export function describeClockAdded(name: string, times: ClockTimes): string {
 }
 
 /**
- * The note's day over its timeline, `Fri 11th Dec`, in Obsidian's language:
- * short, to leave the toolbar's width to its controls.
+ * The note's day over its timeline, `Friday 11th December 2026`, in
+ * Obsidian's language.
  */
 export function formatTimelineDay(day: Date): string {
-	return moment(day).format('ddd Do MMM')
+	return moment(day).format('dddd Do MMMM YYYY')
 }
 
 export function formatTimeOfDay(date: Date): string {
@@ -1027,7 +1003,7 @@ export function describeClockMoved(source: ClockKey, target: string): string {
 	return `${NOTICE_ICON.move} Moved ${noticeTask(source.taskName)} ${formatRange(source)} to ${noticeTask(target)}`
 }
 
-export function formatRange(times: ClockTimes): string {
+function formatRange(times: ClockTimes): string {
 	const end = times.end ? formatTimeOfDay(times.end) : 'now'
 	return `${formatTimeOfDay(times.start)}–${end}`
 }

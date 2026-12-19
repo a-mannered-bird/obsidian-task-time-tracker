@@ -30,14 +30,14 @@ The plugin works on desktop and mobile; on mobile, copy the three files into the
 
 ## The daily view
 
-The daily view follows one day at a time: the note you have open when it is a tracking note, otherwise today's. Past midnight, until you create today's note, yesterday's stays the day while it holds a clock or a goal and has no end of day. The same goes while today's note holds planned slots and nothing that happened yet, as [Plan tomorrow](timeline.md#plan-tomorrow) leaves it. So opening another note does not move you to the next day; commands write there too. Set its end of day to move on to today. The arrows at the top step to the previous or next day; on any other day, a strip offers **Back to today**. While today's note is missing or empty, a strip offers to start it from your [template](templates.md).
+The daily view follows one day at a time: the note you have open when it is a tracking note, otherwise today's. Past midnight, until you create today's note, yesterday's stays the day while it holds a clock or a goal and has no end of day, so opening another note does not move you to the next day; commands write there too. Set its end of day to move on to today. The arrows at the top step to the previous or next day; on any other day, a strip offers **Back to today**. While today's note is missing or empty, a strip offers to start it from your [template](templates.md).
 
 Its three tabs:
 
 | Tab                     | What it is for                                                    |
 | ----------------------- | ----------------------------------------------------------------- |
 | [Tracker](tracking.md)  | Start, stop and switch tasks, plan the day, fix times afterwards. |
-| [Timeline](timeline.md) | The day as a calendar: drag and draw clocks, and plan ahead.      |
+| [Timeline](timeline.md) | The day as a calendar: drag, resize and draw clocks.              |
 | [Goals](goals.md)       | Targets per task or tag, with rings filling up as the day goes.   |
 
 The top row also holds the start and end of day, [Undo and Redo](undo-redo.md), and a gear menu opening the [task, tag and goal managers](task-management.md) and the plugin's [settings](settings.md). A dot on the gear means some of your data has [warnings](task-management.md#warnings), or some past days have no start or end of day: its menu then lists them, and picking a day opens it and asks for what it lacks.
@@ -47,7 +47,7 @@ The top row also holds the start and end of day, [Undo and Redo](undo-redo.md), 
 - [Templates](templates.md): start each day with your tasks and goals planned, with or without Templater.
 - [Note format](note-format.md): what the plugin writes in your notes, for reference.
 - [Tracking](tracking.md): the Tracker tab and every tracking command.
-- [Timeline](timeline.md): editing clocks on a calendar, planning the day.
+- [Timeline](timeline.md): editing clocks on a calendar.
 - [Statistics](stats.md): the `task-stats` block for weekly and monthly reviews.
 - [Goals](goals.md): goals per task, per tag, and how they show in stats.
 - [Task management](task-management.md): rename, merge, retag and delete across every note; warnings.

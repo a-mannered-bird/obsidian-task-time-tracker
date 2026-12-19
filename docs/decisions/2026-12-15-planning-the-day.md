@@ -1,6 +1,6 @@
 # Planning the day
 
-Decided on 2026-12-15. Built in [Phase 44: Planned slots](../../PLAN.md#phase-44-planned-slots), [Phase 45: Suggested lengths](../../PLAN.md#phase-45-suggested-lengths), [Phase 46: Plan my day and Replan](../../PLAN.md#phase-46-plan-my-day-and-replan), [Phase 47: Plan alerts](../../PLAN.md#phase-47-plan-alerts) and [Phase 48: Plan tomorrow](../../PLAN.md#phase-48-plan-tomorrow).
+Decided on 2026-12-15. **Dropped on 2026-12-19, see the end.** Built in Phases 44 to 46 and 48, then dropped: see [the roadmap](../../PLAN.md#phases-44-to-48-planning-the-day-dropped).
 
 Say in advance when each task of the day will happen, with the plugin's help to estimate how long it takes, then see the plan against the clocks.
 
@@ -62,3 +62,12 @@ Say in advance when each task of the day will happen, with the plugin's help to 
 - Carrying over an unfinished plan to the next day, End day's new group being its natural place.
 - The plan in the Tracker tab.
 - "Close to" goals (`goal: ~8h`), a separate idea that came up here: a target neither to exceed nor to stay under, for an amount that matters in itself (sleep, working hours). A first sketch, not decided: a tolerance, a gauge with a zone instead of a ring, judged only when the day ends, left out of perfect days by default.
+
+## Changed 2026-12-19: dropped
+
+Phases 44 to 46 and 48 were built, then all of it was removed before any release: `plan:` lines, the Plan lane and its layouts, suggested lengths, the Not scheduled strip, Plan my day, Replan, the Plan until line and Plan tomorrow. Phase 47 was never started.
+
+- **Why:** slots turned the Timeline into a calendar planner. Placing and moving blocks is a lot of work for the user, and a lot to get right in the plugin, which would then call for more calendar features (online calendars, whole weeks). The sidebar was crowded by the strip and the two lanes, and slots filling up with tracked time came close to what goals already measure. The plugin measures time: the time a day has, the goals to fit in it, the time spent.
+- **What was worth keeping:** how long the day's tasks should take, from goals and history; whether they all fit in the day; whether the goals will be met; a warning when too much is planned. None of it needs a time of day.
+- **Next:** rethink it as a forecast of the day, from the tasks already in the note, without new syntax. Open questions when it was dropped: what to compare the tasks against (time until the end of day, the usual tracked time per day, or the smaller of the two), and where it shows.
+- The "Close to" goals idea above is separate and stays in Later.

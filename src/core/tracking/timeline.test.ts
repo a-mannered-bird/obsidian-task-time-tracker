@@ -14,7 +14,6 @@ import {
 	dragDayMark,
 	dragTimes,
 	drawnTimes,
-	droppedTimes,
 	fitRange,
 	formatTimelineDay,
 	gridLines,
@@ -176,8 +175,11 @@ describe('sameTaskOverlaps', () => {
 })
 
 describe('formatTimelineDay', () => {
-	it('names the weekday, the day and the month, shortened', () => {
-		expect(formatTimelineDay(new Date(2026, 11, 11))).toBe('Fri 11th Dec')
+	it('names the weekday, the day, the month and the year', () => {
+		expect(formatTimelineDay(at(9))).toBe('Monday 3rd August 2026')
+		expect(formatTimelineDay(new Date(2026, 11, 11))).toBe(
+			'Friday 11th December 2026'
+		)
 	})
 })
 
@@ -706,30 +708,6 @@ describe('drawnTimes', () => {
 	})
 })
 
-describe('droppedTimes', () => {
-	it('snaps the start dropped and keeps the length', () => {
-		expect(droppedTimes(at(9, 8), 47, grid, until)).toEqual({
-			start: at(9, 15),
-			end: at(10, 2),
-		})
-	})
-
-	it('snaps its end to a magnet within reach', () => {
-		const options = { ...grid, magnets: [at(10)], magnetMs: minutes(5) }
-		expect(droppedTimes(at(9, 12), 50, options, until)).toEqual({
-			start: at(9, 10),
-			end: at(10),
-		})
-	})
-
-	it('stays before the end of the timeline', () => {
-		const start = new Date(until.valueOf() - minutes(60))
-		expect(
-			droppedTimes(new Date(until.valueOf() - minutes(15)), 60, grid, until)
-		).toEqual({ start, end: until })
-	})
-})
-
 describe('clickedTimes', () => {
 	it('starts on the grid line above the click and lasts half an hour', () => {
 		expect(clickedTimes(at(9, 14), grid, until)).toEqual({
@@ -1207,7 +1185,7 @@ describe('emptySpaceActions', () => {
 			'End the day at 09:00',
 		])
 		expect(actions[0]).toMatchObject({
-			kind: 'add',
+			kind: 'clock',
 			times: { start: at(9), end: at(9, 30) },
 		})
 	})

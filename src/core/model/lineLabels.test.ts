@@ -39,26 +39,6 @@ describe('lineLabels', () => {
 	})
 })
 
-describe('lineLabels: plan lines', () => {
-	it('labels the slots, not the lines it cannot read', () => {
-		const planned = [
-			'- [ ] Run',
-			'      plan: 08:00 - 09:00',
-			'      plan: 2h',
-			'      clock: 08:10 - 08:55',
-		]
-		expect(lineLabels(planned, NOTE_DAY)).toEqual([
-			{ lineIndex: 1, key: 'plan', repeated: false },
-			{ lineIndex: 3, key: 'clock', repeated: false },
-		])
-		expect(matchLabels(planned, 3, NOTE_DAY)?.map((l) => l?.key)).toEqual([
-			'plan',
-			undefined,
-			'clock',
-		])
-	})
-})
-
 describe('labelEnd', () => {
 	it('ends after the word and its space', () => {
 		const line = '      Clock: 08:00 - 08:55'

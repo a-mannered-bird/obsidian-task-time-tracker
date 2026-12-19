@@ -570,53 +570,11 @@ Decisions: [Note syntax](docs/decisions/2026-12-15-note-syntax.md).
 - [x] Live Preview: the same, the line being edited showing its text.
 - [x] E2E for both views (`lineIcons.e2e.ts`), guide (note format), screenshots.
 
-## Phase 44: Planned slots
+## Phases 44 to 48: Planning the day (dropped)
 
 Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
 
-- [x] Split `TimelineTab.svelte` (about 2,000 lines) into subcomponents first: lane, block, toolbar. No change in behavior, the E2E suite as the check. (2026-12-15: `TimelineToolbar`, `TimelineLane`, `LaneBlock` with `GhostBlock` and `BlockText`, the press under way in `pressTracker.svelte.ts`. A lane does not know what it holds: a `LaneKind` says it, `clockLane.ts` for the clocks.)
-- [x] Syntax: `plan:` lines in the parser and formatter, sharing the clocks' time grammar without `now`; placed after the notes and before the clocks by every `TaskNote` edit; "Plan line not understood" issue. Unit tests with plan lines in every edit's fixtures. (2026-12-15: `parsePlan` in `core/model/clockLine.ts`; `Task.slots` and `Task.malformedPlans`. An end not after its start is not understood either, so a slot always has a length. Issue kind `plan-syntax`.)
-- [x] Every action removing, moving or copying a task line checked for its slots: rename and merge (union on the same day), delete, undo, planning from another note. (2026-12-15: the previews of merge and delete count the plan lines. Joining a task's overlapping clocks leaves its plan as written. End day finds the lines it removes by position, so a planned line is safe from an empty one of the same name.)
-- [x] Core: planned against tracked per task (slots filled in order, ticking completes them), unplanned time. Unit tests. (2026-12-15: `dayPlan` in `core/model/plannedTime.ts`, by task name; the totals show in the tooltips of Plan and Tracked.)
-- [x] Timeline: the Plan lane; draw, move, resize, copy and delete slots, with keyboard and touch; the slot menu with Start now and Split slot; the overlap outline. (2026-12-15: `core/tracking/plannedSlots.ts`, `planLane.ts`, `slotEdits.ts`. A slot fills from the top with its task's time and gets a check once done. Start now switches from what runs, the Tracker's first way of starting. Split slot cuts in the middle, on 5 minutes from 20 minutes on. Fit takes the slots in while the plan shows.)
-- [x] Layouts: Side by side, One at a time, Tracked only, kept per device; the smaller date in the toolbar. (2026-12-15: `core/tracking/timelineLayout.ts`, a menu on a toolbar button. The layer in front is kept on the device too; a warning opening the timeline on a clock brings Tracked in front. The date reads `Fri 11th Dec`.)
-- [x] End day: the "Planned, never started" group, kept unless ticked. (2026-12-15: a planned task with goals is in this group only. No "always delete" box, unlike Has goals.)
-- [x] `plan:` drawn as an icon in Reading view and Live Preview. (2026-12-15: `lucide-calendar-clock`.)
-- [x] E2E (exact markdown), guide (timeline, note format, tracking), tip, screenshots. (2026-12-15: `test/specs/plan.e2e.ts`.)
-
-## Phase 45: Suggested lengths
-
-Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
-
-- [x] Core: the suggested length (goal left, median of the last 10 tracked days, last time, 30 minutes) and its text. Unit tests. (2026-12-16: `core/tracking/suggestedLength.ts`, over the vault index. A day whose clock still runs is left out, its total being unknown; a goal already reached gives way to the history. The length is not rounded to 5 minutes, so the slot is as long as the text says.)
-- [x] The Not scheduled strip, its tasks dragged onto the plan, with a way to do it by keyboard and touch. (2026-12-16: `NotScheduled.svelte`, one line per task, sticking with the toolbar, about three shown before it scrolls. Enter, a click or a tap asks for the start, opening after the last slot or now; a finger drags after a long press. Shown by the note's date, so not on yesterday's note past midnight. The interruption task is never listed.)
-- [x] The usual time beside each task in the picker of a slot drawn by hand. (2026-12-16: without its range, and not in the pickers of Duplicate as… and Migrate to…, whose slot has its length.)
-- [x] E2E, guide, screenshots. (2026-12-16: in `plan.e2e.ts`.)
-
-## Phase 46: Plan my day and Replan
-
-Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
-
-- [x] Core: place tasks and slots in the free gaps until a time, what does not fit, which slots slipped. Unit tests. (2026-12-16: `core/tracking/planDay.ts`. Each goes whole into the first gap long enough, from the next five minutes; a slot that does not fit keeps its place, and its room. The next slot of a running task is under way, never slipped.)
-- [x] The Plan until line, its first value and the one remembered; the free time left against the planned total. (2026-12-16: the setting `planUntil`, in minutes from midnight, synced. The total of the tasks not scheduled is in the strip's title.)
-- [x] The selection view with its preview on the plan, Select all / Deselect all, accepted as one undoable write. (2026-12-16: `PlanSelection.svelte` over `dayPlanner.svelte.ts`, the plan's lane being `proposalLane.ts` meanwhile. A slot moved by hand holds its place, and the others go around it.)
-- [x] E2E, guide, tip, screenshots. (2026-12-16: `test/specs/planDay.e2e.ts`, at a fixed time of day.)
-
-## Phase 47: Plan alerts
-
-Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
-
-- [ ] Core: slots starting and planned time used up, after a sleep or a sync included. Unit tests.
-- [ ] Notices (Start on a slot's), system notifications, the two settings and their optional sound, sharing what goal alerts already do.
-- [ ] E2E, guide (timeline, settings).
-
-## Phase 48: Plan tomorrow
-
-Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
-
-- [x] A note holding only a plan does not end the day before past midnight. Unit tests first, with today's rule in the fixtures. (2026-12-16: `isOnlyPlanned` and `isPastDay` in `core/notes/dailyLogs.ts`, followed by the views, commands, goal alerts, warnings and stats. Yesterday's note can be planned while it is the current day.)
-- [x] The Plan tomorrow command and button: the note created from its template (Templater included), its plan opened. (2026-12-16: `app/timeline/planTomorrow.ts`; the plan shows whatever the layout, which is not changed.)
-- [x] E2E, guide (the command in its table). (2026-12-16: `test/specs/planTomorrow.e2e.ts`, and Templater in `templater.e2e.ts`.)
+- [ ] ~~Planned slots, suggested lengths, Plan my day and Replan, plan alerts, Plan tomorrow.~~ Dropped (2026-12-19): built (44 to 46 and 48), then removed before any release. Slots made the Timeline a calendar planner, which the plugin is not meant to be. To rethink as a forecast of the day: how long the tasks will take, whether they fit, whether the goals will be met.
 
 ## Phase 49: Goal speed
 
@@ -661,5 +619,4 @@ Decisions: [Quiet goal cards](docs/decisions/2026-12-16-quiet-goal-cards.md).
 - [ ] A documentation link in the merge preview explaining how goals combine. The page exists since Phase 22: `docs/guide/goals.md`, "How results combine" (the preview already names the rule in one line).
 - [ ] Task notes on the Timeline (a task's blocks) and in the statistics on hover ([Task notes](docs/decisions/2026-12-14-task-notes.md)).
 - [ ] Split the three large daily view tabs (`TimelineTab`, `TrackerTab`, `GoalsTab`, 1,300 to 1,500 lines each) into subcomponents (left out of Phase 21).
-- [ ] Accuracy of the estimates in the statistics, carrying over an unfinished plan, the plan in the Tracker tab ([Planning the day](docs/decisions/2026-12-15-planning-the-day.md)).
 - [ ] "Close to" goals (`goal: ~8h`), neither to exceed nor to stay under; a sketch to decide on first ([Planning the day](docs/decisions/2026-12-15-planning-the-day.md)).

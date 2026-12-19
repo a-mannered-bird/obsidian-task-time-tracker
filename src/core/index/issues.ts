@@ -2,19 +2,11 @@ import type {
 	Clock,
 	ClockTimes,
 	FinishedClockTimes,
-	MalformedTimesLine,
-	Task,
 } from 'core/model/types/tasks'
-import type {
-	GoalLine,
-	MalformedGoalLine,
-	NamedGoal,
-} from 'core/model/types/goals'
-import { median } from 'core/model/aggregate'
+import type { GoalLine, NamedGoal } from 'core/model/types/goals'
 import { goalUnit } from 'core/model/goals'
 import { isReversed } from 'core/model/intervals'
 import { isRunning } from 'core/model/note'
-import { isOnlyPlanned } from 'core/notes/dailyLogs'
 import { isPastNote } from 'core/notes/dailyNotes'
 import {
 	formatHoursMinutes,
@@ -86,14 +78,6 @@ export type TaskIssue =
 			text: string
 			problem: string
 	  } & LineRef)
-	/** A plan line that does not read as a planned slot, which plans nothing. */
-	| ({
-			kind: 'plan-syntax'
-			name: string
-			/** What the line holds after `plan:`. */
-			text: string
-			problem: string
-	  } & LineRef)
 	/** A goal line that does not read as a goal, e.g. a bare number. */
 	| ({
 			kind: 'goal-syntax'
@@ -144,7 +128,6 @@ export const ISSUE_KINDS: IssueKind[] = [
 	'stale-clock',
 	'outside-day',
 	'day-marks',
-	'plan-syntax',
 	'goal-syntax',
 	'unit-drift',
 	'goal-results',
@@ -164,7 +147,6 @@ export const ISSUE_TITLES: Record<IssueKind, string> = {
 	'stale-clock': 'Clock still running in a past note',
 	'outside-day': 'Clock outside the start and end of day',
 	'day-marks': 'Day without a start or end',
-	'plan-syntax': 'Plan line not understood',
 	'goal-syntax': 'Goal line not understood',
 	'unit-drift': 'Goal written with several units',
 	'goal-results': 'Goal result written twice',
@@ -232,7 +214,6 @@ export function issueKey(issue: TaskIssue): string {
 				tagSetsSignature(issue.tagSets),
 			])
 		case 'clock-syntax':
-		case 'plan-syntax':
 		case 'goal-syntax':
 			return JSON.stringify([issue.kind, issue.name, issue.path, issue.text])
 		case 'unit-drift':
@@ -453,7 +434,6 @@ export function detectIssues(index: VaultTaskIndex, now: Date): TaskIssue[] {
 			...staleClocks(name, occurrences, latestNote, now),
 			...outsideDay(name, occurrences),
 			...malformedLines('clock-syntax', name, occurrences),
-			...malformedLines('plan-syntax', name, occurrences),
 			...malformedLines('goal-syntax', name, occurrences),
 			...goalResults(name, occurrences)
 		)
@@ -516,8 +496,6 @@ export function describeIssue(issue: TaskIssue): string {
 			return `${issue.side === 'before-start' ? 'Before the start of day' : 'After the end of day'} in ${noteName(issue.path)}`
 		case 'clock-syntax':
 			return `Clock "${issue.text}" in ${noteName(issue.path)}: ${issue.problem}`
-		case 'plan-syntax':
-			return `Plan "${issue.text}" in ${noteName(issue.path)}: ${issue.problem}`
 		case 'goal-syntax':
 			return `Goal "${issue.text}" in ${noteName(issue.path)}: ${issue.problem}`
 		case 'unit-drift':
@@ -716,6 +694,14 @@ function longSessions(
 		.map((session) => ({ kind: 'long-session', name, ...session }))
 }
 
+function median(values: number[]): number {
+	const sorted = [...values].sort((a, b) => a - b)
+	const middle = Math.floor(sorted.length / 2)
+	return sorted.length % 2
+		? sorted[middle]!
+		: (sorted[middle - 1]! + sorted[middle]!) / 2
+}
+
 // ----- tag drift -----
 
 /** The warning when the lines of a task carry different tags, whatever their order. */
@@ -791,12 +777,12 @@ function reversedClocks(
 
 // ----- stale running clocks -----
 
-/** The latest note up to today that ends the days before it (see isPastNote). */
+/** The latest note up to today: one made ahead for a later day ends none. */
 function latestNoteDate(index: VaultTaskIndex, now: Date): Date | null {
 	let latest: Date | null = null
-	for (const note of index.notes()) {
-		if (note.date > now || isOnlyPlanned(note, now)) continue
-		if (!latest || note.date > latest) latest = note.date
+	for (const { date } of index.notes()) {
+		if (date > now) continue
+		if (!latest || date > latest) latest = date
 	}
 	return latest
 }
@@ -877,24 +863,13 @@ function outsideDay(
 
 // ----- lines that cannot be read -----
 
-type SyntaxIssueKind = 'clock-syntax' | 'plan-syntax' | 'goal-syntax'
-
-const MALFORMED: Record<
-	SyntaxIssueKind,
-	(task: Task) => (MalformedTimesLine | MalformedGoalLine)[]
-> = {
-	'clock-syntax': (task) => task.malformedClocks,
-	'plan-syntax': (task) => task.malformedPlans,
-	'goal-syntax': (task) => task.malformedGoals,
-}
-
 function malformedLines(
-	kind: SyntaxIssueKind,
+	kind: 'clock-syntax' | 'goal-syntax',
 	name: string,
 	occurrences: VaultTaskOccurrence[]
 ): TaskIssue[] {
 	return occurrences.flatMap(({ path, task }) =>
-		MALFORMED[kind](task).map(
+		(kind === 'clock-syntax' ? task.malformedClocks : task.malformedGoals).map(
 			({ lineIndex, text, problem }): TaskIssue => ({
 				kind,
 				name,

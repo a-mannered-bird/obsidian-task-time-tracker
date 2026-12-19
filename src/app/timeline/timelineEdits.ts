@@ -40,7 +40,7 @@ export function retimeClockLine(
 	times: ClockTimes,
 	{ notify = true }: { notify?: boolean } = {}
 ): Promise<boolean> {
-	return rewriteWithUndo(
+	return writeClockLine(
 		plugin,
 		file,
 		(content, day) => retimeClock(content, day, key, times),
@@ -60,7 +60,7 @@ export function finishClockLine(
 	key: ClockKey,
 	end: Date
 ): Promise<boolean> {
-	return rewriteWithUndo(
+	return writeClockLine(
 		plugin,
 		file,
 		(content, day) => finishClock(content, day, key, end),
@@ -74,7 +74,7 @@ export function finishClockLine(
  * is still undoable but shows no notice, as for a block the user dragged
  * and sees move). True when the note holds the change.
  */
-export async function rewriteWithUndo(
+async function writeClockLine(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	transform: (content: string, day: Date) => string | null,
@@ -167,7 +167,7 @@ function writeNewClock(
 	times: FinishedClockTimes,
 	message: string
 ): Promise<boolean> {
-	return rewriteWithUndo(
+	return writeClockLine(
 		plugin,
 		file,
 		(content, day) => addClock(content, day, target, times),

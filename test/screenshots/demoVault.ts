@@ -135,9 +135,6 @@ function todayNote(now: Date): string {
 	const time = (minutes: number) => ago(minutes).slice(11, 16)
 	const clock = (from: number, to: number) =>
 		`      clock: ${time(from)} - ${time(to)}`
-	/** Planned, in minutes before now too: a negative one is still ahead. */
-	const plan = (from: number, to: number) =>
-		`      plan: ${time(from)} - ${time(to)}`
 	return [
 		'---',
 		`day_start: ${ago(380)}`,
@@ -155,8 +152,6 @@ function todayNote(now: Date): string {
 		clock(365, 300),
 		// No goal today: the one of its past days shows as a suggestion.
 		'- [ ] Deep work #work',
-		plan(300, 180),
-		plan(45, -45),
 		clock(285, 180),
 		`      clock: ${time(40)} - now`,
 		'- [x] Email #work #admin',
@@ -164,15 +159,12 @@ function todayNote(now: Date): string {
 		clock(180, 165),
 		clock(140, 128),
 		'- [x] Team meeting #work',
-		plan(165, 105),
 		clock(160, 110),
 		'- [ ] Spanish lesson #learning',
 		'      goal: words 12/20',
-		plan(105, 60),
 		clock(100, 70),
 		'- [ ] Reading #leisure',
 		'      goal: pages 18/30',
-		plan(-45, -90),
 		'- [ ] Cooking #home',
 		'      goal: takeaway /no',
 		'',

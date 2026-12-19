@@ -98,14 +98,14 @@ The start and end of day frame your day for the statistics (see [Note format](no
 1. asks when the day ended;
 2. stops the clocks still running at that time;
 3. ticks every task that has a clock;
-4. removes the tasks never clocked, after a confirmation listing them. Tasks [planned](timeline.md#planning-the-day) and never started, and tasks with goals, are listed apart and kept unless you tick them; tasks with a [note](#notes) are always kept;
+4. removes the tasks never clocked, after a confirmation listing them. Tasks with goals are listed apart and kept unless you tick them; tasks with a [note](#notes) are always kept;
 5. asks for the results of goals you have not filled in yet, and for the notes of tasks set to always ask for one (this can be turned off in [Settings](settings.md#goals)).
 
 ### Another day
 
 Use the arrows to go to another day; a strip shows which day you are on, with **Back to today**.
 
-- **Yesterday's note while it is still the latest**, or while today's holds [only a plan](timeline.md#plan-tomorrow), works like today, for work past midnight.
+- **Yesterday's note while it is still the latest** works like today, for work past midnight.
 - **Days that are over** cannot start or stop clocks: each row has an **Add a clock** button instead, asking for its start and end, and the bar only adds tasks (each new task asks for its clock right away). Their start and end of day are asked as a time of day; the end opens where the last clock ended, and never on the start of day (an hour after it instead).
 - **A clock still running from an earlier day** shows on today's Tracker tab as a card, with buttons to stop it at that day's end or at a time of day. In a note whose day is over, it is listed under **Still running**, where its stop button asks for a time of day only, opening on that note's end of day, or 30 minutes after the clock started. Its checkbox asks the same, then ticks the task as it stops it. Once the note's last running clock is stopped and the note has no end of day, you are asked for it.
 

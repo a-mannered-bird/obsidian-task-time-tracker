@@ -4,11 +4,13 @@ import {
 	addDays,
 	createDailyNote,
 	getAdjacentDailyNoteFile,
+	isPastDay,
 	getDailyNoteDate,
 	getDailyNoteName,
 	getDailyNotePath,
 	renderDailyNoteTemplate,
 	resolveTarget,
+	carryOverCandidate,
 	countNotesBefore,
 } from './dailyNotes'
 
@@ -191,6 +193,22 @@ describe('resolveTarget', () => {
 	})
 })
 
+describe('carryOverCandidate', () => {
+	it("offers yesterday's note while today's is not created", () => {
+		const app = appStub(null, ['Journal/2026-08-15.md'])
+		expect(carryOverCandidate(app, config, date)?.path).toBe(
+			'Journal/2026-08-15.md'
+		)
+	})
+
+	it("offers none once today's note exists, or without yesterday's", () => {
+		const both = ['Journal/2026-08-15.md', 'Journal/2026-08-16.md']
+		expect(carryOverCandidate(appStub(null, both), config, date)).toBeNull()
+		const older = appStub(null, ['Journal/2026-08-14.md'])
+		expect(carryOverCandidate(older, config, date)).toBeNull()
+	})
+})
+
 describe('getAdjacentDailyNoteFile', () => {
 	const app = appStub(null, [
 		'Journal/2026-08-10.md',
@@ -232,6 +250,39 @@ describe('getAdjacentDailyNoteFile', () => {
 		expect(
 			getAdjacentDailyNoteFile(app, config, new Date(2026, 7, 16), 1)
 		).toBeNull()
+	})
+})
+
+describe('isPastDay', () => {
+	const target = (day: number) => {
+		const path = `Journal/2026-08-${day}.md`
+		return { date: new Date(2026, 7, day), path, file: file(path) }
+	}
+
+	it('is past when a later note follows, even yesterday', () => {
+		const app = appStub(null, [
+			'Journal/2026-08-15.md',
+			'Journal/2026-08-16.md',
+		])
+		expect(isPastDay(app, config, target(15), date)).toBe(true)
+	})
+
+	it('keeps yesterday live while it is the latest note, for work past midnight', () => {
+		const app = appStub(null, ['Journal/2026-08-15.md'])
+		expect(isPastDay(app, config, target(15), date)).toBe(false)
+	})
+
+	it('is past for the latest note from the day before yesterday on', () => {
+		const app = appStub(null, ['Journal/2026-08-14.md'])
+		expect(isPastDay(app, config, target(14), date)).toBe(true)
+	})
+
+	it('is never past for today', () => {
+		const app = appStub(null, [
+			'Journal/2026-08-16.md',
+			'Journal/2026-08-17.md',
+		])
+		expect(isPastDay(app, config, target(16), date)).toBe(false)
 	})
 })
 

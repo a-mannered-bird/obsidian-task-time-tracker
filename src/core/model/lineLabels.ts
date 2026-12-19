@@ -1,13 +1,9 @@
-import { CLOCK_KEY, PLAN_KEY } from './clockLine'
+import { CLOCK_KEY } from './clockLine'
 import { GOAL_KEY } from './goals'
 import { NOTE_KEY } from './noteField'
 import { parseTasks } from './parser'
 
-export type LineKey =
-	| typeof CLOCK_KEY
-	| typeof PLAN_KEY
-	| typeof GOAL_KEY
-	| typeof NOTE_KEY
+export type LineKey = typeof CLOCK_KEY | typeof GOAL_KEY | typeof NOTE_KEY
 
 /** The word opening one of the plugin's lines, as a view draws it. */
 export type LineLabel = {
@@ -17,7 +13,7 @@ export type LineLabel = {
 	repeated: boolean
 }
 
-const KEYS = [CLOCK_KEY, PLAN_KEY, GOAL_KEY, NOTE_KEY].join('|')
+const KEYS = [CLOCK_KEY, GOAL_KEY, NOTE_KEY].join('|')
 const LABEL = new RegExp(String.raw`^\s*(?:${KEYS}):\s?`, 'i')
 /** The same after the list marker and checkbox a line may start with. */
 const ANY_LABELLED_LINE = new RegExp(
@@ -36,9 +32,20 @@ export function lineLabels(
 ): LineLabel[] {
 	return parseTasks(lines, noteDay)
 		.flatMap((task) => [
-			...labelled(CLOCK_KEY, task.clocks),
-			...labelled(PLAN_KEY, task.slots),
-			...labelled(GOAL_KEY, task.goals),
+			...task.clocks.map(
+				({ lineIndex }): LineLabel => ({
+					lineIndex,
+					key: CLOCK_KEY,
+					repeated: false,
+				})
+			),
+			...task.goals.map(
+				({ lineIndex }): LineLabel => ({
+					lineIndex,
+					key: GOAL_KEY,
+					repeated: false,
+				})
+			),
 			...task.noteFields.map(
 				({ lineIndex }, index): LineLabel => ({
 					lineIndex,
@@ -48,10 +55,6 @@ export function lineLabels(
 			),
 		])
 		.sort((a, b) => a.lineIndex - b.lineIndex)
-}
-
-function labelled(key: LineKey, lines: { lineIndex: number }[]): LineLabel[] {
-	return lines.map(({ lineIndex }) => ({ lineIndex, key, repeated: false }))
 }
 
 /** Where the word of a line ends, the space after it included; 0 without one. */

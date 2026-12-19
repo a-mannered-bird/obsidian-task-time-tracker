@@ -2,7 +2,6 @@ import type { TFile } from 'obsidian'
 import type { TagGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import { parseTasks } from 'core/model/parser'
-import { isPastNote } from './dailyNotes'
 import { readTagGoals, TAG_GOALS_PROPERTY } from 'core/model/tagGoals'
 import {
 	DAY_END_PROPERTY,
@@ -44,11 +43,8 @@ export interface DailyLogSource {
 	loadRange(from: Date, to: Date): Promise<DailyLog[]>
 	/** Date of the oldest daily note, or null when there is none. */
 	earliestDate(): Date | null
-	/**
-	 * Date of the latest daily note up to `now` whose day began (see
-	 * isOnlyPlanned), or null when there is none.
-	 */
-	latestDate(now: Date): Promise<Date | null>
+	/** Date of the latest daily note up to `now`, or null when there is none. */
+	latestDate(now: Date): Date | null
 }
 
 /**
@@ -60,61 +56,6 @@ export function isDayGoingOn(log: DailyLog): boolean {
 	return (
 		log.tagGoals.length > 0 ||
 		log.tasks.some((task) => task.clocks.length > 0 || task.goals.length > 0)
-	)
-}
-
-/**
- * Whether the note was only prepared for its day: it holds planned slots, and
- * nothing that happened yet, that is no clock nor start or end of day whose
- * time has come, no ticked task and no goal result. Its tasks, goals and other
- * text tell nothing, as a template brings them. Such a note does not end the
- * day before; one without a slot does, being how a day is started by hand.
- */
-export function isOnlyPlanned(
-	note: Pick<DailyLog, 'tasks' | 'dayStart' | 'dayEnd'>,
-	now: Date
-): boolean {
-	if (!note.tasks.some((task) => task.slots.length > 0)) return false
-	const came = (at: Date | null) => at !== null && at <= now
-	return (
-		!came(note.dayStart) &&
-		!came(note.dayEnd) &&
-		!note.tasks.some(
-			(task) =>
-				task.ticked ||
-				task.clocks.some((clock) => came(clock.start)) ||
-				task.goals.some(
-					(goal) => goal.kind !== 'time' && goal.achieved !== null
-				)
-		)
-	)
-}
-
-/**
- * Whether the day of `date` is over, so the tracker no longer starts or stops
- * clocks there, only sets them after the fact (see isPastNote). `nextDay` is
- * the note of the day after it, when there is one.
- */
-export function isPastDay(
-	date: Date,
-	nextDay: DailyLog | null,
-	now: Date
-): boolean {
-	const ends = nextDay && nextDay.date <= now && !isOnlyPlanned(nextDay, now)
-	return isPastNote(date, ends ? nextDay.date : null, now)
-}
-
-/**
- * Whether yesterday stays the current day past midnight: its day goes on, and
- * today's note does not exist or is only planned.
- */
-export function isDayCarriedOver(
-	yesterday: DailyLog,
-	today: DailyLog | null,
-	now: Date
-): boolean {
-	return (
-		isDayGoingOn(yesterday) && (today === null || isOnlyPlanned(today, now))
 	)
 }
 

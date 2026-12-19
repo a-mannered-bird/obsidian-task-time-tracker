@@ -22,14 +22,12 @@ import {
 	type LineLabel,
 } from 'core/model/lineLabels'
 import { NOTE_FIELD_ICON } from 'core/model/noteField'
-import { PLAN_ICON } from 'core/model/plannedTime'
 import { noteDay } from 'app/vault/target'
 import type TaskTimeTracker from 'main'
 import { isLivePreview, pathOf } from './livePreview'
 
 const ICON: Record<LineKey, IconName> = {
 	clock: 'lucide-clock',
-	plan: PLAN_ICON,
 	goal: METRIC_GOAL_ICON,
 	note: NOTE_FIELD_ICON,
 }
@@ -86,7 +84,7 @@ function drawRenderedLabels(
 }
 
 /** A rendered line opening with one of the words, in a text node. */
-const LABELLED = /(^|\n)([ \t]*)(?:clock|plan|goal|note):/gi
+const LABELLED = /(^|\n)([ \t]*)(?:clock|goal|note):/gi
 
 /**
  * The texts opening a rendered line of the lists with one of the words, in

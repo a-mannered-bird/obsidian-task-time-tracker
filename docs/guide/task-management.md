@@ -86,7 +86,6 @@ The Issues column flags what looks wrong, and **Issues only** keeps the rows tha
 | Clock line not understood              | A `clock:` line the plugin cannot read, so it counts no time: open the line.                                                |
 | Clock still running in a past note     | A clock was never stopped: show it. A note counts as past once a later note exists, or a whole day after its own day ended. |
 | Clock outside the start and end of day | The clock belongs to another day, or its times are wrong: show it.                                                          |
-| Plan line not understood               | A `plan:` line the plugin cannot read, so it plans nothing: open the line.                                                  |
 | Goal line not understood               | A `goal:` line the plugin cannot read: open the line.                                                                       |
 | Goal written with several units        | The same goal written in `km` one day, `mi` another.                                                                        |
 | Tag close to another tag               | Probably a typo of another tag: merge them.                                                                                 |
