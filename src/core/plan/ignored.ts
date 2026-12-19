@@ -1,0 +1,72 @@
+/**
+ * A Plan tab suggestion set aside for a day (`YYYY-MM-DD`). Saved in the
+ * settings, synced, so one ignored on a device is ignored on the others;
+ * only the current day's are kept.
+ */
+export type IgnoredSuggestion = { day: string; name: string }
+
+/** The names ignored on the day. */
+export function ignoredOn(
+	ignored: readonly IgnoredSuggestion[],
+	day: string
+): Set<string> {
+	return new Set(
+		ignored.filter((entry) => entry.day === day).map(({ name }) => name)
+	)
+}
+
+/** Ignore the suggestions of these names on `today`, older days dropped. */
+export function ignoreSuggestions(
+	ignored: readonly IgnoredSuggestion[],
+	today: string,
+	names: readonly string[]
+): IgnoredSuggestion[] {
+	const kept = ignored.filter((entry) => entry.day >= today)
+	const known = ignoredOn(kept, today)
+	return [
+		...kept,
+		...[...new Set(names)]
+			.filter((name) => !known.has(name))
+			.map((name) => ({ day: today, name })),
+	]
+}
+
+/** Bring back every suggestion ignored on `today`, older days dropped. */
+export function resetIgnored(
+	ignored: readonly IgnoredSuggestion[],
+	today: string
+): IgnoredSuggestion[] {
+	return ignored.filter((entry) => entry.day > today)
+}
+
+/**
+ * The entries after a rename or merge: those of the sources follow the
+ * target, once per day.
+ */
+export function renameIgnored(
+	ignored: readonly IgnoredSuggestion[],
+	isSource: (name: string) => boolean,
+	targetName: string
+): IgnoredSuggestion[] {
+	const seen = new Set<string>()
+	return ignored.flatMap((entry) => {
+		const name = isSource(entry.name) ? targetName : entry.name
+		const id = `${entry.day}\n${name}`
+		if (seen.has(id)) return []
+		seen.add(id)
+		return [{ day: entry.day, name }]
+	})
+}
+
+export function isIgnoredSuggestion(
+	value: unknown
+): value is IgnoredSuggestion {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'day' in value &&
+		'name' in value &&
+		typeof value.day === 'string' &&
+		typeof value.name === 'string'
+	)
+}

@@ -21,6 +21,7 @@ import {
 } from 'core/notes/noteLocation'
 import { type GoalBarChoice, type MetricSettings } from 'core/goals/goalStyle'
 import { type GoalSuggestionDismissal } from 'core/goals/goalCards'
+import type { IgnoredSuggestion } from 'core/plan/ignored'
 import {
 	DEFAULT_TYPE_SOUNDS,
 	GOAL_SOUND_TYPE_NAMES,
@@ -80,6 +81,8 @@ export interface TaskTimeTrackerSettings {
 	allGoalsLeftOut: GoalKey[]
 	/** Goal suggestions dismissed for a day (see pruneDismissals). */
 	dismissedGoalSuggestions: GoalSuggestionDismissal[]
+	/** Plan tab suggestions ignored, today's only (see ignoreSuggestions). */
+	ignoredPlanSuggestions: IgnoredSuggestion[]
 	/** The master switch of the goal sounds, keeping the choices below. */
 	playSounds: boolean
 	/** The sound of each type, when no goal has its own. */
@@ -135,6 +138,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	ignoredIssueKinds: [],
 	dismissedIssues: [],
 	dismissedGoalSuggestions: [],
+	ignoredPlanSuggestions: [],
 	metricSettings: {},
 	streakSkipsMissingDays: [],
 	goalBarChoices: [],

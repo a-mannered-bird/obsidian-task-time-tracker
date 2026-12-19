@@ -84,6 +84,7 @@ import {
 } from 'app/manage/TaskManagerModal'
 import { assignDateTimeType } from 'app/kit/propertyTypes'
 import { DAY_END_PROPERTY, DAY_START_PROPERTY } from 'core/model/time'
+import { isIgnoredSuggestion } from 'core/plan/ignored'
 import { GONE_NOTICE } from 'core/tracking/trackingRun'
 import { showNotice } from 'app/kit/notice'
 import { closeSettings } from 'app/kit/settingsTabs'
@@ -294,6 +295,11 @@ export default class TaskTimeTracker extends Plugin {
 			data.goalWarningSounds,
 			customSounds
 		)
+		this.settings.ignoredPlanSuggestions = Array.isArray(
+			data.ignoredPlanSuggestions
+		)
+			? data.ignoredPlanSuggestions.filter(isIgnoredSuggestion)
+			: []
 		// The stats tab was dropped; a view last left on it opens the tracker.
 		if (!isDailyViewTab(this.settings.lastDailyViewTab))
 			this.settings.lastDailyViewTab = DEFAULT_SETTINGS.lastDailyViewTab

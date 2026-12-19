@@ -16,6 +16,11 @@ const settings: NameKeyedSettings = {
 	taskColors: { 'Deep wok': '#123456', 'Task A': 'var(--color-blue)' },
 	hiddenTasks: ['Deep wok', 'Task B'],
 	noteAskingTasks: ['Task B', 'Task C'],
+	ignoredPlanSuggestions: [
+		{ day: '2026-08-03', name: 'Deep wok' },
+		{ day: '2026-08-03', name: 'Deep work' },
+		{ day: '2026-08-03', name: 'Task A' },
+	],
 	dismissedIssues: [
 		'["similar-name","Deep wok","Deep work"]',
 		'["tag-drift","Task A","#project"]',
@@ -215,6 +220,18 @@ describe('migrateTaskNames: asking for a note', () => {
 	})
 })
 
+describe('migrateTaskNames: ignored Plan suggestions', () => {
+	it('lets them follow the target, once a day', () => {
+		expect(
+			migrateTaskNames(settings, ['Deep wok'], 'Deep work', true)
+				.ignoredPlanSuggestions
+		).toEqual([
+			{ day: '2026-08-03', name: 'Deep work' },
+			{ day: '2026-08-03', name: 'Task A' },
+		])
+	})
+})
+
 describe('forgetTaskName', () => {
 	it("stops asking for the deleted task's note", () => {
 		expect(forgetTaskName(settings, 'Task B').noteAskingTasks).toEqual([
@@ -226,6 +243,10 @@ describe('forgetTaskName', () => {
 		const forgotten = forgetTaskName(settings, 'Deep wok')
 		expect(forgotten.taskColors).toEqual({ 'Task A': 'var(--color-blue)' })
 		expect(forgotten.hiddenTasks).toEqual(['Task B'])
+		expect(forgotten.ignoredPlanSuggestions).toEqual([
+			{ day: '2026-08-03', name: 'Deep work' },
+			{ day: '2026-08-03', name: 'Task A' },
+		])
 		expect(forgotten.dismissedIssues).toEqual([
 			'["tag-drift","Task A","#project"]',
 		])

@@ -16,6 +16,7 @@ import {
 	moveIssueKeyTags,
 } from 'core/index/issues'
 import type { TagMapping } from 'core/model/types/tags'
+import { renameIgnored, type IgnoredSuggestion } from 'core/plan/ignored'
 import { replaceTags } from './tagOperations'
 
 /**
@@ -47,6 +48,8 @@ export type NameKeyedSettings = GoalKeyedSettings & {
 	hiddenTasks: string[]
 	/** Tasks whose note is asked for whenever they are ticked. */
 	noteAskingTasks: string[]
+	/** Plan tab suggestions ignored for the day; they follow their task. */
+	ignoredPlanSuggestions: IgnoredSuggestion[]
 }
 
 /** The settings keyed by tag. */
@@ -61,8 +64,8 @@ export type TagKeyedSettings = GoalKeyedSettings & {
  * Colors: the target's own wins, else the first source with one transfers.
  * Hidden: the target's own flag when it already existed as a task, else
  * hidden only when every source was. Asking for a note: when any of the
- * merged tasks did. Source entries are dropped. Goal settings follow as
- * moveGoalKeyed says.
+ * merged tasks did. Plan suggestions ignored for a day follow the target.
+ * Source entries are dropped. Goal settings follow as moveGoalKeyed says.
  */
 export function migrateTaskNames(
 	settings: NameKeyedSettings,
@@ -100,6 +103,11 @@ export function migrateTaskNames(
 		taskColors,
 		hiddenTasks,
 		noteAskingTasks,
+		ignoredPlanSuggestions: renameIgnored(
+			settings.ignoredPlanSuggestions,
+			isSource,
+			targetName
+		),
 		...moveGoalKeyed(settings, isSource, targetName),
 	}
 }
@@ -380,7 +388,8 @@ export function migrateMetricUnit(
 
 /**
  * Drop the deleted task's own entries (color, hide flag, note asking,
- * dismissed warnings and goal suggestions, per-goal settings).
+ * ignored Plan suggestions, dismissed warnings and goal suggestions,
+ * per-goal settings).
  */
 export function forgetTaskName(
 	settings: NameKeyedSettings,
@@ -393,6 +402,9 @@ export function forgetTaskName(
 		hiddenTasks: settings.hiddenTasks.filter((hidden) => hidden !== name),
 		noteAskingTasks: settings.noteAskingTasks.filter(
 			(asking) => asking !== name
+		),
+		ignoredPlanSuggestions: settings.ignoredPlanSuggestions.filter(
+			(entry) => entry.name !== name
 		),
 		...forgetGoalKeyed(settings, name),
 	}

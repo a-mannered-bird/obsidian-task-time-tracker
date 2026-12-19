@@ -53,6 +53,7 @@ src_core_index-->src_core_goals
 src_core_manage-->src_core_model
 src_core_manage-->src_core_goals
 src_core_manage-->src_core_index
+src_core_manage-->src_core_plan
 src_core_notes-->src_core_model
 src_core_plan-->src_core_model
 src_core_plan-->src_core_goals
