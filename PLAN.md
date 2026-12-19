@@ -594,6 +594,15 @@ Decisions: [Quiet goal cards](docs/decisions/2026-12-16-quiet-goal-cards.md).
 - [x] Goals tab: the cards' details (− / +, the speed, a period's day, the fields' boxes) under the mouse, with the keyboard's focus, or once tapped; − / + always on touch screens. E2E (`goals.e2e.ts`), guide and screenshots.
 - [x] Reverted on 2026-12-16: the cards show all their details at all times.
 
+## Phase 51: Record streaks
+
+Decisions: [Record streaks](docs/decisions/2026-12-19-record-streaks.md).
+
+- [x] Core: the best streak before the current one, for a goal (days and periods, the skip setting, days without a target) and for perfect days (the goals left out); whether the current one is a record (strictly longer, an old best of at least 3); the labels and the notice's sentence; unit tests.
+- [x] Goals tab: the pill with the crown on a record goal's row, its label naming the old best, the stamp on the crossing that makes the record.
+- [x] Banner: the crown leading the streak's line and the "Your longest streak" chip; the celebration's notice adding the new best.
+- [x] E2E (`goals.e2e.ts`, the banner's spec): a streak beating its best, one equalling it, a first streak; guide (goals) and screenshots. (2026-12-19: `core/goals/streaks.ts` holds `streakOf`, `isRecord`, `isNewRecord` and the labels; `goalStreak`, `tagGoalStreak` and `allGoalsStreak` return a `Streak`, its `previousBest` beside the count. The first streak is unit-tested only. Screenshots unchanged: the demo vault's streaks are too short to hold a record.)
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.

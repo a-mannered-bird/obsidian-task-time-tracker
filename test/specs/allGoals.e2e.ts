@@ -244,6 +244,34 @@ describe('all goals reached', function () {
 		await expect(banner('Goal of the day reached')).toBeDisplayedInViewport()
 	})
 
+	it('crowns a streak of perfect days longer than any before it', async function () {
+		const run = (distance: number) =>
+			`- [ ] Run\n      goal: distance ${distance}/10 km\n`
+		// 3 perfect days, the best so far, a missed one, then 3 again.
+		for (const offset of [-7, -6, -5, -3, -2, -1]) {
+			await obsidianPage.write(dayNote(offset).path, run(10))
+		}
+		await obsidianPage.write(dayNote(-4).path, run(8))
+		await obsidianPage.write(today.path, run(9))
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Tracker')
+
+		// Today makes it 4, beating the 3.
+		await writeOnDevice(today.path, run(10))
+		const notice = noticeWith('Goal of the day reached')
+		await expect(notice).toHaveText(
+			expect.stringContaining(
+				'4 perfect days in a row. A new best, beating 3 days.'
+			)
+		)
+		await clickNoticeButton(notice, 'See it')
+
+		const streak = banner('4 perfect days in a row')
+		await expect(streak).toBeDisplayed()
+		await expectIcon(streak.parentElement(), 'lucide-crown')
+		await expect(banner('Your longest streak')).toBeDisplayed()
+	})
+
 	it('shows the streak and the last seven days', async function () {
 		const run = (distance: number) =>
 			`- [ ] Run\n      goal: distance ${distance}/10 km\n`

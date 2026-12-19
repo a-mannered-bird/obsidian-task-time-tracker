@@ -71,6 +71,7 @@
 	import { filterGoals } from 'core/goals/goalFilter'
 	import type { GoalPeriod } from 'core/model/types/goals'
 	import { allGoalsStreak } from 'core/goals/allGoalsStreak'
+	import { describeGoalStreak, isRecord, type Streak } from 'core/goals/streaks'
 	import {
 		cardsReached,
 		goalCrossings,
@@ -236,8 +237,8 @@
 	const allGoalsLeftOut = $derived(plugin.liveSettings.current.allGoalsLeftOut)
 
 	/** The days in a row the goal was met, for the streak flame. */
-	function streak(card: GoalCard): number {
-		if (!log || !indexReady) return 0
+	function streak(card: GoalCard): Streak {
+		if (!log || !indexReady) return { count: 0, previousBest: 0 }
 		const skip = hasGoalKey(streakSkips, card.key)
 		return card.tag === null
 			? goalStreak(
@@ -1133,17 +1134,18 @@
 <!-- How the goal stands, before its values. -->
 {#snippet marks(card: GoalCard, found: TaskIssue[])}
 	{#if card.state === 'done'}
-		{@const days = streak(card)}
-		{#if days > 0}
+		{@const run = streak(card)}
+		{#if run.count > 0}
+			{@const record = isRecord(run)}
 			<span
 				class="streak"
+				class:is-record={record}
 				class:stamps={popped.has(card.id)}
 				role="img"
-				aria-label="Met {days} {card.goal.period}{days === 1
-					? ''
-					: 's'} in a row"
+				aria-label={describeGoalStreak(run, card.goal.period)}
 			>
-				<span class="flame" use:icon={'flame'}></span>{days}
+				<span class="flame" use:icon={record ? 'crown' : 'flame'}
+				></span>{run.count}
 			</span>
 		{/if}
 	{/if}
@@ -1999,6 +2001,16 @@
 		--icon-stroke: 2.25px;
 		display: flex;
 		color: var(--color-orange);
+	}
+
+	/*
+	 * Lucide's crown fills its box edge to edge where the flame leaves about
+	 * 2.5px on each side: the crown's pill adds that space around it, so both
+	 * look as roomy.
+	 */
+	.streak.is-record {
+		padding-left: 6px;
+		gap: 4px;
 	}
 
 	.goal-card.is-suggested {

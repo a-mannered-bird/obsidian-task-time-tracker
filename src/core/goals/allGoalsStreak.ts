@@ -9,6 +9,7 @@ import type { GoalCard, GoalDayStatus, PeriodRules } from './goalCards'
 import type { GoalKey } from './goalEdits'
 import { noteGoalCards } from './goalCrossings'
 import type { DatedNote } from './goalStyle'
+import { streakOf, type Streak } from './streaks'
 
 type DayVerdict = AllGoalsCount & { status: GoalDayStatus }
 
@@ -18,9 +19,8 @@ export type StreakDay = DayVerdict & {
 	current: boolean
 }
 
-export type AllGoalsStreak = {
-	/** The days in a row with all goals reached, the current one included. */
-	count: number
+/** The days in a row with all goals reached, the current one included. */
+export type AllGoalsStreak = Streak & {
 	/** The last seven days, oldest first. */
 	week: StreakDay[]
 }
@@ -63,9 +63,8 @@ export function allGoalsStreak(
 	const before = [...verdicts]
 		.filter(([date, { status }]) => date < today.valueOf() && status !== 'none')
 		.sort(([a], [b]) => b - a)
-	const missed = before.findIndex(([, { status }]) => status !== 'met')
 	return {
-		count: 1 + (missed === -1 ? before.length : missed),
+		...streakOf([true, ...before.map(([, { status }]) => status === 'met')]),
 		week: Array.from({ length: WEEK_DAYS }, (_, i) => {
 			const date = addDays(today, i - (WEEK_DAYS - 1))
 			const verdict = verdicts.get(date.valueOf()) ?? judgeDay([], true)

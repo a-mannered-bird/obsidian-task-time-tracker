@@ -33,6 +33,7 @@ import {
 } from './goalEdits'
 import { periodOf, type WeekStart } from 'core/notes/periods'
 import type { PeriodDay } from 'core/notes/periodGoals'
+import { streakOf, type Streak } from './streaks'
 import {
 	judgePeriods,
 	tagPeriodReading,
@@ -314,13 +315,13 @@ export function metricRuleOf(settings: MetricSettings): AggregationRuleOf {
 export type DatedTask = { date: Date; task: Task }
 
 /**
- * The days in a row, ending on `day`, the goal was met; a day it was set
- * and missed ends the streak. A day without the task or the goal ends it
- * too, unless `skipMissing` (the goal's own setting): then only the days
- * holding the goal count. A day holding the goal without a target is
- * always skipped: it was chosen not to be judged. Past days are judged as
- * over ("at most" goals that stayed under count). A period goal counts
- * periods instead (see periodStreak).
+ * The days in a row, ending on `day`, the goal was met, and the longest
+ * streak before them; a day it was set and missed ends a streak. A day
+ * without the task or the goal ends it too, unless `skipMissing` (the
+ * goal's own setting): then only the days holding the goal count. A day
+ * holding the goal without a target is always skipped: it was chosen not
+ * to be judged. Past days are judged as over ("at most" goals that stayed
+ * under count). A period goal counts periods instead (see periodStreak).
  */
 export function goalStreak(
 	occurrences: DatedTask[],
@@ -328,7 +329,7 @@ export function goalStreak(
 	day: Date,
 	rules: PeriodRules,
 	skipMissing = false
-): number {
+): Streak {
 	const period = keyPeriod(key)
 	if (period !== 'day') {
 		const notes = occurrences.map(({ date, task }) => ({
@@ -426,7 +427,7 @@ export function tagGoalStreak(
 	day: Date,
 	rules: PeriodRules,
 	skipMissing = false
-): number {
+): Streak {
 	const ofTag = (note: PeriodDay) =>
 		note.tagGoals.find((goal) => goal.tag === tag && goal.period === period)
 	if (period !== 'day') {
@@ -470,7 +471,7 @@ function periodStreak(
 	weekStart: WeekStart,
 	skipMissing: boolean,
 	reading: PeriodReading
-): number {
+): Streak {
 	const upToDay = notes.filter(
 		(note) => startOfDay(note.date) <= startOfDay(day)
 	)
@@ -499,28 +500,41 @@ function verdictOf(card: GoalCard): DayVerdict {
 }
 
 /**
- * Days, or periods, in a row met, back from `from` by `previous`: unjudged
- * ones are skipped, missing ones end it or are skipped too with
- * `skipMissing`.
+ * Days, or periods, in a row met, back from `from` by `previous`, and the
+ * longest streak before: unjudged ones are skipped, missing ones end a
+ * streak or are skipped too with `skipMissing`.
  */
 function countStreak(
 	verdicts: Map<number, DayVerdict>,
 	from: Date,
 	skipMissing: boolean,
 	previous: (date: Date) => Date
-): number {
-	if (skipMissing) {
-		const days = [...verdicts]
-			.filter(([, verdict]) => verdict !== 'unjudged')
-			.sort(([a], [b]) => b - a)
-		const missed = days.findIndex(([, verdict]) => verdict === 'missed')
-		return missed === -1 ? days.length : missed
-	}
-	let streak = 0
-	for (let date = from; ; date = previous(date)) {
+): Streak {
+	return streakOf(
+		skipMissing
+			? judgedNewestFirst(verdicts)
+			: walkBack(verdicts, from, previous)
+	)
+}
+
+function* judgedNewestFirst(
+	verdicts: Map<number, DayVerdict>
+): Generator<boolean> {
+	const judged = [...verdicts]
+		.filter(([, verdict]) => verdict !== 'unjudged')
+		.sort(([a], [b]) => b - a)
+	for (const [, verdict] of judged) yield verdict === 'met'
+}
+
+function* walkBack(
+	verdicts: Map<number, DayVerdict>,
+	from: Date,
+	previous: (date: Date) => Date
+): Generator<boolean> {
+	const earliest = Math.min(...verdicts.keys())
+	for (let date = from; date.valueOf() >= earliest; date = previous(date)) {
 		const verdict = verdicts.get(date.valueOf())
-		if (verdict === 'met') streak++
-		else if (verdict !== 'unjudged') return streak
+		if (verdict !== 'unjudged') yield verdict === 'met'
 	}
 }
 

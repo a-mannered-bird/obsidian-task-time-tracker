@@ -59,6 +59,25 @@ describe('allGoalsStreak', () => {
 		).toBe(2)
 	})
 
+	it('finds the longest streak of perfect days before the current one', () => {
+		// 10th to 12th perfect, the 13th missed, the 14th and 15th perfect.
+		const notes = [
+			run(10, 10),
+			run(11, 10),
+			run(12, 10),
+			run(13, 8),
+			run(14, 10),
+			run(15, 10),
+		]
+		const { count, previousBest } = allGoalsStreak(
+			notes,
+			today,
+			now,
+			MONDAY_WEEKS
+		)
+		expect({ count, previousBest }).toEqual({ count: 3, previousBest: 3 })
+	})
+
 	it('judges tag goals too', () => {
 		const work = (date: number, end: string) =>
 			note(

@@ -9,6 +9,7 @@
 		type AllGoalsStreak,
 	} from 'core/goals/allGoalsStreak'
 	import type { GoalDayStatus } from 'core/goals/goalCards'
+	import { isRecord } from 'core/goals/streaks'
 	import { icon } from 'app/kit/icon'
 	import { instantTooltip } from 'app/kit/tooltip'
 
@@ -22,6 +23,8 @@
 	}
 
 	const { text, badges, streak, playing }: Props = $props()
+
+	const record = $derived(streak !== null && isRecord(streak))
 
 	const MARKS: Record<GoalDayStatus, string> = {
 		met: '✓',
@@ -76,9 +79,16 @@
 			{/each}
 		</span>
 		<span class="streak">
-			<span class="flame" aria-hidden="true" use:icon={'flame'}></span>
+			<span
+				class="flame"
+				aria-hidden="true"
+				use:icon={record ? 'crown' : 'flame'}
+			></span>
 			<span>{describeStreak(streak.count)}</span>
 		</span>
+		{#if record}
+			<span class="record">Your longest streak</span>
+		{/if}
 	{/if}
 	{#if text.hint}
 		<span class="hint">{text.hint}</span>
@@ -341,6 +351,17 @@
 		color: var(--accent);
 	}
 
+	/* Under a streak longer than any before it. */
+	.record {
+		margin-top: calc(-1 * var(--size-4-2));
+		padding: 2px var(--size-4-2);
+		border-radius: var(--radius-s);
+		background: color-mix(in srgb, var(--edge) 40%, transparent);
+		font-size: var(--font-ui-small);
+		font-weight: var(--font-semibold);
+		line-height: 1.4;
+	}
+
 	.hint {
 		color: var(--muted);
 		font-size: var(--font-ui-small);
@@ -380,7 +401,7 @@
 				both;
 		}
 
-		.is-playing .streak {
+		.is-playing :is(.streak, .record) {
 			animation: all-goals-pop 400ms 1900ms cubic-bezier(0.2, 0.9, 0.3, 1.4)
 				both;
 		}

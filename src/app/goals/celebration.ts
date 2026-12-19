@@ -111,14 +111,14 @@ export class GoalCelebration {
 	private async notify({ path, date, cards, dayOver }: GoalDay): Promise<void> {
 		const { vaultTasks } = this.plugin
 		await vaultTasks.ensureBuilt()
-		const { count } = allGoalsStreak(
+		const streak = allGoalsStreak(
 			vaultTasks.notes(),
 			{ date, cards, dayOver },
 			new Date(),
 			periodRules(this.plugin.settings),
 			this.plugin.settings.allGoalsLeftOut
 		)
-		const message = describeCelebration(cards, count)
+		const message = describeCelebration(cards, streak)
 		if (message)
 			showCelebrationNotice(message, () => void this.openBanner(path))
 	}

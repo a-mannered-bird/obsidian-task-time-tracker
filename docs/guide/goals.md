@@ -117,7 +117,7 @@ When you tick a task from the plugin (its checkbox, Done, a "tick" command, End 
 
 ### Streaks and sounds
 
-A goal reaching its target shows its streak, a flame with the number of days in a row it was reached (weeks, months or years for a longer goal), and plays a short chime. A goal going over its limit plays two falling notes. A time or tag goal crossed by its clocks also shows a notice naming it, starting with the goal's own icon in its color; a target you change on its card does not, as the ring already shows it.
+A goal reaching its target shows its streak, a flame with the number of days in a row it was reached (weeks, months or years for a longer goal), and plays a short chime. A streak longer than any before it, once your best was at least 3, shows a crown instead of the flame; equalling your best is not enough. A goal going over its limit plays two falling notes. A time or tag goal crossed by its clocks also shows a notice naming it, starting with the goal's own icon in its color; a target you change on its card does not, as the ring already shows it.
 
 #### Warnings before the limit
 
@@ -165,7 +165,8 @@ Reaching the last goal of the day is celebrated: confetti in your goals' colors,
 
 - a day with a goal missed or a limit broken ends the streak; its circle is filled by the share of its goals you reached;
 - days without goals, a plain green circle, are skipped, so a weekend off does not end it;
-- today counts at once, with a dashed outline while a limit can still be broken.
+- today counts at once, with a dashed outline while a limit can still be broken;
+- a streak longer than any before it, once your best was at least 3, gets a crown and "Your longest streak"; the notice of the day you beat it says so.
 
 Hover or tap a day for its result.
 

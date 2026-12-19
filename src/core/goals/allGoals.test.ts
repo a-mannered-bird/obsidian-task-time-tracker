@@ -489,7 +489,9 @@ describe('reachedBadges', () => {
 
 describe('describeCelebration', () => {
 	const notice = (shown: ReturnType<typeof cards>, streak = 1) =>
-		plainNoticeText(describeCelebration(shown, streak) ?? '')
+		plainNoticeText(
+			describeCelebration(shown, { count: streak, previousBest: 0 }) ?? ''
+		)
 
 	it('names the goal when there is only one', () => {
 		expect(notice(cards(['- [ ] Run', '      goal: distance 10/10 km']))).toBe(
@@ -501,6 +503,20 @@ describe('describeCelebration', () => {
 		const run = cards(['- [ ] Run', '      goal: distance 10/10 km'])
 		expect(notice(run, 5)).toBe(
 			'🎉 Goal of the day reached: "Run" · distance 10/10 km. 5 perfect days in a row.'
+		)
+	})
+
+	it('tells the new best on the day it is beaten only', () => {
+		const run = cards(['- [ ] Run', '      goal: distance 10/10 km'])
+		const text = (count: number) =>
+			plainNoticeText(
+				describeCelebration(run, { count, previousBest: 12 }) ?? ''
+			)
+		expect(text(13)).toBe(
+			'🎉 Goal of the day reached: "Run" · distance 10/10 km. 13 perfect days in a row. A new best, beating 12 days.'
+		)
+		expect(text(14)).toBe(
+			'🎉 Goal of the day reached: "Run" · distance 10/10 km. 14 perfect days in a row.'
 		)
 	})
 

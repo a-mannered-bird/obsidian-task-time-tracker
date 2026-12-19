@@ -15,6 +15,7 @@ import {
 	type TypeSounds,
 } from './goalSounds'
 import { cardColor, cardIcon, type MetricSettings } from './goalStyle'
+import { isNewRecord, type Streak } from './streaks'
 import type { IconAvailable } from 'core/model/icons'
 
 /**
@@ -245,13 +246,14 @@ export function describeStreak(count: number): string {
 }
 
 /**
- * The celebration's notice, naming the goal when it is the only one, and
- * the streak from its second day on. It starts with the party popper even
- * then: it celebrates the day, not the goal.
+ * The celebration's notice, naming the goal when it is the only one, the
+ * streak from its second day on, and the record on the day it is beaten. It
+ * starts with the party popper even then: it celebrates the day, not the
+ * goal.
  */
 export function describeCelebration(
 	cards: GoalCard[],
-	streak: number
+	streak: Streak
 ): string | null {
 	const text = describeAllGoals(cards)
 	if (!text) return null
@@ -262,7 +264,10 @@ export function describeCelebration(
 		: ''
 	const sentences = [
 		`${text.title}${named}`,
-		streak > 1 ? describeStreak(streak) : null,
+		streak.count > 1 ? describeStreak(streak.count) : null,
+		isNewRecord(streak)
+			? `A new best, beating ${streak.previousBest} days`
+			: null,
 		text.hint,
 	].filter((sentence) => sentence !== null)
 	return `${NOTICE_ICON.celebration} ${sentences.map((s) => `${s}.`).join(' ')}`

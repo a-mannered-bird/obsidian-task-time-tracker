@@ -47,3 +47,4 @@ Why the plugin is the way it is: one file per decision, named after the day it w
 - 2026-12-15: [Note syntax](2026-12-15-note-syntax.md)
 - 2026-12-15: [Planning the day](2026-12-15-planning-the-day.md)
 - 2026-12-16: [Quiet goal cards](2026-12-16-quiet-goal-cards.md)
+- 2026-12-19: [Record streaks](2026-12-19-record-streaks.md)

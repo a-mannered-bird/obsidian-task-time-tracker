@@ -1395,6 +1395,36 @@ describe('goals tab', function () {
 		}
 	})
 
+	it('crowns a streak longer than its best, not one equalling it', async function () {
+		const anki = (cards: number) => [
+			'- [x] Anki',
+			`      goal: cards ${cards}/200`,
+		]
+		// Met 9 to 6 days ago (the best, 4 days), missed 5 days ago, then met
+		// every day since: 5 days in a row, today included.
+		for (const offset of [-9, -8, -7, -6, -4, -3, -2, -1]) {
+			await writeNote(dayNote(offset).path, anki(200))
+		}
+		await writeNote(dayNote(-5).path, anki(100))
+		await writeNote(today.path, ['- [ ] Anki', '      goal: cards 230/200'])
+		await openGoals()
+
+		await restRows()
+		const pill = card('Anki · cards').$('[role="img"][aria-label^="Met "]')
+		await expect(pill).toHaveAttribute(
+			'aria-label',
+			'Met 5 days in a row, your longest streak (was 4)'
+		)
+		await expect(pill).toHaveText('5')
+		await expectIcon(pill, 'lucide-crown')
+
+		// Missed 4 days ago instead: 4 days in a row only equal the best.
+		await writeNote(dayNote(-4).path, anki(100))
+		await restRows()
+		await expect(pill).toHaveAttribute('aria-label', 'Met 4 days in a row')
+		await expectIcon(pill, 'lucide-flame')
+	})
+
 	it("replaces a goal's icon from its card", async function () {
 		const saved = await browser.executeObsidian(
 			({ plugins }) => plugins.obsidianTaskTimeTracker.settings.metricSettings
