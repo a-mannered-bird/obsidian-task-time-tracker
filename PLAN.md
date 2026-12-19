@@ -574,7 +574,7 @@ Decisions: [Note syntax](docs/decisions/2026-12-15-note-syntax.md).
 
 Decisions: [Planning the day](docs/decisions/2026-12-15-planning-the-day.md).
 
-- [ ] ~~Planned slots, suggested lengths, Plan my day and Replan, plan alerts, Plan tomorrow.~~ Dropped (2026-12-19): built (44 to 46 and 48), then removed before any release. Slots made the Timeline a calendar planner, which the plugin is not meant to be. To rethink as a forecast of the day: how long the tasks will take, whether they fit, whether the goals will be met.
+- [ ] ~~Planned slots, suggested lengths, Plan my day and Replan, plan alerts, Plan tomorrow.~~ Dropped (2026-12-19): built (44 to 46 and 48), then removed before any release. Slots made the Timeline a calendar planner, which the plugin is not meant to be. To rethink as a forecast of the day: how long the tasks will take, whether they fit, whether the goals will be met. Rethought as [Phase 52: The Plan tab](#phase-52-the-plan-tab).
 
 ## Phase 49: Goal speed
 
@@ -602,6 +602,17 @@ Decisions: [Record streaks](docs/decisions/2026-12-19-record-streaks.md).
 - [x] Goals tab: the pill with the crown on a record goal's row, its label naming the old best, the stamp on the crossing that makes the record.
 - [x] Banner: the crown leading the streak's line and the "Your longest streak" chip; the celebration's notice adding the new best.
 - [x] E2E (`goals.e2e.ts`, the banner's spec): a streak beating its best, one equalling it, a first streak; guide (goals) and screenshots. (2026-12-19: `core/goals/streaks.ts` holds `streakOf`, `isRecord`, `isNewRecord` and the labels; `goalStreak`, `tagGoalStreak` and `allGoalsStreak` return a `Streak`, its `previousBest` beside the count. The first streak is unit-tested only. Screenshots unchanged: the demo vault's streaks are too short to hold a record.)
+
+## Phase 52: The Plan tab
+
+Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
+
+- [ ] Note syntax: `estimate:` lines in the parser, the formatter and every task edit (sum per task, rename and merge add them up, delete keeps them with the task), light styling icon, templates. Unit tests.
+- [ ] Core: capacity (start and end of day, the weekday medians, the override), gone, left, spent as wall-clock time, alone shares from the weekday's history, costs. Unit tests.
+- [ ] Core: suggestions and their order, the suggested estimate (median, goal floors, metric need, the "at most" cap), the six warnings and their actions. Unit tests.
+- [ ] Settings: the day's ignored suggestions, pruned to today.
+- [ ] Plan tab: the hourglass (sand by estimate and by time spent, now line, overflow, falling powder, slice labels and − / +, drag to resize, zoom), the header with the end of day override, the Warnings and Suggestions sheets, the dot on the tab button, past days as a review; the Open plan tab command.
+- [ ] E2E (adding a suggestion, Accept all, a warning's action, resizing a slice, the exact markdown afterwards), guide (a new page and the note format), screenshots.
 
 ## Later
 

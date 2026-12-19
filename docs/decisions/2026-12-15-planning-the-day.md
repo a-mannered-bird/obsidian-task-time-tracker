@@ -71,3 +71,5 @@ Phases 44 to 46 and 48 were built, then all of it was removed before any release
 - **What was worth keeping:** how long the day's tasks should take, from goals and history; whether they all fit in the day; whether the goals will be met; a warning when too much is planned. None of it needs a time of day.
 - **Next:** rethink it as a forecast of the day, from the tasks already in the note, without new syntax. Open questions when it was dropped: what to compare the tasks against (time until the end of day, the usual tracked time per day, or the smaller of the two), and where it shows.
 - The "Close to" goals idea above is separate and stays in Later.
+
+Changed 2026-12-19, later: rethought as a forecast in its own tab, with an `estimate:` line holding a duration after all (the clash with `goal:` that ruled out `plan: 2h` is settled by its name): see [The Plan tab](2026-12-19-plan-tab.md).
