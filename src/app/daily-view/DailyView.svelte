@@ -68,6 +68,8 @@
 		openTaskManager,
 	} from 'app/manage/TaskManagerModal'
 	import GoalsTab from 'app/goals/GoalsTab.svelte'
+	import PlanTab from 'app/plan/PlanTab.svelte'
+	import { dayPlanOf } from 'app/plan/planData'
 	import TimelineTab from 'app/timeline/TimelineTab.svelte'
 	import TrackerTab from 'app/tracking/TrackerTab.svelte'
 	import TemplateOffer from 'app/notes/TemplateOffer.svelte'
@@ -159,6 +161,19 @@
 	$effect(() => {
 		void log
 		now = new Date()
+	})
+
+	/** Bumped when any note changes: the plan's warnings read the others. */
+	let notesVersion = $state(0)
+	/**
+	 * The Plan tab's warnings, for the dot on its button: none until the
+	 * vault index is built, which the Plan and Goals tabs do.
+	 */
+	const planWarnings = $derived.by(() => {
+		void notesVersion
+		void plugin.liveSettings.current.ignoredPlanSuggestions
+		if (!log || past) return 0
+		return dayPlanOf(plugin, log, now, false)?.warnings.length ?? 0
 	})
 
 	/** Over: the tracker only sets clocks there, nothing starts or stops. */
@@ -350,9 +365,10 @@
 		})
 		const stopClock = plugin.clock.onTick((tick) => (now = tick))
 		const stopIssues = plugin.issues.watch((next) => (issues = next))
-		const unsubscribe = plugin.dailyLogs.viewUpdates.onChange(
-			() => void reload()
-		)
+		const unsubscribe = plugin.dailyLogs.viewUpdates.onChange(() => {
+			notesVersion++
+			void reload()
+		})
 		const leafRef = app.workspace.on('active-leaf-change', () => void reload())
 		// The log store only reports notes it parsed, so a note created or
 		// deleted elsewhere would leave the banner and the arrows stale.
@@ -493,6 +509,13 @@
 				onclick={() => select(tab.id)}
 			>
 				{tab.label}
+				{#if tab.id === 'plan' && planWarnings > 0}
+					<span
+						class="tab-warning-dot"
+						role="img"
+						aria-label="{planWarnings} plan warnings"
+					></span>
+				{/if}
 			</button>
 		{/each}
 	</div>
@@ -520,6 +543,15 @@
 				{now}
 				focusGoal={goalToEdit}
 				onfocused={() => (goalToEdit = null)}
+			/>
+		{:else if active === 'plan'}
+			<PlanTab
+				{plugin}
+				{log}
+				{loading}
+				{now}
+				{past}
+				onready={() => notesVersion++}
 			/>
 		{:else}
 			<TimelineTab

@@ -1,6 +1,6 @@
 import { browser, expect } from '@wdio/globals'
 
-type DailyViewTab = 'Tracker' | 'Goals' | 'Timeline'
+type DailyViewTab = 'Tracker' | 'Goals' | 'Plan' | 'Timeline'
 
 /**
  * Pressed through the DOM, not with a real click: on CI a late notice of the

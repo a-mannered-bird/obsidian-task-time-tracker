@@ -32,7 +32,7 @@ src/
   app/               Obsidian side, grouped by feature; bottom up:
     kit/             shared building blocks: widgets (modals, prompts, pickers, notices) and small helpers (hotkeys, icons, minute clock); import core only
     vault/           how commands reach notes: target, noteIo / targetIo, editHistory, DailyLogStore, notePicker
-    tracking/  timeline/  goals/  stats/  manage/  notes/  history/   features: commands, modals, Svelte, flat
+    tracking/  timeline/  goals/  stats/  manage/  notes/  history/  plan/   features: commands, modals, Svelte, flat
     daily-view/  settings/                                            shell: assembles the features
   test/              test doubles shared by several test files
   types/global.d.ts  ambient declarations
@@ -106,7 +106,7 @@ Three layers, each with its own job:
 ## Documentation
 
 - **Where things go:** `README.md` is the front page (pitch, feature tour, install, how it's built): no reference tables, nothing a guide page already says. `docs/guide/` is the user guide, one page per feature. `CONTRIBUTING.md` (setup, scripts, tests) and `ARCHITECTURE.md` are for developers. `PLAN.md` holds the roadmap, `docs/decisions/` the decisions.
-- **A change users can see updates its guide page in the same change.** Feature folder to page: `app/tracking` → `tracking.md`, `app/timeline` → `timeline.md`, `app/stats` → `stats.md`, `app/goals` → `goals.md`, `app/manage` → `task-management.md`, `app/history` → `undo-redo.md`, `app/settings` and `app/notes` → `settings.md`, the note syntax (`core/model`, `core/notes`) → `note-format.md`, the daily view shell → `docs/guide/README.md`.
+- **A change users can see updates its guide page in the same change.** Feature folder to page: `app/tracking` → `tracking.md`, `app/timeline` → `timeline.md`, `app/stats` → `stats.md`, `app/goals` → `goals.md`, `app/manage` → `task-management.md`, `app/history` → `undo-redo.md`, `app/plan` → `plan.md`, `app/settings` and `app/notes` → `settings.md`, the note syntax (`core/model`, `core/notes`) → `note-format.md`, the daily view shell → `docs/guide/README.md`.
 - **Commands:** a command added or renamed appears by its exact name in its page's command table. The `docs.e2e.ts` spec fails otherwise.
 - **Tips:** the screen of vault-wide runs shows tips about features hard to find (`core/manage/tips.ts`). A change to a feature one of them describes updates its text, never its id.
 - **README:** a new headline feature gets a block in its feature tour; keep it short and link to the guide.

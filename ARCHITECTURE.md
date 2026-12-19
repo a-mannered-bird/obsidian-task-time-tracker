@@ -73,12 +73,12 @@ src_core_tracking-->src_core_manage
 
 ### `src/app/`, by feature
 
-| Layer    | Folders                                                                | Owns                                                                                                                                                                                                                                                                                                                                                                                                             |
-| -------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shell    | `daily-view`, `settings` (+ `main.ts`)                                 | Assembles the features: the daily view and its tabs, the settings tab, plugin startup.                                                                                                                                                                                                                                                                                                                           |
-| Features | `tracking`, `timeline`, `goals`, `stats`, `manage`, `notes`, `history` | One folder per user-facing feature: its commands, modals and Svelte components, flat. Features may import each other, never in a cycle.                                                                                                                                                                                                                                                                          |
-| `vault`  |                                                                        | How commands reach notes: finding and creating the target note, compare-and-swap reads and writes (`noteIo`, `targetIo`), recording each write for undo (`editHistory`), the `DailyLogStore`, the live task picker, the user's unsaved edits.                                                                                                                                                                    |
-| `kit`    |                                                                        | Shared building blocks. Widgets: modals, the blocking screen of vault-wide runs, prompts, the task picker, suggesters, notices (with or without buttons), tooltips and their shortcut hints. Small helpers: hotkeys, custom icons, the plugin-wide minute clock, frontmatter property types, test ids. They import only core, never the app, so vault and every feature can use them; some know tasks and times. |
+| Layer    | Folders                                                                        | Owns                                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shell    | `daily-view`, `settings` (+ `main.ts`)                                         | Assembles the features: the daily view and its tabs, the settings tab, plugin startup.                                                                                                                                                                                                                                                                                                                           |
+| Features | `tracking`, `timeline`, `goals`, `stats`, `manage`, `notes`, `history`, `plan` | One folder per user-facing feature: its commands, modals and Svelte components, flat. Features may import each other, never in a cycle.                                                                                                                                                                                                                                                                          |
+| `vault`  |                                                                                | How commands reach notes: finding and creating the target note, compare-and-swap reads and writes (`noteIo`, `targetIo`), recording each write for undo (`editHistory`), the `DailyLogStore`, the live task picker, the user's unsaved edits.                                                                                                                                                                    |
+| `kit`    |                                                                                | Shared building blocks. Widgets: modals, the blocking screen of vault-wide runs, prompts, the task picker, suggesters, notices (with or without buttons), tooltips and their shortcut hints. Small helpers: hotkeys, custom icons, the plugin-wide minute clock, frontmatter property types, test ids. They import only core, never the app, so vault and every feature can use them; some know tasks and times. |
 
 `import type TaskTimeTracker from 'main'` is allowed everywhere: it is erased at build time.
 
@@ -95,6 +95,7 @@ subgraph src["src"]
     src_app_kit["kit"]
     src_app_manage["manage"]
     src_app_notes["notes"]
+    src_app_plan["plan"]
     src_app_settings["settings"]
     src_app_stats["stats"]
     src_app_timeline["timeline"]
@@ -107,6 +108,7 @@ src_app_daily_view-->src_app_vault
 src_app_daily_view-->src_app_goals
 src_app_daily_view-->src_app_kit
 src_app_daily_view-->src_app_manage
+src_app_daily_view-->src_app_plan
 src_app_daily_view-->src_app_timeline
 src_app_daily_view-->src_app_tracking
 src_app_goals-->src_app_kit
@@ -118,6 +120,8 @@ src_app_manage-->src_app_vault
 src_app_manage-->src_app_notes
 src_app_notes-->src_app_kit
 src_app_notes-->src_app_vault
+src_app_plan-->src_app_kit
+src_app_plan-->src_app_vault
 src_app_settings-->src_app_goals
 src_app_settings-->src_app_kit
 src_app_settings-->src_app_manage

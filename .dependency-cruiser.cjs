@@ -23,6 +23,7 @@ const FEATURES = [
 	'manage',
 	'notes',
 	'history',
+	'plan',
 ]
 const SHELL = ['daily-view', 'settings']
 const APP_FOLDERS = ['kit', 'vault', ...FEATURES, ...SHELL]

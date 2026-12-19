@@ -1,0 +1,61 @@
+# Plan
+
+The **Plan** tab of the daily view answers one question: how much will you do today, and does it fit? You give each task an **estimate**, the time you expect it to take today, and the tab shows them against the time your day has, the time already gone and the time you spent.
+
+It is not a calendar: nothing says when a task happens, only how long.
+
+## The hourglass
+
+The tab is one big hourglass, filling the view.
+
+- **The top half holds what is left of your estimates**, one layer of sand per task, in the task's color. A task whose clock runs lies at the bottom, by the neck.
+- **The bottom half holds the time you spent today**, by task. Where two clocks ran together the sand is mixed, and time with no clock running is gray.
+- **The dashed line is now.** It comes down the top half as the day goes: above it, the time already gone. Between the line and the sand is free time. Sand above the line does not fit in what is left of your day: it is hatched red, with how much is over.
+- **While a clock runs, its sand falls** through the neck.
+
+A task you usually do alongside another one (a podcast while walking the dog) takes less room: its sand is striped, and it counts only the part of its time you usually spend on it alone, learned from the same weekday in your notes. Its layer says so: "counts 15m of 1h".
+
+The top row shows the day's start and end. They come from your note when it has them, otherwise from your usual start and end on that weekday. − and + move the end of day for today, in the tab only: your note's end of day is not changed. **Reset** brings back the usual end.
+
+## Changing estimates
+
+- **Drag the top edge of a layer** up or down. With the keyboard, focus the edge and use the arrow keys (Shift for 15 minutes).
+- **− and +** on a layer change its estimate by 15 minutes.
+- **Right-click a layer**, top or bottom, for **Raise by 15m**, **Lower by 15m** and **Remove estimate**.
+
+A layer too thin for its name hides it, then its amount; **zoom** to make room: the buttons at the top right, Ctrl or ⌘ with the scroll wheel, or a pinch. Every change can be undone.
+
+## Suggestions
+
+**Suggestions** at the bottom lists tasks to plan, each with an estimate:
+
+1. the tasks of your note without an estimate, those with a daily goal first, then weekly, monthly and yearly ones, time goals before other goals;
+2. tasks behind on a weekly, monthly or yearly goal;
+3. tasks you usually do on this weekday.
+
+The estimate offered is the time you usually spend on the task on that weekday, raised to what its goals need: a daily time goal's target, today's share of a weekly or monthly time goal, or the time a goal of your own needs at your usual speed. A limit (`goal: <45m`) caps it. A new task starts at 30 minutes.
+
+**+** plans a task with that estimate, adding it to the note if it is not there yet; **×** ignores it for today, on all your devices. **Accept all** and **Ignore all** act on every suggestion, and **Reset ignored** brings the ignored ones back.
+
+## Warnings
+
+**Warnings** at the bottom lists where the plan and your day or goals disagree, each with a button that fixes it where it can:
+
+- the estimates left are more than the time left in the day;
+- a daily time goal is above its task's estimate: **Top up**;
+- a goal of your own would need more time than estimated at your usual speed: **Top up**;
+- an estimate is above the task's limit: **Lower**;
+- an estimate is below today's share of a weekly, monthly or yearly goal: **Top up**;
+- a task with a daily goal has no estimate, and you ignored its suggestion: **Add**.
+
+A red dot on the Plan tab tells you there is something to look at.
+
+## Past days
+
+On an earlier day the tab shows how it went: the hourglass has run out, and each layer of the bottom half shows the time spent. You can still change an estimate there, to compare better later; suggestions and warnings are for today only.
+
+## Commands
+
+| Command       | What it does                             |
+| ------------- | ---------------------------------------- |
+| Open plan tab | Open the daily view on its **Plan** tab. |

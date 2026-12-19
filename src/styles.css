@@ -536,6 +536,17 @@ body.is-phone
 	border-bottom-color: var(--interactive-accent);
 }
 
+/* The Plan tab's button while its plan warns of something. */
+.task-time-tracker-tabs .tab-warning-dot {
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin-left: 4px;
+	vertical-align: super;
+	border-radius: 50%;
+	background: var(--text-error);
+}
+
 /* The task and tag tables of the management modal share these. */
 .task-time-tracker-manager-modal .toolbar {
 	display: flex;

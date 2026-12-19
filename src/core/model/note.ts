@@ -250,6 +250,24 @@ export class TaskNote {
 	}
 
 	/**
+	 * Give the named task this estimate on its first line, taking it off its
+	 * other lines, so the note holds it once; none with null.
+	 */
+	setTaskEstimate(name: string, minutes: number | null): void {
+		for (;;) {
+			const others = this.tasks
+				.filter((task) => task.name === name)
+				.slice(1)
+				.filter((task) => task.estimates.length > 0)
+			const last = others[others.length - 1]
+			if (!last) break
+			this.setEstimate(last, null)
+		}
+		const first = this.findTask(name)
+		if (first) this.setEstimate(first, minutes)
+	}
+
+	/**
 	 * Remove the task line and the plugin's lines under it. When the user
 	 * wrote under it, their lines stay, under a plain bullet.
 	 */

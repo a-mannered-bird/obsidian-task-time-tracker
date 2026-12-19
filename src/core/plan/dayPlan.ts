@@ -1,0 +1,104 @@
+import type { TagGoal } from 'core/model/types/goals'
+import type { Task } from 'core/model/types/tasks'
+import { addMinutes } from 'core/model/time'
+import type { PeriodRules } from 'core/goals/goalCards'
+import { dayCapacity, sameWeekdayBefore, type DayCapacity } from './capacity'
+import type { PlanContext } from './estimates'
+import {
+	aloneShare,
+	planFit,
+	planTasks,
+	type PlanFit,
+	type PlanTask,
+} from './planTasks'
+import { daySpent, type DaySpent } from './spent'
+import { planSuggestions, type Suggestion } from './suggestions'
+import { planWarnings, type PlanWarning } from './warnings'
+
+/** An earlier note as the plan reads it. */
+export type PlanNote = {
+	date: Date
+	tasks: Task[]
+	tagGoals: TagGoal[]
+	dayStart: Date | null
+	dayEnd: Date | null
+}
+
+export type DayPlanInput = {
+	/** The note's day, at midnight. */
+	day: Date
+	now: Date
+	tasks: Task[]
+	dayStart: Date | null
+	dayEnd: Date | null
+	/** The vault's daily notes; the note's own is left out. */
+	notes: PlanNote[]
+	rules: PeriodRules
+	/** An end of day set in the tab, minutes after the note's midnight. */
+	endOverride: number | null
+	/** Names of the suggestions ignored on the day. */
+	ignored: ReadonlySet<string>
+	/** The day is over: a review, without suggestions or warnings. */
+	review: boolean
+}
+
+export type DayPlan = {
+	capacity: DayCapacity
+	spent: DaySpent
+	tasks: PlanTask[]
+	fit: PlanFit
+	suggestions: Suggestion[]
+	warnings: PlanWarning[]
+}
+
+/**
+ * Everything the Plan tab shows of a day: its capacity, the time spent in
+ * it, its tasks and their costs, what is suggested and what is warned of.
+ * The history is the same weekday's for capacity, usual times and alone
+ * shares, the periods' notes for period goals.
+ */
+export function buildDayPlan(input: DayPlanInput): DayPlan {
+	const { day, tasks } = input
+	const notes = input.notes.filter(
+		(note) => note.date.valueOf() !== day.valueOf()
+	)
+	const history = sameWeekdayBefore(notes, day)
+	const capacity = dayCapacity({ ...input, history })
+	// A day under review has gone by: its hourglass has run out.
+	const now = input.review ? addMinutes(day, capacity.end.minutes) : input.now
+	const shown = input.review
+		? { ...capacity, gone: capacity.capacity, left: 0 }
+		: capacity
+	const spent = daySpent(
+		tasks,
+		addMinutes(day, capacity.start.minutes),
+		addMinutes(day, capacity.start.minutes + shown.gone)
+	)
+	const rows = planTasks(tasks, now, (name) => aloneShare(history, name, now))
+	const fit = planFit(rows, shown)
+	if (input.review) {
+		return {
+			capacity: shown,
+			spent,
+			tasks: rows,
+			fit,
+			suggestions: [],
+			warnings: [],
+		}
+	}
+	const context: PlanContext = {
+		day,
+		now,
+		notes,
+		periods: { ...input.rules, date: day, notes },
+	}
+	const suggestions = planSuggestions(context, tasks, rows, input.ignored)
+	return {
+		capacity: shown,
+		spent,
+		tasks: rows,
+		fit,
+		suggestions,
+		warnings: planWarnings(context, tasks, rows, fit, suggestions),
+	}
+}
