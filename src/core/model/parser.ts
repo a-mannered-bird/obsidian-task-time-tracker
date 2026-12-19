@@ -1,12 +1,13 @@
 import type { ClockTimes, Task, TaskBlock } from 'core/model/types/tasks'
 import { CLOCK_KEY, formatClock, parseClock } from './clockLine'
+import { ESTIMATE_KEY, parseEstimate } from './estimate'
 import { GOAL_KEY, parseGoal } from './goals'
 import { NOTE_KEY } from './noteField'
 
 const TASK_LINE = /^(\s*)- \[([ xX])\] (.*)$/
 /** One of the plugin's lines: indented, without a bullet, its word first. */
 const FIELD_LINE = new RegExp(
-	String.raw`^\s+(${CLOCK_KEY}|${GOAL_KEY}|${NOTE_KEY}):(.*)$`,
+	String.raw`^\s+(${CLOCK_KEY}|${GOAL_KEY}|${ESTIMATE_KEY}|${NOTE_KEY}):(.*)$`,
 	'i'
 )
 /** A tag token anywhere in a line (global: reset lastIndex or use match). */
@@ -35,9 +36,9 @@ export function parseTaskInput(text: string): { name: string; tags: string[] } {
 
 /**
  * Every task of a note with the lines under it, up to the next task or the
- * first line not indented. The plugin's lines (`clock:`, `goal:`, `note:`)
- * belong to the task above them, in any order; one that cannot be read is
- * kept as such. Any other line, blank ones included, is the user's and is
+ * first line not indented. The plugin's lines (`clock:`, `goal:`,
+ * `estimate:`, `note:`) belong to the task above them, in any order; one
+ * that cannot be read is kept as such. Any other line, blank ones included, is the user's and is
  * skipped; those deeper than the task line are recorded as under it. Line
  * indexes are kept so the model can be written back by the note editor.
  */
@@ -56,6 +57,7 @@ export function parseTaskBlocks(lines: readonly string[]): TaskBlock[] {
 				lineIndex,
 				goals: [],
 				malformedGoals: [],
+				estimates: [],
 				noteFields: [],
 				clockLines: [],
 				userLines: [],
@@ -87,6 +89,9 @@ function addField(
 	switch (key.toLowerCase()) {
 		case CLOCK_KEY:
 			block.clockLines.push({ lineIndex, text })
+			return
+		case ESTIMATE_KEY:
+			block.estimates.push({ lineIndex, text, minutes: parseEstimate(text) })
 			return
 		case NOTE_KEY:
 			// Only the space after the colon is the syntax's: a note may hold
@@ -135,7 +140,13 @@ export function fieldLineIndexes(task: AnyTask): number[] {
 		'clockLines' in task
 			? task.clockLines
 			: [...task.clocks, ...task.malformedClocks]
-	return [...task.goals, ...task.malformedGoals, ...task.noteFields, ...clocks]
+	return [
+		...task.goals,
+		...task.malformedGoals,
+		...task.estimates,
+		...task.noteFields,
+		...clocks,
+	]
 		.map(({ lineIndex }) => lineIndex)
 		.sort((a, b) => a - b)
 }

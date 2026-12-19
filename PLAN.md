@@ -607,7 +607,7 @@ Decisions: [Record streaks](docs/decisions/2026-12-19-record-streaks.md).
 
 Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 
-- [ ] Note syntax: `estimate:` lines in the parser, the formatter and every task edit (sum per task, rename and merge add them up, delete keeps them with the task), light styling icon, templates. Unit tests.
+- [x] Note syntax: `estimate:` lines in the parser, the formatter and every task edit (sum per task, rename and merge add them up, delete keeps them with the task), light styling icon, templates. Unit tests. (2026-12-19: `core/model/estimate.ts`; `TaskBlock.estimates` keeps unreadable lines with `minutes: null`, written back as they are; `TaskNote.setEstimate` replaces a task line's estimates. Templates copy lines as written, so nothing was needed there. The note format guide describes the line.)
 - [ ] Core: capacity (start and end of day, the weekday medians, the override), gone, left, spent as wall-clock time, alone shares from the weekday's history, costs. Unit tests.
 - [ ] Core: suggestions and their order, the suggested estimate (median, goal floors, metric need, the "at most" cap), the six warnings and their actions. Unit tests.
 - [ ] Settings: the day's ignored suggestions, pruned to today.

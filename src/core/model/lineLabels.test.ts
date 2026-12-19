@@ -60,3 +60,13 @@ describe('matchLabels', () => {
 		expect(matchLabels(note, 6, NOTE_DAY)).toBeNull()
 	})
 })
+
+describe('lineLabels: estimates', () => {
+	it('labels a readable estimate line, not one it cannot read', () => {
+		const lines = ['- [ ] Run', '      estimate: 1h', '      estimate: soon']
+		expect(lineLabels(lines, NOTE_DAY)).toEqual([
+			{ lineIndex: 1, key: 'estimate', repeated: false },
+		])
+		expect(labelEnd(lines[1]!)).toBe('      estimate: '.length)
+	})
+})

@@ -1,9 +1,14 @@
 import { CLOCK_KEY } from './clockLine'
+import { ESTIMATE_KEY } from './estimate'
 import { GOAL_KEY } from './goals'
 import { NOTE_KEY } from './noteField'
 import { parseTasks } from './parser'
 
-export type LineKey = typeof CLOCK_KEY | typeof GOAL_KEY | typeof NOTE_KEY
+export type LineKey =
+	| typeof CLOCK_KEY
+	| typeof GOAL_KEY
+	| typeof ESTIMATE_KEY
+	| typeof NOTE_KEY
 
 /** The word opening one of the plugin's lines, as a view draws it. */
 export type LineLabel = {
@@ -13,7 +18,7 @@ export type LineLabel = {
 	repeated: boolean
 }
 
-const KEYS = [CLOCK_KEY, GOAL_KEY, NOTE_KEY].join('|')
+const KEYS = [CLOCK_KEY, GOAL_KEY, ESTIMATE_KEY, NOTE_KEY].join('|')
 const LABEL = new RegExp(String.raw`^\s*(?:${KEYS}):\s?`, 'i')
 /** The same after the list marker and checkbox a line may start with. */
 const ANY_LABELLED_LINE = new RegExp(
@@ -46,6 +51,15 @@ export function lineLabels(
 					repeated: false,
 				})
 			),
+			...task.estimates
+				.filter(({ minutes }) => minutes !== null)
+				.map(
+					({ lineIndex }): LineLabel => ({
+						lineIndex,
+						key: ESTIMATE_KEY,
+						repeated: false,
+					})
+				),
 			...task.noteFields.map(
 				({ lineIndex }, index): LineLabel => ({
 					lineIndex,

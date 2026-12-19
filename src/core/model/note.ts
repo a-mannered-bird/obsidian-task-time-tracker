@@ -2,6 +2,7 @@ import type { Goal } from 'core/model/types/goals'
 import type { Clock, ClockKey, ClockTimes, Task } from 'core/model/types/tasks'
 import { formatGoalLine, targetOnly } from './goals'
 import { settleEnd, settleSeconds } from './clockLine'
+import { formatEstimateLine } from './estimate'
 import { formatNoteLine } from './noteField'
 import {
 	DEFAULT_INDENT,
@@ -48,9 +49,10 @@ function chronological(clocks: readonly Clock[]): Clock[] {
  * Editable representation of a note's lines. Every mutation invalidates the
  * parsed tasks, so callers must re-fetch a task (by name) after each change:
  * line indexes shift when lines are inserted or removed. Edits to a task
- * leave its lines in order: goal lines first, as written, then the note
- * lines, then the clocks by start. The user's own lines under the task, and
- * clock lines that cannot be read, stay where they are.
+ * leave its lines in order: goal lines first, as written, then the
+ * estimate, then the note lines, then the clocks by start. The user's own
+ * lines under the task, and clock lines that cannot be read, stay where
+ * they are.
  *
  * `day` is the day of the note, which its clocks do not repeat. Times are
  * written by the minute (see settleSeconds), so read them back from the note
@@ -231,6 +233,23 @@ export class TaskNote {
 	}
 
 	/**
+	 * Give this task line one `estimate:` line of these minutes, in place of
+	 * the ones it has, readable or not; none with null.
+	 */
+	setEstimate(task: Task, minutes: number | null): void {
+		const indent = this.fieldIndent(task)
+		const old = new Set(task.estimates.map((line) => line.lineIndex))
+		const insertAt = task.estimates[0]?.lineIndex ?? this.afterLastField(task)
+		this.lines = [
+			...this.lines.slice(0, insertAt),
+			...(minutes === null ? [] : [formatEstimateLine(minutes, indent)]),
+			...this.lines.filter((_, index) => index >= insertAt && !old.has(index)),
+		]
+		this.invalidate()
+		this.normalizeBlock(task.lineIndex)
+	}
+
+	/**
 	 * Remove the task line and the plugin's lines under it. When the user
 	 * wrote under it, their lines stay, under a plain bullet.
 	 */
@@ -301,14 +320,15 @@ export class TaskNote {
 	/**
 	 * Put the plugin's lines under the task on this line in order, in the
 	 * places they hold: goal lines first, in the order written (a hand-written
-	 * one below the clocks moves up), then the note lines, then the clocks by
-	 * start.
+	 * one below the clocks moves up), then the estimate, then the note lines,
+	 * then the clocks by start.
 	 */
 	private normalizeBlock(taskLineIndex: number): void {
 		const task = this.tasks.find((t) => t.lineIndex === taskLineIndex)
 		if (!task) return
 		const ordered = [
 			...goalLineIndexes(task),
+			...task.estimates.map((line) => line.lineIndex),
 			...task.noteFields.map((field) => field.lineIndex),
 			...chronological(task.clocks).map((clock) => clock.lineIndex),
 		]

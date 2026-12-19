@@ -35,6 +35,16 @@ export type NoteFieldLine = {
 }
 
 /**
+ * An `estimate:` line under a task, `minutes` null when it does not read as
+ * one (it is then kept as written).
+ */
+export type EstimateLine = {
+	lineIndex: number
+	text: string
+	minutes: number | null
+}
+
+/**
  * A task line and what is under it, all that can be read without knowing
  * the day of the note.
  */
@@ -47,7 +57,9 @@ export type TaskBlock = {
 	/** Goal lines under the task, in note order; normally above the clocks. */
 	goals: GoalLine[]
 	malformedGoals: MalformedGoalLine[]
-	/** Note lines, normally between the goal lines and the clocks. */
+	/** Estimate lines, normally right below the goal lines. */
+	estimates: EstimateLine[]
+	/** Note lines, normally between the estimate and the clocks. */
 	noteFields: NoteFieldLine[]
 	/** `clock:` lines, unread. */
 	clockLines: { lineIndex: number; text: string }[]

@@ -21,6 +21,7 @@ import {
 	type LineKey,
 	type LineLabel,
 } from 'core/model/lineLabels'
+import { ESTIMATE_ICON } from 'core/model/estimate'
 import { NOTE_FIELD_ICON } from 'core/model/noteField'
 import { noteDay } from 'app/vault/target'
 import type TaskTimeTracker from 'main'
@@ -29,6 +30,7 @@ import { isLivePreview, pathOf } from './livePreview'
 const ICON: Record<LineKey, IconName> = {
 	clock: 'lucide-clock',
 	goal: METRIC_GOAL_ICON,
+	estimate: ESTIMATE_ICON,
 	note: NOTE_FIELD_ICON,
 }
 

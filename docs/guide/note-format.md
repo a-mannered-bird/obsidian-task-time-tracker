@@ -37,11 +37,11 @@ A **task** is a checkbox line, `- [ ]` or `- [x]`, followed by its name and any 
 
 ### Lines under a task
 
-What the plugin records about a task sits below it, on **indented lines starting with `clock:`, `goal:` or `note:`**, without a bullet.
+What the plugin records about a task sits below it, on **indented lines starting with `clock:`, `goal:`, `estimate:` or `note:`**, without a bullet.
 
 Everything else under a task is yours: sub-bullets, text, blank lines. The plugin reads past it and leaves it where it is, even when it adds or reorders its own lines. A task ends at the next checkbox, or at the first line that is not indented. A checkbox nested under a task is a task of its own.
 
-In Reading view and Live Preview, the plugin draws these words as small icons: a clock, a target and a feather. A note of several lines shows its feather once. Only the display changes, and only in your tracking notes: put the cursor on a line, or open Source mode, to see its text. A line that still shows its word is one the plugin cannot read.
+In Reading view and Live Preview, the plugin draws these words as small icons: a clock, a target, an hourglass and a feather. A note of several lines shows its feather once. Only the display changes, and only in your tracking notes: put the cursor on a line, or open Source mode, to see its text. A line that still shows its word is one the plugin cannot read.
 
 The tags beside a task's name show the icon and color you gave them in the [Tags manager](task-management.md#tags), in the same two views. Tags anywhere else in the note keep your theme's look.
 
@@ -64,9 +64,13 @@ A task can have several clock lines (several sessions in one day), and several t
 
 A **goal line** sits under the task, before its clocks. The [Goals](goals.md#goal-lines-in-the-note) page describes the syntax; in short, `goal: 3h` is "at least 3 hours on this task", `goal: <30m` is "at most 30 minutes", `goal: distance 8/10 km` is a goal of your own with a result of 8 for a target of 10, and `goal: snacks /no` is a yes/no goal: "no snacks", not answered yet. `@week`, `@month` or `@year` at the end judges a goal over that period: `goal: distance /30 km @week`.
 
+### Estimate lines
+
+An **estimate line** says how long you expect a task to take that day, tracked time included, written like a time goal: `estimate: 1h30m`, `estimate: 45m`. It sits after the goal lines. Unlike a goal, an estimate is never judged: finishing sooner or taking longer is not a miss. A task on several lines of one note has the total of their estimates, and renaming or merging tasks adds up the estimates of the lines it brings together.
+
 ### Note lines
 
-**Note lines** hold the task's [note](tracking.md#notes) for that day, one `note:` per line of text, after the goal lines and before the clocks. A blank line in the note is an empty `note:`. Links to other notes are ordinary `[[links]]`, so they show in backlinks and follow a renamed note.
+**Note lines** hold the task's [note](tracking.md#notes) for that day, one `note:` per line of text, after the goal and estimate lines and before the clocks. A blank line in the note is an empty `note:`. Links to other notes are ordinary `[[links]]`, so they show in backlinks and follow a renamed note.
 
 ### Day properties
 

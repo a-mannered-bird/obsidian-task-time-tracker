@@ -9,6 +9,7 @@ import {
 } from 'core/model/goals'
 import { mergeIntervals } from 'core/model/intervals'
 import { settleSeconds } from 'core/model/clockLine'
+import { formatEstimateLine, sumEstimates } from 'core/model/estimate'
 import {
 	formatNoteLine,
 	joinNoteTexts,
@@ -45,6 +46,7 @@ export type ConsolidateResult = {
  * the first affected line rewritten in place; it keeps its position and its
  * own tags. Ticked when any merged line was. Goal lines come first below it,
  * combined as planGoalMerge says (`ruleOf` gives each metric's rule); then
+ * the estimate, the merged lines' added up (see mergedEstimateLines); then
  * the note, the merged lines' notes joined (see mergedNoteLines); clocks are
  * unioned (see unionClocks) and rewritten below them, oldest first. Clock
  * lines that cannot be read are kept as written. The user's own lines stay
@@ -85,6 +87,7 @@ export function consolidateTasks(
 	const others = affected.filter((task) => task !== survivor)
 	const fieldLines = [
 		...goalLines,
+		...mergedEstimateLines(lines, affected, survivor),
 		...mergedNoteLines(lines, affected, survivor),
 		...settleUnion(merged).map((clock) =>
 			formatClockLine(clock, day, clockIndent)
@@ -178,6 +181,36 @@ function settleUnion(clocks: readonly ClockTimes[]): ClockTimes[] {
 			clocks.slice(0, index).map(({ start }) => start)
 		)
 	)
+}
+
+/**
+ * The estimate lines of the survivor: one task's stay as written; several
+ * add up into one line, so the day's planned total stays the same. Lines
+ * that cannot be read are kept as written after it.
+ */
+function mergedEstimateLines(
+	lines: readonly string[],
+	affected: readonly Task[],
+	survivor: Task
+): string[] {
+	const estimated = affected.filter((task) => task.estimates.length > 0)
+	const [first, ...more] = estimated
+	if (!first) return []
+	if (more.length === 0) {
+		return first.estimates.map(({ lineIndex }) => lines[lineIndex]!)
+	}
+	const all = estimated.flatMap((task) => task.estimates)
+	const total = sumEstimates(all)
+	const { lineIndex } = (survivor.estimates[0] ?? first.estimates[0])!
+	const unreadable = all
+		.filter(({ minutes }) => minutes === null)
+		.map((line) => lines[line.lineIndex]!)
+	return [
+		...(total === null
+			? []
+			: [formatEstimateLine(total, getIndent(lines[lineIndex]!))]),
+		...unreadable,
+	]
 }
 
 /**

@@ -374,6 +374,41 @@ describe('consolidateTasks: notes', () => {
 	})
 })
 
+describe('consolidateTasks: estimates', () => {
+	it('adds up the estimates of merged lines, so the day’s plan stays the same', () => {
+		const content = [
+			'- [ ] Run #sport',
+			'  goal: 1h',
+			'  estimate: 45m',
+			'  clock: 08:00 - 08:30',
+			'- [ ] Jog',
+			'      estimate: 30m',
+			'      estimate: maybe',
+			'      note: Rainy',
+		].join('\n')
+		const result = consolidateTasks(content, NOTE_DAY, ['Jog'], 'Run')
+		expect(result.content.split('\n')).toEqual([
+			'- [ ] Run #sport',
+			'  goal: 1h',
+			'  estimate: 1h15m',
+			'      estimate: maybe',
+			'      note: Rainy',
+			'  clock: 08:00 - 08:30',
+		])
+		// Re-running finds one task line and nothing to add up.
+		expect(
+			consolidateTasks(result.content, NOTE_DAY, ['Jog'], 'Run').changed
+		).toBe(false)
+	})
+
+	it('carries a single estimate over as written', () => {
+		const content = ['- [ ] Run', '- [ ] Jog', '   estimate: 1h'].join('\n')
+		expect(
+			consolidateTasks(content, NOTE_DAY, ['Jog'], 'Run').content.split('\n')
+		).toEqual(['- [ ] Run', '   estimate: 1h'])
+	})
+})
+
 describe('consolidateTasks: the user’s lines', () => {
 	const content = [
 		'- [ ] Jog',

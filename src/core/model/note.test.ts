@@ -450,3 +450,57 @@ describe('TaskNote: seconds', () => {
 		expect(note.toString()).toBe('- [ ] Run\n      clock: 09:00:45 - 09:20')
 	})
 })
+
+describe('TaskNote.setEstimate', () => {
+	it('writes the estimate right below the goal lines, indented like them', () => {
+		const note = new TaskNote(
+			[
+				'- [ ] Run',
+				'  goal: distance /10 km',
+				'  note: Easy pace',
+				'  clock: 08:00 - 08:55',
+			].join('\n'),
+			NOTE_DAY
+		)
+		note.setEstimate(note.findTask('Run')!, 90)
+		expect(note.toString().split('\n')).toEqual([
+			'- [ ] Run',
+			'  goal: distance /10 km',
+			'  estimate: 1h30m',
+			'  note: Easy pace',
+			'  clock: 08:00 - 08:55',
+		])
+	})
+
+	it('replaces every estimate line of the task line, and removes it with null', () => {
+		const note = new TaskNote(
+			[
+				'- [ ] Run',
+				'    clock: 08:00 - 08:55',
+				'    estimate: 1h',
+				'    estimate: later',
+			].join('\n'),
+			NOTE_DAY
+		)
+		note.setEstimate(note.findTask('Run')!, 45)
+		expect(note.toString().split('\n')).toEqual([
+			'- [ ] Run',
+			'    estimate: 45m',
+			'    clock: 08:00 - 08:55',
+		])
+		note.setEstimate(note.findTask('Run')!, null)
+		expect(note.toString().split('\n')).toEqual([
+			'- [ ] Run',
+			'    clock: 08:00 - 08:55',
+		])
+	})
+
+	it('gives a task without other lines an estimate at the default indent', () => {
+		const note = new TaskNote('- [ ] Email', NOTE_DAY)
+		note.setEstimate(note.findTask('Email')!, 30)
+		expect(note.toString().split('\n')).toEqual([
+			'- [ ] Email',
+			'      estimate: 30m',
+		])
+	})
+})
