@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-	consolidateTasks,
-	extractLinesLeft,
-	extractTaskBlocks,
-	unionClocks,
-} from './consolidate'
+import { consolidateTasks, extractTaskBlocks, unionClocks } from './consolidate'
 
 const NOTE_DAY = new Date(2026, 7, 3)
 
@@ -444,21 +439,5 @@ describe('consolidateTasks: the user’s lines', () => {
 			'      clock: 09:00 - 09:00:20',
 			'      clock: 09:00:45 - 09:30',
 		])
-	})
-})
-
-describe('extractLinesLeft', () => {
-	it('shows what deleting the task leaves of its lines', () => {
-		const content = [
-			'- [ ] Run',
-			'      clock: 08:00 - 08:30',
-			'    - new shoes',
-			'- [ ] Email',
-		].join('\n')
-		expect(extractLinesLeft(content, 'Run')).toEqual([
-			'- Run',
-			'    - new shoes',
-		])
-		expect(extractLinesLeft(content, 'Email')).toEqual([])
 	})
 })

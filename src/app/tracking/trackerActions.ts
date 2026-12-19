@@ -1,6 +1,4 @@
 import { type TFile } from 'obsidian'
-import { describeNoteTaskRemoval } from 'core/manage/confirmations'
-import { extractLinesLeft, extractTaskBlocks } from 'core/manage/consolidate'
 import type { DailyLog } from 'core/notes/dailyLogs'
 import { rewriteNote, type RewriteOutcome } from 'core/notes/noteRewrite'
 import { setNoteTaskTags } from 'core/tracking/rowTags'
@@ -31,7 +29,6 @@ import {
 	parseEndTime,
 	parseStartTime,
 } from 'core/tracking/typedTime'
-import { confirmAction } from 'app/kit/ConfirmActionModal'
 import { promptClock } from './SetClockModal'
 import { showNotice } from 'app/kit/notice'
 import { askOnTick } from './noteFieldActions'
@@ -44,7 +41,7 @@ import {
 	finishClockLine,
 	retimeClockLine,
 } from 'app/timeline/timelineEdits'
-import { noteIo, readNoteContent } from 'app/vault/target'
+import { noteIo } from 'app/vault/target'
 import { runTrackingSteps } from './tracking'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
 
@@ -183,27 +180,15 @@ export async function setTaskTags(
 }
 
 /**
- * Remove the task line and its clocks from this note only, after a
- * confirmation showing the lines, with Undo; the vault-wide deletion is in
- * Manage tasks.
+ * Remove the task line and its clocks from this note only, without a
+ * confirmation since the notice offers Undo; the vault-wide deletion, which
+ * has none, is in Manage tasks.
  */
 export async function deleteTaskFromNote(
 	plugin: TaskTimeTracker,
 	file: TFile,
-	taskName: string,
-	clocks: number
+	taskName: string
 ): Promise<void> {
-	const content = await readNoteContent(plugin, file)
-	const confirmed = await confirmAction(plugin.app, {
-		title: `Delete "${taskName}"`,
-		message: [describeNoteTaskRemoval(taskName, clocks)],
-		diff: {
-			before: extractTaskBlocks(content, taskName),
-			after: extractLinesLeft(content, taskName),
-		},
-		confirmText: 'Delete',
-	})
-	if (!confirmed) return
 	const edit = plugin.history.begin()
 	wrote(
 		await rewriteNote(noteIo(plugin, file, edit), (current, day) =>

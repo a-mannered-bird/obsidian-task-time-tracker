@@ -20,7 +20,6 @@ import {
 	formatClockLine,
 	getIndent,
 	goalLineIndexes,
-	linesWithoutTask,
 	parseTaskBlocks,
 	parseTasks,
 	taskBlockEnd,
@@ -308,14 +307,6 @@ export function extractTaskBlocks(content: string, name: string): string[] {
 	return parseTaskBlocks(lines)
 		.filter((task) => task.name === name)
 		.flatMap((task) => lines.slice(task.lineIndex, taskBlockEnd(task)))
-}
-
-/** What deleting the task leaves of those lines (see linesWithoutTask). */
-export function extractLinesLeft(content: string, name: string): string[] {
-	const lines = content.split('\n')
-	return parseTaskBlocks(lines)
-		.filter((task) => task.name === name)
-		.flatMap((task) => linesWithoutTask(lines, task))
 }
 
 function unchanged(content: string): ConsolidateResult {

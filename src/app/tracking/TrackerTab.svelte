@@ -614,7 +614,7 @@
 			case 'show-in-manager':
 				return openTaskManager(plugin, name)
 			case 'delete-task':
-				return void deleteTaskFromNote(plugin, file, name, task.clocks.length)
+				return void deleteTaskFromNote(plugin, file, name)
 		}
 	}
 

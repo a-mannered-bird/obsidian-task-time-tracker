@@ -1120,9 +1120,6 @@ describe('tracker tab', function () {
 		await openTracker()
 
 		await chooseFromRowMenu('Email', 'Delete task and all clocks')
-		const modal = await modalTitled('Delete "Email"')
-		await expect(modal.$('p*=and its 1 clock are removed')).toBeDisplayed()
-		await modal.$('button=Delete').click()
 
 		content = await waitForChange(content)
 		assert.deepStrictEqual(content.trimEnd().split('\n'), ['- [ ] Run'])
