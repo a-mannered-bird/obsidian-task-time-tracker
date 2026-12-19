@@ -343,8 +343,11 @@ describe('goals tab', function () {
 			'      goal: speed /12 km/h',
 		])
 		await openGoals()
-		// Two cards and yesterday's time goal, suggested.
-		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(3)
+		// Two cards, and yesterday's time goal among the suggestions.
+		const run = browser.$('[role="list"][aria-label="Run"]')
+		const suggested = browser.$('[role="list"][aria-label="Suggested goals"]')
+		await expect(run).toHaveChildren(2)
+		await expect(suggested).toHaveChildren(1)
 		await (await goalControl('Actions for Run · speed')).click()
 		const deleteItem = browser.$(
 			'.menu-item-title=Delete goal (this note only)'
@@ -356,9 +359,10 @@ describe('goals tab', function () {
 		assert.deepStrictEqual(goalLines(deleted), ['      goal: distance 8/10 km'])
 		// Yesterday also had the speed goal: deleting it rejects its
 		// suggestion for the day, so only the time goal is still offered.
-		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(2)
+		await expect(run).toHaveChildren(1)
+		await expect(suggested).toHaveChildren(1)
 		await expect(
-			browser.$('[role="listitem"][aria-label="Suggested Run · time"]')
+			suggested.$('[role="listitem"][aria-label="Suggested Run · time"]')
 		).toBeDisplayed()
 
 		await clickNoticeButton(noticeWith('Deleted the goal'), 'Undo')
@@ -366,7 +370,7 @@ describe('goals tab', function () {
 			async () => (await obsidianPage.read(today.path)) === content,
 			{ timeoutMsg: 'the goal did not come back' }
 		)
-		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(3)
+		await expect(run).toHaveChildren(2)
 		await clearDismissals()
 	})
 
@@ -448,23 +452,21 @@ describe('goals tab', function () {
 		])
 		await openGoals()
 
-		// Suggestions sit under their task: Anki's cards alone, and Run's
-		// daily and weekly distances next to its time goal (only they are
-		// missing), the weekly one named by its period.
-		await expect(browser.$('[role="list"][aria-label="Anki"]')).toHaveChildren(
-			1
+		// The suggestions lead the goals, in task order, each naming its task:
+		// Anki's cards, and Run's daily and weekly distances (only they are
+		// missing beside its time goal), the weekly one named by its period.
+		const suggestions = browser.$('[role="list"][aria-label="Suggested goals"]')
+		await expect(suggestions).toHaveChildren(3)
+		await expect(
+			suggestions.$('[role="listitem"]:nth-child(1)')
+		).toHaveAttribute('aria-label', 'Suggested Anki · cards')
+		await expect(
+			suggestions.$('[role="listitem"]:nth-child(2)')
+		).toHaveAttribute('aria-label', 'Suggested Run · distance')
+		await expect(suggestions.$('[role="listitem"]:nth-child(3)')).toHaveText(
+			expect.stringContaining('Run · distance · this week')
 		)
-		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(3)
-		await expect(
-			browser
-				.$('[role="list"][aria-label="Run"]')
-				.$('[role="listitem"][aria-label="Suggested Run · distance"]')
-		).toBeDisplayed()
-		await expect(
-			browser.$(
-				'[role="listitem"][aria-label="Suggested Run · distance (this week)"]'
-			)
-		).toHaveText(expect.stringContaining('distance · this week'))
+		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(1)
 		const suggested = browser.$(
 			'[role="listitem"][aria-label="Suggested Anki · cards"]'
 		)
@@ -485,7 +487,7 @@ describe('goals tab', function () {
 		await expect(browser.$('[role="list"][aria-label="Anki"]')).toHaveChildren(
 			1
 		)
-		await expect(browser.$('[role="list"][aria-label="Run"]')).toHaveChildren(3)
+		await expect(suggestions).toHaveChildren(2)
 	})
 
 	it('rejects, brings back and accepts all suggestions from the toolbar and the commands', async function () {
@@ -498,28 +500,42 @@ describe('goals tab', function () {
 		const content = await writeNote(today.path, ['- [ ] Anki', '- [ ] Run'])
 		await openGoals()
 
-		// The Add goal and Add tag goal buttons, a heading and a list per task,
-		// then the Tags heading and its list.
+		// The Add goal and Add tag goal buttons, the suggestions' heading and
+		// list, then the Tags heading and its list.
 		const goals = browser.$('section[aria-label="Goals"]')
-		await expect(goals).toHaveChildren(7)
+		await expect(goals).toHaveChildren(5)
+		const fold = goals.$('button*=Suggestions')
+		await expect(fold).toHaveText('Suggestions\n2')
+		await expect(fold).toHaveAttribute('aria-expanded', 'true')
+
+		// Folded, the list goes and the heading stays, its count and actions too.
+		await fold.click()
+		await expect(fold).toHaveAttribute('aria-expanded', 'false')
+		await expect(goals).toHaveChildren(4)
+		await fold.click()
+		await expect(fold).toHaveAttribute('aria-expanded', 'true')
+		await expect(goals).toHaveChildren(5)
+
 		const toolbar = browser.$('[role="toolbar"][aria-label="Goal suggestions"]')
 		const accept = toolbar.$('button=Accept all')
 		const reject = toolbar.$('button=Reject all')
 		const reset = toolbar.$('button=Reset')
 		await expect(accept).toBeEnabled()
 		await expect(reject).toBeEnabled()
-		// Nothing rejected yet, nothing to reset: the label and two buttons.
-		await expect(toolbar).toHaveChildren(3)
+		// Nothing rejected yet, nothing to reset: two buttons.
+		await expect(toolbar).toHaveChildren(2)
 
 		// On a touch screen, a tap on an enabled button only acts.
 		await tap(reject)
 		await expect(noticeWith('2 goal suggestions rejected')).toBeDisplayed()
 		await waitForNoTooltip()
-		// Only the two Add cards and the Tags group are left, and the note is
-		// untouched.
-		await expect(goals).toHaveChildren(3)
-		// Nothing left to accept or reject: only the label and Reset remain.
-		await expect(toolbar).toHaveChildren(2)
+		// The suggestions' list is gone, its heading left for Reset, and the
+		// note is untouched.
+		await expect(goals).toHaveChildren(4)
+		await expect(fold).toHaveText('Suggestions\n0')
+		await expect(fold).toBeDisabled()
+		// Nothing left to accept or reject: only Reset remains.
+		await expect(toolbar).toHaveChildren(1)
 		await expect(reset).toBeEnabled()
 		await reset.moveTo()
 		await expect(browser.$('.tooltip')).toHaveText(
@@ -532,9 +548,9 @@ describe('goals tab', function () {
 			'obsidian-task-time-tracker:reset-goal-suggestions'
 		)
 		await expect(noticeWith('2 goal suggestions brought back')).toBeDisplayed()
-		await expect(goals).toHaveChildren(7)
+		await expect(goals).toHaveChildren(5)
 		await expect(accept).toBeEnabled()
-		await expect(toolbar).toHaveChildren(3)
+		await expect(toolbar).toHaveChildren(2)
 
 		await browser.executeObsidianCommand(
 			'obsidian-task-time-tracker:accept-goal-suggestions'
@@ -647,34 +663,37 @@ describe('goals tab', function () {
 		const toolbar = browser.$('[role="toolbar"][aria-label="Goal suggestions"]')
 		const accept = toolbar.$('button=Accept all')
 		await expect(filter).toHaveValue('')
-		// The two Add cards, then a heading and a list for Run, Read, Swim and
-		// Tags.
+		// The two Add cards, the suggestions (Swim's laps and Read's
+		// chapters), then a heading and a list for Run, Read and Tags.
 		await expect(goals).toHaveChildren(9)
+		await expect(list('Suggested goals')).toHaveChildren(2)
 
-		// A task: its goals alone, without the empty Tags group.
+		// A task: its goals and suggestions alone, without the empty Tags group.
 		await filter.setValue('read')
-		await expect(goals).toHaveChildren(3)
-		await expect(list('Read')).toHaveChildren(2)
+		await expect(goals).toHaveChildren(5)
+		await expect(list('Suggested goals')).toHaveChildren(1)
+		await expect(list('Read')).toHaveChildren(1)
 
 		// A tag: the goals and suggestions of its tasks, and its own.
 		await filter.setValue('#sport')
 		await expect(goals).toHaveChildren(7)
+		await expect(list('Suggested goals')).toHaveChildren(1)
 		await expect(list('Run')).toHaveChildren(2)
-		await expect(list('Swim')).toHaveChildren(1)
 		await expect(list('Tags')).toHaveChildren(1)
 
-		// A period, narrowed by a task.
+		// A period, narrowed by a task: no suggestion left, only their heading,
+		// whose actions still act on all of them.
 		await filter.setValue('run week')
-		await expect(goals).toHaveChildren(3)
+		await expect(goals).toHaveChildren(4)
 		await expect(list('Run')).toHaveChildren(1)
 		await expect(card('Run · distance (this week)')).toBeDisplayed()
 		await filter.setValue('nothing like it')
-		await expect(goals).toHaveChildren(2)
+		await expect(goals).toHaveChildren(3)
 		await expect(goals.$('p')).toHaveText('No goal matches the filter.')
 
 		// Accept all adds every suggestion, Read's included, though hidden.
 		await filter.setValue('laps')
-		await expect(list('Swim')).toHaveChildren(1)
+		await expect(list('Suggested goals')).toHaveChildren(1)
 		await accept.click()
 		const added = await waitForChange(content)
 		assert.deepStrictEqual(goalLines(added), [

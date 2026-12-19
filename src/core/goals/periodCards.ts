@@ -133,15 +133,15 @@ function roundLike(value: number, card: GoalCard): number {
 
 /**
  * A suggestion's title with its period, as the card it becomes will have
- * it (see periodTitle): `distance · this week`.
+ * it (see periodTitle): `Run · distance · this week`. The suggestions are
+ * never grouped, so a day's goal alone goes without.
  */
 export function suggestionTitle(
 	label: string,
 	period: GoalPeriod,
-	name: string,
-	grouped: boolean
+	name: string
 ): string {
-	return period === 'day' || grouped ? label : `${label} · ${name}`
+	return period === 'day' ? label : `${label} · ${name}`
 }
 
 /**

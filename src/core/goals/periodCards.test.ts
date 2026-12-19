@@ -199,14 +199,11 @@ describe('period card wording', () => {
 			date: today,
 		})[0]!
 
-	it("names a suggestion's period as its card will, unless grouped by period", () => {
-		expect(suggestionTitle('distance', 'week', 'this week', false)).toBe(
+	it("names a suggestion's period as its card will, but a day's", () => {
+		expect(suggestionTitle('distance', 'week', 'this week')).toBe(
 			'distance · this week'
 		)
-		expect(suggestionTitle('distance', 'week', 'this week', true)).toBe(
-			'distance'
-		)
-		expect(suggestionTitle('distance', 'day', 'today', false)).toBe('distance')
+		expect(suggestionTitle('distance', 'day', 'today')).toBe('distance')
 	})
 
 	it('names the period in the title, a yes/no goal counting its days', () => {

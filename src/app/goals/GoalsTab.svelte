@@ -463,15 +463,8 @@
 	)
 	const placed = $derived(
 		placeTagGoals(
-			groupGoalCards(
-				log?.tasks ?? [],
-				shown.cards,
-				shown.suggestions,
-				grouping,
-				periodLabel
-			),
+			groupGoalCards(log?.tasks ?? [], shown.cards, grouping, periodLabel),
 			shown.tagCards,
-			shown.suggestions.filter((s) => s.tag !== null),
 			grouping,
 			periodLabel
 		)
@@ -480,11 +473,9 @@
 	const tagGroup = $derived(placed.tagGroup)
 	/** By period, tag goals join their period's group. */
 	const showsTagGroup = $derived(
-		grouping !== 'period' &&
-			(!filtering ||
-				tagGroup.cards.length > 0 ||
-				tagGroup.suggestions.length > 0)
+		grouping !== 'period' && (!filtering || tagGroup.cards.length > 0)
 	)
+	let suggestionsOpen = $state(true)
 
 	/** The metric alone under its task's heading, else with the task. */
 	function cardLabel(item: { title: string; goal: GoalCard['goal'] }) {
@@ -824,50 +815,6 @@
 		{/if}
 	</div>
 	<div class="goals-header">
-		{#if log && (suggestions.length || daySuggestions.rejected.length)}
-			{@const date = log.date}
-			<div class="goals-toolbar" role="toolbar" aria-label="Goal suggestions">
-				<span class="toolbar-label">Suggestions:</span>
-				{#if suggestions.length}
-					<button
-						class="mod-cta"
-						use:instantTooltip={() => [
-							"Add every suggested goal to this day's note, targets only",
-							controlHint(plugin, 'acceptSuggestions'),
-						]}
-						onclick={() => addSuggestions(suggestions)}
-					>
-						Accept all
-					</button>
-					<button
-						use:instantTooltip={() => [
-							'Hide every suggestion for this day; Reset brings them back',
-							controlHint(plugin, 'rejectSuggestions'),
-						]}
-						onclick={() =>
-							void rejectGoalSuggestions(plugin, date, suggestions)}
-					>
-						Reject all
-					</button>
-				{/if}
-				{#if daySuggestions.rejected.length}
-					<button
-						use:instantTooltip={() => [
-							'Bring back the suggestions rejected for this day',
-							controlHint(plugin, 'resetSuggestions'),
-						]}
-						onclick={() =>
-							void resetGoalSuggestions(
-								plugin,
-								date,
-								daySuggestions.rejected.length
-							)}
-					>
-						Reset
-					</button>
-				{/if}
-			</div>
-		{/if}
 		<div class="list-controls">
 			<div
 				class="filter"
@@ -916,6 +863,79 @@
 			</button>
 		</div>
 
+		{#if log && (suggestions.length || daySuggestions.rejected.length)}
+			{@const date = log.date}
+			<div class="suggestions-header">
+				<h3 class="group-title">
+					<button
+						class="suggestions-fold"
+						aria-expanded={suggestionsOpen}
+						disabled={!suggestions.length}
+						onclick={() => (suggestionsOpen = !suggestionsOpen)}
+					>
+						<span
+							class="fold-icon"
+							class:is-folded={!suggestionsOpen}
+							use:icon={'chevron-down'}
+						></span>
+						Suggestions
+						<span class="suggestions-count">{suggestions.length}</span>
+					</button>
+				</h3>
+				<div
+					class="suggestions-actions"
+					role="toolbar"
+					aria-label="Goal suggestions"
+				>
+					{#if suggestions.length}
+						<button
+							use:instantTooltip={() => [
+								"Add every suggested goal to this day's note, targets only",
+								controlHint(plugin, 'acceptSuggestions'),
+							]}
+							onclick={() => addSuggestions(suggestions)}
+						>
+							<span class="action-icon" use:icon={'check-check'}></span>Accept
+							all
+						</button>
+						<button
+							use:instantTooltip={() => [
+								'Hide every suggestion for this day; Reset brings them back',
+								controlHint(plugin, 'rejectSuggestions'),
+							]}
+							onclick={() =>
+								void rejectGoalSuggestions(plugin, date, suggestions)}
+						>
+							<span class="action-icon" use:icon={'x'}></span>Reject all
+						</button>
+					{/if}
+					{#if daySuggestions.rejected.length}
+						<button
+							use:instantTooltip={() => [
+								'Bring back the suggestions rejected for this day',
+								controlHint(plugin, 'resetSuggestions'),
+							]}
+							onclick={() =>
+								void resetGoalSuggestions(
+									plugin,
+									date,
+									daySuggestions.rejected.length
+								)}
+						>
+							<span class="action-icon" use:icon={'rotate-ccw'}></span>Reset
+						</button>
+					{/if}
+				</div>
+			</div>
+			{#if suggestionsOpen && shown.suggestions.length}
+				<div class="card-list" role="list" aria-label="Suggested goals">
+					{#each shown.suggestions as suggestion (suggestion.id)}
+						{@render suggestionCard(suggestion)}
+					{/each}
+				</div>
+			{/if}
+		{/if}
+
 		{#if noMatch}
 			<p class="no-match">No goal matches the filter.</p>
 		{/if}
@@ -936,9 +956,6 @@
 				{#each group.cards as card (card.id)}
 					{@render goalCard(card)}
 				{/each}
-				{#each group.suggestions as suggestion (suggestion.id)}
-					{@render suggestionCard(suggestion)}
-				{/each}
 			</div>
 		{/each}
 
@@ -947,9 +964,6 @@
 			<div class="card-list" role="list" aria-label={tagGroup.label}>
 				{#each tagGroup.cards as card (card.id)}
 					{@render goalCard(card)}
-				{/each}
-				{#each tagGroup.suggestions as suggestion (suggestion.id)}
-					{@render suggestionCard(suggestion)}
 				{/each}
 			</div>
 		{/if}
@@ -1328,12 +1342,7 @@
 			onclick={() => addSuggestions([suggestion])}
 		></button>
 		<span class="title"
-			>{suggestionTitle(
-				suggestion.tag ?? cardLabel(suggestion),
-				suggestion.goal.period,
-				period,
-				grouping === 'period'
-			)}</span
+			>{suggestionTitle(suggestion.title, suggestion.goal.period, period)}</span
 		>
 		<span class="suggested-target">
 			{describeSuggestedTarget(suggestion.goal)}
@@ -1399,21 +1408,80 @@
 		position: absolute;
 	}
 
-	.goals-toolbar {
+	/* The suggestions lead the goals, folded away with their heading. */
+	.suggestions-header {
+		grid-column: 1 / -1;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--size-4-2);
+		gap: var(--size-4-1) var(--size-4-2);
+		margin-top: var(--size-4-2);
 	}
 
-	.goals-toolbar button:enabled {
+	.suggestions-header .group-title {
+		margin: 0;
+	}
+
+	.goals-tab .suggestions-fold {
+		display: flex;
+		align-items: center;
+		gap: var(--size-4-1);
+		height: auto;
+		padding: 0;
+		background: none;
+		box-shadow: none;
+		color: inherit;
+		font: inherit;
+	}
+
+	.suggestions-fold:enabled {
 		cursor: pointer;
 	}
 
-	.toolbar-label {
+	.fold-icon {
+		display: flex;
+		--icon-size: 14px;
+		transition: transform 150ms ease;
+	}
+
+	.fold-icon.is-folded {
+		transform: rotate(-90deg);
+	}
+
+	.suggestions-count {
+		padding: 0 var(--size-4-1);
+		border-radius: var(--radius-s);
+		background: var(--background-modifier-hover);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.suggestions-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--size-4-1);
+		margin-inline-start: auto;
+	}
+
+	/* Quiet, like the heading they act on: not the size of Add goal. */
+	.goals-tab .suggestions-actions button {
+		gap: var(--size-2-2);
+		height: auto;
+		padding: var(--size-2-1) var(--size-4-2);
+		background: none;
+		box-shadow: none;
 		color: var(--text-muted);
-		font-size: var(--font-ui-small);
-		margin-inline-end: var(--size-4-1);
+		font-size: var(--font-ui-smaller);
+		cursor: pointer;
+	}
+
+	.goals-tab .suggestions-actions button:hover {
+		background: var(--background-modifier-hover);
+		color: var(--text-normal);
+	}
+
+	.action-icon {
+		display: flex;
+		--icon-size: 12px;
 	}
 
 	/* One column in the sidebar, more in a wide pane. */

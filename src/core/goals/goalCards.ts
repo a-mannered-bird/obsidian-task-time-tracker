@@ -533,31 +533,25 @@ export type GoalCardGroup = {
 	/** The task name, the tag, or null when not grouped. */
 	label: string | null
 	cards: GoalCard[]
-	suggestions: GoalSuggestion[]
 }
 
 /**
- * The cards and suggestions in task order (note order of `tasks`), each
- * task's suggestions after its group's cards: in one group (`none`), under
- * their task, or under their task's first tag, groups in order of first
- * appearance; or under their period, named by `periodLabel`, shortest
- * first. A group with neither cards nor suggestions is left out, and so are
- * the suggested tag goals, which placeTagGoals adds.
+ * The cards in task order (note order of `tasks`): in one group (`none`),
+ * under their task, or under their task's first tag, groups in order of
+ * first appearance; or under their period, named by `periodLabel`, shortest
+ * first. An empty group is left out.
  */
 export function groupGoalCards(
 	tasks: Task[],
 	cards: GoalCard[],
-	suggestions: GoalSuggestion[],
 	grouping: GoalGrouping,
 	periodLabel: (period: GoalPeriod) => string
 ): GoalCardGroup[] {
-	const taskSuggestions = suggestions.filter((s) => s.tag === null)
 	if (grouping === 'period') {
 		return GOAL_PERIODS.map((period) => ({
 			label: periodLabel(period),
 			cards: cards.filter((card) => card.goal.period === period),
-			suggestions: taskSuggestions.filter((s) => s.goal.period === period),
-		})).filter((group) => group.cards.length || group.suggestions.length)
+		})).filter((group) => group.cards.length)
 	}
 	const names = [...new Set(tasks.map((task) => task.name))]
 	const labelOf = (name: string): string | null => {
@@ -569,16 +563,11 @@ export function groupGoalCards(
 	const groups = new Map<string | null, GoalCardGroup>()
 	for (const name of names) {
 		const label = labelOf(name)
-		const group = groups.get(label) ?? { label, cards: [], suggestions: [] }
+		const group = groups.get(label) ?? { label, cards: [] }
 		group.cards.push(...cards.filter((card) => card.key.taskName === name))
-		group.suggestions.push(
-			...taskSuggestions.filter((s) => s.key.taskName === name)
-		)
 		groups.set(label, group)
 	}
-	return [...groups.values()].filter(
-		(group) => group.cards.length || group.suggestions.length
-	)
+	return [...groups.values()].filter((group) => group.cards.length)
 }
 
 export const TAG_GOALS_GROUP = 'Tags'
@@ -592,7 +581,6 @@ export const OTHER_TAG_GOALS_GROUP = 'Other tags'
 export function placeTagGoals(
 	groups: GoalCardGroup[],
 	tagCards: GoalCard[],
-	tagSuggestions: GoalSuggestion[],
 	grouping: GoalGrouping,
 	periodLabel: (period: GoalPeriod) => string
 ): { groups: GoalCardGroup[]; tagGroup: GoalCardGroup } {
@@ -606,28 +594,15 @@ export function placeTagGoals(
 					...(group?.cards ?? []),
 					...tagCards.filter((card) => card.goal.period === period),
 				],
-				suggestions: [
-					...(group?.suggestions ?? []),
-					...tagSuggestions.filter((s) => s.goal.period === period),
-				],
 			}
 		}
 		return {
-			groups: GOAL_PERIODS.map(ofPeriod).filter(
-				(group) => group.cards.length || group.suggestions.length
-			),
-			tagGroup: { label: TAG_GOALS_GROUP, cards: [], suggestions: [] },
+			groups: GOAL_PERIODS.map(ofPeriod).filter((group) => group.cards.length),
+			tagGroup: { label: TAG_GOALS_GROUP, cards: [] },
 		}
 	}
 	if (grouping !== 'tag') {
-		return {
-			groups,
-			tagGroup: {
-				label: TAG_GOALS_GROUP,
-				cards: tagCards,
-				suggestions: tagSuggestions,
-			},
-		}
+		return { groups, tagGroup: { label: TAG_GOALS_GROUP, cards: tagCards } }
 	}
 	const labels = new Set(groups.map((group) => group.label))
 	return {
@@ -637,15 +612,10 @@ export function placeTagGoals(
 				...tagCards.filter((card) => card.tag === group.label),
 				...group.cards,
 			],
-			suggestions: [
-				...tagSuggestions.filter((s) => s.tag === group.label),
-				...group.suggestions,
-			],
 		})),
 		tagGroup: {
 			label: OTHER_TAG_GOALS_GROUP,
 			cards: tagCards.filter((card) => !labels.has(card.tag)),
-			suggestions: tagSuggestions.filter((s) => !labels.has(s.tag)),
 		},
 	}
 }
