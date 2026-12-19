@@ -999,6 +999,9 @@
 		onfocusout={(event) => unhighlight(event, card.id)}
 		onanimationend={(event) => endPulse(event, card.id)}
 		oncontextmenu={(event) => {
+			// A touch held a moment on a field is a long press: it belongs to
+			// the field (text selection), not to the row's menu.
+			if (event.target instanceof HTMLInputElement) return
 			event.preventDefault()
 			openMenu(event, card)
 		}}
