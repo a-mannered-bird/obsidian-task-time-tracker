@@ -4,6 +4,7 @@ import type {
 	FinishedClockTimes,
 } from 'core/model/types/tasks'
 import type { GoalLine, NamedGoal } from 'core/model/types/goals'
+import { median } from 'core/model/aggregate'
 import { goalUnit } from 'core/model/goals'
 import { isReversed } from 'core/model/intervals'
 import { isRunning } from 'core/model/note'
@@ -692,14 +693,6 @@ function longSessions(
 				session.minutes >= LONG_SESSION_MINUTES || session.minutes > usual
 		)
 		.map((session) => ({ kind: 'long-session', name, ...session }))
-}
-
-function median(values: number[]): number {
-	const sorted = [...values].sort((a, b) => a - b)
-	const middle = Math.floor(sorted.length / 2)
-	return sorted.length % 2
-		? sorted[middle]!
-		: (sorted[middle - 1]! + sorted[middle]!) / 2
 }
 
 // ----- tag drift -----

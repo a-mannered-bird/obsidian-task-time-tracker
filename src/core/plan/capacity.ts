@@ -1,0 +1,110 @@
+import { median } from 'core/model/aggregate'
+import { getMinutesBetween } from 'core/model/time'
+
+/** Start and end of day when neither the note nor its weekday's history says. */
+export const DEFAULT_DAY_START = 9 * 60
+export const DEFAULT_DAY_END = 18 * 60
+
+/** How many earlier notes of the same weekday the plan learns from. */
+export const WEEKDAY_HISTORY = 8
+
+/** What the plan reads of an earlier note to suggest a start or end of day. */
+export type BoundsDay = {
+	date: Date
+	dayStart: Date | null
+	dayEnd: Date | null
+}
+
+/** The notes before `day` falling on its weekday, latest first. */
+export function sameWeekdayBefore<T extends { date: Date }>(
+	days: readonly T[],
+	day: Date
+): T[] {
+	return days
+		.filter(
+			(other) =>
+				other.date.getDay() === day.getDay() &&
+				other.date.valueOf() < day.valueOf()
+		)
+		.sort((a, b) => b.date.valueOf() - a.date.valueOf())
+}
+
+/**
+ * The usual start or end of day, in minutes after the note's midnight (an
+ * end past midnight is over 24h): the median of the latest notes that hold
+ * one, a long day moving it less than an average would. Null without any.
+ * `history` is latest first (see sameWeekdayBefore).
+ */
+export function usualBound(
+	history: readonly BoundsDay[],
+	mark: 'start' | 'end'
+): number | null {
+	const values = history
+		.flatMap((day) => {
+			const at = mark === 'start' ? day.dayStart : day.dayEnd
+			return at ? [getMinutesBetween(day.date, at)] : []
+		})
+		.slice(0, WEEKDAY_HISTORY)
+	return values.length === 0 ? null : Math.round(median(values))
+}
+
+/**
+ * A start or end of day, in minutes after the note's midnight:
+ * - `note`: written in the note;
+ * - `usual`: the weekday's median (see usualBound), or the default without
+ *   history;
+ * - `override`: set in the Plan tab for this day only, never written.
+ */
+export type DayBound = {
+	minutes: number
+	source: 'note' | 'usual' | 'override'
+}
+
+export type DayCapacity = {
+	start: DayBound
+	end: DayBound
+	/** Minutes from the start to the end of day. */
+	capacity: number
+	/** Minutes of the capacity behind `now`. */
+	gone: number
+	/** Minutes of the capacity still ahead. */
+	left: number
+}
+
+/**
+ * The time the day has, from its start and end, and how much of it is gone
+ * at `now`. An end of day set in the tab replaces the note's or the usual
+ * one; an end before the start leaves no capacity.
+ */
+export function dayCapacity(input: {
+	day: Date
+	dayStart: Date | null
+	dayEnd: Date | null
+	history: readonly BoundsDay[]
+	endOverride: number | null
+	now: Date
+}): DayCapacity {
+	const { day, history, now } = input
+	const start: DayBound = input.dayStart
+		? { minutes: getMinutesBetween(day, input.dayStart), source: 'note' }
+		: {
+				minutes: usualBound(history, 'start') ?? DEFAULT_DAY_START,
+				source: 'usual',
+			}
+	const end: DayBound =
+		input.endOverride !== null
+			? { minutes: input.endOverride, source: 'override' }
+			: input.dayEnd
+				? { minutes: getMinutesBetween(day, input.dayEnd), source: 'note' }
+				: {
+						minutes: usualBound(history, 'end') ?? DEFAULT_DAY_END,
+						source: 'usual',
+					}
+	const capacity = Math.max(0, end.minutes - start.minutes)
+	const gone = clamp(getMinutesBetween(day, now) - start.minutes, 0, capacity)
+	return { start, end, capacity, gone, left: capacity - gone }
+}
+
+function clamp(value: number, min: number, max: number): number {
+	return Math.min(max, Math.max(min, value))
+}

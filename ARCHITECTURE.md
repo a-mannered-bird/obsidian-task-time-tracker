@@ -17,6 +17,7 @@ Each stack is read bottom up: a folder imports only the folders below it, never 
 | `history`  | Undo / redo: the history of edits and its line patches.                                                                                                                                                                                                                                                                     |
 | `tracking` | Clocks: the toggle engine (start, stop, switch, interruption), tracking runs, the tracker tab's layout, the timeline, start / end of day, overnight clocks, hand-off notices, shortcuts.                                                                                                                                    |
 | `manage`   | Vault-wide operations: rename / merge (`consolidate`), delete, retag, the task, tag and metric managers, bulk edits, the managers' search filter (`goalQuery`), settings migration, confirmations, and what the screen of a vault-wide run shows (progress, hourglass, tips).                                               |
+| `plan`     | The Plan tab: the day's capacity (start and end of day, the weekday's usual ones), the time spent as wall-clock time, each task's alone share, estimates and their costs.                                                                                                                                                   |
 | `index`    | `VaultTaskIndex` (lazy vault-wide aggregates) and issue detection.                                                                                                                                                                                                                                                          |
 | `stats`    | The `task-stats` block and stats views: ranges, tables, overlap, progression, goal stats.                                                                                                                                                                                                                                   |
 | `goals`    | Goal cards, goal crossings (alerts), goal edits and goal styles.                                                                                                                                                                                                                                                            |
@@ -36,6 +37,7 @@ subgraph src["src"]
     src_core_manage["manage"]
     src_core_model["model"]
     src_core_notes["notes"]
+    src_core_plan["plan"]
     src_core_stats["stats"]
     src_core_tracking["tracking"]
   end
@@ -52,6 +54,8 @@ src_core_manage-->src_core_model
 src_core_manage-->src_core_goals
 src_core_manage-->src_core_index
 src_core_notes-->src_core_model
+src_core_plan-->src_core_model
+src_core_plan-->src_core_goals
 src_core_stats-->src_core_goals
 src_core_stats-->src_core_model
 src_core_stats-->src_core_notes

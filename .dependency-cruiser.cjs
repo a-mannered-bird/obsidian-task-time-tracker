@@ -10,6 +10,7 @@ const CORE_STACK = [
 	'goals',
 	'stats',
 	'index',
+	'plan',
 	'manage',
 	'tracking',
 	'history',

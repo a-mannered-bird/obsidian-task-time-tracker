@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest'
+import { dayCapacity, sameWeekdayBefore, usualBound } from './capacity'
+
+// Thursday 17 December 2026.
+const DAY = new Date(2026, 11, 17)
+const at = (day: number, hours: number, minutes = 0) =>
+	new Date(2026, 11, day, hours, minutes)
+
+const thursdays = [
+	{ date: new Date(2026, 11, 10), dayStart: at(10, 8, 30), dayEnd: at(10, 18) },
+	{ date: new Date(2026, 11, 3), dayStart: at(3, 9), dayEnd: null },
+	{
+		date: new Date(2026, 10, 26),
+		dayStart: null,
+		dayEnd: new Date(2026, 10, 27, 0, 30),
+	},
+	{
+		date: new Date(2026, 10, 19),
+		dayStart: new Date(2026, 10, 19, 7),
+		dayEnd: new Date(2026, 10, 19, 17),
+	},
+]
+
+describe('sameWeekdayBefore', () => {
+	it('keeps the earlier notes of the same weekday, latest first', () => {
+		const days = [
+			{ date: new Date(2026, 10, 19) },
+			{ date: new Date(2026, 11, 16) },
+			{ date: new Date(2026, 11, 10) },
+			{ date: DAY },
+		]
+		expect(sameWeekdayBefore(days, DAY).map(({ date }) => date)).toEqual([
+			new Date(2026, 11, 10),
+			new Date(2026, 10, 19),
+		])
+	})
+})
+
+describe('usualBound', () => {
+	it('is the median of the notes that hold one', () => {
+		// Starts 08:30, 09:00, 07:00: the median is 08:30.
+		expect(usualBound(thursdays, 'start')).toBe(8 * 60 + 30)
+	})
+
+	it('counts an end past midnight after 24h', () => {
+		// Ends 18:00, 00:30 the next day, 17:00: the median is 18:00, the late
+		// night weighing no more than any other.
+		expect(usualBound(thursdays, 'end')).toBe(18 * 60)
+		expect(usualBound(thursdays.slice(2, 3), 'end')).toBe(24 * 60 + 30)
+	})
+
+	it('is null without history', () => {
+		expect(usualBound([], 'start')).toBeNull()
+	})
+})
+
+describe('dayCapacity', () => {
+	const base = {
+		day: DAY,
+		dayStart: null,
+		dayEnd: null,
+		history: thursdays,
+		endOverride: null,
+		now: at(17, 14, 30),
+	}
+
+	it('takes the start and end from the note when set', () => {
+		expect(
+			dayCapacity({ ...base, dayStart: at(17, 9), dayEnd: at(17, 17) })
+		).toEqual({
+			start: { minutes: 540, source: 'note' },
+			end: { minutes: 1020, source: 'note' },
+			capacity: 480,
+			gone: 330,
+			left: 150,
+		})
+	})
+
+	it('suggests the usual ones of the weekday, else 09:00 to 18:00', () => {
+		const usual = dayCapacity(base)
+		expect([usual.start, usual.end]).toEqual([
+			{ minutes: 510, source: 'usual' },
+			{ minutes: 1080, source: 'usual' },
+		])
+		const blank = dayCapacity({ ...base, history: [] })
+		expect([blank.start.minutes, blank.end.minutes]).toEqual([540, 1080])
+	})
+
+	it('lets an override of the end replace the note’s', () => {
+		const result = dayCapacity({
+			...base,
+			dayStart: at(17, 9),
+			dayEnd: at(17, 17),
+			endOverride: 19 * 60,
+		})
+		expect(result.end).toEqual({ minutes: 1140, source: 'override' })
+		expect(result.left).toBe(270)
+	})
+
+	it('has nothing gone before the start and nothing left after the end', () => {
+		const early = dayCapacity({ ...base, dayStart: at(17, 9), now: at(17, 7) })
+		expect([early.gone, early.left]).toEqual([0, 540])
+		const late = dayCapacity({ ...base, dayStart: at(17, 9), now: at(17, 23) })
+		expect([late.gone, late.left]).toEqual([540, 0])
+	})
+})

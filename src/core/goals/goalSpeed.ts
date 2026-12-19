@@ -39,7 +39,7 @@ export type ContextMinutes = { context: SpeedContext; minutes: number }
  * on one line or several, count once; a running clock counts up to `now`.
  */
 export function taskContexts(
-	tasks: Task[],
+	tasks: readonly Task[],
 	name: string,
 	now: Date
 ): ContextMinutes[] {
