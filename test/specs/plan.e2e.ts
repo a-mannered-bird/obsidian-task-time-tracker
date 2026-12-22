@@ -185,7 +185,7 @@ describe('Plan tab', function () {
 			].join('\n')
 		)
 		const zoomIn = browser.$('button[aria-label="Zoom in"]')
-		await expect(browser.$('.plan-end')).toBeDisplayed()
+		await expect(browser.$('.plan-range')).toBeDisplayed()
 		for (let press = 0; press < 40 && (await zoomIn.isEnabled()); press++) {
 			await zoomIn.click()
 		}
@@ -199,6 +199,44 @@ describe('Plan tab', function () {
 			await name.getElement()
 		)
 		await expect(name).toBeDisplayedInViewport()
+	})
+
+	it('keeps its header on one row in a sidebar of the default width', async function () {
+		const assertOneRow = async () => {
+			const middles = await browser.execute(() =>
+				['.plan-bounds', '.plan-left', '.plan-zoom'].map((part) => {
+					const rect = document
+						.querySelector(`.plan-header ${part}`)!
+						.getBoundingClientRect()
+					return rect.top + rect.height / 2
+				})
+			)
+			assert.ok(
+				Math.max(...middles) - Math.min(...middles) <= 1,
+				`the parts are centered at ${middles.join(', ')}`
+			)
+		}
+		await assertOneRow()
+		// A moved end of day adds its Reset.
+		await browser.$('button[aria-label="End the day 15 minutes later"]').click()
+		const reset = browser.$('button[aria-label="Reset the end of day"]')
+		await expect(reset).toBeDisplayed()
+		await assertOneRow()
+		await reset.click()
+		await expect(browser.$('.plan-left')).toHaveText(
+			expect.stringContaining('left')
+		)
+	})
+
+	it('fits the whole day again after zooming', async function () {
+		const hourglass = browser.$('.hourglass')
+		const fitted = await hourglass.getSize('height')
+		const zoomIn = browser.$('button[aria-label="Zoom in"]')
+		await zoomIn.click()
+		await zoomIn.click()
+		assert.ok((await hourglass.getSize('height')) > fitted)
+		await browser.$('button[aria-label="Fit the day"]').click()
+		await expect(hourglass).toHaveHeight(fitted)
 	})
 
 	it('zooms with a two-finger pinch, around the fingers', async function () {
@@ -244,7 +282,11 @@ describe('Plan tab', function () {
 			finger(from.left + 5 + spread, spread),
 		])
 
-		await expect(browser.$('.plan-zoom').$('span=200%')).toBeDisplayed()
+		await browser.waitUntil(
+			async () =>
+				Math.abs((await hourglass.getSize('height')) - 136 - 4 * bulb) <= 2,
+			{ timeoutMsg: 'the bulbs did not double' }
+		)
 		const large = hourglass.$('div=Read papers')
 		await expect(large).toBeDisplayed()
 		// The layer stayed under the fingers, whatever its new text's place.
@@ -436,12 +478,15 @@ describe('Plan tab', function () {
 			expect.stringMatching(/^(3h 00m|2h 59m) left/)
 		)
 		await browser.$('button[aria-label="End the day 15 minutes later"]').click()
-		await expect(left).toHaveText(expect.stringMatching(/^3h 1[45]m left/))
-		await expect(browser.$('.plan-source')).toHaveText('adjusted for today')
+		await expect(left).toHaveText(expect.stringMatching(/^3h 1[45]m/))
 		assert.strictEqual(await obsidianPage.read(today.path), written)
 
-		await browser.$('.plan-header').$('button=Reset').click()
-		await expect(browser.$('.plan-source')).toHaveText('end of day')
+		const reset = browser.$('button[aria-label="Reset the end of day"]')
+		await expect(reset).toBeDisplayed()
+		await reset.click()
+		await expect(left).toHaveText(
+			expect.stringMatching(/^(3h 00m|2h 5[89]m) left/)
+		)
 	})
 
 	it('reviews a day that is over', async function () {

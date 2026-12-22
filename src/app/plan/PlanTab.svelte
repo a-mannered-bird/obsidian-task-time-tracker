@@ -22,11 +22,7 @@
 		snapEstimate,
 		withEstimate,
 	} from 'core/plan/hourglass'
-	import {
-		describeEndSource,
-		describeSuggestion,
-		describeUsualTime,
-	} from 'core/plan/planText'
+	import { describeSuggestion, describeUsualTime } from 'core/plan/planText'
 	import { sameWeekdayBefore } from 'core/plan/capacity'
 	import { typedEstimate } from 'core/plan/estimateField'
 	import { usualTime } from 'core/plan/usual'
@@ -375,7 +371,11 @@
 	{:else}
 		<header class="plan-header">
 			<div class="plan-bounds">
-				<span>{formatClockMinutes(plan.capacity.start.minutes)} to</span>
+				<span class="plan-range"
+					>{formatClockMinutes(plan.capacity.start.minutes)}–<strong
+						>{formatClockMinutes(plan.capacity.end.minutes)}</strong
+					></span
+				>
 				{#if !past}
 					<button
 						type="button"
@@ -383,11 +383,6 @@
 						aria-label="End the day 15 minutes earlier"
 						onclick={() => moveEnd(-15)}>−</button
 					>
-				{/if}
-				<span class="plan-end"
-					>{formatClockMinutes(plan.capacity.end.minutes)}</span
-				>
-				{#if !past}
 					<button
 						type="button"
 						class="plan-step"
@@ -395,13 +390,13 @@
 						onclick={() => moveEnd(15)}>+</button
 					>
 				{/if}
-				<span class="plan-source">
-					{describeEndSource(plan.capacity.end.source, weekday)}
-				</span>
 				{#if plan.capacity.end.source === 'override'}
-					<button type="button" class="plan-link" onclick={resetEnd}
-						>Reset</button
-					>
+					<button
+						class="clickable-icon plan-reset"
+						aria-label="Reset the end of day"
+						use:icon={'rotate-ccw'}
+						onclick={resetEnd}
+					></button>
 				{/if}
 			</div>
 			<div class="plan-left">
@@ -411,26 +406,32 @@
 					</span>
 				{:else}
 					<span>
-						<strong>{formatHoursMinutes(plan.capacity.left)}</strong> left
+						<strong>{formatHoursMinutes(plan.capacity.left)}</strong>
+						<span class="plan-left-word">left</span>
 					</span>
 				{/if}
-				<div class="plan-zoom">
-					<button
-						type="button"
-						aria-label="Zoom out"
-						disabled={shownZoom <= MIN_ZOOM}
-						onclick={() => setZoom(shownZoom / ZOOM_STEP)}
-						use:icon={'zoom-out'}
-					></button>
-					<span>{Math.round(shownZoom * 100)}%</span>
-					<button
-						type="button"
-						aria-label="Zoom in"
-						disabled={shownZoom >= zoomLimit}
-						onclick={() => setZoom(shownZoom * ZOOM_STEP)}
-						use:icon={'zoom-in'}
-					></button>
-				</div>
+			</div>
+			<div class="plan-zoom">
+				<button
+					class="clickable-icon"
+					aria-label="Zoom out"
+					use:icon={'zoom-out'}
+					disabled={shownZoom <= MIN_ZOOM}
+					onclick={() => setZoom(shownZoom / ZOOM_STEP)}
+				></button>
+				<button
+					class="clickable-icon"
+					aria-label="Zoom in"
+					use:icon={'zoom-in'}
+					disabled={shownZoom >= zoomLimit}
+					onclick={() => setZoom(shownZoom * ZOOM_STEP)}
+				></button>
+				<button
+					class="clickable-icon"
+					aria-label="Fit the day"
+					use:icon={'fold-vertical'}
+					onclick={() => setZoom(1)}
+				></button>
 			</div>
 		</header>
 
@@ -596,6 +597,7 @@
 
 <style>
 	.plan-tab {
+		container-type: inline-size;
 		display: flex;
 		flex-direction: column;
 		height: 100%;
@@ -613,38 +615,30 @@
 	.plan-header {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--size-4-2);
+		gap: var(--size-4-1);
 		flex-wrap: wrap;
 		padding-bottom: var(--size-4-2);
-		font-size: var(--font-ui-small);
+		/* Small enough for one row in a sidebar of the default width. */
+		font-size: var(--font-ui-smaller);
+		white-space: nowrap;
 		color: var(--text-muted);
 	}
 
 	.plan-bounds {
 		display: flex;
 		align-items: center;
-		gap: var(--size-4-1);
-		flex-wrap: wrap;
+		gap: 2px;
 	}
 
-	.plan-end,
-	.plan-left strong {
+	.plan-header strong {
 		color: var(--text-normal);
 		font-weight: var(--font-semibold);
 		font-variant-numeric: tabular-nums;
 	}
 
 	.plan-step {
-		height: 22px;
-		min-width: 22px;
-		padding: 0 6px;
-	}
-
-	.plan-link {
-		background: none;
-		box-shadow: none;
-		color: var(--text-accent);
+		height: 20px;
+		min-width: 18px;
 		padding: 0 4px;
 	}
 
@@ -664,30 +658,28 @@
 	}
 
 	.plan-left {
-		display: flex;
-		align-items: center;
-		gap: var(--size-4-2);
 		margin-left: auto;
 	}
 
 	.plan-zoom {
 		display: flex;
 		align-items: center;
-		gap: 2px;
-		padding: 2px;
-		border-radius: var(--radius-m);
-		background: var(--background-primary);
-		border: 1px solid var(--background-modifier-border);
-		font-size: var(--font-ui-smaller);
-		color: var(--text-muted);
-		font-variant-numeric: tabular-nums;
 	}
 
-	.plan-zoom button {
-		height: 24px;
-		padding: 0 4px;
-		background: none;
-		box-shadow: none;
+	.plan-header .clickable-icon {
+		padding: var(--size-2-2);
+	}
+
+	.plan-header .plan-reset {
+		padding: var(--size-2-1);
+	}
+
+	/* The Reset of a moved end of day takes the word's room in a narrow
+	   sidebar, rather than pushing the zoom buttons to a second row. */
+	@container (max-width: 320px) {
+		.plan-header:has(.plan-reset) .plan-left-word {
+			display: none;
+		}
 	}
 
 	.plan-sheet {

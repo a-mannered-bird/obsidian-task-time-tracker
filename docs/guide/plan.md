@@ -15,7 +15,7 @@ The tab is one big hourglass, filling the view.
 - **The dashed line is now.** It comes down the top half as the day goes: above it, the time already gone. Between the line and the sand is free time. Sand above the line does not fit in what is left of your day: it is hatched red, with how much is over.
 - **While a clock runs, its sand falls** through the neck. A running task without an estimate, or past it, has no layer above: its sand fills only the funnel over the neck, with its name.
 
-The top row shows the day's start and end. They come from your note when it has them, otherwise from your usual start and end on that weekday. − and + move the end of day for today, in the tab only: your note's end of day is not changed. **Reset** brings back the usual end.
+The top row shows the day's start and end. They come from your note when it has them, otherwise from your usual start and end on that weekday. − and + move the end of day for today, in the tab only: your note's end of day is not changed. The round arrow that then appears beside them brings back the usual end.
 
 ## Planning a task
 
@@ -29,7 +29,7 @@ Type in **Plan a task…** at the top to find any task of your notes, or to crea
 - **− and +** on a layer change its estimate by 15 minutes.
 - **Right-click a layer**, top or bottom, for **Raise by 15m**, **Lower by 15m** and **Remove estimate**.
 
-A thin layer shows its name and amount on one line, without the controls, and a thinner one shows nothing; **zoom** to make room, until even a 1-minute task has its name: the buttons at the top right, Ctrl or ⌘ with the scroll wheel, or a pinch on a trackpad or a touch screen. Every change can be undone.
+A thin layer shows its name and amount on one line, without the controls, and a thinner one shows nothing; **zoom** to make room, until even a 1-minute task has its name: the − and + buttons at the top right, Ctrl or ⌘ with the scroll wheel, or a pinch on a trackpad or a touch screen. **Fit the day** shows the whole hourglass again. Every change can be undone.
 
 ## Suggestions
 

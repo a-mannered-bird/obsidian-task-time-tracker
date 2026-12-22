@@ -24,21 +24,6 @@ export function describeSuggestionsAdded(
 	return `${NOTICE_ICON.add} Planned ${added.length} tasks for ${formatHoursMinutes(total)}.`
 }
 
-/** The end of day line of the Plan tab's header. */
-export function describeEndSource(
-	source: 'note' | 'usual' | 'override',
-	weekday: string
-): string {
-	switch (source) {
-		case 'note':
-			return 'end of day'
-		case 'usual':
-			return `usual end on ${weekday}s`
-		case 'override':
-			return 'adjusted for today'
-	}
-}
-
 /** A task's usual time on the day's weekday, beside it in the search. */
 export function describeUsualTime(usual: UsualTime | null): string | null {
 	return usual && `usually ${formatHoursMinutes(usual.median)}`

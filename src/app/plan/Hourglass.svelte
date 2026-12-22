@@ -66,7 +66,7 @@
 	const MOUND_HEIGHT = 14
 	const NECK_LABEL_TOP = 3
 	/** How far the caps reach past the glass, on each side. */
-	const OVERHANG = 12
+	const OVERHANG = 24
 	const MARKS_HEIGHT = 22
 	const UNTRACKED = 'var(--background-modifier-border-hover)'
 
@@ -278,6 +278,8 @@
 	style:height="{height + 2 * CAP}px"
 >
 	<div class="cap" style:top="0"></div>
+	<div class="post left" style:top="{CAP}px" style:height="{height}px"></div>
+	<div class="post right" style:top="{CAP}px" style:height="{height}px"></div>
 	<div
 		class="glass"
 		style:left="{OVERHANG}px"
@@ -513,6 +515,21 @@
 		background: linear-gradient(180deg, #9a7653, #6b4f37 55%, #4f3a28);
 		box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
 		z-index: 5;
+	}
+
+	.post {
+		position: absolute;
+		width: 7px;
+		border-radius: 4px;
+		background: linear-gradient(90deg, #4f3a28, #8a6a4c 45%, #4f3a28);
+	}
+
+	.post.left {
+		left: 10px;
+	}
+
+	.post.right {
+		right: 10px;
 	}
 
 	.glass {
