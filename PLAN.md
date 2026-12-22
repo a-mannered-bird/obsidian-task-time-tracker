@@ -615,6 +615,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] No more overlap handling: alone shares, costs, striped and mixed sand removed. (2026-12-22: what is left of an estimate counts in full; `daySpent` gives each task its own time and, for its layer's height, an even split of the minutes it shared.)
 - [x] A search bar planning any task with its usual time (the Tracker's `TaskBar`, given the tasks it can plan and what its rows say), estimates typed in the layers' labels, the label following a drag, names over several lines, and a zoom deep enough for a 5-minute layer to show its name. (2026-12-22: `core/plan/estimateField.ts`, `maxZoom` and `resizedOffset` in `core/plan/hourglass.ts`; E2E in `plan.e2e.ts`.)
 - [x] E2E (Accept all, a warning's action, resizing a slice, the exact markdown afterwards), guide (a new page and the note format), screenshots. (2026-12-22: `plan.e2e.ts` also covers ignoring and resetting, a layer's menu, the end of day moved for the tab only and a day under review; `plan-tab.png` is taken on the demo note with estimates of its own, `demoPlannedNote`; a block in the README.)
+- [x] The running task's sand above the neck even without an estimate, with its name; a thinner neck, a heap from wall to wall; pinch to zoom on touch screens. (2026-12-22: `inNeck` in `core/plan/hourglass.ts`; the touch pinch shared with the Timeline in `app/kit/pinch.ts`.)
 
 ## Later
 

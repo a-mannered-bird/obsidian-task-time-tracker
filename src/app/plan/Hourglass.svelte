@@ -58,7 +58,9 @@
 		nowMinutes,
 	}: Props = $props()
 
-	const NECK_HALF = 6
+	const NECK_HALF = 2.5
+	const MOUND_HEIGHT = 14
+	const NECK_LABEL_TOP = 3
 	const MARKS_HEIGHT = 22
 	const UNTRACKED = 'var(--background-modifier-border-hover)'
 
@@ -92,6 +94,18 @@
 		].join(' ')
 	})
 
+	/** A heap from wall to wall, highest where the grains land. */
+	const moundPath = $derived.by(() => {
+		const W = glassWidth
+		const H = MOUND_HEIGHT
+		return [
+			`M0,${H} V${H - 1}`,
+			`C${W * 0.28},${H * 0.75} ${W * 0.38},0 ${W / 2},0`,
+			`C${W * 0.62},0 ${W * 0.72},${H * 0.75} ${W},${H - 1}`,
+			`V${H} Z`,
+		].join(' ')
+	})
+
 	function sandColor(name: string | null): string {
 		return name === null ? UNTRACKED : colorOf(name)
 	}
@@ -117,7 +131,7 @@
 	})
 
 	const flowColor = $derived(
-		layout.falling === null ? null : colorOf(layout.falling)
+		review || layout.falling === null ? null : colorOf(layout.falling)
 	)
 	/** How far the grains fall, and how much longer a tall glass makes it. */
 	const fall = $derived(Math.max(0, pileTop - bulb - NECK - 2))
@@ -125,7 +139,7 @@
 	const grains = Array.from({ length: 26 }, (_, i) => ({
 		x: (
 			(((i * 37) % 17) / 16 - 0.5) *
-			(3 + (((i * 29) % 13) / 12) * 4)
+			(1 + (((i * 29) % 13) / 12) * 2)
 		).toFixed(1),
 		size: (1 + (((i * 53) % 11) / 10) * 1.6).toFixed(1),
 		duration: 0.5 + (((i * 29) % 13) / 12) * 0.35,
@@ -163,7 +177,9 @@
 		else oncancel()
 	}
 
-	function cancelDrag() {
+	/** Drops the drag under way, if any. */
+	export function cancelDrag() {
+		if (!drag) return
 		drag = null
 		oncancel()
 	}
@@ -239,7 +255,7 @@
 				style:background={colorOf(slice.task.name)}
 			></div>
 		{/each}
-		{#if flowColor && topSlices[0]?.task.name === layout.falling}
+		{#if flowColor}
 			<div
 				class="slice"
 				style:top="{bulb}px"
@@ -255,11 +271,13 @@
 				style:background={sandColor(slice.name)}
 			></div>
 		{/each}
-		{#if flowColor && !review}
+		{#if flowColor}
+			<!-- A pixel into the pile, over the line its top slice draws. -->
 			<div
-				class="mound"
-				style:left="{glassWidth / 2 - 55}px"
-				style:top="{pileTop - 9}px"
+				class="slice mound"
+				style:top="{pileTop + 1 - MOUND_HEIGHT}px"
+				style:height="{MOUND_HEIGHT}px"
+				style:clip-path="path('{moundPath}')"
 				style:background={flowColor}
 			></div>
 			<div
@@ -373,6 +391,19 @@
 				></button>
 			{/if}
 		{/each}
+		{#if flowColor && layout.inNeck !== null}
+			{@const name = layout.inNeck}
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<div
+				class="label in-neck"
+				style:--line="{SLICE_LINE_HEIGHT}px"
+				style:top="{bulb + NECK_LABEL_TOP}px"
+				style:height="{SLICE_LINE_HEIGHT}px"
+				oncontextmenu={(event) => onmenu(name, event)}
+			>
+				<div class="line"><span class="name">{name}</span></div>
+			</div>
+		{/if}
 		{#each bottomSlices as slice (slice.name)}
 			{@const content = sliceContent(slice.h)}
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -510,10 +541,7 @@
 	}
 
 	.mound {
-		position: absolute;
-		width: 110px;
-		height: 10px;
-		border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+		box-shadow: none;
 	}
 
 	.stream {
@@ -525,6 +553,7 @@
 	.grain {
 		position: absolute;
 		top: 0;
+		translate: -50%;
 		border-radius: 50%;
 		animation-name: task-time-tracker-grain;
 		animation-timing-function: linear;
@@ -659,6 +688,13 @@
 	.label.untracked {
 		color: var(--text-normal);
 		text-shadow: none;
+	}
+
+	/* The glass narrows fast below the bulb: a long name stays between its
+	   walls. */
+	.label.in-neck {
+		justify-content: center;
+		padding: 0 15%;
 	}
 
 	/* In a slice taller than the view, the text stays in sight. */

@@ -201,6 +201,84 @@ describe('Plan tab', function () {
 		await expect(name).toBeDisplayedInViewport()
 	})
 
+	it('zooms with a two-finger pinch, around the fingers', async function () {
+		// A layer of about 22 pixels, whatever the window: one line, its name a
+		// span. The neck and the caps take 136 pixels, the bulbs 8 hours each.
+		const hourglass = browser.$('.hourglass')
+		const bulb = ((await hourglass.getSize('height')) - 136) / 2
+		const minutes = Math.round((22 * 8 * 60) / bulb)
+		await obsidianPage.write(
+			today.path,
+			[...head(), '- [ ] Read papers', `      estimate: ${minutes}m`].join('\n')
+		)
+		const small = hourglass.$('span=Read papers')
+		await expect(small).toBeDisplayed()
+		const boxOf = async (element: typeof small) =>
+			browser.execute(
+				(el) => {
+					const rect = (el as unknown as HTMLElement).getBoundingClientRect()
+					return {
+						left: Math.round(rect.left),
+						right: Math.round(rect.right),
+						y: Math.round(rect.top + rect.height / 2),
+					}
+				},
+				await element.getElement()
+			)
+		const from = await boxOf(small)
+
+		// Both fingers land on the name, which the zoom replaces with the
+		// taller layer's own: the pinch must outlive it.
+		const spread = from.right - from.left - 10
+		const finger = (x: number, move: number) =>
+			browser
+				.action('pointer', { parameters: { pointerType: 'touch' } })
+				.move({ x, y: from.y })
+				.down()
+				.pause(50)
+				.move({ x: x + move, y: from.y, duration: 300 })
+				.up()
+		// Twice as far apart, to the right: the name is by the left wall.
+		await browser.actions([
+			finger(from.left + 5, 0),
+			finger(from.left + 5 + spread, spread),
+		])
+
+		await expect(browser.$('.plan-zoom').$('span=200%')).toBeDisplayed()
+		const large = hourglass.$('div=Read papers')
+		await expect(large).toBeDisplayed()
+		// The layer stayed under the fingers, whatever its new text's place.
+		const layer = await browser.execute(
+			(el) => {
+				const rect = (el as unknown as HTMLElement)
+					.closest('.label')!
+					.getBoundingClientRect()
+				return { top: rect.top, bottom: rect.bottom }
+			},
+			await large.getElement()
+		)
+		assert.ok(
+			Math.abs((layer.top + layer.bottom) / 2 - from.y) <= 2,
+			`the layer went from ${from.y} to ${layer.top}–${layer.bottom}`
+		)
+	})
+
+	it('names a running task without an estimate above the neck', async function () {
+		await obsidianPage.write(
+			today.path,
+			[
+				...head(),
+				'- [ ] Read papers',
+				'      estimate: 2h',
+				'- [ ] Email',
+				`      clock: ${ago(30)} - now`,
+			].join('\n')
+		)
+		const name = browser.$('.hourglass .in-neck')
+		await expect(name).toBeDisplayed()
+		await expect(name).toHaveText('Email')
+	})
+
 	it('plans a task found in the search with its usual time', async function () {
 		// The same weekday last week: 20 minutes on a task today's note lacks.
 		await obsidianPage.write(

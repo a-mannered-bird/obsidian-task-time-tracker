@@ -31,6 +31,11 @@ export type HourglassLayout = {
 	bottom: BottomSlice[]
 	/** The task whose sand falls, if a clock runs. */
 	falling: string | null
+	/**
+	 * That task when it has no slice above, being without an estimate or past
+	 * it: its sand in the neck then carries its name.
+	 */
+	inNeck: string | null
 }
 
 /**
@@ -64,7 +69,9 @@ export function hourglassLayout(plan: DayPlan): HourglassLayout {
 			amount: formatHoursMinutes(plan.spent.untracked),
 		})
 	}
-	return { top, bottom, falling: running?.name ?? null }
+	const falling = running?.name ?? null
+	const hasSlice = top.some((slice) => slice.task === running)
+	return { top, bottom, falling, inNeck: hasSlice ? null : falling }
 }
 
 function topSlice(task: PlanTask, estimate: number): TopSlice {

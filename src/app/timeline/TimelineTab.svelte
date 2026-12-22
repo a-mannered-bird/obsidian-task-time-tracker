@@ -90,6 +90,7 @@
 	import { setTaskColors } from 'app/manage/taskActions'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon, iconAvailable } from 'app/kit/icon'
+	import { listenToPinch } from 'app/kit/pinch'
 	import { findScroller } from 'app/kit/scroller'
 	import { TEST_IDS } from 'app/kit/testIds'
 	import type TaskTimeTracker from 'main'
@@ -198,10 +199,10 @@
 	let nudge: Nudge | null = null
 
 	/**
-	 * Two fingers zooming: the zoom and finger spread when they landed, and
-	 * the hours into the canvas that lay between them then.
+	 * Two fingers zooming: the zoom when they landed, and the hours into the
+	 * canvas that lay between them then.
 	 */
-	type Pinch = { zoom: number; spread: number; anchor: number; frame: number }
+	type Pinch = { zoom: number; anchor: number }
 	let pinch: Pinch | null = null
 
 	const blocks = $derived(log ? timelineBlocks(log.tasks, now) : [])
@@ -1016,50 +1017,17 @@
 		void setZoom(zoom * Math.exp(-event.deltaY * 0.01), event.clientY)
 	}
 
-	function spreadOf(touches: TouchList): number {
-		const [a, b] = [touches[0], touches[1]]
-		return a && b ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) : 0
-	}
-
-	function middleOf(touches: TouchList): number {
-		const [a, b] = [touches[0], touches[1]]
-		return a && b ? (a.clientY + b.clientY) / 2 : 0
-	}
-
-	function onTouchStart(event: TouchEvent) {
-		if (event.touches.length !== 2) return
+	function startPinch(middle: number): Pinch {
 		// The second finger turns whatever the first one began into a pinch.
 		cancelDrag()
 		selectedId = null
-		const spread = spreadOf(event.touches)
-		const anchor = hoursAt(middleOf(event.touches))
-		if (spread > 0) pinch = { zoom, spread, anchor, frame: 0 }
+		pinch = { zoom, anchor: hoursAt(middle) }
+		return pinch
 	}
 
 	function onTouchMove(event: TouchEvent) {
-		if (pinch && event.touches.length >= 2) {
-			if (event.cancelable) event.preventDefault()
-			const current = pinch
-			const next = (current.zoom * spreadOf(event.touches)) / current.spread
-			const middle = middleOf(event.touches)
-			// From the landing, not step by step: the fingers' moves arrive
-			// one at a time, so their middle wobbles between frames, and
-			// zooms around wobbling anchors add up to a drift.
-			// One zoom per frame: each one sets the scroll from the layout the
-			// previous one left, so two in a frame would anchor off target.
-			window.cancelAnimationFrame(current.frame)
-			current.frame = window.requestAnimationFrame(
-				() => void zoomKeeping(next, current.anchor, middle)
-			)
-			return
-		}
 		// Once a finger holds a block, its moves drag instead of scrolling.
 		if (press?.touch && press.armed && event.cancelable) event.preventDefault()
-	}
-
-	function onTouchEnd(event: TouchEvent) {
-		// The frame still pending carries the pinch's last step: it lands.
-		if (event.touches.length < 2) pinch = null
 	}
 
 	function onKeyUpWindow(event: KeyboardEvent) {
@@ -1208,10 +1176,16 @@
 		// Not through Svelte attributes: those make touchmove passive, and
 		// both handlers must be able to cancel the browser's own gesture.
 		element.addEventListener('wheel', onWheel, { passive: false })
-		element.addEventListener('touchstart', onTouchStart, { passive: true })
 		element.addEventListener('touchmove', onTouchMove, { passive: false })
-		element.addEventListener('touchend', onTouchEnd, { passive: true })
-		element.addEventListener('touchcancel', onTouchEnd, { passive: true })
+		let landing: Pinch = { zoom, anchor: 0 }
+		const stopPinch = listenToPinch(element, {
+			onstart: (middle) => {
+				landing = startPinch(middle)
+			},
+			onpinch: (ratio, middle) =>
+				void zoomKeeping(landing.zoom * ratio, landing.anchor, middle),
+			onend: () => (pinch = null),
+		})
 		scrolling?.addEventListener('scroll', onScroll, { passive: true })
 		const resized = new ResizeObserver(updateVisible)
 		resized.observe(scrolling)
@@ -1219,10 +1193,8 @@
 			resized.disconnect()
 			scrolling?.removeEventListener('scroll', onScroll)
 			element.removeEventListener('wheel', onWheel)
-			element.removeEventListener('touchstart', onTouchStart)
+			stopPinch()
 			element.removeEventListener('touchmove', onTouchMove)
-			element.removeEventListener('touchend', onTouchEnd)
-			element.removeEventListener('touchcancel', onTouchEnd)
 		}
 	})
 </script>

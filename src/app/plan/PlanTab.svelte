@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Menu, moment } from 'obsidian'
-	import { onMount, untrack } from 'svelte'
+	import { onMount, tick, untrack } from 'svelte'
 	import { seriesColor, taskColor } from 'core/model/chartColors'
 	import {
 		formatClockMinutes,
@@ -37,6 +37,7 @@
 	import { describePlanWarning, type PlanWarning } from 'core/plan/warnings'
 	import { icon } from 'app/kit/icon'
 	import { showNotice } from 'app/kit/notice'
+	import { listenToPinch } from 'app/kit/pinch'
 	import TaskBar from 'app/tracking/TaskBar.svelte'
 	import type TaskTimeTracker from 'main'
 	import Hourglass from './Hourglass.svelte'
@@ -73,6 +74,7 @@
 	let room = $state(0)
 	let width = $state(0)
 	let scroller = $state<HTMLElement | null>(null)
+	let hourglass = $state<ReturnType<typeof Hourglass> | null>(null)
 	/** An estimate being dragged, shown before it is written. */
 	let preview = $state<{ name: string; estimate: number } | null>(null)
 	let dragging = false
@@ -273,20 +275,24 @@
 		if (log) void ignoreSuggestionsOn(plugin, log.date, names)
 	}
 
-	function setZoom(next: number, anchor?: number) {
-		const old = shownZoom
-		const clamped = clampZoom(next, zoomLimit)
-		if (clamped === old) return
-		const element = scroller
-		const at = anchor ?? (element ? element.clientHeight / 2 : 0)
-		const top = element?.scrollTop ?? 0
-		zoom = clamped
-		if (element) {
-			window.requestAnimationFrame(() => {
-				element.scrollTop =
-					resizedOffset(top + at, bulb * old, bulb * clamped) - at
-			})
-		}
+	/** A point of the hourglass, in pixels from its top at a zoom. */
+	type ZoomPoint = { offset: number; zoom: number }
+
+	/** The point shown `at` pixels under the top of the view. */
+	function pointAt(at: number): ZoomPoint {
+		return { offset: (scroller?.scrollTop ?? 0) + at, zoom: shownZoom }
+	}
+
+	/** Zoom to `next`, showing the point `at` pixels under the view's top. */
+	async function zoomKeeping(next: number, point: ZoomPoint, at: number) {
+		zoom = clampZoom(next, zoomLimit)
+		const target = resizedOffset(point.offset, bulb * point.zoom, bulb * zoom)
+		await tick()
+		if (scroller) scroller.scrollTop = target - at
+	}
+
+	function setZoom(next: number, at = (scroller?.clientHeight ?? 0) / 2) {
+		void zoomKeeping(next, pointAt(at), at)
 	}
 
 	function onWheel(event: WheelEvent) {
@@ -305,7 +311,22 @@
 		if (!element) return
 		// Not through a Svelte attribute, which would make it passive.
 		element.addEventListener('wheel', onWheel, { passive: false })
-		return () => element.removeEventListener('wheel', onWheel)
+		const inView = (clientY: number) =>
+			clientY - element.getBoundingClientRect().top
+		let landing: ZoomPoint = { offset: 0, zoom: 1 }
+		const stopPinch = listenToPinch(element, {
+			onstart: (middle) => {
+				// The first finger may have landed on the edge of a slice.
+				hourglass?.cancelDrag()
+				landing = pointAt(inView(middle))
+			},
+			onpinch: (ratio, middle) =>
+				void zoomKeeping(landing.zoom * ratio, landing, inView(middle)),
+		})
+		return () => {
+			element.removeEventListener('wheel', onWheel)
+			stopPinch()
+		}
 	})
 
 	onMount(() => {
@@ -409,6 +430,7 @@
 			<div class="plan-scroller" bind:this={scroller}>
 				{#if room > 0}
 					<Hourglass
+						bind:this={hourglass}
 						{layout}
 						capacity={plan.capacity}
 						{fit}
@@ -616,6 +638,8 @@
 		inset: 0;
 		overflow-y: auto;
 		overflow-x: hidden;
+		/* Pinches reach the zoom instead of the browser's page zoom. */
+		touch-action: pan-y;
 	}
 
 	.plan-left {

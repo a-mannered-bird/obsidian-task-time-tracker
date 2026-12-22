@@ -15,32 +15,32 @@ import {
 const DAY = new Date(2026, 11, 17)
 const NOW = new Date(2026, 11, 17, 14, 30)
 
-const plan = buildDayPlan({
-	day: DAY,
-	now: NOW,
-	tasks: parseTasks(
-		[
-			'- [ ] Read papers',
-			'      estimate: 2h',
-			'- [ ] Walk dog',
-			'      clock: 12:00 - 12:30',
-			'- [ ] Podcast',
-			'      estimate: 1h',
-			'      clock: 12:15 - 12:45',
-			'- [ ] Write report',
-			'      estimate: 2h30m',
-			'      clock: 14:00 - now',
-		],
-		DAY
-	),
-	dayStart: new Date(2026, 11, 17, 9),
-	dayEnd: new Date(2026, 11, 17, 18),
-	notes: [],
-	rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
-	endOverride: null,
-	ignored: new Set(),
-	review: false,
-})
+const planOf = (lines: string[]) =>
+	buildDayPlan({
+		day: DAY,
+		now: NOW,
+		tasks: parseTasks(lines, DAY),
+		dayStart: new Date(2026, 11, 17, 9),
+		dayEnd: new Date(2026, 11, 17, 18),
+		notes: [],
+		rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
+		endOverride: null,
+		ignored: new Set(),
+		review: false,
+	})
+
+const plan = planOf([
+	'- [ ] Read papers',
+	'      estimate: 2h',
+	'- [ ] Walk dog',
+	'      clock: 12:00 - 12:30',
+	'- [ ] Podcast',
+	'      estimate: 1h',
+	'      clock: 12:15 - 12:45',
+	'- [ ] Write report',
+	'      estimate: 2h30m',
+	'      clock: 14:00 - now',
+])
 
 describe('hourglassLayout', () => {
 	const layout = hourglassLayout(plan)
@@ -58,6 +58,16 @@ describe('hourglassLayout', () => {
 			'Walk dog',
 			'Write report',
 		])
+	})
+
+	it('names the running task in the neck when it has no sand above', () => {
+		expect(layout.inNeck).toBeNull()
+		const unplanned = ['- [ ] Email', '      clock: 14:00 - now']
+		expect(hourglassLayout(planOf(unplanned)).inNeck).toBe('Email')
+		const pastEstimate = [...unplanned, '      estimate: 10m']
+		expect(hourglassLayout(planOf(pastEstimate)).inNeck).toBe('Email')
+		const stopped = ['- [ ] Email', '      clock: 14:00 - 14:20']
+		expect(hourglassLayout(planOf(stopped)).inNeck).toBeNull()
 	})
 
 	it('tells a task’s full time, whatever ran alongside', () => {
