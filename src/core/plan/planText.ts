@@ -1,6 +1,7 @@
 import { formatHoursMinutes } from 'core/model/time'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import type { Suggestion } from './suggestions'
+import type { UsualTime } from './usual'
 
 export function describeEstimateSet(
 	name: string,
@@ -36,6 +37,23 @@ export function describeEndSource(
 		case 'override':
 			return 'adjusted for today'
 	}
+}
+
+/** A task's usual time on the day's weekday, beside it in the search. */
+export function describeUsualTime(usual: UsualTime | null): string | null {
+	return usual && `usually ${formatHoursMinutes(usual.median)}`
+}
+
+/** The same with its spread, under the field asking for an estimate. */
+export function describeUsualSpread(
+	usual: UsualTime | null,
+	weekday: string
+): string {
+	if (!usual) return `No time tracked on it on recent ${weekday}s`
+	const text = `Usually ${formatHoursMinutes(usual.median)} on ${weekday}s`
+	return usual.low === usual.high
+		? text
+		: `${text} (${formatHoursMinutes(usual.low)} to ${formatHoursMinutes(usual.high)})`
 }
 
 const PERIOD_GOAL = {

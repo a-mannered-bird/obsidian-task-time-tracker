@@ -56,6 +56,10 @@
 		planOnly?: boolean
 		/** What planning a picked task does, instead of adding it to the plan. */
 		onplan?: (choice: TaskChoice) => void
+		/** The note's tasks offered when planning; none by default. */
+		plannable?: Task[]
+		/** What a row says on its right, instead of its clock or note count. */
+		metaOf?: (name: string) => string | null
 	}
 
 	let {
@@ -66,6 +70,8 @@
 		mode = $bindable(INITIAL_BAR_MODE),
 		planOnly = false,
 		onplan,
+		plannable = [],
+		metaOf,
 	}: Props = $props()
 
 	/** Other notes' tasks listed before anything is typed, or once typed. */
@@ -102,9 +108,9 @@
 	const options = $derived(
 		taskSuggestions({
 			query,
-			// The note's tasks are already planned: planning offers the other
-			// notes' tasks and new ones.
-			tasks: action === 'plan' ? [] : tasks,
+			// The note's tasks are already planned: unless told which can be,
+			// planning offers the other notes' tasks and new ones.
+			tasks: action === 'plan' ? plannable : tasks,
 			noteNames: tasks.map((task) => task.name),
 			vault: vault ?? 'loading',
 			prepareMatch: (words) => prepareWordSearch(words, prepareFuzzySearch),
@@ -139,6 +145,12 @@
 	}
 
 	type Option = TaskSuggestion<SearchResult>
+
+	function optionMeta(option: Option): string | null {
+		if (!metaOf) return suggestionMeta(option)
+		const name = suggestionChoice(option)?.name
+		return name === undefined ? null : metaOf(name)
+	}
 
 	function reset() {
 		query = ''
@@ -304,8 +316,8 @@
 						{#if suggestionTags(option)}
 							<span class="option-tags">{suggestionTags(option)}</span>
 						{/if}
-						{#if suggestionMeta(option)}
-							<span class="option-meta">{suggestionMeta(option)}</span>
+						{#if optionMeta(option)}
+							<span class="option-meta">{optionMeta(option)}</span>
 						{/if}
 					</li>
 				{/each}
@@ -530,6 +542,7 @@
 	}
 
 	.option-meta {
+		flex-shrink: 0;
 		font-size: var(--font-ui-smaller);
 		color: var(--text-muted);
 	}

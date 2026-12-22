@@ -15,13 +15,19 @@ The tab is one big hourglass, filling the view.
 
 The top row shows the day's start and end. They come from your note when it has them, otherwise from your usual start and end on that weekday. − and + move the end of day for today, in the tab only: your note's end of day is not changed. **Reset** brings back the usual end.
 
+## Planning a task
+
+Type in **Plan a task…** at the top to find any task of your notes, or to create one. Beside each, "usually 45m" is the time you usually spend on it on this weekday. Pick one and confirm its estimate, filled in with that usual time (or 30 minutes without any, or the estimate it already has): the task is added to the note if it is not there yet, with its estimate.
+
 ## Changing estimates
 
-- **Drag the top edge of a layer** up or down. With the keyboard, focus the edge and use the arrow keys (Shift for 15 minutes).
+- **Type a new one** in the layer's label, "1h 05m of 2h30m": click the second time and enter `45m`, `1h30m`, or `+15m` to add to it.
+
+- **Drag the top edge of a layer** up or down; its label follows as you drag. With the keyboard, focus the edge and use the arrow keys (Shift for 15 minutes).
 - **− and +** on a layer change its estimate by 15 minutes.
 - **Right-click a layer**, top or bottom, for **Raise by 15m**, **Lower by 15m** and **Remove estimate**.
 
-A layer too thin for its name hides it, then its amount; **zoom** to make room: the buttons at the top right, Ctrl or ⌘ with the scroll wheel, or a pinch. Every change can be undone.
+A thin layer shows its name and amount on one line, without the controls, and a thinner one shows nothing; **zoom** to make room, until even a 5-minute task has its name: the buttons at the top right, Ctrl or ⌘ with the scroll wheel, or a pinch. Every change can be undone.
 
 ## Suggestions
 

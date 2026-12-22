@@ -3,9 +3,13 @@ import { defaultAggregationRuleOf } from 'core/model/goals'
 import { parseTasks } from 'core/model/parser'
 import { buildDayPlan } from './dayPlan'
 import {
+	bulbHeight,
 	estimateForRemaining,
 	hourglassLayout,
+	maxZoom,
+	resizedOffset,
 	sliceContent,
+	withEstimate,
 } from './hourglass'
 
 const DAY = new Date(2026, 11, 17)
@@ -61,8 +65,19 @@ describe('hourglassLayout', () => {
 		expect(layout.bottom[1]).toMatchObject({ minutes: 22.5, amount: '30m' })
 		expect(layout.top[2]).toMatchObject({
 			minutes: 30,
-			amount: '30m of 1h 00m',
+			left: '30m',
+			estimate: '1h',
 		})
+	})
+
+	it('follows an estimate being changed, before it is written', () => {
+		const changed = withEstimate(layout, 'Podcast', 75)
+		expect(changed.top[2]).toMatchObject({
+			minutes: 45,
+			left: '45m',
+			estimate: '1h15m',
+		})
+		expect(changed.top[1]).toEqual(layout.top[1])
 	})
 
 	it('gives back the estimate leaving a slice its minutes', () => {
@@ -72,7 +87,38 @@ describe('hourglassLayout', () => {
 
 describe('sliceContent', () => {
 	it('shows less as a slice gets thinner', () => {
-		expect([40, 20, 10].map(sliceContent)).toEqual(['full', 'small', 'none'])
+		expect([40, 20, 10].map((height) => sliceContent(height).kind)).toEqual([
+			'full',
+			'small',
+			'none',
+		])
+	})
+
+	it('gives a name more lines in a taller slice', () => {
+		expect(sliceContent(30)).toEqual({ kind: 'full', nameLines: 1 })
+		expect(sliceContent(60)).toEqual({ kind: 'full', nameLines: 3 })
+	})
+})
+
+describe('resizedOffset', () => {
+	it('grows the bulbs only, the caps and the neck keeping their size', () => {
+		// Bulbs of 100 doubled: cap 16, bulb to 116, neck to 220, bulb to 320.
+		expect(resizedOffset(66, 100, 200)).toBe(116)
+		expect(resizedOffset(168, 100, 200)).toBe(268)
+		expect(resizedOffset(320, 100, 200)).toBe(520)
+	})
+})
+
+describe('maxZoom', () => {
+	it('lets a slice of 5 minutes show its name on an 18-hour day', () => {
+		const bulb = bulbHeight(500)
+		const capacity = 18 * 60
+		const zoomed = (bulb * maxZoom(bulb, capacity) * 5) / capacity
+		expect(sliceContent(zoomed).kind).toBe('small')
+	})
+
+	it('zooms at least 4 times on a short day', () => {
+		expect(maxZoom(bulbHeight(900), 60)).toBe(4)
 	})
 })
 

@@ -1,3 +1,4 @@
+import { formatGoalMinutes } from 'core/model/goals'
 import { formatHoursMinutes } from 'core/model/time'
 import type { DayPlan } from './dayPlan'
 import type { PlanTask } from './planTasks'
@@ -7,8 +8,10 @@ export type TopSlice = {
 	task: PlanTask
 	/** Minutes left of its estimate. */
 	minutes: number
-	/** Its amount, as the slice tells it. */
-	amount: string
+	/** What is left, as the slice tells it: `1h 05m`. */
+	left: string
+	/** The estimate as its field shows it: `2h30m`. */
+	estimate: string
 }
 
 /** A slice of the bottom bulb: the time spent on a task, or on none. */
@@ -40,11 +43,7 @@ export function hourglassLayout(plan: DayPlan): HourglassLayout {
 	const top = plan.tasks
 		.filter((task) => task.remaining > 0)
 		.sort((a, b) => Number(b === running) - Number(a === running))
-		.map((task) => ({
-			task,
-			minutes: task.remaining,
-			amount: `${formatHoursMinutes(task.remaining)} of ${formatHoursMinutes(task.estimate ?? 0)}`,
-		}))
+		.map((task) => topSlice(task, task.estimate ?? 0))
 	const bottom: BottomSlice[] = [...plan.spent.tasks]
 		.reverse()
 		.sort(
@@ -68,22 +67,92 @@ export function hourglassLayout(plan: DayPlan): HourglassLayout {
 	return { top, bottom, falling: running?.name ?? null }
 }
 
-/** Pixels a slice needs to show its name, amount and − and +. */
+function topSlice(task: PlanTask, estimate: number): TopSlice {
+	const minutes = Math.max(0, estimate - task.spent)
+	return {
+		task,
+		minutes,
+		left: formatHoursMinutes(minutes),
+		estimate: formatGoalMinutes(estimate),
+	}
+}
+
+/** The layout with a task's estimate changed, before it is written. */
+export function withEstimate(
+	layout: HourglassLayout,
+	name: string,
+	estimate: number
+): HourglassLayout {
+	return {
+		...layout,
+		top: layout.top.map((slice) =>
+			slice.task.name === name ? topSlice(slice.task, estimate) : slice
+		),
+	}
+}
+
+/** The height of a line of a slice's text, in pixels. */
+export const SLICE_LINE_HEIGHT = 14
+/**
+ * Pixels a slice needs for two lines, its name over its amount, beside its
+ * − and +.
+ */
 export const FULL_SLICE_HEIGHT = 30
 /** Pixels a slice needs to show its name and amount. */
 export const SMALL_SLICE_HEIGHT = 16
 
-/** What a slice of this height in pixels has room to show. */
-export function sliceContent(height: number): 'full' | 'small' | 'none' {
-	if (height >= FULL_SLICE_HEIGHT) return 'full'
-	return height >= SMALL_SLICE_HEIGHT ? 'small' : 'none'
+/**
+ * What a slice of this height in pixels has room to show; a taller one gives
+ * its name as many lines as fit over the amount.
+ */
+export function sliceContent(
+	height: number
+): { kind: 'full'; nameLines: number } | { kind: 'small' | 'none' } {
+	if (height >= FULL_SLICE_HEIGHT) {
+		const lines = Math.floor((height - 2) / SLICE_LINE_HEIGHT)
+		return { kind: 'full', nameLines: lines - 1 }
+	}
+	return { kind: height >= SMALL_SLICE_HEIGHT ? 'small' : 'none' }
 }
 
-/** How much the hourglass can be zoomed, and by how much a step does. */
-export const ZOOM_LIMITS = { min: 0.6, max: 4, step: 1.25 }
+/** Pixels of the hourglass that do not grow with the zoom. */
+export const NECK_HEIGHT = 52
+export const CAP_HEIGHT = 16
 
-export function clampZoom(zoom: number): number {
-	return Math.min(ZOOM_LIMITS.max, Math.max(ZOOM_LIMITS.min, zoom))
+/** The height of a bulb at zoom 1, the hourglass filling the room it has. */
+export function bulbHeight(room: number): number {
+	return Math.max(120, (room - 2 * NECK_HEIGHT - 2 * CAP_HEIGHT - 24) / 2)
+}
+
+/**
+ * Where a point of the hourglass is once its bulbs are resized, from its
+ * top: only the bulbs grow, not the caps and the neck between them.
+ */
+export function resizedOffset(y: number, from: number, to: number): number {
+	const inTop = Math.min(from, Math.max(0, y - CAP_HEIGHT))
+	const bottom = CAP_HEIGHT + from + 2 * NECK_HEIGHT
+	const inBottom = Math.min(from, Math.max(0, y - bottom))
+	return y + (inTop + inBottom) * (to / from - 1)
+}
+
+export const MIN_ZOOM = 0.6
+/** How much a press of the zoom buttons zooms by. */
+export const ZOOM_STEP = 1.25
+/** The shortest slice zooming in must be able to name, in minutes. */
+const SHORTEST_NAMED_SLICE = 5
+
+/**
+ * How far the hourglass zooms in: until a slice of 5 minutes shows its name,
+ * however long the day and short the view, and at least 4 times.
+ */
+export function maxZoom(bulb: number, capacity: number): number {
+	// A pixel over, so that rounding never leaves the slice just short.
+	const needed = (SMALL_SLICE_HEIGHT + 1) / SHORTEST_NAMED_SLICE
+	return Math.max(4, (needed * capacity) / bulb)
+}
+
+export function clampZoom(zoom: number, max: number): number {
+	return Math.min(max, Math.max(MIN_ZOOM, zoom))
 }
 
 /** The step an estimate's − and + move it by, in minutes. */

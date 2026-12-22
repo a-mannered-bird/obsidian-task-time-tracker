@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Menu, moment } from 'obsidian'
-	import { onMount } from 'svelte'
+	import { onMount, untrack } from 'svelte'
 	import { seriesColor, taskColor } from 'core/model/chartColors'
 	import {
 		formatClockMinutes,
@@ -10,21 +10,40 @@
 	import type { DailyLog } from 'core/notes/dailyLogs'
 	import {
 		ESTIMATE_STEP,
+		MIN_ZOOM,
+		ZOOM_STEP,
+		bulbHeight,
 		clampZoom,
 		estimateForRemaining,
 		hourglassLayout,
+		maxZoom,
+		resizedOffset,
 		snapEstimate,
-		ZOOM_LIMITS,
+		withEstimate,
 	} from 'core/plan/hourglass'
-	import { describeEndSource, describeSuggestion } from 'core/plan/planText'
+	import {
+		describeEndSource,
+		describeSuggestion,
+		describeUsualTime,
+	} from 'core/plan/planText'
+	import { sameWeekdayBefore } from 'core/plan/capacity'
+	import { typedEstimate } from 'core/plan/estimateField'
+	import { usualTime } from 'core/plan/usual'
+	import { NOTICE_ICON } from 'core/model/noticeText'
+	import { startOfDay } from 'core/notes/dailyNotes'
+	import { noteDayHeading } from 'core/tracking/overnight'
+	import type { TaskChoice } from 'core/tracking/toggle'
 	import type { Suggestion } from 'core/plan/suggestions'
 	import { describePlanWarning, type PlanWarning } from 'core/plan/warnings'
 	import { icon } from 'app/kit/icon'
+	import { showNotice } from 'app/kit/notice'
+	import TaskBar from 'app/tracking/TaskBar.svelte'
 	import type TaskTimeTracker from 'main'
 	import Hourglass from './Hourglass.svelte'
 	import {
 		addSuggestions,
 		ignoreSuggestionsOn,
+		planPickedTask,
 		resetIgnoredOn,
 		setEstimate,
 	} from './planActions'
@@ -54,8 +73,16 @@
 	let room = $state(0)
 	let width = $state(0)
 	let scroller = $state<HTMLElement | null>(null)
-	/** A slice being dragged, its minutes left shown before it is written. */
-	let preview = $state<{ name: string; minutes: number } | null>(null)
+	/** An estimate being dragged, shown before it is written. */
+	let preview = $state<{ name: string; estimate: number } | null>(null)
+	let dragging = false
+	// Kept from the end of the drag until the note is read again, or the
+	// slice would jump back to its old size in between. Not cleared during a
+	// drag, when a sync or a minute's tick can bring the note again.
+	$effect(() => {
+		void log
+		if (!dragging) untrack(() => (preview = null))
+	})
 
 	const taskColors = $derived(plugin.liveSettings.current.taskColors)
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
@@ -72,15 +99,13 @@
 	const layout = $derived.by(() => {
 		if (!plan) return null
 		const shown = hourglassLayout(plan)
-		if (!preview) return shown
-		const { name, minutes } = preview
-		return {
-			...shown,
-			top: shown.top.map((slice) =>
-				slice.task.name === name ? { ...slice, minutes } : slice
-			),
-		}
+		return preview ? withEstimate(shown, preview.name, preview.estimate) : shown
 	})
+
+	const bulb = $derived(bulbHeight(room))
+	const zoomLimit = $derived(maxZoom(bulb, plan?.capacity.capacity ?? 0))
+	/** Within the limit, which a shorter day or a taller view lowers. */
+	const shownZoom = $derived(clampZoom(zoom, zoomLimit))
 
 	const fit = $derived.by(() => {
 		if (!plan || !layout) return null
@@ -118,10 +143,72 @@
 		write(name, snapEstimate(task.estimate + minutes))
 	}
 
-	function commit(name: string, minutes: number) {
+	function drag(name: string, minutes: number) {
 		const task = taskOf(name)
+		if (!task) return
+		dragging = true
+		preview = { name, estimate: estimateForRemaining(task, minutes) }
+	}
+
+	function cancelDrag() {
+		dragging = false
 		preview = null
-		if (task) write(name, estimateForRemaining(task, minutes))
+	}
+
+	async function commit(name: string, minutes: number) {
+		drag(name, minutes)
+		dragging = false
+		const written =
+			log && preview
+				? await setEstimate(plugin, log.file, name, preview.estimate)
+				: false
+		if (!written) preview = null
+	}
+
+	function type(name: string, text: string): boolean {
+		const estimate = taskOf(name)?.estimate ?? null
+		if (estimate === null) return false
+		const typed = typedEstimate(text, estimate)
+		if ('error' in typed) {
+			showNotice(`${NOTICE_ICON.warning} ${typed.error}.`)
+			return false
+		}
+		write(name, typed.minutes)
+		return true
+	}
+
+	/** The day planned: the note's, or today while it has none. */
+	const day = $derived(log?.date ?? startOfDay(now))
+	/** The earlier notes of the weekday, for the tasks' usual times. */
+	const history = $derived.by(() => {
+		void notesVersion
+		return indexReady ? sameWeekdayBefore(plugin.vaultTasks.notes(), day) : []
+	})
+	const usualOf = (name: string) => usualTime(history, name, now)
+
+	/** The note's tasks the search offers: once each, those left to do. */
+	const plannable = $derived.by(() => {
+		const open = (log?.tasks ?? []).filter((task) => !task.ticked)
+		return open.filter(
+			(task, index) =>
+				open.findIndex((other) => other.name === task.name) === index
+		)
+	})
+
+	function pick(choice: TaskChoice) {
+		void planPickedTask(plugin, choice, {
+			estimate: taskOf(choice.name)?.estimate ?? null,
+			usual: usualOf(choice.name),
+		})
+	}
+
+	const SEARCH = 'Plan a task…'
+	const searchPlaceholders = {
+		start: SEARCH,
+		switch: SEARCH,
+		alongside: SEARCH,
+		fromLastEnd: SEARCH,
+		plan: SEARCH,
 	}
 
 	function openMenu(name: string, event: MouseEvent) {
@@ -187,8 +274,8 @@
 	}
 
 	function setZoom(next: number, anchor?: number) {
-		const old = zoom
-		const clamped = clampZoom(next)
+		const old = shownZoom
+		const clamped = clampZoom(next, zoomLimit)
 		if (clamped === old) return
 		const element = scroller
 		const at = anchor ?? (element ? element.clientHeight / 2 : 0)
@@ -196,7 +283,8 @@
 		zoom = clamped
 		if (element) {
 			window.requestAnimationFrame(() => {
-				element.scrollTop = ((top + at) * clamped) / old - at
+				element.scrollTop =
+					resizedOffset(top + at, bulb * old, bulb * clamped) - at
 			})
 		}
 	}
@@ -207,7 +295,7 @@
 		event.preventDefault()
 		const rect = scroller?.getBoundingClientRect()
 		setZoom(
-			zoom * Math.exp(-event.deltaY * 0.01),
+			shownZoom * Math.exp(-event.deltaY * 0.01),
 			event.clientY - (rect?.top ?? 0)
 		)
 	}
@@ -238,6 +326,20 @@
 </script>
 
 <div class="plan-tab" aria-busy={loading || !plan}>
+	{#if !past}
+		<div class="plan-search">
+			<TaskBar
+				{plugin}
+				tasks={log?.tasks ?? []}
+				{plannable}
+				placeholders={searchPlaceholders}
+				noteHeading={noteDayHeading(day, now)}
+				planOnly
+				onplan={pick}
+				metaOf={(name) => describeUsualTime(usualOf(name))}
+			/>
+		</div>
+	{/if}
 	{#if !log}
 		<p class="plan-empty">No note for this day.</p>
 	{:else if !plan || !layout || !fit}
@@ -288,16 +390,16 @@
 					<button
 						type="button"
 						aria-label="Zoom out"
-						disabled={zoom <= ZOOM_LIMITS.min}
-						onclick={() => setZoom(zoom / ZOOM_LIMITS.step)}
+						disabled={shownZoom <= MIN_ZOOM}
+						onclick={() => setZoom(shownZoom / ZOOM_STEP)}
 						use:icon={'zoom-out'}
 					></button>
-					<span>{Math.round(zoom * 100)}%</span>
+					<span>{Math.round(shownZoom * 100)}%</span>
 					<button
 						type="button"
 						aria-label="Zoom in"
-						disabled={zoom >= ZOOM_LIMITS.max}
-						onclick={() => setZoom(zoom * ZOOM_LIMITS.step)}
+						disabled={shownZoom >= zoomLimit}
+						onclick={() => setZoom(shownZoom * ZOOM_STEP)}
 						use:icon={'zoom-in'}
 					></button>
 				</div>
@@ -311,14 +413,15 @@
 						{layout}
 						capacity={plan.capacity}
 						{fit}
-						{room}
+						bulb={bulb * shownZoom}
 						{width}
-						{zoom}
 						{colorOf}
 						review={past}
-						onpreview={(name, minutes) => (preview = { name, minutes })}
-						oncommit={commit}
+						onpreview={drag}
+						oncancel={cancelDrag}
+						oncommit={(name, minutes) => void commit(name, minutes)}
 						onstep={step}
+						ontype={type}
 						onmenu={openMenu}
 						nowMinutes={getMinutesBetween(log.date, now)}
 					/>
@@ -455,6 +558,10 @@
 		flex-direction: column;
 		height: 100%;
 		min-height: 360px;
+	}
+
+	.plan-search {
+		margin-bottom: var(--size-4-2);
 	}
 
 	.plan-empty {
