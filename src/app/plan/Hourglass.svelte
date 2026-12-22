@@ -12,6 +12,7 @@
 	} from 'core/plan/hourglass'
 	import { stepTypedEstimate } from 'core/plan/estimateField'
 	import { formatClockMinutes, formatHoursMinutes } from 'core/model/time'
+	import { icon } from 'app/kit/icon'
 	import { selectOnFocus } from 'app/kit/selectOnFocus'
 	import { arrowStep } from 'app/kit/stepper'
 
@@ -25,6 +26,8 @@
 		width: number
 		/** The task's sand color. */
 		colorOf: (name: string) => string
+		/** The task's icon, from its tags. */
+		iconOf: (name: string) => string | null
 		/** Sand falls only while the day goes on. */
 		review: boolean
 		/** A slice dragged to this many minutes, not written yet. */
@@ -48,6 +51,7 @@
 		bulb,
 		width,
 		colorOf,
+		iconOf,
 		review,
 		onpreview,
 		oncancel,
@@ -61,10 +65,14 @@
 	const NECK_HALF = 2.5
 	const MOUND_HEIGHT = 14
 	const NECK_LABEL_TOP = 3
+	/** How far the caps reach past the glass, on each side. */
+	const OVERHANG = 12
 	const MARKS_HEIGHT = 22
 	const UNTRACKED = 'var(--background-modifier-border-hover)'
 
-	const glassWidth = $derived(Math.max(200, Math.min(360, width - 72)))
+	const glassWidth = $derived(
+		Math.max(200, Math.min(360, width - 2 * OVERHANG - 24))
+	)
 	const height = $derived(2 * bulb + 2 * NECK)
 	const scale = $derived(bulb / Math.max(1, capacity.capacity))
 	const nowY = $derived(Math.min(bulb, capacity.gone * scale))
@@ -94,44 +102,58 @@
 		].join(' ')
 	})
 
-	/** A heap from wall to wall, highest where the grains land. */
-	const moundPath = $derived.by(() => {
-		const W = glassWidth
-		const H = MOUND_HEIGHT
-		return [
-			`M0,${H} V${H - 1}`,
-			`C${W * 0.28},${H * 0.75} ${W * 0.38},0 ${W / 2},0`,
-			`C${W * 0.62},0 ${W * 0.72},${H * 0.75} ${W},${H - 1}`,
-			`V${H} Z`,
-		].join(' ')
-	})
-
 	function sandColor(name: string | null): string {
 		return name === null ? UNTRACKED : colorOf(name)
 	}
 
 	type Placed<T> = T & { y: number; h: number }
 
-	const topSlices = $derived.by(() => {
+	/**
+	 * The slices stacked up from `floor`, on whole pixels so that their
+	 * edges look the same at every zoom.
+	 */
+	function stack<T extends { minutes: number }>(
+		slices: readonly T[],
+		floor: number
+	): Placed<T>[] {
 		let below = 0
-		return layout.top.map((slice): Placed<TopSlice> => {
-			const h = slice.minutes * scale
-			below += h
-			return { ...slice, y: bulb - below, h }
+		return slices.map((slice) => {
+			const bottom = Math.round(floor - below)
+			below += slice.minutes * scale
+			const y = Math.round(floor - below)
+			return { ...slice, y, h: bottom - y }
 		})
-	})
+	}
 
-	const bottomSlices = $derived.by(() => {
-		let below = 0
-		return layout.bottom.map((slice) => {
-			const h = slice.minutes * scale
-			below += h
-			return { ...slice, y: height - below, h }
-		})
-	})
+	const topSlices = $derived(stack(layout.top, bulb))
+	const bottomSlices = $derived(stack(layout.bottom, height))
 
 	const flowColor = $derived(
 		review || layout.falling === null ? null : colorOf(layout.falling)
+	)
+	/**
+	 * The falling task's sand below: the heap from wall to wall, highest where
+	 * the grains land, and its slice under it. One shape, as two would show a
+	 * seam between them at some zooms. A task just started has no slice yet:
+	 * the heap then goes a pixel into the pile.
+	 */
+	const lump = $derived.by(() => {
+		if (!flowColor) return null
+		const slice = bottomSlices.find(({ task }) => task?.name === layout.falling)
+		const W = glassWidth
+		const H = MOUND_HEIGHT
+		const h = Math.max(1, slice?.h ?? 0)
+		const path = [
+			`M0,${H} C${W * 0.28},${H * 0.75} ${W * 0.38},0 ${W / 2},0`,
+			`C${W * 0.62},0 ${W * 0.72},${H * 0.75} ${W},${H}`,
+			`V${H + h} H0 Z`,
+		].join(' ')
+		return { y: (slice?.y ?? Math.round(pileTop)) - H, h: H + h, path }
+	})
+	const pile = $derived(
+		bottomSlices.filter(
+			({ task }) => !lump || !task || task.name !== layout.falling
+		)
 	)
 	/** How far the grains fall, and how much longer a tall glass makes it. */
 	const fall = $derived(Math.max(0, pileTop - bulb - NECK - 2))
@@ -217,24 +239,48 @@
 	}
 </script>
 
-{#snippet line(name: string, amount: string)}
+<!--
+	A layer of sand. One with another over it goes a pixel under it, or the
+	glass would show between the two when their edge falls between pixels.
+-->
+{#snippet sand(
+	y: number,
+	h: number,
+	color: string,
+	covered: boolean,
+	ruled = false
+)}
+	<div
+		class="slice"
+		class:ruled
+		style:top="{covered ? y - 1 : y}px"
+		style:height="{covered ? h + 1 : h}px"
+		style:background={color}
+	></div>
+{/snippet}
+
+{#snippet title(label: string, task: string | null)}
+	{@const id = task === null ? null : iconOf(task)}
+	{#if id}<span class="task-icon" aria-hidden="true" use:icon={id}
+		></span>{/if}{label}
+{/snippet}
+
+{#snippet line(label: string, task: string | null, amount: string)}
 	<div class="line">
-		<span class="name">{name}</span>
+		<span class="name">{@render title(label, task)}</span>
 		<span class="amount">{amount}</span>
 	</div>
 {/snippet}
 
 <div
 	class="hourglass"
-	style:width="{glassWidth + 48}px"
+	style:width="{glassWidth + 2 * OVERHANG}px"
 	style:height="{height + 2 * CAP}px"
 >
 	<div class="cap" style:top="0"></div>
-	<div class="post left" style:top="{CAP}px" style:height="{height}px"></div>
-	<div class="post right" style:top="{CAP}px" style:height="{height}px"></div>
 	<div
 		class="glass"
-		style:left="24px"
+		style:left="{OVERHANG}px"
 		style:top="{CAP}px"
 		style:width="{glassWidth}px"
 		style:height="{height}px"
@@ -247,38 +293,36 @@
 				>
 			{/if}
 		</div>
-		{#each topSlices as slice (slice.task.name)}
-			<div
-				class="slice"
-				style:top="{slice.y}px"
-				style:height="{Math.max(1, slice.h)}px"
-				style:background={colorOf(slice.task.name)}
-			></div>
-		{/each}
-		{#if flowColor}
-			<div
-				class="slice"
-				style:top="{bulb}px"
-				style:height="{NECK + 1}px"
-				style:background={flowColor}
-			></div>
+		{#if flowColor && layout.inNeck !== null}
+			{@render sand(bulb, NECK, flowColor, topSlices.length > 0)}
 		{/if}
-		{#each bottomSlices as slice (slice.name)}
+		{#each topSlices as slice, index (slice.task.name)}
+			{@render sand(
+				slice.y,
+				slice.task.name === layout.falling && flowColor
+					? slice.h + NECK
+					: Math.max(1, slice.h),
+				colorOf(slice.task.name),
+				index < topSlices.length - 1,
+				index > 0
+			)}
+		{/each}
+		{#each pile as slice, index (slice.task?.name ?? null)}
+			{@render sand(
+				slice.y,
+				slice.h,
+				sandColor(slice.task?.name ?? null),
+				lump !== null || index < pile.length - 1,
+				index > 0
+			)}
+		{/each}
+		{#if flowColor && lump}
 			<div
 				class="slice"
-				style:top="{slice.y}px"
-				style:height="{slice.h}px"
-				style:background={sandColor(slice.name)}
-			></div>
-		{/each}
-		{#if flowColor}
-			<!-- A pixel into the pile, over the line its top slice draws. -->
-			<div
-				class="slice mound"
-				style:top="{pileTop + 1 - MOUND_HEIGHT}px"
-				style:height="{MOUND_HEIGHT}px"
-				style:clip-path="path('{moundPath}')"
+				style:top="{lump.y}px"
+				style:height="{lump.h}px"
 				style:background={flowColor}
+				style:clip-path="path('{lump.path}')"
 			></div>
 			<div
 				class="stream"
@@ -345,7 +389,9 @@
 				{#if content.kind === 'full'}
 					<div class="content" style:--name-lines={content.nameLines}>
 						<div class="text">
-							<div class="name">{slice.task.name}</div>
+							<div class="name">
+								{@render title(slice.task.name, slice.task.name)}
+							</div>
 							<div class="amount">
 								{slice.left} of
 								<input
@@ -374,7 +420,11 @@
 						>
 					</div>
 				{:else if content.kind === 'small'}
-					{@render line(slice.task.name, `${slice.left} of ${slice.estimate}`)}
+					{@render line(
+						slice.task.name,
+						slice.task.name,
+						`${slice.left} of ${slice.estimate}`
+					)}
 				{/if}
 			</div>
 			{#if !review}
@@ -401,31 +451,35 @@
 				style:height="{SLICE_LINE_HEIGHT}px"
 				oncontextmenu={(event) => onmenu(name, event)}
 			>
-				<div class="line"><span class="name">{name}</span></div>
+				<div class="line">
+					<span class="name">{@render title(name, name)}</span>
+				</div>
 			</div>
 		{/if}
-		{#each bottomSlices as slice (slice.name)}
+		{#each bottomSlices as slice (slice.task?.name ?? null)}
 			{@const content = sliceContent(slice.h)}
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
 				class="label"
-				class:untracked={slice.name === null}
+				class:untracked={slice.task === null}
 				style:--line="{SLICE_LINE_HEIGHT}px"
 				style:top="{slice.y}px"
 				style:height="{slice.h}px"
 				oncontextmenu={(event) => {
-					if (slice.name !== null) onmenu(slice.name, event)
+					if (slice.task) onmenu(slice.task.name, event)
 				}}
 			>
 				{#if content.kind === 'full'}
 					<div class="content" style:--name-lines={content.nameLines}>
 						<div class="text">
-							<div class="name">{slice.label}</div>
+							<div class="name">
+								{@render title(slice.label, slice.task?.name ?? null)}
+							</div>
 							<div class="amount">{slice.amount}</div>
 						</div>
 					</div>
 				{:else if content.kind === 'small'}
-					{@render line(slice.label, slice.amount)}
+					{@render line(slice.label, slice.task?.name ?? null, slice.amount)}
 				{/if}
 			</div>
 		{/each}
@@ -433,7 +487,7 @@
 	<svg
 		class="outline"
 		aria-hidden="true"
-		style:left="24px"
+		style:left="{OVERHANG}px"
 		style:top="{CAP}px"
 		width={glassWidth}
 		{height}
@@ -459,21 +513,6 @@
 		background: linear-gradient(180deg, #9a7653, #6b4f37 55%, #4f3a28);
 		box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
 		z-index: 5;
-	}
-
-	.post {
-		position: absolute;
-		width: 7px;
-		border-radius: 4px;
-		background: linear-gradient(90deg, #4f3a28, #8a6a4c 45%, #4f3a28);
-	}
-
-	.post.left {
-		left: 10px;
-	}
-
-	.post.right {
-		right: 10px;
 	}
 
 	.glass {
@@ -522,8 +561,10 @@
 		position: absolute;
 		left: 0;
 		right: 0;
-		box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.25);
-		background-blend-mode: normal;
+	}
+
+	.slice.ruled {
+		box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.25);
 	}
 
 	.slice::after {
@@ -538,10 +579,6 @@
 			transparent 70%,
 			rgba(0, 0, 0, 0.25)
 		);
-	}
-
-	.mound {
-		box-shadow: none;
 	}
 
 	.stream {
@@ -718,6 +755,16 @@
 		font-weight: var(--font-semibold);
 	}
 
+	.task-icon {
+		margin-right: 3px;
+	}
+
+	.task-icon :global(svg) {
+		width: 12px;
+		height: 12px;
+		vertical-align: -1px;
+	}
+
 	.content .name {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
@@ -745,9 +792,10 @@
 		text-overflow: ellipsis;
 	}
 
-	/* In a narrow sidebar the amount gives way before the name. */
+	/* In a narrow sidebar the amount gives way before the name: so much more
+	   that the name does not lose the fraction of a pixel that would cut it. */
 	.line .amount {
-		flex-shrink: 100;
+		flex-shrink: 100000;
 	}
 
 	.label .estimate {

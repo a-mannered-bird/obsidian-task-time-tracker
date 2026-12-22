@@ -2,11 +2,9 @@ import type { Task } from 'core/model/types/tasks'
 import { clockToInterval } from 'core/model/intervals'
 import { toEpochMinute } from 'core/model/time'
 
-/** A task's time in the span, and the room it takes there. */
+/** The room a task takes in the span. */
 export type TaskSpent = {
 	name: string
-	/** Its own time, as everywhere else; its overlapping clocks count once. */
-	minutes: number
 	/** Its part of the span: a minute shared with other tasks is split evenly. */
 	room: number
 }
@@ -61,8 +59,7 @@ export function daySpent(
 		const minutes = next.at - boundary.at
 		covered += minutes
 		for (const name of running.keys()) {
-			const spent = byTask.get(name) ?? { name, minutes: 0, room: 0 }
-			spent.minutes += minutes
+			const spent = byTask.get(name) ?? { name, room: 0 }
 			spent.room += minutes / running.size
 			byTask.set(name, spent)
 		}

@@ -2,6 +2,7 @@
 	import { Menu, moment } from 'obsidian'
 	import { onMount, tick, untrack } from 'svelte'
 	import { seriesColor, taskColor } from 'core/model/chartColors'
+	import { tagIcon } from 'core/model/icons'
 	import {
 		formatClockMinutes,
 		formatHoursMinutes,
@@ -35,7 +36,7 @@
 	import type { TaskChoice } from 'core/tracking/toggle'
 	import type { Suggestion } from 'core/plan/suggestions'
 	import { describePlanWarning, type PlanWarning } from 'core/plan/warnings'
-	import { icon } from 'app/kit/icon'
+	import { icon, iconAvailable } from 'app/kit/icon'
 	import { showNotice } from 'app/kit/notice'
 	import { listenToPinch } from 'app/kit/pinch'
 	import TaskBar from 'app/tracking/TaskBar.svelte'
@@ -100,7 +101,7 @@
 
 	const layout = $derived.by(() => {
 		if (!plan) return null
-		const shown = hourglassLayout(plan)
+		const shown = hourglassLayout(plan, past)
 		return preview ? withEstimate(shown, preview.name, preview.estimate) : shown
 	})
 
@@ -122,13 +123,20 @@
 		plan?.suggestions.filter((suggestion) => suggestion.ignored).length ?? 0
 	)
 
+	function tagsOf(name: string): string[] {
+		return log?.tasks.find((task) => task.name === name)?.tags ?? []
+	}
+
 	function colorOf(name: string): string {
 		const index = log?.tasks.findIndex((task) => task.name === name) ?? -1
-		const tags = log?.tasks[index]?.tags ?? []
 		return (
-			taskColor(name, tags, taskColors, tagMappings) ??
+			taskColor(name, tagsOf(name), taskColors, tagMappings) ??
 			seriesColor(Math.max(0, index))
 		)
+	}
+
+	function iconOf(name: string, tags = tagsOf(name)): string | null {
+		return tagIcon(tags, tagMappings, iconAvailable)?.id ?? null
 	}
 
 	function taskOf(name: string) {
@@ -437,6 +445,7 @@
 						bulb={bulb * shownZoom}
 						{width}
 						{colorOf}
+						{iconOf}
 						review={past}
 						onpreview={drag}
 						oncancel={cancelDrag}
@@ -457,7 +466,15 @@
 				>
 					<div class="plan-sheet-head">
 						<h3>{sheet === 'warnings' ? 'Warnings' : 'Suggestions'}</h3>
-						{#if sheet === 'suggestions'}
+						<button
+							type="button"
+							aria-label="Close"
+							onclick={() => (sheet = null)}
+							use:icon={'x'}
+						></button>
+					</div>
+					{#if sheet === 'suggestions' && (ignoredCount > 0 || shownSuggestions.length > 0)}
+						<div class="plan-sheet-actions">
 							{#if ignoredCount > 0}
 								<button
 									type="button"
@@ -477,14 +494,8 @@
 									Ignore all
 								</button>
 							{/if}
-						{/if}
-						<button
-							type="button"
-							aria-label="Close"
-							onclick={() => (sheet = null)}
-							use:icon={'x'}
-						></button>
-					</div>
+						</div>
+					{/if}
 					{#if sheet === 'warnings'}
 						{#each plan.warnings as warning, index (index)}
 							{@const text = describePlanWarning(warning, log.date)}
@@ -508,13 +519,23 @@
 						{/each}
 					{:else}
 						{#each shownSuggestions as suggestion (suggestion.name)}
+							{@const id = iconOf(suggestion.name, [
+								...tagsOf(suggestion.name),
+								...suggestion.tags,
+							])}
 							<div class="plan-suggestion">
 								<span
 									class="plan-dot"
 									style:background={colorOf(suggestion.name)}
 								></span>
 								<div class="plan-text">
-									<div>{suggestion.name}</div>
+									<div>
+										{#if id}<span
+												class="plan-icon"
+												aria-hidden="true"
+												use:icon={id}
+											></span>{/if}{suggestion.name}
+									</div>
 									<div class="plan-detail">
 										{describeSuggestion(suggestion, weekday)}
 									</div>
@@ -699,6 +720,12 @@
 		font-size: var(--font-ui-medium);
 	}
 
+	.plan-sheet-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--size-4-1);
+	}
+
 	.plan-warning,
 	.plan-suggestion {
 		display: flex;
@@ -729,6 +756,16 @@
 		margin-top: 4px;
 		border-radius: 50%;
 		flex: none;
+	}
+
+	.plan-icon {
+		margin-right: 4px;
+	}
+
+	.plan-icon :global(svg) {
+		width: 14px;
+		height: 14px;
+		vertical-align: -2px;
 	}
 
 	.plan-text {

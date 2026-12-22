@@ -6,7 +6,7 @@ import { periodShare, type PlanContext } from './estimates'
 import { planFit, planTasks } from './planTasks'
 import { planSuggestions } from './suggestions'
 import { describePlanWarning, planWarnings } from './warnings'
-import { usualTime, usualWeekdays } from './usual'
+import { usualTime, usualWeekdays, weekdaySpeed } from './usual'
 
 // Thursday 17 December 2026, 14:30; weeks start on Monday 14th.
 const DAY = new Date(2026, 11, 17)
@@ -104,6 +104,48 @@ describe('usual time and weekdays', () => {
 			high: 180,
 			days: 3,
 		})
+	})
+
+	it('leaves out the days a task ran alongside others over a fifth of it', () => {
+		const podcast = (walk: string) =>
+			note(new Date(2026, 11, 10), [
+				'- [ ] Podcast',
+				'      clock: 09:00 - 10:00',
+				'- [ ] Walk dog',
+				`      clock: ${walk}`,
+			])
+		const alone = podcast('09:48 - 10:30')
+		const shared = podcast('09:47 - 10:30')
+		expect(usualTime([alone], 'Podcast', NOW)?.median).toBe(60)
+		expect(usualTime([shared], 'Podcast', NOW)).toBeNull()
+		expect(usualTime([shared, alone], 'Podcast', NOW)?.days).toBe(1)
+	})
+
+	it('goes by the speed of the days done mostly alone', () => {
+		const cards = (date: Date, achieved: number, other: string[]) =>
+			note(date, [
+				'- [ ] Study cards',
+				`      goal: cards ${achieved}/120`,
+				'      clock: 14:00 - 15:00',
+				...other,
+			])
+		const history = [
+			cards(new Date(2026, 11, 10), 30, [
+				'- [ ] Podcast',
+				'      clock: 14:00 - 15:00',
+			]),
+			cards(new Date(2026, 11, 3), 90, []),
+		]
+		const goal = history[0]!.tasks[0]!.goals[0]!
+		if (goal.kind !== 'metric') throw new Error('not a metric goal')
+		const speed = weekdaySpeed(
+			history,
+			'Study cards',
+			goal,
+			defaultAggregationRuleOf,
+			NOW
+		)
+		expect(speed).toBe(90)
 	})
 
 	it('names the weekdays a task was tracked on at least half the time', () => {

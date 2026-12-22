@@ -172,7 +172,7 @@ describe('Plan tab', function () {
 		])
 	})
 
-	it('names a 5-minute task of an 18-hour day once zoomed in', async function () {
+	it('names a 1-minute task of an 18-hour day once zoomed in', async function () {
 		await obsidianPage.write(
 			today.path,
 			[
@@ -181,12 +181,12 @@ describe('Plan tab', function () {
 				`day_end: ${isoDateTime(new Date(Date.now() + 17 * 3600000))}`,
 				'---',
 				'- [ ] Water plants',
-				'      estimate: 5m',
+				'      estimate: 1m',
 			].join('\n')
 		)
 		const zoomIn = browser.$('button[aria-label="Zoom in"]')
 		await expect(browser.$('.plan-end')).toBeDisplayed()
-		for (let press = 0; press < 20 && (await zoomIn.isEnabled()); press++) {
+		for (let press = 0; press < 40 && (await zoomIn.isEnabled()); press++) {
 			await zoomIn.click()
 		}
 		await expect(zoomIn).toBeDisabled()
@@ -261,6 +261,45 @@ describe('Plan tab', function () {
 			Math.abs((layer.top + layer.bottom) / 2 - from.y) <= 2,
 			`the layer went from ${from.y} to ${layer.top}–${layer.bottom}`
 		)
+	})
+
+	it('tells the time spent against the estimate, and how far it missed', async function () {
+		await obsidianPage.write(
+			today.path,
+			[
+				...head(),
+				'- [x] Write report',
+				'      estimate: 1h',
+				`      clock: ${ago(240)} - ${ago(150)}`,
+				'- [x] Read papers',
+				'      estimate: 2h',
+				`      clock: ${ago(150)} - ${ago(60)}`,
+			].join('\n')
+		)
+		const amount = (text: string) =>
+			browser.$('.hourglass').$(`.amount*=${text}`)
+		await expect(amount('+50%')).toHaveText('1h 30m of 1h (+50%)')
+		await expect(amount('−25%')).toHaveText('1h 30m of 2h (−25%)')
+	})
+
+	it('shows the icon of a task’s tag beside its name', async function () {
+		await browser.executeObsidian(({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.tagMappings = [{ tag: '#project', icon: 'lucide-star' }]
+			return plugin.saveSettings()
+		})
+		await obsidianPage.write(
+			today.path,
+			[...head(), '- [ ] Read papers #project', '      estimate: 2h'].join('\n')
+		)
+		await expect(
+			browser.$('.hourglass').$('div=Read papers').$('svg.lucide-star')
+		).toBeDisplayed()
+		await browser.executeObsidian(({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.tagMappings = []
+			return plugin.saveSettings()
+		})
 	})
 
 	it('names a running task without an estimate above the neck', async function () {
@@ -363,6 +402,12 @@ describe('Plan tab', function () {
 		await browser.$('button[aria-label="Ignore Groceries"]').click()
 		const reset = browser.$('button=Reset ignored (1)')
 		await expect(reset).toBeDisplayed()
+		// Every button fits, even in the narrow sidebar.
+		const overflow = await browser.execute(() => {
+			const sheet = document.querySelector('[role="dialog"].plan-sheet')
+			return sheet ? sheet.scrollWidth - sheet.clientWidth : null
+		})
+		assert.strictEqual(overflow, 0)
 		await reset.click()
 		await expect(plan).toBeDisplayed()
 	})

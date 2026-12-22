@@ -17,11 +17,14 @@ export type TopSlice = {
 /** A slice of the bottom bulb: the time spent on a task, or on none. */
 export type BottomSlice = {
 	/** Null for untracked time. */
-	name: string | null
+	task: PlanTask | null
 	/** The room it takes in the time gone (see TaskSpent). */
 	minutes: number
 	label: string
+	/** The time spent, against the estimate if any (see describeSpent). */
 	amount: string
+	/** The task takes no more time: ticked, or its day over. */
+	settled: boolean
 }
 
 export type HourglassLayout = {
@@ -43,30 +46,30 @@ export type HourglassLayout = {
  * amounts. The running task's sand lies by the neck in both bulbs, so the
  * grains falling between them keep one color.
  */
-export function hourglassLayout(plan: DayPlan): HourglassLayout {
+export function hourglassLayout(
+	plan: DayPlan,
+	review: boolean
+): HourglassLayout {
 	const running = plan.tasks.find((task) => task.running && !task.done)
 	const top = plan.tasks
 		.filter((task) => task.remaining > 0)
 		.sort((a, b) => Number(b === running) - Number(a === running))
 		.map((task) => topSlice(task, task.estimate ?? 0))
-	const bottom: BottomSlice[] = [...plan.spent.tasks]
+	const rooms = new Map(plan.spent.tasks.map(({ name, room }) => [name, room]))
+	const bottom = plan.tasks
+		.filter((task) => rooms.has(task.name))
 		.reverse()
-		.sort(
-			(a, b) =>
-				Number(a.name === running?.name) - Number(b.name === running?.name)
+		.sort((a, b) => Number(a === running) - Number(b === running))
+		.map((task) =>
+			bottomSlice(task, rooms.get(task.name) ?? 0, review || task.done)
 		)
-		.map(({ name, minutes, room }) => ({
-			name,
-			minutes: room,
-			label: name,
-			amount: formatHoursMinutes(minutes),
-		}))
 	if (plan.spent.untracked > 0) {
 		bottom.unshift({
-			name: null,
+			task: null,
 			minutes: plan.spent.untracked,
 			label: 'Untracked',
 			amount: formatHoursMinutes(plan.spent.untracked),
+			settled: true,
 		})
 	}
 	const falling = running?.name ?? null
@@ -84,6 +87,37 @@ function topSlice(task: PlanTask, estimate: number): TopSlice {
 	}
 }
 
+function bottomSlice(
+	task: PlanTask,
+	minutes: number,
+	settled: boolean
+): BottomSlice {
+	return {
+		task,
+		minutes,
+		label: task.name,
+		amount: describeSpent(task, settled),
+		settled,
+	}
+}
+
+/**
+ * The time spent on a task against its estimate, and how far it missed it:
+ * `2h 00m of 1h30m (+33%)`. Time still missing is a miss only once the
+ * task is settled.
+ */
+export function describeSpent(
+	{ spent, estimate }: Pick<PlanTask, 'spent' | 'estimate'>,
+	settled: boolean
+): string {
+	const time = formatHoursMinutes(spent)
+	if (!estimate) return time
+	const text = `${time} of ${formatGoalMinutes(estimate)}`
+	const missed = Math.round((Math.abs(spent - estimate) / estimate) * 100)
+	if (missed === 0 || (spent < estimate && !settled)) return text
+	return `${text} (${spent > estimate ? '+' : '−'}${missed}%)`
+}
+
 /** The layout with a task's estimate changed, before it is written. */
 export function withEstimate(
 	layout: HourglassLayout,
@@ -94,6 +128,11 @@ export function withEstimate(
 		...layout,
 		top: layout.top.map((slice) =>
 			slice.task.name === name ? topSlice(slice.task, estimate) : slice
+		),
+		bottom: layout.bottom.map((slice) =>
+			slice.task?.name === name
+				? bottomSlice({ ...slice.task, estimate }, slice.minutes, slice.settled)
+				: slice
 		),
 	}
 }
@@ -146,10 +185,10 @@ export const MIN_ZOOM = 0.6
 /** How much a press of the zoom buttons zooms by. */
 export const ZOOM_STEP = 1.25
 /** The shortest slice zooming in must be able to name, in minutes. */
-const SHORTEST_NAMED_SLICE = 5
+const SHORTEST_NAMED_SLICE = 1
 
 /**
- * How far the hourglass zooms in: until a slice of 5 minutes shows its name,
+ * How far the hourglass zooms in: until a slice of a minute shows its name,
  * however long the day and short the view, and at least 4 times.
  */
 export function maxZoom(bulb: number, capacity: number): number {

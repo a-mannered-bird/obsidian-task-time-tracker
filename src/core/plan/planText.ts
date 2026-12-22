@@ -49,7 +49,7 @@ export function describeUsualSpread(
 	usual: UsualTime | null,
 	weekday: string
 ): string {
-	if (!usual) return `No time tracked on it on recent ${weekday}s`
+	if (!usual) return `No usual time on ${weekday}s yet`
 	const text = `Usually ${formatHoursMinutes(usual.median)} on ${weekday}s`
 	return usual.low === usual.high
 		? text
@@ -85,7 +85,7 @@ export function describeSuggestion(
 		usual: usual
 			? `usually ${formatHoursMinutes(usual.median)} (${formatHoursMinutes(usual.low)} to ${formatHoursMinutes(usual.high)})`
 			: 'the time it took',
-		new: 'a new task',
+		new: 'no usual time yet',
 	}[estimate.rule]
 	return `${why} · ${from}${estimate.capped ? ', capped by its limit' : ''}`
 }

@@ -3,10 +3,22 @@ import type { MetricGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import { median, taskMinutes } from 'core/model/aggregate'
 import type { DayTasks } from 'core/notes/periodGoals'
-import { daySpeeds, rangeSpeed } from 'core/goals/goalSpeed'
+import {
+	daySpeeds,
+	rangeSpeed,
+	taskContexts,
+	type ContextMinutes,
+} from 'core/goals/goalSpeed'
 import { WEEKDAY_HISTORY } from './capacity'
 
-/** A task's time on the days it was tracked, its lowest and highest. */
+/**
+ * How much of a task's time in a day must have had no other clock running
+ * for the day to tell how long the task takes: alongside others, it takes
+ * longer.
+ */
+const ALONE_SHARE = 0.8
+
+/** A task's time on the days done mostly alone, its lowest and highest. */
 export type UsualTime = {
 	median: number
 	low: number
@@ -21,10 +33,20 @@ function minutesOn(tasks: readonly Task[], name: string, now: Date): number {
 		.reduce((sum, task) => sum + taskMinutes(task, now), 0)
 }
 
+function totalMinutes(contexts: readonly ContextMinutes[]): number {
+	return contexts.reduce((sum, { minutes }) => sum + minutes, 0)
+}
+
+function isMostlyAlone(contexts: readonly ContextMinutes[]): boolean {
+	const alone = contexts.filter(({ context }) => context.length === 0)
+	return totalMinutes(alone) >= ALONE_SHARE * totalMinutes(contexts)
+}
+
 /**
  * The task's usual daily time over the latest days of `history` it was
- * tracked (the same weekday's, latest first), at most WEEKDAY_HISTORY of
- * them: the median, so one long day moves it little. Null when it never was.
+ * tracked mostly alone (the same weekday's, latest first), at most
+ * WEEKDAY_HISTORY of them: the median, so one long day moves it little. Null
+ * without any such day.
  */
 export function usualTime(
 	history: readonly DayTasks[],
@@ -32,9 +54,10 @@ export function usualTime(
 	now: Date
 ): UsualTime | null {
 	const totals = history
-		.map((day) => minutesOn(day.tasks, name, now))
-		.filter((minutes) => minutes > 0)
+		.map((day) => taskContexts(day.tasks, name, now))
+		.filter((contexts) => contexts.length > 0 && isMostlyAlone(contexts))
 		.slice(0, WEEKDAY_HISTORY)
+		.map(totalMinutes)
 	if (totals.length === 0) return null
 	return {
 		median: Math.round(median(totals)),
@@ -89,7 +112,7 @@ export function usualWeekdays(
 /**
  * The task's speed on a goal's metric over `history` (the same weekday's,
  * latest first): its results over its time, per hour, on the latest days
- * with both. Null without any.
+ * with both, done mostly alone. Null without any.
  */
 export function weekdaySpeed(
 	history: readonly DayTasks[],
@@ -98,9 +121,8 @@ export function weekdaySpeed(
 	ruleOf: AggregationRuleOf,
 	now: Date
 ): number | null {
-	const days = daySpeeds([...history], name, goal, ruleOf, now).slice(
-		0,
-		WEEKDAY_HISTORY
-	)
+	const days = daySpeeds([...history], name, goal, ruleOf, now)
+		.filter(({ contexts }) => isMostlyAlone(contexts))
+		.slice(0, WEEKDAY_HISTORY)
 	return rangeSpeed(days)
 }

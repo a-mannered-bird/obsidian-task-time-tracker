@@ -11,7 +11,7 @@ It is not a calendar: nothing says when a task happens, only how long.
 The tab is one big hourglass, filling the view.
 
 - **The top half holds what is left of your estimates**, one layer of sand per task, in the task's color. A task whose clock runs lies at the bottom, by the neck.
-- **The bottom half holds the time you spent today**, by task. Time with no clock running is gray. When clocks ran together, each layer still tells its task's full time, but they share the room, so the sand never rises above the time gone.
+- **The bottom half holds the time you spent today**, by task, against its estimate and how far it missed it: `1h 30m of 1h (+50%)`. Time left counts as a miss (`−25%`) only once the task is ticked or the day is over. Time with no clock running is gray. When clocks ran together, each layer still tells its task's full time, but they share the room, so the sand never rises above the time gone.
 - **The dashed line is now.** It comes down the top half as the day goes: above it, the time already gone. Between the line and the sand is free time. Sand above the line does not fit in what is left of your day: it is hatched red, with how much is over.
 - **While a clock runs, its sand falls** through the neck. A running task without an estimate, or past it, has no layer above: its sand fills only the funnel over the neck, with its name.
 
@@ -19,7 +19,7 @@ The top row shows the day's start and end. They come from your note when it has 
 
 ## Planning a task
 
-Type in **Plan a task…** at the top to find any task of your notes, or to create one. Beside each, "usually 45m" is the time you usually spend on it on this weekday. Pick one and confirm its estimate, filled in with that usual time (or 30 minutes without any, or the estimate it already has): the task is added to the note if it is not there yet, with its estimate.
+Type in **Plan a task…** at the top to find any task of your notes, or to create one. Beside each, "usually 45m" is the time you usually spend on it on this weekday, going by the days you did it mostly on its own. Pick one and confirm its estimate, filled in with that usual time (or 30 minutes without any, or the estimate it already has): the task is added to the note if it is not there yet, with its estimate.
 
 ## Changing estimates
 
@@ -29,7 +29,7 @@ Type in **Plan a task…** at the top to find any task of your notes, or to crea
 - **− and +** on a layer change its estimate by 15 minutes.
 - **Right-click a layer**, top or bottom, for **Raise by 15m**, **Lower by 15m** and **Remove estimate**.
 
-A thin layer shows its name and amount on one line, without the controls, and a thinner one shows nothing; **zoom** to make room, until even a 5-minute task has its name: the buttons at the top right, Ctrl or ⌘ with the scroll wheel, or a pinch on a trackpad or a touch screen. Every change can be undone.
+A thin layer shows its name and amount on one line, without the controls, and a thinner one shows nothing; **zoom** to make room, until even a 1-minute task has its name: the buttons at the top right, Ctrl or ⌘ with the scroll wheel, or a pinch on a trackpad or a touch screen. Every change can be undone.
 
 ## Suggestions
 
@@ -39,7 +39,7 @@ A thin layer shows its name and amount on one line, without the controls, and a 
 2. tasks behind on a weekly, monthly or yearly goal;
 3. tasks you usually do on this weekday.
 
-The estimate offered is the time you usually spend on the task on that weekday, raised to what its goals need: a daily time goal's target, today's share of a weekly or monthly time goal, or the time a goal of your own needs at your usual speed. A limit (`goal: <45m`) caps it. A new task starts at 30 minutes.
+The estimate offered is the time you usually spend on the task on that weekday, going only by the days you did it mostly on its own (at least 80% of its time with no other clock running), raised to what its goals need: a daily time goal's target, today's share of a weekly or monthly time goal, or the time a goal of your own needs at your usual speed. A limit (`goal: <45m`) caps it. Without a usual time or a goal, it is 30 minutes.
 
 **+** plans a task with that estimate, adding it to the note if it is not there yet; **×** ignores it for today, on all your devices. **Accept all** and **Ignore all** act on every suggestion, and **Reset ignored** brings the ignored ones back.
 

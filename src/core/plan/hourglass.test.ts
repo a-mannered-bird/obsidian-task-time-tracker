@@ -4,6 +4,7 @@ import { parseTasks } from 'core/model/parser'
 import { buildDayPlan } from './dayPlan'
 import {
 	bulbHeight,
+	describeSpent,
 	estimateForRemaining,
 	hourglassLayout,
 	maxZoom,
@@ -43,7 +44,7 @@ const plan = planOf([
 ])
 
 describe('hourglassLayout', () => {
-	const layout = hourglassLayout(plan)
+	const layout = hourglassLayout(plan, false)
 
 	it('lays the running task’s sand by the neck in both bulbs', () => {
 		expect(layout.falling).toBe('Write report')
@@ -63,16 +64,19 @@ describe('hourglassLayout', () => {
 	it('names the running task in the neck when it has no sand above', () => {
 		expect(layout.inNeck).toBeNull()
 		const unplanned = ['- [ ] Email', '      clock: 14:00 - now']
-		expect(hourglassLayout(planOf(unplanned)).inNeck).toBe('Email')
+		expect(hourglassLayout(planOf(unplanned), false).inNeck).toBe('Email')
 		const pastEstimate = [...unplanned, '      estimate: 10m']
-		expect(hourglassLayout(planOf(pastEstimate)).inNeck).toBe('Email')
+		expect(hourglassLayout(planOf(pastEstimate), false).inNeck).toBe('Email')
 		const stopped = ['- [ ] Email', '      clock: 14:00 - 14:20']
-		expect(hourglassLayout(planOf(stopped)).inNeck).toBeNull()
+		expect(hourglassLayout(planOf(stopped), false).inNeck).toBeNull()
 	})
 
 	it('tells a task’s full time, whatever ran alongside', () => {
 		// 12:15 to 12:30 is shared with Walk dog: half of it is its room.
-		expect(layout.bottom[1]).toMatchObject({ minutes: 22.5, amount: '30m' })
+		expect(layout.bottom[1]).toMatchObject({
+			minutes: 22.5,
+			amount: '30m of 1h',
+		})
 		expect(layout.top[2]).toMatchObject({
 			minutes: 30,
 			left: '30m',
@@ -88,10 +92,32 @@ describe('hourglassLayout', () => {
 			estimate: '1h15m',
 		})
 		expect(changed.top[1]).toEqual(layout.top[1])
+		expect(changed.bottom[1]!.amount).toBe('30m of 1h15m')
 	})
 
 	it('gives back the estimate leaving a slice its minutes', () => {
 		expect(estimateForRemaining(layout.top[2]!.task, 15)).toBe(45)
+	})
+})
+
+describe('describeSpent', () => {
+	it('tells how far over the estimate a task went, as soon as it does', () => {
+		expect(describeSpent({ spent: 120, estimate: 90 }, false)).toBe(
+			'2h 00m of 1h30m (+33%)'
+		)
+	})
+
+	it('calls time left a miss only once the task is settled', () => {
+		const task = { spent: 45, estimate: 60 }
+		expect(describeSpent(task, false)).toBe('45m of 1h')
+		expect(describeSpent(task, true)).toBe('45m of 1h (−25%)')
+	})
+
+	it('tells the time alone without an estimate, no miss when met', () => {
+		expect(describeSpent({ spent: 45, estimate: null }, true)).toBe('45m')
+		expect(describeSpent({ spent: 60, estimate: 60 }, true)).toBe(
+			'1h 00m of 1h'
+		)
 	})
 })
 
@@ -120,15 +146,15 @@ describe('resizedOffset', () => {
 })
 
 describe('maxZoom', () => {
-	it('lets a slice of 5 minutes show its name on an 18-hour day', () => {
+	it('lets a slice of a minute show its name on an 18-hour day', () => {
 		const bulb = bulbHeight(500)
 		const capacity = 18 * 60
-		const zoomed = (bulb * maxZoom(bulb, capacity) * 5) / capacity
+		const zoomed = (bulb * maxZoom(bulb, capacity)) / capacity
 		expect(sliceContent(zoomed).kind).toBe('small')
 	})
 
 	it('zooms at least 4 times on a short day', () => {
-		expect(maxZoom(bulbHeight(900), 60)).toBe(4)
+		expect(maxZoom(bulbHeight(900), 30)).toBe(4)
 	})
 })
 
