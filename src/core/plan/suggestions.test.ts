@@ -93,7 +93,7 @@ const today = parseTasks(
 	],
 	DAY
 )
-const rows = planTasks(today, NOW, () => ({ share: 1, days: 0 }))
+const rows = planTasks(today, NOW)
 
 describe('usual time and weekdays', () => {
 	it('is the median of the task’s time on the days it was tracked', () => {
@@ -174,12 +174,7 @@ describe('planSuggestions', () => {
 			],
 			DAY
 		)
-		const list = planSuggestions(
-			context,
-			done,
-			planTasks(done, NOW, () => ({ share: 1, days: 0 })),
-			new Set()
-		)
+		const list = planSuggestions(context, done, planTasks(done, NOW), new Set())
 		expect(
 			list
 				.filter(({ source }) => source.kind === 'note')
@@ -238,7 +233,7 @@ describe('planWarnings', () => {
 			],
 			DAY
 		)
-		const capRows = planTasks(capped, NOW, () => ({ share: 1, days: 0 }))
+		const capRows = planTasks(capped, NOW)
 		expect(
 			planWarnings(
 				context,

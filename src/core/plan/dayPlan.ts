@@ -4,13 +4,7 @@ import { addMinutes } from 'core/model/time'
 import type { PeriodRules } from 'core/goals/goalCards'
 import { dayCapacity, sameWeekdayBefore, type DayCapacity } from './capacity'
 import type { PlanContext } from './estimates'
-import {
-	aloneShare,
-	planFit,
-	planTasks,
-	type PlanFit,
-	type PlanTask,
-} from './planTasks'
+import { planFit, planTasks, type PlanFit, type PlanTask } from './planTasks'
 import { daySpent, type DaySpent } from './spent'
 import { planSuggestions, type Suggestion } from './suggestions'
 import { planWarnings, type PlanWarning } from './warnings'
@@ -53,9 +47,9 @@ export type DayPlan = {
 
 /**
  * Everything the Plan tab shows of a day: its capacity, the time spent in
- * it, its tasks and their costs, what is suggested and what is warned of.
- * The history is the same weekday's for capacity, usual times and alone
- * shares, the periods' notes for period goals.
+ * it, its tasks and what is left of them, what is suggested and what is
+ * warned of. The history is the same weekday's for capacity and usual
+ * times, the periods' notes for period goals.
  */
 export function buildDayPlan(input: DayPlanInput): DayPlan {
 	const { day, tasks } = input
@@ -74,7 +68,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 		addMinutes(day, capacity.start.minutes),
 		addMinutes(day, capacity.start.minutes + shown.gone)
 	)
-	const rows = planTasks(tasks, now, (name) => aloneShare(history, name, now))
+	const rows = planTasks(tasks, now)
 	const fit = planFit(rows, shown)
 	if (input.review) {
 		return {

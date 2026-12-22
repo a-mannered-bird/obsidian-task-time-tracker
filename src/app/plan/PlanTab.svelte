@@ -11,7 +11,7 @@
 	import {
 		ESTIMATE_STEP,
 		clampZoom,
-		estimateForCost,
+		estimateForRemaining,
 		hourglassLayout,
 		snapEstimate,
 		ZOOM_LIMITS,
@@ -54,8 +54,8 @@
 	let room = $state(0)
 	let width = $state(0)
 	let scroller = $state<HTMLElement | null>(null)
-	/** A slice being dragged, its cost shown before it is written. */
-	let preview = $state<{ name: string; cost: number } | null>(null)
+	/** A slice being dragged, its minutes left shown before it is written. */
+	let preview = $state<{ name: string; minutes: number } | null>(null)
 
 	const taskColors = $derived(plugin.liveSettings.current.taskColors)
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
@@ -73,11 +73,11 @@
 		if (!plan) return null
 		const shown = hourglassLayout(plan)
 		if (!preview) return shown
-		const { name, cost } = preview
+		const { name, minutes } = preview
 		return {
 			...shown,
 			top: shown.top.map((slice) =>
-				slice.task.name === name ? { ...slice, minutes: cost } : slice
+				slice.task.name === name ? { ...slice, minutes } : slice
 			),
 		}
 	})
@@ -118,10 +118,10 @@
 		write(name, snapEstimate(task.estimate + minutes))
 	}
 
-	function commit(name: string, cost: number) {
+	function commit(name: string, minutes: number) {
 		const task = taskOf(name)
 		preview = null
-		if (task) write(name, estimateForCost(task, cost))
+		if (task) write(name, estimateForRemaining(task, minutes))
 	}
 
 	function openMenu(name: string, event: MouseEvent) {
@@ -316,7 +316,7 @@
 						{zoom}
 						{colorOf}
 						review={past}
-						onpreview={(name, cost) => (preview = { name, cost })}
+						onpreview={(name, minutes) => (preview = { name, minutes })}
 						oncommit={commit}
 						onstep={step}
 						onmenu={openMenu}

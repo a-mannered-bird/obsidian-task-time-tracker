@@ -23,10 +23,10 @@
 		colorOf: (name: string) => string
 		/** Sand falls only while the day goes on. */
 		review: boolean
-		/** A slice dragged to this cost, not written yet. */
-		onpreview: (name: string, cost: number) => void
-		/** A drag ended on this cost. */
-		oncommit: (name: string, cost: number) => void
+		/** A slice dragged to this many minutes, not written yet. */
+		onpreview: (name: string, minutes: number) => void
+		/** A drag ended on this many minutes. */
+		oncommit: (name: string, minutes: number) => void
 		onstep: (name: string, minutes: number) => void
 		onmenu: (name: string, event: MouseEvent) => void
 		/** Now, in minutes after the note's midnight, for the now line's label. */
@@ -52,6 +52,7 @@
 	const NECK = 52
 	const NECK_HALF = 6
 	const CAP = 16
+	const MARKS_HEIGHT = 22
 	const UNTRACKED = 'var(--background-modifier-border-hover)'
 
 	const glassWidth = $derived(Math.max(200, Math.min(360, width - 72)))
@@ -63,6 +64,8 @@
 	const nowY = $derived(Math.min(bulb, capacity.gone * scale))
 	const need = $derived(layout.top.reduce((sum, s) => sum + s.minutes, 0))
 	const sandTop = $derived(bulb - need * scale)
+	/** Above both the now line and the sand, clear of the slices' controls. */
+	const marksY = $derived(Math.max(2, Math.min(nowY, sandTop) - MARKS_HEIGHT))
 	const pileTop = $derived(height - capacity.gone * scale)
 
 	const glassPath = $derived.by(() => {
@@ -83,18 +86,8 @@
 		].join(' ')
 	})
 
-	function sand(colors: string[], striped = false): string {
-		const [first, second] = colors
-		if (!first) return UNTRACKED
-		if (second) {
-			const stops = colors
-				.map((c, i) => `${c} ${i * 6}px ${(i + 1) * 6}px`)
-				.join(',')
-			return `repeating-linear-gradient(135deg,${stops})`
-		}
-		return striped
-			? `repeating-linear-gradient(135deg,${first} 0 4px,color-mix(in srgb,${first} 35%,transparent) 4px 8px)`
-			: first
+	function sandColor(name: string | null): string {
+		return name === null ? UNTRACKED : colorOf(name)
 	}
 
 	type Placed<T> = T & { y: number; h: number }
@@ -131,7 +124,7 @@
 		light: i % 4 === 0,
 	}))
 
-	let drag: { name: string; y: number; cost: number; last: number } | null =
+	let drag: { name: string; y: number; minutes: number; last: number } | null =
 		null
 
 	function startDrag(event: PointerEvent, slice: TopSlice) {
@@ -142,23 +135,23 @@
 		drag = {
 			name: slice.task.name,
 			y: event.clientY,
-			cost: slice.minutes,
+			minutes: slice.minutes,
 			last: slice.minutes,
 		}
 	}
 
 	function moveDrag(event: PointerEvent) {
 		if (!drag) return
-		drag.last = Math.max(0, drag.cost + (drag.y - event.clientY) / scale)
+		drag.last = Math.max(0, drag.minutes + (drag.y - event.clientY) / scale)
 		onpreview(drag.name, drag.last)
 	}
 
 	function endDrag() {
 		if (!drag) return
-		const { name, last, cost } = drag
+		const { name, last, minutes } = drag
 		drag = null
-		if (Math.abs(last - cost) >= 1) oncommit(name, last)
-		else onpreview(name, cost)
+		if (Math.abs(last - minutes) >= 1) oncommit(name, last)
+		else onpreview(name, minutes)
 	}
 
 	function onHandleKey(event: KeyboardEvent, name: string) {
@@ -196,7 +189,7 @@
 				class="slice"
 				style:top="{slice.y}px"
 				style:height="{Math.max(1, slice.h)}px"
-				style:background={sand([colorOf(slice.task.name)], slice.striped)}
+				style:background={colorOf(slice.task.name)}
 			></div>
 		{/each}
 		{#if flowColor && topSlices[0]?.task.name === layout.falling}
@@ -207,12 +200,12 @@
 				style:background={flowColor}
 			></div>
 		{/if}
-		{#each bottomSlices as slice (slice.label)}
+		{#each bottomSlices as slice (slice.name)}
 			<div
 				class="slice"
 				style:top="{slice.y}px"
 				style:height="{slice.h}px"
-				style:background={sand(slice.names.map(colorOf))}
+				style:background={sandColor(slice.name)}
 			></div>
 		{/each}
 		{#if flowColor && !review}
@@ -274,13 +267,15 @@
 				class="over"
 				style:top="{Math.max(0, sandTop)}px"
 				style:height="{Math.max(18, nowY - Math.max(0, sandTop))}px"
-			>
-				<span>{formatHoursMinutes(fit.over)} over</span>
-			</div>
+			></div>
 		{/if}
 		{#if !review}
-			<div class="now" style:top="{nowY}px">
-				<span>Now {formatClockMinutes(nowMinutes)}</span>
+			<div class="now" style:top="{nowY}px"></div>
+			<div class="marks" style:top="{marksY}px">
+				<span class="now-mark">Now {formatClockMinutes(nowMinutes)}</span>
+				{#if fit.over > 0}
+					<span class="over-mark">{formatHoursMinutes(fit.over)} over</span>
+				{/if}
 			</div>
 		{/if}
 		{#each topSlices as slice (slice.task.name)}
@@ -328,15 +323,14 @@
 				></button>
 			{/if}
 		{/each}
-		{#each bottomSlices as slice (slice.label)}
+		{#each bottomSlices as slice (slice.name)}
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
 				class="label"
 				style:top="{slice.y}px"
 				style:height="{slice.h}px"
 				oncontextmenu={(event) => {
-					const [only, more] = slice.names
-					if (only && !more) onmenu(only, event)
+					if (slice.name !== null) onmenu(slice.name, event)
 				}}
 			>
 				{#if sliceContent(slice.h) !== 'none'}
@@ -534,9 +528,6 @@
 	}
 
 	.over {
-		align-items: flex-start;
-		justify-content: flex-end;
-		padding: 4px 12px 0 0;
 		box-sizing: border-box;
 		border-top: 2px solid var(--text-error);
 		background: repeating-linear-gradient(
@@ -545,14 +536,6 @@
 			color-mix(in srgb, var(--text-error) 12%, transparent) 3px 8px
 		);
 		z-index: 3;
-	}
-
-	.over span {
-		color: var(--text-on-accent);
-		background: var(--text-error);
-		border-radius: var(--radius-s);
-		padding: 1px 6px;
-		font-weight: var(--font-semibold);
 	}
 
 	.now {
@@ -564,16 +547,31 @@
 		z-index: 4;
 	}
 
-	.now span {
+	.marks {
 		position: absolute;
 		left: 10px;
-		top: -10px;
+		right: 10px;
+		display: flex;
+		justify-content: space-between;
 		font-size: var(--font-ui-smaller);
 		font-weight: var(--font-semibold);
-		color: var(--background-primary);
-		background: var(--text-normal);
+		pointer-events: none;
+		z-index: 4;
+	}
+
+	.marks span {
 		border-radius: var(--radius-s);
 		padding: 0 5px;
+	}
+
+	.now-mark {
+		color: var(--background-primary);
+		background: var(--text-normal);
+	}
+
+	.over-mark {
+		color: var(--text-on-accent);
+		background: var(--text-error);
 	}
 
 	.label {

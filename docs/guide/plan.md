@@ -9,11 +9,9 @@ It is not a calendar: nothing says when a task happens, only how long.
 The tab is one big hourglass, filling the view.
 
 - **The top half holds what is left of your estimates**, one layer of sand per task, in the task's color. A task whose clock runs lies at the bottom, by the neck.
-- **The bottom half holds the time you spent today**, by task. Where two clocks ran together the sand is mixed, and time with no clock running is gray.
+- **The bottom half holds the time you spent today**, by task. Time with no clock running is gray. When clocks ran together, each layer still tells its task's full time, but they share the room, so the sand never rises above the time gone.
 - **The dashed line is now.** It comes down the top half as the day goes: above it, the time already gone. Between the line and the sand is free time. Sand above the line does not fit in what is left of your day: it is hatched red, with how much is over.
 - **While a clock runs, its sand falls** through the neck.
-
-A task you usually do alongside another one (a podcast while walking the dog) takes less room: its sand is striped, and it counts only the part of its time you usually spend on it alone, learned from the same weekday in your notes. Its layer says so: "counts 15m of 1h".
 
 The top row shows the day's start and end. They come from your note when it has them, otherwise from your usual start and end on that weekday. − and + move the end of day for today, in the tab only: your note's end of day is not changed. **Reset** brings back the usual end.
 

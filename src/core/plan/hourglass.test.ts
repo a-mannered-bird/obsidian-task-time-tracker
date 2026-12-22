@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { defaultAggregationRuleOf } from 'core/model/goals'
 import { parseTasks } from 'core/model/parser'
 import { buildDayPlan } from './dayPlan'
-import { estimateForCost, hourglassLayout, sliceContent } from './hourglass'
+import {
+	estimateForRemaining,
+	hourglassLayout,
+	sliceContent,
+} from './hourglass'
 
 const DAY = new Date(2026, 11, 17)
 const NOW = new Date(2026, 11, 17, 14, 30)
@@ -27,23 +31,7 @@ const plan = buildDayPlan({
 	),
 	dayStart: new Date(2026, 11, 17, 9),
 	dayEnd: new Date(2026, 11, 17, 18),
-	notes: [
-		{
-			date: new Date(2026, 11, 10),
-			tasks: parseTasks(
-				[
-					'- [ ] Podcast',
-					'      clock: 09:00 - 10:00',
-					'- [ ] Walk dog',
-					'      clock: 09:00 - 09:45',
-				],
-				new Date(2026, 11, 10)
-			),
-			tagGoals: [],
-			dayStart: null,
-			dayEnd: null,
-		},
-	],
+	notes: [],
 	rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
 	endOverride: null,
 	ignored: new Set(),
@@ -63,23 +51,22 @@ describe('hourglassLayout', () => {
 		expect(layout.bottom.map(({ label }) => label)).toEqual([
 			'Untracked',
 			'Podcast',
-			'Walk dog + Podcast',
 			'Walk dog',
 			'Write report',
 		])
 	})
 
-	it('stripes the sand of a task usually run alongside others', () => {
-		// Podcast ran alone 15m of 60m last Thursday: 30m left counts 8m.
+	it('tells a task’s full time, whatever ran alongside', () => {
+		// 12:15 to 12:30 is shared with Walk dog: half of it is its room.
+		expect(layout.bottom[1]).toMatchObject({ minutes: 22.5, amount: '30m' })
 		expect(layout.top[2]).toMatchObject({
-			minutes: 8,
-			striped: true,
-			amount: 'counts 8m of 30m',
+			minutes: 30,
+			amount: '30m of 1h 00m',
 		})
 	})
 
-	it('gives back the estimate leaving a slice its cost', () => {
-		expect(estimateForCost(layout.top[2]!.task, 15)).toBe(90)
+	it('gives back the estimate leaving a slice its minutes', () => {
+		expect(estimateForRemaining(layout.top[2]!.task, 15)).toBe(45)
 	})
 })
 

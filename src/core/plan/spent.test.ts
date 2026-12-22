@@ -20,14 +20,15 @@ describe('daySpent', () => {
 		DAY
 	)
 
-	it('splits wall-clock time by the tasks running together', () => {
+	it('gives each task its own time, and splits shared minutes for the room', () => {
+		// Walk dog and Podcast share 09:15 to 09:45: 45m each, but 15m alone
+		// and half of the 30m of room, so the rooms add up to the 150m covered.
 		expect(daySpent(tasks, at(9), at(12))).toEqual({
-			groups: [
-				{ names: ['Walk dog'], minutes: 15 },
-				{ names: ['Walk dog', 'Podcast'], minutes: 30 },
-				{ names: ['Podcast'], minutes: 15 },
+			tasks: [
+				{ name: 'Walk dog', minutes: 45, room: 30 },
+				{ name: 'Podcast', minutes: 45, room: 30 },
 				// Its own overlapping clocks count once.
-				{ names: ['Write report'], minutes: 90 },
+				{ name: 'Write report', minutes: 90, room: 90 },
 			],
 			covered: 150,
 			untracked: 30,
