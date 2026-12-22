@@ -3,6 +3,7 @@ import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { selectDailyViewTab } from './support/dailyView'
 import { dayNote, isoDateTime } from './support/days'
+import { clickNoticeButton, noticeWith } from './support/notices'
 import { resetVault } from './support/vault'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -53,6 +54,10 @@ async function waitForLines(expected: string[]) {
 describe('Plan tab', function () {
 	beforeEach(async function () {
 		await resetVault()
+		// A sheet or a zoom left by the previous test stays with the view.
+		await browser.executeObsidian(({ app }) => {
+			app.workspace.detachLeavesOfType('task-time-tracker-daily-view')
+		})
 		await obsidianPage.write(today.path, [...head(), ...tasks()].join('\n'))
 		await obsidianPage.openFile(today.path)
 		await browser.executeObsidianCommand(
@@ -225,5 +230,120 @@ describe('Plan tab', function () {
 			'- [ ] Water plants #home',
 			'      estimate: 20m',
 		])
+	})
+
+	it('accepts every suggestion at once, in order, as one change', async function () {
+		// The fixture's notes would count as history on their weekdays, and
+		// suggest tasks of their own.
+		for (const day of ['01', '02', '03']) {
+			await obsidianPage.delete(`2026-08-${day}.md`)
+		}
+		await obsidianPage.write(
+			dayNote(-7).path,
+			['- [ ] Water plants #home', '      clock: 09:00 - 09:20'].join('\n')
+		)
+		const before = [
+			'- [ ] Groceries',
+			'- [ ] Stretch',
+			'      goal: 15m',
+			'- [x] Walk dog',
+		]
+		await obsidianPage.write(today.path, [...head(), ...before].join('\n'))
+
+		const suggestions = browser.$('button*=suggestion')
+		await expect(suggestions).toHaveText(
+			expect.stringContaining('3 suggestions')
+		)
+		await suggestions.click()
+		await expect(
+			browser.$('[role="dialog"][aria-label="Suggestions"]')
+		).toBeDisplayed()
+		await browser.$('button=Accept all').click()
+		await waitForLines([
+			'- [ ] Groceries',
+			'      estimate: 30m',
+			'- [ ] Stretch',
+			'      goal: 15m',
+			'      estimate: 15m',
+			'- [x] Walk dog',
+			// Usual on this weekday: added with its tag and usual time.
+			'- [ ] Water plants #home',
+			'      estimate: 20m',
+		])
+		await expect(suggestions).toHaveText(
+			expect.stringContaining('No suggestions')
+		)
+
+		await clickNoticeButton(noticeWith('Planned 3 tasks for 1h 05m'), 'Undo')
+		await waitForLines(before)
+	})
+
+	it('ignores a suggestion until ignored ones are reset', async function () {
+		await browser.$('button*=suggestion').click()
+		const plan = browser.$('button[aria-label="Plan Groceries for 30m"]')
+		await expect(plan).toBeDisplayed()
+		await browser.$('button[aria-label="Ignore Groceries"]').click()
+		const reset = browser.$('button=Reset ignored (1)')
+		await expect(reset).toBeDisplayed()
+		await reset.click()
+		await expect(plan).toBeDisplayed()
+	})
+
+	it('removes an estimate from its layer’s menu', async function () {
+		await browser
+			.$('.hourglass')
+			.$('div=Read papers')
+			.click({ button: 'right' })
+		const remove = browser.$('.menu-item*=Remove estimate')
+		await expect(remove).toBeDisplayed()
+		await remove.click()
+		await waitForLines([
+			'- [ ] Write report',
+			'      goal: 3h',
+			'      estimate: 2h30m',
+			'- [ ] Read papers',
+			'- [ ] Groceries',
+		])
+	})
+
+	it('moves the end of day for the tab only', async function () {
+		const written = await obsidianPage.read(today.path)
+		const left = browser.$('.plan-left')
+		await expect(left).toHaveText(
+			expect.stringMatching(/^(3h 00m|2h 59m) left/)
+		)
+		await browser.$('button[aria-label="End the day 15 minutes later"]').click()
+		await expect(left).toHaveText(expect.stringMatching(/^3h 1[45]m left/))
+		await expect(browser.$('.plan-source')).toHaveText('adjusted for today')
+		assert.strictEqual(await obsidianPage.read(today.path), written)
+
+		await browser.$('.plan-header').$('button=Reset').click()
+		await expect(browser.$('.plan-source')).toHaveText('end of day')
+	})
+
+	it('reviews a day that is over', async function () {
+		const past = dayNote(-1)
+		await obsidianPage.write(
+			past.path,
+			[
+				'---',
+				`day_start: ${past.date}T09:00:00`,
+				`day_end: ${past.date}T12:00:00`,
+				'---',
+				'- [x] Write report',
+				'      estimate: 1h',
+				'      clock: 09:00 - 11:00',
+			].join('\n')
+		)
+		await obsidianPage.openFile(past.path)
+		await expect(browser.$('.plan-left')).toHaveText(
+			expect.stringContaining('2h 00m tracked')
+		)
+		const hourglass = browser.$('.hourglass')
+		await expect(hourglass.$('div=Write report')).toBeDisplayed()
+		// 09:00 to 12:00 with two hours tracked.
+		await expect(hourglass).toHaveText(
+			expect.stringMatching(/Untracked\s*1h 00m/)
+		)
 	})
 })

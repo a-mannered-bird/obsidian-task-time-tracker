@@ -4,7 +4,7 @@ import * as path from 'path'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { TEST_IDS } from '../../src/app/kit/testIds'
 import { openDailyView, selectDailyViewTab } from '../specs/support/dailyView'
-import { REVIEW_NOTE, demoTodayNote } from './demoVault'
+import { REVIEW_NOTE, demoPlannedNote, demoTodayNote } from './demoVault'
 
 /**
  * Takes the screenshots of the README and the user guide, in the demo vault
@@ -232,6 +232,37 @@ describe('Documentation screenshots', () => {
 		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('all-goals-reached'))
 		await obsidianPage.write(path, note)
 		for (const [file, content] of past) await obsidianPage.write(file, content)
+	})
+
+	it('shows the plan tab', async () => {
+		const path = demoTodayNote()
+		const note = await obsidianPage.read(path)
+		await obsidianPage.write(path, demoPlannedNote(note))
+		await selectDailyViewTab('Plan')
+		await expect(
+			browser.$('.hourglass [aria-label="Estimate of Deep work"]')
+		).toHaveValue('4h30m')
+		await browser.action('pointer').move({ x: 5, y: 5 }).perform()
+		await browser.$('.tooltip').waitForExist({ reverse: true })
+		await settle()
+		// The sand never stops falling: held at one moment, the picture only
+		// changes when the hourglass does.
+		await browser.execute(() => {
+			for (const animation of document.getAnimations()) {
+				const { effect } = animation
+				if (
+					!(effect instanceof KeyframeEffect) ||
+					!effect.target?.closest('.hourglass')
+				)
+					continue
+				animation.pause()
+				animation.currentTime = 900
+			}
+		})
+		await setStatusBarShown(false)
+		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('plan-tab'))
+		await setStatusBarShown(true)
+		await obsidianPage.write(path, note)
 	})
 
 	it('shows the timeline tab', async () => {

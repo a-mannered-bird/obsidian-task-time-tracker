@@ -171,6 +171,22 @@ function todayNote(now: Date): string {
 	].join('\n')
 }
 
+/**
+ * Today's note with its day planned, for the Plan tab's picture alone: the
+ * estimates would crowd the other pictures showing the note.
+ */
+export function demoPlannedNote(note: string, now = new Date()): string {
+	const end = new Date(
+		Math.floor(now.getTime() / 300_000) * 300_000 + 300 * 60_000
+	)
+	return note
+		.replace('tag_goals:', `day_end: ${stamp(end)}\ntag_goals:`)
+		.replace(/(- \[ \] Deep work.*)/, '$1\n      estimate: 4h30m')
+		.replace('words 12/20', 'words 12/20\n      estimate: 45m')
+		.replace('pages 18/30', 'pages 18/30\n      estimate: 1h15m')
+		.replace('takeaway /no', 'takeaway /no\n      estimate: 1h15m')
+}
+
 const REVIEW = [
 	// Holds the editor's cursor: inside the code block, Live Preview would
 	// show its source.

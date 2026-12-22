@@ -378,6 +378,7 @@
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
 				class="label"
+				class:untracked={slice.name === null}
 				style:--line="{SLICE_LINE_HEIGHT}px"
 				style:top="{slice.y}px"
 				style:height="{slice.h}px"
@@ -476,7 +477,7 @@
 		right: 0;
 		top: 0;
 		background: rgba(0, 0, 0, 0.18);
-		color: var(--text-faint);
+		color: var(--text-muted);
 		font-size: var(--font-ui-smaller);
 	}
 
@@ -652,6 +653,12 @@
 		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 		font-size: var(--font-ui-smaller);
 		line-height: var(--line);
+	}
+
+	/* Its gray follows the theme, unlike the sand's colors. */
+	.label.untracked {
+		color: var(--text-normal);
+		text-shadow: none;
 	}
 
 	/* In a slice taller than the view, the text stays in sight. */

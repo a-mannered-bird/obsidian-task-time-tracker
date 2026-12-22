@@ -47,7 +47,7 @@
 		resetIgnoredOn,
 		setEstimate,
 	} from './planActions'
-	import { dayPlanOf, endOverrideOf, setEndOverride } from './planData'
+	import { dayPlanOf, setEndOverride } from './planData'
 
 	type Props = {
 		plugin: TaskTimeTracker
@@ -322,7 +322,6 @@
 	})
 
 	const weekday = $derived(log ? moment(log.date).format('dddd') : '')
-	const overridden = $derived(log ? endOverrideOf(log.date) !== null : false)
 </script>
 
 <div class="plan-tab" aria-busy={loading || !plan}>
@@ -370,7 +369,7 @@
 				<span class="plan-source">
 					{describeEndSource(plan.capacity.end.source, weekday)}
 				</span>
-				{#if overridden}
+				{#if plan.capacity.end.source === 'override'}
 					<button type="button" class="plan-link" onclick={resetEnd}
 						>Reset</button
 					>

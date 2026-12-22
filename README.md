@@ -5,7 +5,7 @@
 [![E2E tested in a real Obsidian](https://img.shields.io/badge/E2E-tested_in_a_real_Obsidian-7c3aed?logo=obsidian&logoColor=white)](test/specs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Time tracking that lives in your notes.** Start a clock on a task, switch when you move on, and see where your day went: a timeline, goals and weekly statistics. You work from a side panel and commands; the plugin keeps the log for you, as plain text in your notes.
+**Time tracking that lives in your notes.** Start a clock on a task, switch when you move on, and see where your day went: a timeline, goals, a plan of the day and weekly statistics. You work from a side panel and commands; the plugin keeps the log for you, as plain text in your notes.
 
 It is a plugin for [Obsidian](https://obsidian.md), a note-taking app that keeps your notes as Markdown files on your own device. The plugin turns one note per day into a time log.
 
@@ -46,6 +46,14 @@ The Timeline tab draws each work session as a block. Drag it to move it, pull it
 <img src="docs/assets/goals-tab.png" alt="The Goals tab: a reached distance goal and a yes/no goal done, with their streaks, and a time goal in progress" width="320">
 
 [Goals guide →](docs/guide/goals.md)
+
+### Know what fits in the day
+
+Give each task an estimate and the Plan tab pours your day into an hourglass: what is left to do in the top half, the time you spent in the bottom one, and a line for now that comes down as the hours go. It suggests how long a task should take from your own history and your goals, and warns when the day holds more than it can.
+
+<img src="docs/assets/plan-tab.png" alt="The Plan tab: an hourglass with the estimates left above, the time spent below, and the running task's sand falling" width="320">
+
+[Plan guide →](docs/guide/plan.md)
 
 ### Review your weeks
 
@@ -89,7 +97,7 @@ The [user guide](docs/guide/README.md) covers everything else: the [note format]
 ## How it's built
 
 - **TypeScript (strict) and Svelte 5**, bundled with esbuild.
-- **A pure core:** every decision (what a button does, how clocks merge, what a statistic counts) lives in `src/core/`, plain TypeScript with no Obsidian dependency, covered by **800+ unit tests** (Vitest) that run in seconds.
+- **A pure core:** every decision (what a button does, how clocks merge, what a statistic counts) lives in `src/core/`, plain TypeScript with no Obsidian dependency, covered by **1,500+ unit tests** (Vitest) that run in seconds.
 - **End-to-end tests in a real Obsidian:** WebdriverIO drives the plugin through its UI on a fixture vault and asserts the exact Markdown of the notes afterwards, in CI on every push.
 - **Layers enforced in CI:** dependency-cruiser keeps the core free of Obsidian and the folders free of import cycles. See [ARCHITECTURE.md](ARCHITECTURE.md).
 - **Safe writes:** every write checks the note still holds what was read (compare-and-swap), and every single-note change goes through an undo history of line patches.

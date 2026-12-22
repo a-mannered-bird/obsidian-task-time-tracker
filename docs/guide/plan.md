@@ -2,6 +2,8 @@
 
 The **Plan** tab of the daily view answers one question: how much will you do today, and does it fit? You give each task an **estimate**, the time you expect it to take today, and the tab shows them against the time your day has, the time already gone and the time you spent.
 
+![The Plan tab: an hourglass with the estimates left above, the time spent below, and the running task's sand falling](../assets/plan-tab.png)
+
 It is not a calendar: nothing says when a task happens, only how long.
 
 ## The hourglass

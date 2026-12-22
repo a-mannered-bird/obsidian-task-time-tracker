@@ -11,7 +11,7 @@ import type TaskTimeTracker from 'main'
  */
 const endOverrides = new Map<string, number>()
 
-export function endOverrideOf(date: Date): number | null {
+function endOverrideOf(date: Date): number | null {
 	return endOverrides.get(formatLocalDate(date)) ?? null
 }
 
