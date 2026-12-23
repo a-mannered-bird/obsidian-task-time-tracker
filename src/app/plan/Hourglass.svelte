@@ -7,6 +7,7 @@
 		NECK_HEIGHT as NECK,
 		SLICE_LINE_HEIGHT,
 		sliceContent,
+		type BottomSlice,
 		type HourglassLayout,
 		type TopSlice,
 	} from 'core/plan/hourglass'
@@ -28,8 +29,8 @@
 		colorOf: (name: string) => string
 		/** The task's icon, from its tags. */
 		iconOf: (name: string) => string | null
-		/** Sand falls only while the day goes on. */
-		review: boolean
+		/** The day is over: nothing falls, and what was not done is dimmed. */
+		ended: boolean
 		/** A slice dragged to this many minutes, not written yet. */
 		onpreview: (name: string, minutes: number) => void
 		/** A drag ended where it began, or was interrupted. */
@@ -52,7 +53,7 @@
 		width,
 		colorOf,
 		iconOf,
-		review,
+		ended,
 		onpreview,
 		oncancel,
 		oncommit,
@@ -68,7 +69,8 @@
 	/** How far the caps reach past the glass, on each side. */
 	const OVERHANG = 24
 	const MARKS_HEIGHT = 22
-	const UNTRACKED = 'var(--background-modifier-border-hover)'
+	const UNTRACKED =
+		'color-mix(in srgb, var(--text-muted) 40%, var(--background-secondary))'
 
 	const glassWidth = $derived(
 		Math.max(200, Math.min(360, width - 2 * OVERHANG - 24))
@@ -81,7 +83,7 @@
 	/** Above both the now line and the sand, clear of the slices' controls. */
 	const marksY = $derived(Math.max(2, Math.min(nowY, sandTop) - MARKS_HEIGHT))
 	/** What the marks leave of the time gone, for its own label. */
-	const goneRoom = $derived(review ? nowY : marksY)
+	const goneRoom = $derived(ended ? Math.min(nowY, sandTop) : marksY)
 	const pileTop = $derived(height - capacity.gone * scale)
 
 	const glassPath = $derived.by(() => {
@@ -128,18 +130,19 @@
 	const topSlices = $derived(stack(layout.top, bulb))
 	const bottomSlices = $derived(stack(layout.bottom, height))
 
-	const flowColor = $derived(
-		review || layout.falling === null ? null : colorOf(layout.falling)
-	)
+	const flow = $derived(layout.flow)
+	const flowColor = $derived(flow && sandColor(flow.task))
+	const flows = (slice: BottomSlice) =>
+		flow !== null && (slice.task?.name ?? null) === flow.task
 	/**
-	 * The falling task's sand below: the heap from wall to wall, highest where
+	 * The falling sand's pile below: the heap from wall to wall, highest where
 	 * the grains land, and its slice under it. One shape, as two would show a
 	 * seam between them at some zooms. A task just started has no slice yet:
 	 * the heap then goes a pixel into the pile.
 	 */
 	const lump = $derived.by(() => {
 		if (!flowColor) return null
-		const slice = bottomSlices.find(({ task }) => task?.name === layout.falling)
+		const slice = bottomSlices.find(flows)
 		const W = glassWidth
 		const H = MOUND_HEIGHT
 		const h = Math.max(1, slice?.h ?? 0)
@@ -150,11 +153,7 @@
 		].join(' ')
 		return { y: (slice?.y ?? Math.round(pileTop)) - H, h: H + h, path }
 	})
-	const pile = $derived(
-		bottomSlices.filter(
-			({ task }) => !lump || !task || task.name !== layout.falling
-		)
-	)
+	const pile = $derived(bottomSlices.filter((slice) => !lump || !flows(slice)))
 	/** How far the grains fall, and how much longer a tall glass makes it. */
 	const fall = $derived(Math.max(0, pileTop - bulb - NECK - 2))
 	const slower = $derived(Math.max(1, Math.sqrt(fall / 150)))
@@ -248,11 +247,13 @@
 	h: number,
 	color: string,
 	covered: boolean,
-	ruled = false
+	ruled = false,
+	leftOver = false
 )}
 	<div
 		class="slice"
 		class:ruled
+		class:left-over={leftOver}
 		style:top="{covered ? y - 1 : y}px"
 		style:height="{covered ? h + 1 : h}px"
 		style:background={color}
@@ -274,6 +275,7 @@
 
 <div
 	class="hourglass"
+	class:ended
 	style:width="{glassWidth + 2 * OVERHANG}px"
 	style:height="{height + 2 * CAP}px"
 >
@@ -295,18 +297,19 @@
 				>
 			{/if}
 		</div>
-		{#if flowColor && layout.inNeck !== null}
+		{#if flowColor && flow?.neckLabel}
 			{@render sand(bulb, NECK, flowColor, topSlices.length > 0)}
 		{/if}
 		{#each topSlices as slice, index (slice.task.name)}
 			{@render sand(
 				slice.y,
-				slice.task.name === layout.falling && flowColor
+				slice.task.name === flow?.task && flowColor
 					? slice.h + NECK
 					: Math.max(1, slice.h),
 				colorOf(slice.task.name),
-				index < topSlices.length - 1,
-				index > 0
+				!ended && index < topSlices.length - 1,
+				index > 0,
+				true
 			)}
 		{/each}
 		{#each pile as slice, index (slice.task?.name ?? null)}
@@ -362,14 +365,14 @@
 				<span>{formatHoursMinutes(-fit.over)} free</span>
 			</div>
 		{/if}
-		{#if fit.over > 0 && !review}
+		{#if fit.over > 0 && !ended}
 			<div
 				class="over"
 				style:top="{Math.max(0, sandTop)}px"
 				style:height="{Math.max(18, nowY - Math.max(0, sandTop))}px"
 			></div>
 		{/if}
-		{#if !review}
+		{#if !ended}
 			<div class="now" style:top="{nowY}px"></div>
 			<div class="marks" style:top="{marksY}px">
 				<span class="now-mark">Now {formatClockMinutes(nowMinutes)}</span>
@@ -382,7 +385,7 @@
 			{@const content = sliceContent(slice.h)}
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
-				class="label"
+				class="label left-over"
 				style:--line="{SLICE_LINE_HEIGHT}px"
 				style:top="{slice.y}px"
 				style:height="{slice.h}px"
@@ -429,7 +432,7 @@
 					)}
 				{/if}
 			</div>
-			{#if !review}
+			{#if !ended}
 				<button
 					type="button"
 					class="handle"
@@ -443,18 +446,36 @@
 				></button>
 			{/if}
 		{/each}
-		{#if flowColor && layout.inNeck !== null}
-			{@const name = layout.inNeck}
+		{#if flow?.neckLabel}
+			{@const { task, neckLabel } = flow}
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
 				class="label in-neck"
+				class:untracked={task === null}
 				style:--line="{SLICE_LINE_HEIGHT}px"
 				style:top="{bulb + NECK_LABEL_TOP}px"
 				style:height="{SLICE_LINE_HEIGHT}px"
-				oncontextmenu={(event) => onmenu(name, event)}
+				oncontextmenu={(event) => {
+					if (task !== null) onmenu(task, event)
+				}}
 			>
 				<div class="line">
-					<span class="name">{@render title(name, name)}</span>
+					<span class="name">{@render title(neckLabel, task)}</span>
+				</div>
+			</div>
+		{/if}
+		{#if ended}
+			<div
+				class="label in-neck day-ended"
+				style:--line="{SLICE_LINE_HEIGHT}px"
+				style:top="{bulb + NECK_LABEL_TOP}px"
+				style:height="{SLICE_LINE_HEIGHT}px"
+			>
+				<div class="line">
+					<span class="name"
+						><span class="task-icon" aria-hidden="true" use:icon={'moon'}
+						></span>Day ended</span
+					>
 				</div>
 			</div>
 		{/if}
@@ -515,6 +536,12 @@
 		background: linear-gradient(180deg, #9a7653, #6b4f37 55%, #4f3a28);
 		box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
 		z-index: 5;
+	}
+
+	/* The wood loses its warmth: the glass is at rest. */
+	.ended .cap,
+	.ended .post {
+		filter: grayscale(0.85);
 	}
 
 	.post {
@@ -738,8 +765,15 @@
 		line-height: var(--line);
 	}
 
-	/* Its gray follows the theme, unlike the sand's colors. */
-	.label.untracked {
+	/* What was planned and not done: the sand that will not fall. */
+	.ended .slice.left-over {
+		opacity: 0.4;
+	}
+
+	/* These follow the theme, unlike the sand's colors. */
+	.label.untracked,
+	.label.day-ended,
+	.ended .label.left-over {
 		color: var(--text-normal);
 		text-shadow: none;
 	}

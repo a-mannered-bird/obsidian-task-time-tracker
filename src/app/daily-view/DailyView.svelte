@@ -520,7 +520,13 @@
 		{/each}
 	</div>
 
-	<div class="tab-panel" role="tabpanel" aria-busy={loading}>
+	<div
+		class="tab-panel"
+		class:fills={active === 'plan'}
+		class:sheet={active === 'timeline'}
+		role="tabpanel"
+		aria-busy={loading}
+	>
 		{#if active === 'tracker'}
 			<TrackerTab
 				bind:this={trackerTab}
@@ -596,6 +602,23 @@
 		margin-top: calc(-1 * var(--size-4-2));
 		padding-top: var(--size-4-2);
 		padding-bottom: max(var(--safe-area-inset-bottom), var(--size-4-8));
+		/* On mobile, Obsidian fades the bottom of a drawer's view with a layer
+		   that has no z-index: a tab's own would be painted over it. */
+		isolation: isolate;
+	}
+
+	/* A drawer has its view switcher below, clear of the safe area: nothing
+	   overlays the view there but the fade. */
+	:global(.workspace-drawer) .tab-panel.sheet {
+		padding-bottom: var(--size-4-6);
+	}
+
+	/* This tab fills the panel and does not scroll as a whole: its buttons
+	   stay at the bottom, over the fade. */
+	:global(.workspace-drawer) .tab-panel.fills {
+		position: relative;
+		z-index: 1;
+		padding-bottom: var(--size-4-2);
 	}
 
 	.note-nav {

@@ -11,11 +11,11 @@ It is not a calendar: nothing says when a task happens, only how long.
 The tab is one big hourglass, filling the view.
 
 - **The top half holds what is left of your estimates**, one layer of sand per task, in the task's color. A task whose clock runs lies at the bottom, by the neck.
-- **The bottom half holds the time you spent today**, by task, against its estimate and how far it missed it: `1h 30m of 1h (+50%)`. Time left counts as a miss (`−25%`) only once the task is ticked or the day is over. Time with no clock running is gray. When clocks ran together, each layer still tells its task's full time, but they share the room, so the sand never rises above the time gone.
+- **The bottom half holds the time you spent today**, by task, against its estimate and how far it missed it: `1h 30m of 1h (+50%)`. Time left counts as a miss (`−25%`) only once the task is ticked or the day is over. Time with no clock running is gray, **Untracked**. When clocks ran together, each layer still tells its task's full time, but they share the room, so the sand never rises above the time gone.
 - **The dashed line is now.** It comes down the top half as the day goes: above it, the time already gone. Between the line and the sand is free time. Sand above the line does not fit in what is left of your day: it is hatched red, with how much is over.
-- **While a clock runs, its sand falls** through the neck. A running task without an estimate, or past it, has no layer above: its sand fills only the funnel over the neck, with its name.
+- **While a clock runs, its sand falls** through the neck. A running task without an estimate, or past it, has no layer above: its sand fills only the funnel over the neck, with its name. While no clock runs, the gray sand of untracked time falls instead.
 
-The top row shows the day's start and end. They come from your note when it has them, otherwise from your usual start and end on that weekday. − and + move the end of day for today, in the tab only: your note's end of day is not changed. The round arrow that then appears beside them brings back the usual end.
+The top row shows the day's start and end. They come from your note when it has them, otherwise from your usual start and end on that weekday. Next to them is the time left. Change the end of day in its field to plan with another one today, in the tab only: your note's end of day is not changed. A time before the start is the next day's. The round arrow that then appears beside the field brings back the end you had.
 
 ## Planning a task
 
@@ -56,9 +56,11 @@ The estimate offered is the time you usually spend on the task on that weekday, 
 
 A red dot on the Plan tab tells you there is something to look at.
 
-## Past days
+## When the day has ended
 
-On an earlier day the tab shows how it went: the hourglass has run out, and each layer of the bottom half shows the time spent. You can still change an estimate there, to compare better later; suggestions and warnings are for today only.
+Once the day is over, the tab shows how it went: the hourglass has run out and turned gray, marked **Day ended**. The bottom half shows the time spent, and what is left of your estimates stays dimmed in the top half. You can still change an estimate there, to compare better later; the search, suggestions and warnings are gone.
+
+An earlier day is always over. Today is once its end of day has come, the one in your note or the one you set in the tab; your usual end of day does not end it. To go on, set a later end of day in the field at the top.
 
 ## Commands
 

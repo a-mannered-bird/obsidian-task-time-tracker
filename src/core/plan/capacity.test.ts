@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { dayCapacity, sameWeekdayBefore, usualBound } from './capacity'
+import {
+	dayCapacity,
+	hasDayEnded,
+	sameWeekdayBefore,
+	typedEndOfDay,
+	usualBound,
+} from './capacity'
 
 // Thursday 17 December 2026.
 const DAY = new Date(2026, 11, 17)
@@ -102,5 +108,34 @@ describe('dayCapacity', () => {
 		expect([early.gone, early.left]).toEqual([0, 540])
 		const late = dayCapacity({ ...base, dayStart: at(17, 9), now: at(17, 23) })
 		expect([late.gone, late.left]).toEqual([540, 0])
+	})
+})
+
+describe('typedEndOfDay', () => {
+	it('reads a time of day after the start', () => {
+		expect(typedEndOfDay('17:30', 9 * 60)).toBe(17 * 60 + 30)
+	})
+
+	it('takes a time not after the start as the next day’s', () => {
+		expect(typedEndOfDay('01:30', 9 * 60)).toBe(25 * 60 + 30)
+	})
+
+	it('refuses an emptied field', () => {
+		expect(typedEndOfDay('', 9 * 60)).toBeNull()
+	})
+})
+
+describe('hasDayEnded', () => {
+	const endedAt = (now: Date, source: 'note' | 'usual' | 'override') =>
+		hasDayEnded({ end: { minutes: 18 * 60, source } }, DAY, now)
+
+	it('ends the day at the end written in the note or set in the tab', () => {
+		expect(endedAt(at(17, 17, 59), 'note')).toBe(false)
+		expect(endedAt(at(17, 18), 'note')).toBe(true)
+		expect(endedAt(at(17, 18), 'override')).toBe(true)
+	})
+
+	it('lets a day outlast its usual end', () => {
+		expect(endedAt(at(17, 20), 'usual')).toBe(false)
 	})
 })

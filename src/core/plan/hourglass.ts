@@ -27,29 +27,36 @@ export type BottomSlice = {
 	settled: boolean
 }
 
+/** What untracked time is called, in the pile and as it flows. */
+const UNTRACKED = 'Untracked'
+
+/** The sand falling: a task's, or that of untracked time. */
+export type Flow = {
+	/** Null for untracked time, flowing while no clock runs. */
+	task: string | null
+	/**
+	 * What the sand in the neck is labelled when no slice above names it:
+	 * untracked time, or a task without an estimate or past it.
+	 */
+	neckLabel: string | null
+}
+
 export type HourglassLayout = {
 	/** Bottom to top: the running task's at the bottom, by the neck. */
 	top: TopSlice[]
-	/** Bottom to top: untracked time first, the running task's on top. */
+	/** Bottom to top: untracked time first, but what flows always on top. */
 	bottom: BottomSlice[]
-	/** The task whose sand falls, if a clock runs. */
-	falling: string | null
-	/**
-	 * That task when it has no slice above, being without an estimate or past
-	 * it: its sand in the neck then carries its name.
-	 */
-	inNeck: string | null
+	/** Null once the day is over, or while untracked time takes none of it. */
+	flow: Flow | null
 }
 
 /**
  * How the hourglass stacks the plan, in minutes; no chronology, only
  * amounts. The running task's sand lies by the neck in both bulbs, so the
- * grains falling between them keep one color.
+ * grains falling between them keep one color. Without a running task, time
+ * goes by untracked: its sand falls instead.
  */
-export function hourglassLayout(
-	plan: DayPlan,
-	review: boolean
-): HourglassLayout {
+export function hourglassLayout(plan: DayPlan): HourglassLayout {
 	const running = plan.tasks.find((task) => task.running && !task.done)
 	const top = plan.tasks
 		.filter((task) => task.remaining > 0)
@@ -61,20 +68,35 @@ export function hourglassLayout(
 		.reverse()
 		.sort((a, b) => Number(a === running) - Number(b === running))
 		.map((task) =>
-			bottomSlice(task, rooms.get(task.name) ?? 0, review || task.done)
+			bottomSlice(task, rooms.get(task.name) ?? 0, plan.ended || task.done)
 		)
+	const flow = flowOf(plan, running, top)
 	if (plan.spent.untracked > 0) {
-		bottom.unshift({
+		const untracked: BottomSlice = {
 			task: null,
 			minutes: plan.spent.untracked,
-			label: 'Untracked',
+			label: UNTRACKED,
 			amount: formatHoursMinutes(plan.spent.untracked),
 			settled: true,
-		})
+		}
+		if (flow?.task === null) bottom.push(untracked)
+		else bottom.unshift(untracked)
 	}
-	const falling = running?.name ?? null
-	const hasSlice = top.some((slice) => slice.task === running)
-	return { top, bottom, falling, inNeck: hasSlice ? null : falling }
+	return { top, bottom, flow }
+}
+
+function flowOf(
+	{ ended, capacity }: DayPlan,
+	running: PlanTask | undefined,
+	top: readonly TopSlice[]
+): Flow | null {
+	if (ended) return null
+	if (running) {
+		const hasSlice = top.some((slice) => slice.task === running)
+		return { task: running.name, neckLabel: hasSlice ? null : running.name }
+	}
+	const goesBy = capacity.gone > 0 && capacity.left > 0
+	return goesBy ? { task: null, neckLabel: UNTRACKED } : null
 }
 
 function topSlice(task: PlanTask, estimate: number): TopSlice {

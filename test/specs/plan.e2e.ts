@@ -51,6 +51,29 @@ async function waitForLines(expected: string[]) {
 	assert.deepStrictEqual(await taskLines(), expected)
 }
 
+/**
+ * Set the tab's end of day some minutes from now. Through the DOM: which
+ * keys a time field takes depends on the machine's locale (12 or 24 hours).
+ */
+async function setEndOfDay(minutes: number) {
+	const field = browser.$('input[aria-label="End of day"]')
+	await expect(field).toBeDisplayed()
+	const time = ago(-minutes)
+	await browser.execute(
+		(el, time) => {
+			const input = el as unknown as HTMLInputElement
+			input.focus()
+			input.value = time
+			input.blur()
+			// A window without the focus sends no blur of its own.
+			input.dispatchEvent(new FocusEvent('blur'))
+		},
+		await field.getElement(),
+		time
+	)
+	await expect(field).toHaveValue(time)
+}
+
 describe('Plan tab', function () {
 	beforeEach(async function () {
 		await resetVault()
@@ -218,9 +241,12 @@ describe('Plan tab', function () {
 		}
 		await assertOneRow()
 		// A moved end of day adds its Reset.
-		await browser.$('button[aria-label="End the day 15 minutes later"]').click()
+		await setEndOfDay(240)
 		const reset = browser.$('button[aria-label="Reset the end of day"]')
 		await expect(reset).toBeDisplayed()
+		await assertOneRow()
+		await setEndOfDay(-10)
+		await expect(browser.$('.hourglass .day-ended')).toHaveText('Day ended')
 		await assertOneRow()
 		await reset.click()
 		await expect(browser.$('.plan-left')).toHaveText(
@@ -477,8 +503,8 @@ describe('Plan tab', function () {
 		await expect(left).toHaveText(
 			expect.stringMatching(/^(3h 00m|2h 59m) left/)
 		)
-		await browser.$('button[aria-label="End the day 15 minutes later"]').click()
-		await expect(left).toHaveText(expect.stringMatching(/^3h 1[45]m/))
+		await setEndOfDay(240)
+		await expect(left).toHaveText(expect.stringMatching(/^(4h 00m|3h 59m)/))
 		assert.strictEqual(await obsidianPage.read(today.path), written)
 
 		const reset = browser.$('button[aria-label="Reset the end of day"]')
@@ -487,6 +513,28 @@ describe('Plan tab', function () {
 		await expect(left).toHaveText(
 			expect.stringMatching(/^(3h 00m|2h 5[89]m) left/)
 		)
+	})
+
+	it('ends the day once its end of day has come, until it is moved', async function () {
+		await setEndOfDay(-10)
+		await expect(browser.$('.hourglass .day-ended')).toHaveText('Day ended')
+		// The header and the hourglass: no search, warnings nor suggestions.
+		await expect(browser.$('.plan-tab')).toHaveChildren(2)
+
+		await setEndOfDay(120)
+		await expect(browser.$('.plan-left')).toHaveText(
+			expect.stringMatching(/^(2h 00m|1h 59m)/)
+		)
+		await expect(browser.$('button*=suggestion')).toBeDisplayed()
+	})
+
+	it('lets untracked time flow while no clock runs', async function () {
+		await obsidianPage.write(
+			today.path,
+			[...head(), '- [ ] Read papers', '      estimate: 2h'].join('\n')
+		)
+		await expect(browser.$('.hourglass .in-neck')).toHaveText('Untracked')
+		await expect(browser.$('.hourglass .stream')).toExist()
 	})
 
 	it('reviews a day that is over', async function () {
@@ -509,6 +557,7 @@ describe('Plan tab', function () {
 		)
 		const hourglass = browser.$('.hourglass')
 		await expect(hourglass.$('div=Write report')).toBeDisplayed()
+		await expect(hourglass.$('.day-ended')).toHaveText('Day ended')
 		// 09:00 to 12:00 with two hours tracked.
 		await expect(hourglass).toHaveText(
 			expect.stringMatching(/Untracked\s*1h 00m/)

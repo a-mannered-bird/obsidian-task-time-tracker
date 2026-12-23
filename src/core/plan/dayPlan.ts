@@ -2,7 +2,12 @@ import type { TagGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import { addMinutes } from 'core/model/time'
 import type { PeriodRules } from 'core/goals/goalCards'
-import { dayCapacity, sameWeekdayBefore, type DayCapacity } from './capacity'
+import {
+	dayCapacity,
+	hasDayEnded,
+	sameWeekdayBefore,
+	type DayCapacity,
+} from './capacity'
 import type { PlanContext } from './estimates'
 import { planFit, planTasks, type PlanFit, type PlanTask } from './planTasks'
 import { daySpent, type DaySpent } from './spent'
@@ -32,11 +37,13 @@ export type DayPlanInput = {
 	endOverride: number | null
 	/** Names of the suggestions ignored on the day. */
 	ignored: ReadonlySet<string>
-	/** The day is over: a review, without suggestions or warnings. */
+	/** The note is of an earlier day, over whatever its end of day. */
 	review: boolean
 }
 
 export type DayPlan = {
+	/** The day is over: a review, without suggestions or warnings. */
+	ended: boolean
 	capacity: DayCapacity
 	spent: DaySpent
 	tasks: PlanTask[]
@@ -58,9 +65,10 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 	)
 	const history = sameWeekdayBefore(notes, day)
 	const capacity = dayCapacity({ ...input, history })
+	const ended = input.review || hasDayEnded(capacity, day, input.now)
 	// A day under review has gone by: its hourglass has run out.
 	const now = input.review ? addMinutes(day, capacity.end.minutes) : input.now
-	const shown = input.review
+	const shown = ended
 		? { ...capacity, gone: capacity.capacity, left: 0 }
 		: capacity
 	const spent = daySpent(
@@ -70,8 +78,9 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 	)
 	const rows = planTasks(tasks, now)
 	const fit = planFit(rows, shown)
-	if (input.review) {
+	if (ended) {
 		return {
+			ended,
 			capacity: shown,
 			spent,
 			tasks: rows,
@@ -88,6 +97,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 	}
 	const suggestions = planSuggestions(context, tasks, rows, input.ignored)
 	return {
+		ended,
 		capacity: shown,
 		spent,
 		tasks: rows,

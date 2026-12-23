@@ -105,6 +105,30 @@ export function dayCapacity(input: {
 	return { start, end, capacity, gone, left: capacity - gone }
 }
 
+/**
+ * The end of day typed as a time of day (`HH:mm`), in minutes after the
+ * note's midnight: a time not after the start of day is the next day's.
+ * Null when it cannot be read.
+ */
+export function typedEndOfDay(text: string, start: number): number | null {
+	const match = /^(\d{1,2}):(\d{2})$/.exec(text.trim())
+	if (!match) return null
+	const minutes = Number(match[1]) * 60 + Number(match[2])
+	return minutes > start ? minutes : minutes + 24 * 60
+}
+
+/**
+ * Whether the day is over at `now`: its end, written in the note or set in
+ * the tab, has come. A usual end is only a guess, which the day may outlast.
+ */
+export function hasDayEnded(
+	{ end }: Pick<DayCapacity, 'end'>,
+	day: Date,
+	now: Date
+): boolean {
+	return end.source !== 'usual' && getMinutesBetween(day, now) >= end.minutes
+}
+
 function clamp(value: number, min: number, max: number): number {
 	return Math.min(max, Math.max(min, value))
 }

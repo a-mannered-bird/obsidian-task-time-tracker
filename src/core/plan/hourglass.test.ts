@@ -16,10 +16,10 @@ import {
 const DAY = new Date(2026, 11, 17)
 const NOW = new Date(2026, 11, 17, 14, 30)
 
-const planOf = (lines: string[]) =>
+const planOf = (lines: string[], now = NOW) =>
 	buildDayPlan({
 		day: DAY,
-		now: NOW,
+		now,
 		tasks: parseTasks(lines, DAY),
 		dayStart: new Date(2026, 11, 17, 9),
 		dayEnd: new Date(2026, 11, 17, 18),
@@ -44,10 +44,10 @@ const plan = planOf([
 ])
 
 describe('hourglassLayout', () => {
-	const layout = hourglassLayout(plan, false)
+	const layout = hourglassLayout(plan)
 
 	it('lays the running task’s sand by the neck in both bulbs', () => {
-		expect(layout.falling).toBe('Write report')
+		expect(layout.flow?.task).toBe('Write report')
 		expect(layout.top.map(({ task }) => task.name)).toEqual([
 			'Write report',
 			'Read papers',
@@ -62,13 +62,32 @@ describe('hourglassLayout', () => {
 	})
 
 	it('names the running task in the neck when it has no sand above', () => {
-		expect(layout.inNeck).toBeNull()
+		const neckLabel = (lines: string[]) =>
+			hourglassLayout(planOf(lines)).flow?.neckLabel
+		expect(layout.flow?.neckLabel).toBeNull()
 		const unplanned = ['- [ ] Email', '      clock: 14:00 - now']
-		expect(hourglassLayout(planOf(unplanned), false).inNeck).toBe('Email')
+		expect(neckLabel(unplanned)).toBe('Email')
 		const pastEstimate = [...unplanned, '      estimate: 10m']
-		expect(hourglassLayout(planOf(pastEstimate), false).inNeck).toBe('Email')
-		const stopped = ['- [ ] Email', '      clock: 14:00 - 14:20']
-		expect(hourglassLayout(planOf(stopped), false).inNeck).toBeNull()
+		expect(neckLabel(pastEstimate)).toBe('Email')
+	})
+
+	it('lets untracked time flow, on top of the pile, while no clock runs', () => {
+		const stopped = hourglassLayout(
+			planOf(['- [ ] Email', '      clock: 14:00 - 14:20'])
+		)
+		expect(stopped.flow).toEqual({ task: null, neckLabel: 'Untracked' })
+		expect(stopped.bottom.map(({ label }) => label)).toEqual([
+			'Email',
+			'Untracked',
+		])
+	})
+
+	it('has nothing flow before the day starts or once it has ended', () => {
+		const flowAt = (hours: number) =>
+			hourglassLayout(planOf(['- [ ] Email'], new Date(2026, 11, 17, hours)))
+				.flow
+		expect(flowAt(8)).toBeNull()
+		expect(flowAt(18)).toBeNull()
 	})
 
 	it('tells a task’s full time, whatever ran alongside', () => {
@@ -155,6 +174,24 @@ describe('maxZoom', () => {
 
 	it('zooms at least 4 times on a short day', () => {
 		expect(maxZoom(bulbHeight(900), 30)).toBe(4)
+	})
+})
+
+describe('buildDayPlan once the end of day has come', () => {
+	const lines = ['- [ ] Groceries', '      clock: 17:00 - now']
+
+	it('is over, with nothing suggested or warned of', () => {
+		const ended = planOf(lines, new Date(2026, 11, 17, 18))
+		expect(ended.ended).toBe(true)
+		expect(ended.capacity.left).toBe(0)
+		expect([ended.suggestions, ended.warnings]).toEqual([[], []])
+		expect(hourglassLayout(ended).flow).toBeNull()
+	})
+
+	it('still goes on a minute before', () => {
+		const before = planOf(lines, new Date(2026, 11, 17, 17, 59))
+		expect(before.ended).toBe(false)
+		expect(before.suggestions).toHaveLength(1)
 	})
 })
 

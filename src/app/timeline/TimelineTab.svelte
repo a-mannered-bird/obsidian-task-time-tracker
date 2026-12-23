@@ -1542,6 +1542,17 @@
 		background: var(--timeline-background);
 	}
 
+	/* In a mobile drawer, the sheet goes on under the fade at the bottom of
+	   the view: down to its edge, through the panel's bottom padding
+	   (DailyView's .tab-panel). */
+	:global(.workspace-drawer) .timeline {
+		margin-bottom: 0;
+	}
+
+	:global(.workspace-drawer) .timeline::before {
+		bottom: calc(-1 * var(--size-4-6));
+	}
+
 	.in-day {
 		position: absolute;
 		left: var(--gutter);

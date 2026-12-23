@@ -618,6 +618,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] The running task's sand above the neck even without an estimate, with its name; a thinner neck, a heap from wall to wall; pinch to zoom on touch screens. (2026-12-22: `inNeck` in `core/plan/hourglass.ts`; the touch pinch shared with the Timeline in `app/kit/pinch.ts`.)
 - [x] Usual times from the days a task was done mostly alone, time spent against the estimate with the miss in percent, a zoom down to 1 minute, tag icons, no posts, no seams in the sand, the suggestions' buttons wrapping. (2026-12-22: `isMostlyAlone` in `core/plan/usual.ts`, `describeSpent` in `core/plan/hourglass.ts`.)
 - [x] The header on one row with the Timeline's zoom buttons (out, in, Fit the day), without the source of the end of day; the posts back. (2026-12-22)
+- [x] The end of day as a time field with the time left beside it, untracked time flowing as gray sand, ended days shown as such (today's too, once its end of day has come), no unused space at the bottom of the Plan and Timeline tabs on phones, whose fade covers the Timeline again. (2026-12-23: `flow` in `core/plan/hourglass.ts`, `hasDayEnded` and `typedEndOfDay` in `core/plan/capacity.ts`.)
 
 ## Later
 

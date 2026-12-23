@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Menu, moment } from 'obsidian'
+	import { Menu, Platform, moment } from 'obsidian'
 	import { onMount, tick, untrack } from 'svelte'
 	import { seriesColor, taskColor } from 'core/model/chartColors'
 	import { tagIcon } from 'core/model/icons'
@@ -23,7 +23,7 @@
 		withEstimate,
 	} from 'core/plan/hourglass'
 	import { describeSuggestion, describeUsualTime } from 'core/plan/planText'
-	import { sameWeekdayBefore } from 'core/plan/capacity'
+	import { sameWeekdayBefore, typedEndOfDay } from 'core/plan/capacity'
 	import { typedEstimate } from 'core/plan/estimateField'
 	import { usualTime } from 'core/plan/usual'
 	import { NOTICE_ICON } from 'core/model/noticeText'
@@ -52,7 +52,7 @@
 		log: DailyLog | null
 		loading: boolean
 		now: Date
-		/** The day is over: the tab reviews it. */
+		/** The note is of an earlier day: the tab reviews it. */
 		past: boolean
 		/** The vault index this tab waited for is built. */
 		onready: () => void
@@ -95,9 +95,12 @@
 		return dayPlanOf(plugin, log, now, past)
 	})
 
+	/** The day is over, today's included once its end of day has come. */
+	const ended = $derived(plan?.ended ?? past)
+
 	const layout = $derived.by(() => {
 		if (!plan) return null
-		const shown = hourglassLayout(plan, past)
+		const shown = hourglassLayout(plan)
 		return preview ? withEstimate(shown, preview.name, preview.estimate) : shown
 	})
 
@@ -219,7 +222,7 @@
 
 	function openMenu(name: string, event: MouseEvent) {
 		const task = taskOf(name)
-		if (!task || task.estimate === null || past) return
+		if (!task || task.estimate === null || ended) return
 		event.preventDefault()
 		const menu = new Menu()
 		menu.addItem((item) =>
@@ -243,14 +246,34 @@
 		menu.showAtMouseEvent(event)
 	}
 
-	function moveEnd(minutes: number) {
+	type EndFieldEvent<E> = E & { currentTarget: HTMLInputElement }
+
+	function setEnd(field: HTMLInputElement) {
 		if (!log || !plan) return
-		const earliest = plan.capacity.start.minutes + plan.capacity.gone + 15
-		setEndOverride(
-			log.date,
-			Math.max(earliest, plan.capacity.end.minutes + minutes)
-		)
-		overrideVersion++
+		const { start, end } = plan.capacity
+		const typed = typedEndOfDay(field.value, start.minutes)
+		if (typed === null) field.value = formatClockMinutes(end.minutes)
+		else if (typed !== end.minutes) {
+			setEndOverride(log.date, typed)
+			overrideVersion++
+		}
+	}
+
+	/**
+	 * A phone's picker gives whole times, and may leave the field focused.
+	 * Typed on a keyboard, a time changes with every digit: it counts once
+	 * the field is left, or on Enter.
+	 */
+	function onEndChange(event: EndFieldEvent<Event>) {
+		if (Platform.isMobile && event.currentTarget.value)
+			setEnd(event.currentTarget)
+	}
+
+	function onEndKey(event: EndFieldEvent<KeyboardEvent>) {
+		const field = event.currentTarget
+		if (event.key === 'Escape' && plan)
+			field.value = formatClockMinutes(plan.capacity.end.minutes)
+		if (event.key === 'Enter' || event.key === 'Escape') field.blur()
 	}
 
 	function resetEnd() {
@@ -350,7 +373,7 @@
 </script>
 
 <div class="plan-tab" aria-busy={loading || !plan}>
-	{#if !past}
+	{#if !ended}
 		<div class="plan-search">
 			<TaskBar
 				{plugin}
@@ -372,24 +395,21 @@
 		<header class="plan-header">
 			<div class="plan-bounds">
 				<span class="plan-range"
-					>{formatClockMinutes(plan.capacity.start.minutes)}–<strong
-						>{formatClockMinutes(plan.capacity.end.minutes)}</strong
-					></span
+					>{formatClockMinutes(plan.capacity.start.minutes)} –
+					{#if past}
+						<strong>{formatClockMinutes(plan.capacity.end.minutes)}</strong>
+					{:else}
+						<input
+							class="plan-end"
+							type="time"
+							aria-label="End of day"
+							value={formatClockMinutes(plan.capacity.end.minutes)}
+							onblur={(event) => setEnd(event.currentTarget)}
+							onchange={onEndChange}
+							onkeydown={onEndKey}
+						/>
+					{/if}</span
 				>
-				{#if !past}
-					<button
-						type="button"
-						class="plan-step"
-						aria-label="End the day 15 minutes earlier"
-						onclick={() => moveEnd(-15)}>−</button
-					>
-					<button
-						type="button"
-						class="plan-step"
-						aria-label="End the day 15 minutes later"
-						onclick={() => moveEnd(15)}>+</button
-					>
-				{/if}
 				{#if plan.capacity.end.source === 'override'}
 					<button
 						class="clickable-icon plan-reset"
@@ -400,9 +420,10 @@
 				{/if}
 			</div>
 			<div class="plan-left">
-				{#if past}
+				{#if ended}
 					<span>
-						<strong>{formatHoursMinutes(plan.spent.covered)}</strong> tracked
+						<strong>{formatHoursMinutes(plan.spent.covered)}</strong>
+						<span class="plan-left-word">tracked</span>
 					</span>
 				{:else}
 					<span>
@@ -447,7 +468,7 @@
 						{width}
 						{colorOf}
 						{iconOf}
-						review={past}
+						{ended}
 						onpreview={drag}
 						oncancel={cancelDrag}
 						oncommit={(name, minutes) => void commit(name, minutes)}
@@ -459,7 +480,7 @@
 				{/if}
 			</div>
 
-			{#if sheet}
+			{#if sheet && !ended}
 				<div
 					class="plan-sheet"
 					role="dialog"
@@ -566,7 +587,7 @@
 			{/if}
 		</div>
 
-		{#if !past}
+		{#if !ended}
 			<div class="plan-bar">
 				<button
 					type="button"
@@ -636,10 +657,32 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.plan-step {
-		height: 20px;
-		min-width: 18px;
-		padding: 0 4px;
+	.plan-range {
+		display: flex;
+		align-items: center;
+		gap: 0.4em;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.plan-end {
+		width: auto;
+		height: 22px;
+		min-height: 0;
+		padding: 0 var(--size-2-2);
+		border: var(--input-border-width) solid var(--background-modifier-border);
+		border-radius: var(--radius-s);
+		background: var(--background-modifier-form-field);
+		color: var(--text-normal);
+		font-family: inherit;
+		font-size: inherit;
+		font-weight: var(--font-semibold);
+		font-variant-numeric: inherit;
+	}
+
+	/* The header has no room for it in a narrow sidebar; a phone opens its
+	   picker from the field itself. */
+	.plan-end::-webkit-calendar-picker-indicator {
+		display: none;
 	}
 
 	.plan-room {
@@ -658,10 +701,11 @@
 	}
 
 	.plan-left {
-		margin-left: auto;
+		margin-left: var(--size-4-1);
 	}
 
 	.plan-zoom {
+		margin-left: auto;
 		display: flex;
 		align-items: center;
 	}
