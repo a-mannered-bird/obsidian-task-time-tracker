@@ -102,6 +102,7 @@ describe('Plan tab', function () {
 		const titles = [
 			'Show estimate line',
 			'Show in task manager',
+			'Estimate warnings…',
 			'Remove estimate',
 		]
 		await expect(group).toHaveChildren(titles.length)
