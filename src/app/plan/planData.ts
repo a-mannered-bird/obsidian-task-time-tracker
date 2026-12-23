@@ -11,7 +11,15 @@ import type TaskTimeTracker from 'main'
  */
 const endOverrides = new Map<string, number>()
 
-function endOverrideOf(date: Date): number | null {
+const overrideListeners = new Set<(date: Date) => void>()
+
+/** Told when the tab sets or resets a day's end. Returns the unsubscribe. */
+export function onEndOverride(listener: (date: Date) => void): () => void {
+	overrideListeners.add(listener)
+	return () => overrideListeners.delete(listener)
+}
+
+export function endOverrideOf(date: Date): number | null {
 	return endOverrides.get(formatLocalDate(date)) ?? null
 }
 
@@ -19,6 +27,7 @@ export function setEndOverride(date: Date, minutes: number | null): void {
 	const key = formatLocalDate(date)
 	if (minutes === null) endOverrides.delete(key)
 	else endOverrides.set(key, minutes)
+	for (const listener of overrideListeners) listener(date)
 }
 
 /**

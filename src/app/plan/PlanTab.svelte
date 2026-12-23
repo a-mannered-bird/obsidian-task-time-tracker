@@ -43,6 +43,7 @@
 	import PlanSuggestions from './PlanSuggestions.svelte'
 	import {
 		addSuggestions,
+		chooseEstimateWarnings,
 		ignoreSuggestionsOn,
 		planPickedTask,
 		resetIgnoredOn,
@@ -254,6 +255,12 @@
 				.setTitle(`Lower by ${formatHoursMinutes(ESTIMATE_STEP)}`)
 				.setIcon('minus')
 				.onClick(() => step(name, -ESTIMATE_STEP))
+		)
+		menu.addItem((item) =>
+			item
+				.setTitle('Estimate warnings…')
+				.setIcon('bell')
+				.onClick(() => void chooseEstimateWarnings(plugin, name))
 		)
 		menu.addItem((item) =>
 			item

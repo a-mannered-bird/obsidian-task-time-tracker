@@ -1,0 +1,202 @@
+import { formatLocalDate } from 'core/model/time'
+import type { DailyLog } from 'core/notes/dailyLogs'
+import { isSameDay } from 'core/notes/dailyNotes'
+import { CountdownWatch } from 'core/goals/countdownWatch'
+import { typeSoundChain, type SoundChain } from 'core/goals/goalSounds'
+import type { WarningThreshold } from 'core/goals/warningThresholds'
+import {
+	DayShortWatch,
+	dayRoom,
+	describeDayShort,
+	isStillShort,
+	needsHistory,
+	readToldDays,
+} from 'core/plan/dayShort'
+import {
+	describeEstimateWarning,
+	estimateCountdowns,
+	estimateWarningSound,
+	isEstimateNear,
+	ownTaskWarnings,
+	type EstimateCountdown,
+} from 'core/plan/estimateWarnings'
+import { ESTIMATE_STEP, snapEstimate } from 'core/plan/hourglass'
+import { planTasks } from 'core/plan/planTasks'
+import type { PlanAlerts } from 'app/goals/goalAlerts'
+import {
+	hideKeptNotice,
+	showKeptNotice,
+	updateKeptNotice,
+} from 'app/kit/keptNotice'
+import type TaskTimeTracker from 'main'
+import { setEstimate } from './planActions'
+import { endOverrideOf, onEndOverride } from './planData'
+
+/** Days this device told to be too short (local storage, not synced). */
+const TOLD_DAYS_KEY = 'task-time-tracker-short-days'
+
+const estimateNoticeId = (path: string, name: string) =>
+	`estimate\n${path}\n${name}`
+const dayNoticeId = (path: string) => `day-short\n${path}`
+
+/**
+ * The Plan tab's alerts, open or not: an estimate running out while its
+ * clock runs, and the day getting too short for what is left to do. When to
+ * look, and which note, is the goal alerts' business.
+ */
+export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
+	const { app, dailyLogs, vaultTasks } = plugin
+	const estimates = new CountdownWatch()
+	const days = new DayShortWatch(
+		readToldDays(app.loadLocalStorage(TOLD_DAYS_KEY)),
+		(told) => app.saveLocalStorage(TOLD_DAYS_KEY, told)
+	)
+	/** The tasks warned about, by note: their notices close by themselves. */
+	const warned = new Map<string, Set<string>>()
+	/** The notes waiting for the others to be read. */
+	const waiting = new Set<string>()
+
+	function thresholdsOf({ name }: EstimateCountdown): WarningThreshold[] {
+		const { taskEstimateWarnings, estimateWarnings } = plugin.settings
+		return ownTaskWarnings(taskEstimateWarnings, name) ?? estimateWarnings
+	}
+
+	async function raise(log: DailyLog, name: string) {
+		// The estimate when the button is clicked, not when the notice showed.
+		const latest = await dailyLogs.loadFile(log.file)
+		const task =
+			latest &&
+			planTasks(latest.tasks, new Date()).find((row) => row.name === name)
+		if (!task || task.estimate === null) return
+		await setEstimate(
+			plugin,
+			log.file,
+			name,
+			snapEstimate(task.estimate + ESTIMATE_STEP)
+		)
+	}
+
+	function checkEstimates(
+		log: DailyLog,
+		now: Date,
+		before: DailyLog | null,
+		quiet: boolean
+	): SoundChain {
+		const { path } = log.file
+		const items = estimateCountdowns(log.tasks, now)
+		const warnings = estimates.observe(
+			path,
+			items,
+			before && estimateCountdowns(before.tasks, now),
+			thresholdsOf
+		)
+		const names = warned.get(path) ?? new Set<string>()
+		warned.set(path, names)
+		for (const name of names) {
+			const item = items.find((other) => other.name === name)
+			if (item && isEstimateNear(item, thresholdsOf(item))) continue
+			names.delete(name)
+			hideKeptNotice(estimateNoticeId(path, name))
+		}
+		if (quiet) return []
+		for (const warning of warnings) {
+			const { name } = warning.item
+			showKeptNotice(
+				estimateNoticeId(path, name),
+				describeEstimateWarning(warning),
+				{
+					label: `Raise by ${ESTIMATE_STEP}m`,
+					run: () => void raise(log, name),
+				}
+			)
+			names.add(name)
+		}
+		const { typeSounds, taskEstimateSounds } = plugin.settings
+		return estimateWarningSound(
+			warnings.map(({ item }) => item.name),
+			typeSounds,
+			taskEstimateSounds
+		)
+	}
+
+	function checkDay(
+		log: DailyLog,
+		now: Date,
+		before: DailyLog | null,
+		quiet: boolean
+	): SoundChain {
+		const id = dayNoticeId(log.file.path)
+		if (!plugin.settings.warnDayShort) {
+			hideKeptNotice(id)
+			return []
+		}
+		const endOverride = endOverrideOf(log.date)
+		if (!vaultTasks.isReady && needsHistory({ ...log, now, endOverride })) {
+			void checkDayOnceRead(log)
+			return []
+		}
+		const roomOf = ({ date, tasks, dayStart, dayEnd }: DailyLog) =>
+			dayRoom({
+				day: date,
+				now,
+				tasks,
+				dayStart,
+				dayEnd,
+				notes: vaultTasks.isReady ? vaultTasks.notes() : [],
+				endOverride,
+			})
+		const room = roomOf(log)
+		const warns = days.observe(
+			formatLocalDate(log.date),
+			room,
+			before && roomOf(before),
+			quiet
+		)
+		if (!isStillShort(room, isSameDay(log.date, now))) hideKeptNotice(id)
+		else if (warns)
+			showKeptNotice(id, describeDayShort(room), {
+				label: 'Open plan',
+				run: () => void plugin.openTodayTab('plan'),
+			})
+		else updateKeptNotice(id, describeDayShort(room))
+		return warns ? typeSoundChain('day-short', plugin.settings.typeSounds) : []
+	}
+
+	/**
+	 * The usual start and end of day come from the other notes, read on first
+	 * need only, and not at all for a day without estimates.
+	 */
+	async function checkDayOnceRead({ file }: DailyLog) {
+		if (waiting.has(file.path)) return
+		waiting.add(file.path)
+		await vaultTasks.ensureBuilt().finally(() => waiting.delete(file.path))
+		const latest = await dailyLogs.loadFile(file)
+		// Emptied meanwhile (another folder of notes): the next tick asks again.
+		if (!latest || !vaultTasks.isReady) return
+		plugin.sounds.play(checkDay(latest, new Date(), null, false))
+	}
+
+	// The tab shows what the new end changes: known without a notice.
+	plugin.register(
+		onEndOverride((date) => {
+			void dailyLogs.loadByDate(date).then((log) => {
+				if (log) checkDay(log, new Date(), null, true)
+			})
+		})
+	)
+
+	return {
+		check(log, now, before, quiet) {
+			const estimateSound = checkEstimates(log, now, before, quiet)
+			const daySound = checkDay(log, now, before, quiet)
+			return estimateSound.length ? estimateSound : daySound
+		},
+		forget: (path) => estimates.forget(path),
+		leave(path) {
+			for (const name of warned.get(path) ?? [])
+				hideKeptNotice(estimateNoticeId(path, name))
+			warned.delete(path)
+			hideKeptNotice(dayNoticeId(path))
+		},
+	}
+}

@@ -4,19 +4,23 @@ import {
 	isKnownSound,
 	ownGoalSound,
 	soundChoiceName,
+	type GoalSoundType,
 	type SoundChoice,
 } from 'core/goals/goalSounds'
 import {
 	cardThresholds,
-	describeThresholds,
-	NEW_WARNING,
 	ownGoalWarnings,
 	warningSoundTypeOf,
-	type WarningThreshold,
 } from 'core/goals/goalWarnings'
+import {
+	describeThresholds,
+	NEW_WARNING,
+	type WarningBase,
+	type WarningThreshold,
+} from 'core/goals/warningThresholds'
 import type TaskTimeTracker from 'main'
 import { setGoalWarnings } from './goalActions'
-import { pickGoalWarningSound } from './SoundPickerModal'
+import { pickOwnWarningSound } from './SoundPickerModal'
 import { renderWarningRows } from './warningRows'
 
 type Mode = 'default' | 'none' | 'custom'
@@ -30,6 +34,24 @@ function isMode(value: string): value is Mode {
 	return value === 'default' || value === 'none' || value === 'custom'
 }
 
+/** The warnings and sound a goal or a task may have of its own. */
+type OwnWarnings = {
+	title: string
+	desc: string
+	base: WarningBase
+	/** What it follows without its own, now and as the default. */
+	general: WarningThreshold[]
+	/** Its own; null when it follows the general ones, empty for none. */
+	thresholds: WarningThreshold[] | null
+	soundType: GoalSoundType
+	/** Its own warning sound; null when it follows its type's. */
+	sound: SoundChoice | null
+	save: (
+		thresholds: WarningThreshold[] | null,
+		sound: SoundChoice | null
+	) => Promise<void>
+}
+
 /**
  * Choose a time goal's own warnings and warning sound. Nothing changes
  * before Save. Resolves with whether it was saved.
@@ -38,12 +60,30 @@ export function chooseGoalWarnings(
 	plugin: TaskTimeTracker,
 	card: Pick<GoalCard, 'key' | 'goal'>
 ): Promise<boolean> {
-	return new Promise((resolve) => {
-		new GoalWarningsModal(plugin, card, resolve).open()
+	const { settings } = plugin
+	return chooseOwnWarnings(plugin, {
+		title: 'Goal warnings',
+		desc: 'While its clock runs, before the goal crosses.',
+		base: 'target',
+		general: cardThresholds(card, settings.typeWarnings),
+		thresholds: ownGoalWarnings(settings.goalWarnings, card.key),
+		soundType: warningSoundTypeOf(card.goal),
+		sound: ownGoalSound(settings.goalWarningSounds, card.key),
+		save: (thresholds, sound) =>
+			setGoalWarnings(plugin, card.key, thresholds, sound),
 	})
 }
 
-class GoalWarningsModal extends Modal {
+export function chooseOwnWarnings(
+	plugin: TaskTimeTracker,
+	warnings: OwnWarnings
+): Promise<boolean> {
+	return new Promise((resolve) => {
+		new OwnWarningsModal(plugin, warnings, resolve).open()
+	})
+}
+
+class OwnWarningsModal extends Modal {
 	private mode: Mode
 	private thresholds: WarningThreshold[]
 	private sound: SoundChoice | null
@@ -51,37 +91,33 @@ class GoalWarningsModal extends Modal {
 
 	constructor(
 		private plugin: TaskTimeTracker,
-		private card: Pick<GoalCard, 'key' | 'goal'>,
+		private warnings: OwnWarnings,
 		private resolve: (saved: boolean) => void
 	) {
 		super(plugin.app)
-		const { settings } = plugin
-		const own = ownGoalWarnings(settings.goalWarnings, card.key)
+		const own = warnings.thresholds
 		this.mode = own === null ? 'default' : own.length ? 'custom' : 'none'
 		this.thresholds = own ?? []
-		this.sound = ownGoalSound(settings.goalWarningSounds, card.key)
+		this.sound = warnings.sound
 	}
 
 	onOpen(): void {
-		this.setTitle('Goal warnings')
+		this.setTitle(this.warnings.title)
 		this.draw()
-	}
-
-	private kindThresholds(): WarningThreshold[] {
-		return cardThresholds(this.card, this.plugin.settings.typeWarnings)
 	}
 
 	private draw(): void {
 		const { contentEl } = this
+		const { desc, base, general, soundType } = this.warnings
 		contentEl.empty()
 		new Setting(contentEl)
 			.setName('Warnings')
-			.setDesc('While its clock runs, before the goal crosses.')
+			.setDesc(desc)
 			.addDropdown((dropdown) => {
 				dropdown.selectEl.setAttr('aria-label', 'Warnings')
 				dropdown.addOption(
 					'default',
-					`Default (${describeThresholds(this.kindThresholds())})`
+					`Default (${describeThresholds(general)})`
 				)
 				for (const [mode, name] of Object.entries(MODE_NAMES))
 					dropdown.addOption(mode, name)
@@ -89,8 +125,7 @@ class GoalWarningsModal extends Modal {
 					if (!isMode(value)) return
 					this.mode = value
 					if (value === 'custom' && this.thresholds.length === 0) {
-						const kind = this.kindThresholds()
-						this.thresholds = kind.length ? kind : [NEW_WARNING]
+						this.thresholds = general.length ? general : [NEW_WARNING]
 					}
 					this.draw()
 				})
@@ -98,6 +133,7 @@ class GoalWarningsModal extends Modal {
 		if (this.mode === 'custom') {
 			renderWarningRows(contentEl, {
 				thresholds: this.thresholds,
+				base,
 				cls: 'task-time-tracker-setting-indented',
 				onChange: (thresholds) => (this.thresholds = thresholds),
 			})
@@ -107,9 +143,9 @@ class GoalWarningsModal extends Modal {
 				.setButtonText(this.soundName())
 				.setDisabled(this.mode === 'none')
 				.onClick(async () => {
-					const picked = await pickGoalWarningSound(
+					const picked = await pickOwnWarningSound(
 						this.plugin,
-						this.card,
+						soundType,
 						this.sound
 					)
 					if (!picked) return
@@ -126,9 +162,7 @@ class GoalWarningsModal extends Modal {
 					.setButtonText('Save')
 					.setCta()
 					.onClick(async () => {
-						await setGoalWarnings(
-							this.plugin,
-							this.card.key,
+						await this.warnings.save(
 							this.ownThresholds(),
 							// A custom sound removed in the picker: back to its type's.
 							this.sound !== null &&
@@ -142,7 +176,7 @@ class GoalWarningsModal extends Modal {
 			)
 	}
 
-	/** What is saved: null follows the kind, empty warns never. */
+	/** What is saved: null follows the general ones, empty warns never. */
 	private ownThresholds(): WarningThreshold[] | null {
 		if (this.mode === 'default') return null
 		return this.mode === 'none' ? [] : this.thresholds
@@ -151,8 +185,8 @@ class GoalWarningsModal extends Modal {
 	private soundName(): string {
 		const { typeSounds, customSounds } = this.plugin.settings
 		if (this.sound !== null) return soundChoiceName(this.sound, customSounds)
-		const type = warningSoundTypeOf(this.card.goal)
-		return `Default (${soundChoiceName(typeSounds[type], customSounds)})`
+		const general = typeSounds[this.warnings.soundType]
+		return `Default (${soundChoiceName(general, customSounds)})`
 	}
 
 	onClose(): void {

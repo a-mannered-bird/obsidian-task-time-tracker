@@ -148,6 +148,8 @@ describe('goal sounds', function () {
 			celebration: 'fanfare',
 			'almost-there': 'rising-pip',
 			'limit-near': 'double-tick',
+			'estimate-near': 'pinch-of-sand',
+			'day-short': 'falling-sand',
 		})
 	})
 
@@ -264,6 +266,8 @@ describe('goal sounds', function () {
 				celebration: 'fanfare',
 				'almost-there': 'rising-pip',
 				'limit-near': 'double-tick',
+				'estimate-near': 'pinch-of-sand',
+				'day-short': 'falling-sand',
 			},
 			goalSounds: [],
 		})
