@@ -133,7 +133,7 @@ While Obsidian is in the background, warnings, goals reached and goals over thei
 
 #### Choosing the sounds
 
-Under **Play sounds** in [Settings](settings.md#goals), each kind of sound has its own button: **Goal reached**, **Over the limit**, and **All goals reached** (shown while the celebration is on). The warnings' sounds are set with the warnings. The button opens the list of sounds, grouped into success, celebration and warning sounds, with the group made for that kind first; you can still pick any of them. Click a sound to select it and hear it, or its play button to only listen. **No sound** mutes that kind alone. Nothing changes until you click **Save**.
+Under **Play sounds** in [Settings](settings.md#goals), each kind of sound has its own button: **Goal reached**, **Over the limit**, and **All goals reached** (shown while the celebration is on). The warnings' sounds are set with the warnings, those of the [Plan tab](plan.md#notices-while-you-work) included. The button opens the list of sounds, grouped into success, celebration and warning sounds, with the group made for that kind first; you can still pick any of them. Click a sound to select it and hear it, or its play button to only listen. **No sound** mutes that kind alone. Nothing changes until you click **Save**.
 
 A goal can have a sound of its own: **Goal sound…** in its card's ⋯ menu opens the same list, with **Default (…)** first, naming the sound its kind has now; the goal keeps following that kind until you pick something else. A goal with its own sound plays it even when its kind is set to **No sound**, and **No sound** in its menu mutes that goal alone.
 

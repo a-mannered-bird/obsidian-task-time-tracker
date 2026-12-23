@@ -11,6 +11,7 @@ import {
 	type CustomSoundId,
 	type GoalOwnSound,
 	type GoalSoundType,
+	type TaskOwnSound,
 	type TypeSounds,
 } from './goalSounds'
 
@@ -117,9 +118,15 @@ export type SoundSettings = {
 	typeSounds: TypeSounds
 	goalSounds: GoalOwnSound[]
 	goalWarningSounds: GoalOwnSound[]
+	taskEstimateSounds: TaskOwnSound[]
 }
 
-export type CustomSoundUses = { types: GoalSoundType[]; goals: GoalKey[] }
+export type CustomSoundUses = {
+	types: GoalSoundType[]
+	goals: GoalKey[]
+	/** Tasks whose estimate has it as its warning sound. */
+	tasks: string[]
+}
 
 export function customSoundUses(
 	settings: SoundSettings,
@@ -130,16 +137,19 @@ export function customSoundUses(
 		goals: [...settings.goalSounds, ...settings.goalWarningSounds]
 			.filter(({ sound }) => sound === id)
 			.map(({ key }) => key),
+		tasks: settings.taskEstimateSounds
+			.filter(({ sound }) => sound === id)
+			.map(({ name }) => name),
 	}
 }
 
 export function isUsed(uses: CustomSoundUses): boolean {
-	return uses.types.length > 0 || uses.goals.length > 0
+	return uses.types.length > 0 || uses.goals.length > 0 || uses.tasks.length > 0
 }
 
 /**
  * The settings without the sound: a type using it goes back to its built-in
- * default, a goal to following its type. The file stays in the vault.
+ * default, a goal or a task to following its type. The file stays in the vault.
  */
 export function removeCustomSound(
 	settings: SoundSettings,
@@ -155,6 +165,9 @@ export function removeCustomSound(
 		goalWarningSounds: settings.goalWarningSounds.filter(
 			({ sound }) => sound !== id
 		),
+		taskEstimateSounds: settings.taskEstimateSounds.filter(
+			({ sound }) => sound !== id
+		),
 	}
 }
 
@@ -166,7 +179,7 @@ export function goalKeyTitle(key: GoalKey): string {
 		: `${key.taskName} · ${TIME_GOAL_LABEL}`
 }
 
-/** Beyond this, the goals using a sound are counted rather than named. */
+/** Beyond this, the goals and tasks using a sound are counted rather than named. */
 const LISTED_USES = 10
 
 export type RemovalConfirmation = { message: string[]; items: string[] }
@@ -183,6 +196,9 @@ export function removalConfirmation(
 		),
 		...uses.goals.map(
 			(key) => `${goalKeyTitle(key)}: back to the default sound`
+		),
+		...uses.tasks.map(
+			(name) => `${name} · estimate: back to the default sound`
 		),
 	]
 	const listed = items.slice(0, LISTED_USES)
@@ -236,8 +252,8 @@ export function soundProblemNotice(
 	const name = noticeTask(customSoundName(sound))
 	const what =
 		problem === 'missing'
-			? `The goal sound ${name} wasn't found at ${sound.path}`
-			: `The goal sound ${name} can't be played on this device`
+			? `The sound ${name} wasn't found at ${sound.path}`
+			: `The sound ${name} can't be played on this device`
 	const instead = playedInstead ? `; ${playedInstead} played instead` : ''
 	return `${NOTICE_ICON.warning} ${what}${instead}.`
 }

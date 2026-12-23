@@ -21,6 +21,11 @@ const settings: NameKeyedSettings = {
 		{ day: '2026-08-03', name: 'Deep work' },
 		{ day: '2026-08-03', name: 'Task A' },
 	],
+	taskEstimateWarnings: [
+		{ name: 'Deep wok', thresholds: [{ unit: 'minutes', value: 10 }] },
+		{ name: 'Task A', thresholds: [] },
+	],
+	taskEstimateSounds: [{ name: 'Deep wok', sound: 'gong' }],
 	dismissedIssues: [
 		'["similar-name","Deep wok","Deep work"]',
 		'["tag-drift","Task A","#project"]',
@@ -51,6 +56,42 @@ const settings: NameKeyedSettings = {
 		{ key: { taskName: 'Deep wok', metric: null, unit: '' }, sound: 'coin' },
 	],
 }
+
+describe('estimate warnings of a task', () => {
+	it('follow a rename, with their sound', () => {
+		const migrated = migrateTaskNames(
+			settings,
+			['Deep wok'],
+			'Deep work',
+			false
+		)
+		expect(migrated.taskEstimateWarnings).toEqual([
+			{ name: 'Task A', thresholds: [] },
+			{ name: 'Deep work', thresholds: [{ unit: 'minutes', value: 10 }] },
+		])
+		expect(migrated.taskEstimateSounds).toEqual([
+			{ name: 'Deep work', sound: 'gong' },
+		])
+	})
+
+	it('give way to those of the task merged into', () => {
+		const migrated = migrateTaskNames(settings, ['Deep wok'], 'Task A', true)
+		expect(migrated.taskEstimateWarnings).toEqual([
+			{ name: 'Task A', thresholds: [] },
+		])
+		expect(migrated.taskEstimateSounds).toEqual([
+			{ name: 'Task A', sound: 'gong' },
+		])
+	})
+
+	it('go with a deleted task', () => {
+		const forgotten = forgetTaskName(settings, 'Deep wok')
+		expect(forgotten.taskEstimateWarnings).toEqual([
+			{ name: 'Task A', thresholds: [] },
+		])
+		expect(forgotten.taskEstimateSounds).toEqual([])
+	})
+})
 
 describe('migrateTaskNames', () => {
 	it('moves every entry of a renamed task to the new name', () => {

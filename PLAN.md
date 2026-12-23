@@ -623,6 +623,15 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] Suggestions easier to scan: the task's icon in its color, an icon each for the reason and the estimate, a plain Add button, a small ignore button, no Ignore all. (2026-12-23: `describeSuggestion` in `core/plan/planText.ts`.)
 - [x] Suggested estimates editable before adding, added layers pulsing, sheets closed by a press outside. (2026-12-23: `PlanSheet.svelte`, `PlanSuggestions.svelte` and `pulse.ts` in `app/plan`.)
 
+## Phase 53: Plan warnings
+
+Decisions: [Plan warnings](docs/decisions/2026-12-23-plan-warnings.md).
+
+- [x] Core: the goal warnings' thresholds and watch usable for anything a clock uses up; estimates running out; the day too short, told once per day; one sound per change, the plan's before a goal warning's. Unit tests. (2026-12-23: `warningThresholds.ts` and `countdownWatch.ts` split from `goalWarnings.ts` in `core/goals`; `estimateWarnings.ts` and `dayShort.ts` in `core/plan`; `changeSound` in `core/goals/goalSounds.ts`.)
+- [x] Settings: a Plan section (the day too short and its sound, the warnings before an estimate runs out), a task's own warnings from its layer's menu; rename, merge and delete migrate them.
+- [x] Two sand sounds, Falling sand and Pinch of sand. (Levels measured next to the other sounds; still to approve by ear.)
+- [x] The notices, E2E and guide. (2026-12-23: `app/plan/planAlerts.ts`, checked by `goalAlerts.ts`; `app/kit/keptNotice.ts`; `planWarnings.e2e.ts`.)
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.

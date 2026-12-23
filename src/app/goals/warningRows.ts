@@ -6,13 +6,16 @@ import {
 	sortThresholds,
 	stepThreshold,
 	thresholdInUnit,
-	WARNING_UNIT_NAMES,
+	warningUnitNames,
+	type WarningBase,
 	type WarningThreshold,
-} from 'core/goals/goalWarnings'
+} from 'core/goals/warningThresholds'
 import { createStepper } from 'app/kit/stepper'
 
 type WarningRowsOptions = {
 	thresholds: WarningThreshold[]
+	/** What the shares are taken of. */
+	base: WarningBase
 	/** Each change, sorted; the rows keep their place until drawn again. */
 	onChange: (thresholds: WarningThreshold[]) => void
 	/** Rows are added under this class, to indent them under their heading. */
@@ -69,7 +72,9 @@ export function renderWarningRows(
 				else input.value = String(current().value)
 			})
 			row.addDropdown((dropdown) => {
-				for (const [unit, name] of Object.entries(WARNING_UNIT_NAMES))
+				for (const [unit, name] of Object.entries(
+					warningUnitNames(options.base)
+				))
 					dropdown.addOption(unit, name)
 				dropdown.selectEl.setAttr('aria-label', `Unit of warning ${index + 1}`)
 				dropdown.setValue(threshold.unit).onChange((value) => {

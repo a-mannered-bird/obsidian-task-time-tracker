@@ -1,0 +1,32 @@
+# Plan warnings
+
+Decided on 2026-12-23. Built in [Phase 53: Plan warnings](../../PLAN.md#phase-53-plan-warnings).
+
+The Plan tab only warned whoever looked at it. Two notices now come by themselves: the day getting too short for what is planned, and an estimate running out. This changes "no notifications" of [The Plan tab](2026-12-19-plan-tab.md) and builds on [Goal warnings](2026-12-08-goal-warnings.md).
+
+## The day too short
+
+- **When:** what is left of the estimates is more than the time left in the day, the Plan tab's "Over capacity". Left aside: a margin to set ("warn at 30m of free time left"), one more number to choose before knowing whether it is missed.
+- **It stays** until dismissed, with **Open plan**. Its figures follow the time, as a kept "1m too short" would soon be wrong. It closes by itself once the estimates fit, or the day ends. Out of time altogether, it stays for the rest of the calendar day, for whoever was away.
+- **Only the time passing warns,** as for goals. A plan made too full by hand, or on another device, or by an end of day set in the tab, is taken as known: the hourglass shows it.
+- **Once a day,** and again if the plan fitted in between. The days told are kept on the device (local storage): a phone starts Obsidian anew at each look, and would warn each time.
+- **A switch,** "Warn when the day gets too short", on by default, with its sound under it in the settings.
+- **The usual start and end of day need the other notes.** They are read once, in the background, only for a day with something left to do whose note lacks one of the two.
+
+## An estimate running out
+
+- **The goals' warnings, for estimates:** same thresholds, dialogs, rules on when to fire, and no second warning for the same threshold.
+- **The default is one warning, at 80%,** where a limit's is 5 minutes before. A limit is to stop at, and stopping takes about as long whatever its size. An estimate is a guess to revise, from a few minutes to half a day: the last fifth leaves half an hour to wrap up or replan 2h30m of work, and one minute of a 5-minute errand. Left aside: none by default (nobody would find it); two warnings (every planned task would ring twice).
+- **Nothing on reaching the estimate, nor past it:** an estimate is still never judged.
+- **The notice offers Raise by 15m,** the step of the layer's menu, rather than a limit's Stop clock. It closes when the clock stops, the task is ticked, or the estimate is raised out of reach of its warnings.
+- **One general setting, one per task,** from **Estimate warnings…** in the layer's menu, sound included. Keyed by task name, so rename and merge move them (the target's own win) and delete drops them.
+
+## Together with goals
+
+- **Both notices show** when a goal and an estimate warn at the same time.
+- **One sound:** a goal crossed or the celebration, then an estimate's, then the day's, then a goal warning's. The estimate wins over a goal's warning, as asked; a crossing stays first, being an event rather than an announcement. A muted one is left out first, so the next is heard.
+- **The goal alerts decide when to look** (which notes, the wait for sync, what comes from another device) and ask the plan's alerts at the same moment, which is what makes one sound possible.
+
+## Sounds
+
+- **Sand, for the hourglass:** "Falling sand" for the day, two seconds of grains thinning out, and "Pinch of sand" for an estimate, half a second. Synthesized like the others, among the warning sounds, and offered for every type. "Play sounds" and the volume cover them.

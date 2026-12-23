@@ -15,7 +15,6 @@ import {
 	type SoundSection,
 } from 'core/goals/goalSounds'
 import { customSoundRows, type CustomSoundRow } from 'core/goals/customSounds'
-import { warningSoundTypeOf } from 'core/goals/goalWarnings'
 import type TaskTimeTracker from 'main'
 import {
 	addCustomSoundFile,
@@ -60,15 +59,15 @@ export function pickGoalSound(
 	})
 }
 
-/** Choose a goal's own warning sound, or its type's, starting from `initial`. */
-export function pickGoalWarningSound(
+/** Choose a goal's or a task's own warning sound, or its type's, starting from `initial`. */
+export function pickOwnWarningSound(
 	plugin: TaskTimeTracker,
-	card: Pick<GoalCard, 'goal'>,
+	type: GoalSoundType,
 	initial: SoundChoice | null
 ): Promise<Picked | null> {
 	return pickOwnSound(plugin, {
 		title: 'Warning sound',
-		type: warningSoundTypeOf(card.goal),
+		type,
 		initial,
 	})
 }
