@@ -514,6 +514,7 @@ body.is-phone
 .task-time-tracker-tabs button {
 	all: unset;
 	cursor: pointer;
+	position: relative;
 	color: var(--text-faint);
 	font-size: var(--font-ui-medium);
 	padding: 0.4em 0.1em;
@@ -536,13 +537,15 @@ body.is-phone
 	border-bottom-color: var(--interactive-accent);
 }
 
-/* The Plan tab's button while its plan warns of something. */
+/* The Plan tab's button while its plan warns of something. In the gap after
+   the label and out of its flow: with wide fonts it wrapped under the label,
+   and the view jumped as warnings came and went (CI, 2026-12-23). */
 .task-time-tracker-tabs .tab-warning-dot {
-	display: inline-block;
+	position: absolute;
+	top: 0.6em;
+	left: calc(100% + 2px);
 	width: 6px;
 	height: 6px;
-	margin-left: 4px;
-	vertical-align: super;
 	border-radius: 50%;
 	background: var(--text-error);
 }

@@ -92,9 +92,12 @@ describe('Plan tab', function () {
 
 	it('changes an estimate from its layer', async function () {
 		// Write report is over its estimate already: only Read papers is left.
-		const lower = browser.$(
-			'button[aria-label="Lower the estimate of Read papers by 15 minutes"]'
+		const actions = browser.$(
+			'button[aria-label="Estimate actions for Read papers"]'
 		)
+		await expect(actions).toBeDisplayed()
+		await actions.click()
+		const lower = browser.$('.menu-item*=Lower by 15m')
 		await expect(lower).toBeDisplayed()
 		await lower.click()
 		await waitForLines([
@@ -346,9 +349,9 @@ describe('Plan tab', function () {
 		await expect(browser.$('.hourglass .day-ended')).toHaveText('Day ended')
 		await assertOneRow()
 		await reset.click()
-		await expect(browser.$('.plan-left')).toHaveText(
-			expect.stringContaining('left')
-		)
+		// The Reset is gone: only the start and end of day are left.
+		await expect(browser.$('.plan-bounds')).toHaveChildren(1)
+		await assertOneRow()
 	})
 
 	it('fits the whole day again after zooming', async function () {
@@ -366,8 +369,9 @@ describe('Plan tab', function () {
 		// A layer of about 22 pixels, whatever the window: one line, its name a
 		// span. The neck and the caps take 136 pixels, the bulbs 8 hours each.
 		const hourglass = browser.$('.hourglass')
-		const bulb = ((await hourglass.getSize('height')) - 136) / 2
-		const minutes = Math.round((22 * 8 * 60) / bulb)
+		const bulbHeight = async () =>
+			((await hourglass.getSize('height')) - 136) / 2
+		const minutes = Math.round((22 * 8 * 60) / (await bulbHeight()))
 		await obsidianPage.write(
 			today.path,
 			[...head(), '- [ ] Read papers', `      estimate: ${minutes}m`].join('\n')
@@ -387,6 +391,10 @@ describe('Plan tab', function () {
 				await element.getElement()
 			)
 		const from = await boxOf(small)
+		// Measured with the note the pinch zooms: the view around the hourglass
+		// may take another height with another note, as it did on CI, where the
+		// tab bar lost a line with the plan's warning (2026-12-23).
+		const bulb = await bulbHeight()
 
 		// Both fingers land on the name, which the zoom replaces with the
 		// taller layer's own: the pinch must outlive it.
@@ -597,9 +605,7 @@ describe('Plan tab', function () {
 	it('moves the end of day for the tab only', async function () {
 		const written = await obsidianPage.read(today.path)
 		const left = browser.$('.plan-left')
-		await expect(left).toHaveText(
-			expect.stringMatching(/^(3h 00m|2h 59m) left/)
-		)
+		await expect(left).toHaveText(expect.stringMatching(/^(3h 00m|2h 59m)/))
 		await setEndOfDay(240)
 		await expect(left).toHaveText(expect.stringMatching(/^(4h 00m|3h 59m)/))
 		assert.strictEqual(await obsidianPage.read(today.path), written)
@@ -607,9 +613,7 @@ describe('Plan tab', function () {
 		const reset = browser.$('button[aria-label="Reset the end of day"]')
 		await expect(reset).toBeDisplayed()
 		await reset.click()
-		await expect(left).toHaveText(
-			expect.stringMatching(/^(3h 00m|2h 5[89]m) left/)
-		)
+		await expect(left).toHaveText(expect.stringMatching(/^(3h 00m|2h 5[89]m)/))
 	})
 
 	it('ends the day once its end of day has come, until it is moved', async function () {
@@ -650,7 +654,7 @@ describe('Plan tab', function () {
 		)
 		await obsidianPage.openFile(past.path)
 		await expect(browser.$('.plan-left')).toHaveText(
-			expect.stringContaining('2h 00m tracked')
+			expect.stringMatching(/^2h 00m/)
 		)
 		const hourglass = browser.$('.hourglass')
 		await expect(hourglass.$('div=Write report')).toBeDisplayed()

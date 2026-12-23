@@ -250,6 +250,12 @@
 		held = null
 	}
 
+	/**
+	 * A long press on an estimate opens no menu: its menu button does, and a
+	 * held finger is how its edge starts a drag.
+	 */
+	let pressedByTouch = false
+
 	/** A held finger would otherwise also open the system's long-press menu. */
 	function onHandleContextMenu(event: MouseEvent) {
 		if (drag?.touch) event.preventDefault()
@@ -457,7 +463,12 @@
 				style:--line="{SLICE_LINE_HEIGHT}px"
 				style:top="{slice.y}px"
 				style:height="{slice.h}px"
-				oncontextmenu={(event) => onmenu(slice.task.name, event)}
+				onpointerdown={(event) =>
+					(pressedByTouch = event.pointerType === 'touch')}
+				oncontextmenu={(event) => {
+					if (pressedByTouch) event.preventDefault()
+					else onmenu(slice.task.name, event)
+				}}
 			>
 				{#if content.kind === 'full'}
 					<div class="content" style:--name-lines={content.nameLines}>
@@ -479,18 +490,15 @@
 								/>
 							</div>
 						</div>
-						<button
-							type="button"
-							aria-label="Lower the estimate of {slice.task
-								.name} by {ESTIMATE_STEP} minutes"
-							onclick={() => onstep(slice.task.name, -ESTIMATE_STEP)}>−</button
-						>
-						<button
-							type="button"
-							aria-label="Raise the estimate of {slice.task
-								.name} by {ESTIMATE_STEP} minutes"
-							onclick={() => onstep(slice.task.name, ESTIMATE_STEP)}>+</button
-						>
+						{#if !ended}
+							<button
+								type="button"
+								class="menu-button"
+								aria-label="Estimate actions for {slice.task.name}"
+								use:icon={'more-horizontal'}
+								onclick={(event) => onmenu(slice.task.name, event)}
+							></button>
+						{/if}
 					</div>
 				{:else if content.kind === 'small'}
 					{@render line(
@@ -551,16 +559,12 @@
 		{/if}
 		{#each bottomSlices as slice (slice.task?.name ?? null)}
 			{@const content = sliceContent(slice.h)}
-			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
 				class="label"
 				class:untracked={slice.task === null}
 				style:--line="{SLICE_LINE_HEIGHT}px"
 				style:top="{slice.y}px"
 				style:height="{slice.h}px"
-				oncontextmenu={(event) => {
-					if (slice.task) onmenu(slice.task.name, event)
-				}}
 			>
 				{#if content.kind === 'full'}
 					<div class="content" style:--name-lines={content.nameLines}>
@@ -945,6 +949,14 @@
 		color: #fff;
 		box-shadow: none;
 		flex: none;
+	}
+
+	.label .menu-button {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0 4px;
+		--icon-size: 16px;
 	}
 
 	.handle {

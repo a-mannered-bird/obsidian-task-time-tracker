@@ -430,15 +430,11 @@
 			<span class="plan-separator" aria-hidden="true">·</span>
 			<div class="plan-left">
 				{#if ended}
-					<span>
-						<strong>{formatHoursMinutes(plan.spent.covered)}</strong>
-						<span class="plan-left-word">tracked</span>
-					</span>
+					<strong>{formatHoursMinutes(plan.spent.covered)}</strong>
+					<span>tracked</span>
 				{:else}
-					<span>
-						<strong>{formatHoursMinutes(plan.capacity.left)}</strong>
-						<span class="plan-left-word">left</span>
-					</span>
+					<strong>{formatHoursMinutes(plan.capacity.left)}</strong>
+					<span>left</span>
 				{/if}
 			</div>
 			<div class="plan-zoom">
@@ -627,7 +623,6 @@
 
 <style>
 	.plan-tab {
-		container-type: inline-size;
 		display: flex;
 		flex-direction: column;
 		height: 100%;
@@ -646,7 +641,6 @@
 		display: flex;
 		align-items: center;
 		gap: var(--size-4-1);
-		flex-wrap: wrap;
 		padding-bottom: var(--size-4-2);
 		/* Small enough for one row in a sidebar of the default width. */
 		font-size: var(--font-ui-smaller);
@@ -656,6 +650,7 @@
 
 	.plan-bounds {
 		display: flex;
+		flex: none;
 		align-items: center;
 		gap: 2px;
 	}
@@ -712,6 +707,7 @@
 	.plan-zoom {
 		margin-left: auto;
 		display: flex;
+		flex: none;
 		align-items: center;
 	}
 
@@ -723,12 +719,16 @@
 		padding: var(--size-2-1);
 	}
 
-	/* The Reset of a moved end of day takes the word's room in a narrow
-	   sidebar, rather than pushing the zoom buttons to a second row. */
-	@container (max-width: 320px) {
-		.plan-header:has(.plan-reset) .plan-left-word {
-			display: none;
-		}
+	/* Without room for its word (a 12-hour end of day, a wide font, a Reset),
+	   the word wraps to a second line, cut off: the time stays, and the zoom
+	   buttons keep to the row. */
+	.plan-left {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 0.3em;
+		min-width: min-content;
+		height: 1lh;
+		overflow: hidden;
 	}
 
 	.plan-sheet {
