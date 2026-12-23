@@ -66,7 +66,7 @@
 
 	.facet {
 		fill: var(--interactive-accent);
-		stroke: var(--modal-background);
+		stroke: var(--facet-gap, var(--modal-background));
 		stroke-width: 1;
 		stroke-linejoin: round;
 		animation: drift 3.8s ease-in-out infinite alternate;

@@ -14,6 +14,7 @@
 	import { stepTypedEstimate } from 'core/plan/estimateField'
 	import { formatClockMinutes, formatHoursMinutes } from 'core/model/time'
 	import { icon } from 'app/kit/icon'
+	import { LONG_PRESS_MS, SCROLL_SLOP_PX } from 'app/kit/longPress'
 	import { selectOnFocus } from 'app/kit/selectOnFocus'
 	import { arrowStep } from 'app/kit/stepper'
 
@@ -168,41 +169,107 @@
 		light: i % 4 === 0,
 	}))
 
-	let drag: { name: string; y: number; minutes: number; last: number } | null =
-		null
+	type Drag = {
+		name: string
+		/** Where the pointer landed. */
+		x0: number
+		y0: number
+		/** Where the drag is measured from: where the pointer was once armed. */
+		y: number
+		minutes: number
+		last: number
+		touch: boolean
+		/** Movement now drags: a mouse, or a finger after the long press. */
+		armed: boolean
+		timer: number
+	}
+	let drag: Drag | null = null
+	/** The task whose edge a finger holds, after the long press. */
+	let held = $state<string | null>(null)
 
 	function startDrag(event: PointerEvent, slice: TopSlice) {
 		if (event.button !== 0) return
+		cancelDrag()
 		event.preventDefault()
 		const target = event.currentTarget
 		if (target instanceof HTMLElement) target.setPointerCapture(event.pointerId)
-		drag = {
+		const touch = event.pointerType === 'touch'
+		const current: Drag = {
 			name: slice.task.name,
+			x0: event.clientX,
+			y0: event.clientY,
 			y: event.clientY,
 			minutes: slice.minutes,
 			last: slice.minutes,
+			touch,
+			armed: !touch,
+			timer: 0,
 		}
+		if (touch) {
+			current.timer = window.setTimeout(() => {
+				current.armed = true
+				held = current.name
+				navigator.vibrate?.(15)
+			}, LONG_PRESS_MS)
+		}
+		drag = current
 	}
 
 	function moveDrag(event: PointerEvent) {
 		if (!drag) return
+		if (!drag.armed) {
+			const { clientX, clientY } = event
+			const moved = Math.hypot(clientX - drag.x0, clientY - drag.y0)
+			if (moved > SCROLL_SLOP_PX) dropDrag()
+			else drag.y = clientY
+			return
+		}
 		drag.last = Math.max(0, drag.minutes + (drag.y - event.clientY) / scale)
 		onpreview(drag.name, drag.last)
 	}
 
 	function endDrag() {
 		if (!drag) return
-		const { name, last, minutes } = drag
-		drag = null
+		const { name, last, minutes, armed } = drag
+		dropDrag()
+		if (!armed) return
 		if (Math.abs(last - minutes) >= 1) oncommit(name, last)
 		else oncancel()
 	}
 
 	/** Drops the drag under way, if any. */
 	export function cancelDrag() {
-		if (!drag) return
+		const wasArmed = drag?.armed
+		dropDrag()
+		if (wasArmed) oncancel()
+	}
+
+	function dropDrag() {
+		window.clearTimeout(drag?.timer)
 		drag = null
-		oncancel()
+		held = null
+	}
+
+	/** A held finger would otherwise also open the system's long-press menu. */
+	function onHandleContextMenu(event: MouseEvent) {
+		if (drag?.touch) event.preventDefault()
+	}
+
+	/**
+	 * Once a finger holds an edge, its moves drag instead of scrolling. Not
+	 * through a Svelte attribute, which would make the listener passive.
+	 */
+	function dragInsteadOfScroll(element: HTMLElement) {
+		const onTouchMove = (event: TouchEvent) => {
+			if (drag?.touch && drag.armed && event.cancelable) event.preventDefault()
+		}
+		element.addEventListener('touchmove', onTouchMove, { passive: false })
+		return {
+			destroy() {
+				element.removeEventListener('touchmove', onTouchMove)
+				dropDrag()
+			},
+		}
 	}
 
 	type FieldEvent<E> = E & { currentTarget: HTMLInputElement }
@@ -276,6 +343,7 @@
 <div
 	class="hourglass"
 	class:ended
+	use:dragInsteadOfScroll
 	style:width="{glassWidth + 2 * OVERHANG}px"
 	style:height="{height + 2 * CAP}px"
 >
@@ -436,12 +504,14 @@
 				<button
 					type="button"
 					class="handle"
+					class:held={held === slice.task.name}
 					style:top="{slice.y - 5}px"
 					aria-label="Resize what is left of {slice.task.name}"
 					onpointerdown={(event) => startDrag(event, slice)}
 					onpointermove={moveDrag}
 					onpointerup={endDrag}
 					onpointercancel={cancelDrag}
+					oncontextmenu={onHandleContextMenu}
 					onkeydown={(event) => onHandleKey(event, slice.task.name)}
 				></button>
 			{/if}
@@ -889,9 +959,14 @@
 		box-shadow: none;
 		cursor: ns-resize;
 		z-index: 4;
-		touch-action: none;
+		/* A swipe from an edge scrolls: only a long press drags it. */
+		touch-action: pan-y;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
 	}
 
+	.handle.held,
 	.handle:hover,
 	.handle:focus-visible {
 		border-top: 2px solid var(--text-normal);

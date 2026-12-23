@@ -401,7 +401,7 @@ describe('tracker tab', function () {
 			Reflect.set(window, 'restoreScan', () => {
 				index.ensureBuilt = ensureBuilt
 			})
-			index.ensureBuilt = () => scan.then(ensureBuilt)
+			index.ensureBuilt = () => scan.then(() => ensureBuilt())
 		})
 		await openTracker()
 		try {

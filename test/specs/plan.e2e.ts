@@ -195,6 +195,103 @@ describe('Plan tab', function () {
 		])
 	})
 
+	/** A finger lands on the edge of Read papers, rests, then moves up. */
+	async function swipeEdge(rest: number, up: number) {
+		const edge = browser.$(
+			'button[aria-label="Resize what is left of Read papers"]'
+		)
+		await browser.execute(
+			(el) =>
+				(el as unknown as HTMLElement).scrollIntoView({ block: 'center' }),
+			await edge.getElement()
+		)
+		await expect(edge).toBeDisplayedInViewport()
+		await browser
+			.action('pointer', { parameters: { pointerType: 'touch' } })
+			.move({ origin: edge })
+			.down()
+			.pause(rest)
+			.move({ origin: 'pointer', y: -up, duration: 200 })
+			.up()
+			.perform()
+	}
+	const scrolled = () =>
+		browser.execute(
+			() => document.querySelector('.plan-scroller')?.scrollTop ?? 0
+		)
+
+	it('scrolls when a finger swipes from the edge of a layer', async function () {
+		const zoomIn = browser.$('button[aria-label="Zoom in"]')
+		await zoomIn.click()
+		await zoomIn.click()
+		const lines = await taskLines()
+		await swipeEdge(0, 0)
+		const before = await scrolled()
+		await swipeEdge(0, 60)
+		await browser.waitUntil(async () => (await scrolled()) > before + 20, {
+			timeoutMsg: 'the swipe did not scroll the hourglass',
+		})
+		await expect(
+			browser.$('input[aria-label="Estimate of Read papers"]')
+		).toHaveValue('2h')
+		assert.deepStrictEqual(await taskLines(), lines)
+	})
+
+	it('drags the edge of a layer after a long press on a touch screen', async function () {
+		const zoomIn = browser.$('button[aria-label="Zoom in"]')
+		await zoomIn.click()
+		await zoomIn.click()
+		await swipeEdge(0, 0)
+		const before = await scrolled()
+		await swipeEdge(600, 60)
+		const field = browser.$('input[aria-label="Estimate of Read papers"]')
+		await expect(field).toHaveValue(
+			expect.stringMatching(/^(2h\d+m|[3-9]h.*)$/)
+		)
+		const shown = await field.getValue()
+		await waitForLines([
+			'- [ ] Write report',
+			'      goal: 3h',
+			'      estimate: 2h30m',
+			'- [ ] Read papers',
+			`      estimate: ${shown}`,
+			'- [ ] Groceries',
+		])
+		assert.strictEqual(await scrolled(), before)
+	})
+
+	it('shows the hourglass and tips while it reads the notes', async function () {
+		// Every note but today's waits, as in a vault with years of them.
+		await browser.executeObsidian(({ plugins }, path) => {
+			const { dailyLogs } = plugins.obsidianTaskTimeTracker
+			const load = dailyLogs.loadFile.bind(dailyLogs)
+			const held = new Promise<void>((release) => {
+				Object.assign(window, {
+					releaseNotes: () => {
+						dailyLogs.loadFile = load
+						release()
+					},
+				})
+			})
+			dailyLogs.loadFile = async (file) => {
+				if (file.path !== path) await held
+				return load(file)
+			}
+			dailyLogs.clear()
+		}, today.path)
+		try {
+			const progress = browser.$('.plan-tab [role="progressbar"]')
+			await expect(progress).toBeDisplayed()
+			await expect(progress).toHaveText('Reading your notes…')
+			await expect(browser.$('.plan-tab [aria-label="Tip"]')).toBeDisplayed()
+		} finally {
+			await browser.execute(() =>
+				(window as Window & { releaseNotes?: () => void }).releaseNotes?.()
+			)
+		}
+		await expect(browser.$('.hourglass')).toBeDisplayed()
+	})
+
 	it('names a 1-minute task of an 18-hour day once zoomed in', async function () {
 		await obsidianPage.write(
 			today.path,

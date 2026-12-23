@@ -76,6 +76,7 @@
 		STOP_AT_ICON,
 	} from 'app/kit/customIcons'
 	import { icon, iconAvailable } from 'app/kit/icon'
+	import { LONG_PRESS_MS, SCROLL_SLOP_PX } from 'app/kit/longPress'
 	import IssueButton from 'app/manage/IssueButton.svelte'
 	import MarkerButton from 'app/kit/MarkerButton.svelte'
 	import { openTaskManager } from 'app/manage/TaskManagerModal'
@@ -271,9 +272,6 @@
 
 	/** Movement before a press becomes a drag, so a click stays a click. */
 	const DRAG_THRESHOLD_PX = 4
-	/** Finger movement before the long press that means "scroll" instead. */
-	const SCROLL_SLOP_PX = 8
-	const LONG_PRESS_MS = 400
 
 	type RowPress = {
 		name: string

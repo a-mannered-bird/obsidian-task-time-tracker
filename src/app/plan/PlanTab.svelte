@@ -38,6 +38,7 @@
 	import TaskBar from 'app/tracking/TaskBar.svelte'
 	import type TaskTimeTracker from 'main'
 	import Hourglass from './Hourglass.svelte'
+	import PlanLoading from './PlanLoading.svelte'
 	import {
 		addSuggestions,
 		ignoreSuggestionsOn,
@@ -62,6 +63,7 @@
 
 	// svelte-ignore state_referenced_locally -- the plugin never changes
 	let indexReady = $state(plugin.vaultTasks.isReady)
+	let scanned = $state({ done: 0, total: 0 })
 	/** Bumped when any note changes: the plan reads the other notes. */
 	let notesVersion = $state(0)
 	/** Bumped when the end of day is set in the tab. */
@@ -356,16 +358,22 @@
 		}
 	})
 
+	async function readNotes() {
+		indexReady = false
+		await plugin.vaultTasks.ensureBuilt((done, total) => {
+			scanned = { done, total }
+		})
+		indexReady = true
+		onready()
+	}
+
 	onMount(() => {
-		const stopNotes = plugin.dailyLogs.viewUpdates.onChange(
-			() => notesVersion++
-		)
-		if (!indexReady) {
-			void plugin.vaultTasks.ensureBuilt().then(() => {
-				indexReady = true
-				onready()
-			})
-		}
+		const stopNotes = plugin.dailyLogs.viewUpdates.onChange(() => {
+			notesVersion++
+			// A change of the notes' folder or format empties the index.
+			if (indexReady && !plugin.vaultTasks.isReady) void readNotes()
+		})
+		if (!indexReady) void readNotes()
 		return stopNotes
 	})
 
@@ -390,7 +398,7 @@
 	{#if !log}
 		<p class="plan-empty">No note for this day.</p>
 	{:else if !plan || !layout || !fit}
-		<p class="plan-empty">Reading your notes…</p>
+		<PlanLoading {plugin} {...scanned} />
 	{:else}
 		<header class="plan-header">
 			<div class="plan-bounds">
@@ -419,6 +427,7 @@
 					></button>
 				{/if}
 			</div>
+			<span class="plan-separator" aria-hidden="true">·</span>
 			<div class="plan-left">
 				{#if ended}
 					<span>
@@ -698,10 +707,6 @@
 		overflow-x: hidden;
 		/* Pinches reach the zoom instead of the browser's page zoom. */
 		touch-action: pan-y;
-	}
-
-	.plan-left {
-		margin-left: var(--size-4-1);
 	}
 
 	.plan-zoom {

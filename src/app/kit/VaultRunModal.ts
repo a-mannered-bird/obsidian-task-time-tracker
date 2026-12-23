@@ -1,7 +1,6 @@
-import { Modal, Platform } from 'obsidian'
+import { Modal } from 'obsidian'
 import { mount, unmount } from 'svelte'
 import type { NoteFailure } from 'core/manage/bulkEdit'
-import { markTipSeen, orderTips } from 'core/manage/tips'
 import {
 	describeCrash,
 	describeFailures,
@@ -10,7 +9,7 @@ import {
 	type RunProblem,
 } from 'core/manage/vaultRun'
 import type TaskTimeTracker from 'main'
-import { TipCarousel } from './tipCarousel.svelte'
+import { startTips, type TipSession } from './tipCarousel.svelte'
 import VaultRunScreen from './VaultRunScreen.svelte'
 import { VaultRunState } from './vaultRunState.svelte'
 
@@ -57,12 +56,7 @@ export async function runBehindScreen<
 
 class VaultRunModal extends Modal {
 	private run = new VaultRunState()
-	private device = {
-		isMobile: Platform.isMobile,
-		isMacOS: Platform.isMacOS,
-	}
-	private tips: TipCarousel
-	private tipsSeen = false
+	private tips: TipSession
 	private view: ReturnType<typeof mount> | undefined
 	private shownAt: number | null = null
 	private showTimer: number | undefined
@@ -74,13 +68,7 @@ class VaultRunModal extends Modal {
 		private title: string
 	) {
 		super(plugin.app)
-		this.tips = new TipCarousel(
-			orderTips(plugin.settings.seenTips, this.device),
-			(id) => {
-				plugin.settings.seenTips = markTipSeen(plugin.settings.seenTips, id)
-				this.tipsSeen = true
-			}
-		)
+		this.tips = startTips(plugin)
 	}
 
 	onOpen(): void {
@@ -104,7 +92,7 @@ class VaultRunModal extends Modal {
 	onClose(): void {
 		if (this.view) void unmount(this.view)
 		this.contentEl.empty()
-		if (this.tipsSeen) void this.plugin.saveSettings()
+		this.tips.end()
 		this.onClosed?.()
 	}
 
@@ -143,7 +131,8 @@ class VaultRunModal extends Modal {
 	}
 
 	private browseTips(direction: 1 | -1): void {
-		if (this.shownAt !== null && !this.run.problem) this.tips.browse(direction)
+		if (this.shownAt !== null && !this.run.problem)
+			this.tips.carousel.browse(direction)
 	}
 
 	private show(): void {
@@ -153,8 +142,8 @@ class VaultRunModal extends Modal {
 			props: {
 				run: this.run,
 				title: this.title,
-				tips: this.tips,
-				device: this.device,
+				tips: this.tips.carousel,
+				device: this.tips.device,
 				close: () => this.close(),
 			},
 		})

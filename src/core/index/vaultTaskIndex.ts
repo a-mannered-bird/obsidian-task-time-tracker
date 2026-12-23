@@ -74,11 +74,15 @@ export type KnownMetric = {
 	check: { target: boolean | null } | null
 }
 
+/** How far the scan is, in daily notes. */
+export type ScanProgress = (done: number, total: number) => void
+
 export class VaultTaskIndex {
 	private byPath = new Map<string, NoteEntry>()
 	private building: Promise<void> | null = null
 	private built = false
 	private generation = 0
+	private scanListeners = new Set<ScanProgress>()
 
 	constructor(private source: VaultTaskSource) {
 		source.onChange((change) => this.apply(change))
@@ -89,9 +93,13 @@ export class VaultTaskIndex {
 		return this.built
 	}
 
-	/** Scan every daily note once; concurrent calls share the same scan. */
-	ensureBuilt(): Promise<void> {
+	/**
+	 * Scan every daily note once; concurrent calls share the same scan.
+	 * `onProgress` follows it, one already under way included.
+	 */
+	ensureBuilt(onProgress?: ScanProgress): Promise<void> {
 		if (this.built) return Promise.resolve()
+		if (onProgress) this.scanListeners.add(onProgress)
 		this.building ??= this.build()
 		return this.building
 	}
@@ -270,7 +278,9 @@ export class VaultTaskIndex {
 		let generation: number
 		do {
 			generation = this.generation
-			for (const file of this.source.listFiles()) {
+			const files = this.source.listFiles()
+			for (const [index, file] of files.entries()) {
+				this.tellProgress(index, files.length)
 				const log = await this.source.loadFile(file)
 				if (generation !== this.generation) break
 				if (log) this.byPath.set(file.path, noteEntry(log))
@@ -278,6 +288,11 @@ export class VaultTaskIndex {
 		} while (generation !== this.generation)
 		this.built = true
 		this.building = null
+		this.scanListeners.clear()
+	}
+
+	private tellProgress(done: number, total: number) {
+		for (const listener of this.scanListeners) listener(done, total)
 	}
 }
 

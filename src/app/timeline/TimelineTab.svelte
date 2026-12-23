@@ -90,6 +90,7 @@
 	import { setTaskColors } from 'app/manage/taskActions'
 	import { openColorMenu } from 'app/kit/colorMenu'
 	import { icon, iconAvailable } from 'app/kit/icon'
+	import { LONG_PRESS_MS, SCROLL_SLOP_PX } from 'app/kit/longPress'
 	import { listenToPinch } from 'app/kit/pinch'
 	import { findScroller } from 'app/kit/scroller'
 	import { TEST_IDS } from 'app/kit/testIds'
@@ -114,9 +115,6 @@
 	const HOUR = 60 * 60 * 1000
 	/** Movement before a press becomes a drag, so a click stays a click. */
 	const DRAG_THRESHOLD_PX = 4
-	/** Finger movement before the long press that means "scroll" instead. */
-	const SCROLL_SLOP_PX = 8
-	const LONG_PRESS_MS = 400
 	const MAGNET_PX = 8
 	const ZOOM_BUTTON_FACTOR = 1.5
 	const NUDGE_SETTLE_MS = 600

@@ -141,6 +141,18 @@ describe('VaultTaskIndex.ensureBuilt', () => {
 		expect(fake.getLoadCount()).toBe(3)
 		expect(index.isReady).toBe(true)
 	})
+
+	it('tells the progress of a scan already under way', async () => {
+		const index = new VaultTaskIndex(fakeVault(NOTES).source)
+		const steps: [number, number][] = []
+		const scan = index.ensureBuilt()
+		await index.ensureBuilt((done, total) => steps.push([done, total]))
+		await scan
+		expect(steps).toEqual([
+			[1, 3],
+			[2, 3],
+		])
+	})
 })
 
 describe('VaultTaskIndex.allTags', () => {

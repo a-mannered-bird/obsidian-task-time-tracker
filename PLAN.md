@@ -619,6 +619,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] Usual times from the days a task was done mostly alone, time spent against the estimate with the miss in percent, a zoom down to 1 minute, tag icons, no posts, no seams in the sand, the suggestions' buttons wrapping. (2026-12-22: `isMostlyAlone` in `core/plan/usual.ts`, `describeSpent` in `core/plan/hourglass.ts`.)
 - [x] The header on one row with the Timeline's zoom buttons (out, in, Fit the day), without the source of the end of day; the posts back. (2026-12-22)
 - [x] The end of day as a time field with the time left beside it, untracked time flowing as gray sand, ended days shown as such (today's too, once its end of day has come), no unused space at the bottom of the Plan and Timeline tabs on phones, whose fade covers the Timeline again. (2026-12-23: `flow` in `core/plan/hourglass.ts`, `hasDayEnded` and `typedEndOfDay` in `core/plan/capacity.ts`.)
+- [x] Layers dragged by a finger only after a long press, a middle dot before the time left, the hourglass and tips of vault-wide runs while the notes are read. (2026-12-23: `PlanLoading.svelte`; `VaultTaskIndex.ensureBuilt` tells its progress; `startTips` in `app/kit/tipCarousel.svelte.ts` and `app/kit/longPress.ts` are shared.)
 
 ## Later
 

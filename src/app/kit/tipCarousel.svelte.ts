@@ -1,4 +1,11 @@
-import type { Tip } from 'core/manage/tips'
+import { Platform } from 'obsidian'
+import {
+	markTipSeen,
+	orderTips,
+	type Tip,
+	type TipDevice,
+} from 'core/manage/tips'
+import type TaskTimeTracker from 'main'
 
 /** The tips of a run, changing by themselves until the user takes over. */
 export class TipCarousel {
@@ -41,5 +48,32 @@ export class TipCarousel {
 		this.direction = direction
 		const { length } = this.tips
 		if (length > 0) this.index = (this.index + direction + length) % length
+	}
+}
+
+export type TipSession = {
+	carousel: TipCarousel
+	device: TipDevice
+	/** Remembers the tips seen, once the screen showing them is gone. */
+	end: () => void
+}
+
+/** The tips for a screen that keeps the user waiting, the unseen ones first. */
+export function startTips(plugin: TaskTimeTracker): TipSession {
+	const device = { isMobile: Platform.isMobile, isMacOS: Platform.isMacOS }
+	let seen = false
+	const carousel = new TipCarousel(
+		orderTips(plugin.settings.seenTips, device),
+		(id) => {
+			plugin.settings.seenTips = markTipSeen(plugin.settings.seenTips, id)
+			seen = true
+		}
+	)
+	return {
+		carousel,
+		device,
+		end: () => {
+			if (seen) void plugin.saveSettings()
+		},
 	}
 }
