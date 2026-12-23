@@ -90,24 +90,53 @@ describe('Plan tab', function () {
 		await expect(browser.$('.hourglass')).toBeDisplayed()
 	})
 
-	it('changes an estimate from its layer', async function () {
+	/** Open the menu of Read papers' layer, check its entries, pick `choice`. */
+	async function chooseFromLayerMenu(choice: string) {
 		// Write report is over its estimate already: only Read papers is left.
 		const actions = browser.$(
 			'button[aria-label="Estimate actions for Read papers"]'
 		)
 		await expect(actions).toBeDisplayed()
 		await actions.click()
-		const lower = browser.$('.menu-item*=Lower by 15m')
-		await expect(lower).toBeDisplayed()
-		await lower.click()
-		await waitForLines([
-			'- [ ] Write report',
-			'      goal: 3h',
-			'      estimate: 2h30m',
-			'- [ ] Read papers',
-			'      estimate: 1h45m',
-			'- [ ] Groceries',
-		])
+		const group = browser.$('.menu').$('.menu-group')
+		const titles = [
+			'Show estimate line',
+			'Show in task manager',
+			'Remove estimate',
+		]
+		await expect(group).toHaveChildren(titles.length)
+		for (const [index, title] of titles.entries()) {
+			await expect(group.$(`.menu-item:nth-child(${index + 1})`)).toHaveText(
+				title
+			)
+		}
+		await group.$(`.menu-item*=${choice}`).click()
+	}
+
+	it('goes to the estimate line from its layer’s menu', async function () {
+		await chooseFromLayerMenu('Show estimate line')
+		const cursorLine = () =>
+			browser.executeObsidian(({ app }) => {
+				const editor = app.workspace.activeEditor?.editor
+				return editor ? editor.getLine(editor.getCursor().line) : null
+			})
+		await browser.waitUntil(
+			async () => (await cursorLine())?.trim() === 'estimate: 2h',
+			{ timeoutMsg: 'the note did not open at the estimate line' }
+		)
+		assert.strictEqual((await cursorLine())?.trim(), 'estimate: 2h')
+	})
+
+	it('shows a task in the task manager from its layer’s menu', async function () {
+		await chooseFromLayerMenu('Show in task manager')
+		const modal = browser.$('.modal')
+		await expect(modal.$('.modal-title')).toHaveText('Manage tracking data')
+		await expect(modal.$('input[aria-label="Filter tasks"]')).toHaveValue(
+			'"Read papers"'
+		)
+		// Left open, the modal covers the view the next test waits on.
+		await browser.keys('Escape')
+		await browser.waitUntil(async () => !(await modal.isExisting()))
 	})
 
 	it('tops up an estimate from a warning', async function () {

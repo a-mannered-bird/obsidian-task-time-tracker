@@ -10,7 +10,6 @@
 	} from 'core/model/time'
 	import type { DailyLog } from 'core/notes/dailyLogs'
 	import {
-		ESTIMATE_STEP,
 		MIN_ZOOM,
 		ZOOM_STEP,
 		bulbHeight,
@@ -35,6 +34,8 @@
 	import { icon, iconAvailable } from 'app/kit/icon'
 	import { showNotice } from 'app/kit/notice'
 	import { listenToPinch } from 'app/kit/pinch'
+	import { openTaskManager } from 'app/manage/TaskManagerModal'
+	import { openNoteAtLine } from 'app/notes/noteNavigation'
 	import TaskBar from 'app/tracking/TaskBar.svelte'
 	import type TaskTimeTracker from 'main'
 	import Hourglass from './Hourglass.svelte'
@@ -238,6 +239,16 @@
 		plan: SEARCH,
 	}
 
+	function showEstimateLine(name: string) {
+		if (!log) return
+		// A name may head several lines, the estimate under any of them.
+		const line = log.tasks
+			.filter((task) => task.name === name)
+			.flatMap((task) => task.estimates)
+			.find(({ minutes }) => minutes !== null)
+		if (line) void openNoteAtLine(plugin, log.file.path, line.lineIndex)
+	}
+
 	function openMenu(name: string, event: MouseEvent) {
 		const task = taskOf(name)
 		if (!task || task.estimate === null || ended) return
@@ -245,15 +256,15 @@
 		const menu = new Menu()
 		menu.addItem((item) =>
 			item
-				.setTitle(`Raise by ${formatHoursMinutes(ESTIMATE_STEP)}`)
-				.setIcon('plus')
-				.onClick(() => step(name, ESTIMATE_STEP))
+				.setTitle('Show estimate line')
+				.setIcon('file-text')
+				.onClick(() => showEstimateLine(name))
 		)
 		menu.addItem((item) =>
 			item
-				.setTitle(`Lower by ${formatHoursMinutes(ESTIMATE_STEP)}`)
-				.setIcon('minus')
-				.onClick(() => step(name, -ESTIMATE_STEP))
+				.setTitle('Show in task manager')
+				.setIcon('list-todo')
+				.onClick(() => openTaskManager(plugin, name))
 		)
 		menu.addItem((item) =>
 			item

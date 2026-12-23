@@ -11,7 +11,7 @@
 	import {
 		changeStart,
 		deleteTaskFromNote,
-		migrateLastClock,
+		migrateClock,
 		moveTask,
 		setDuration,
 		setInterruptionDuration,
@@ -50,7 +50,6 @@
 		dropSlot,
 		pausedByInterruption,
 		rowActions,
-		rowClock,
 		rowStart,
 		lastTaskEnd,
 		startActions,
@@ -419,7 +418,7 @@
 
 	// ----- row menu -----
 
-	type MenuGroup = 'track' | 'move' | 'note' | 'show' | 'delete'
+	type MenuGroup = 'track' | 'move' | 'task'
 
 	const ROW_ITEMS: Record<
 		RowAction,
@@ -444,7 +443,7 @@
 			control: 'start',
 		},
 		'stop-from-last-end': {
-			title: 'Stop from last task end',
+			title: 'Stop task at last task end',
 			icon: 'step-forward',
 			group: 'track',
 			control: 'fromLastEnd',
@@ -452,11 +451,6 @@
 		'change-start': {
 			title: 'Change clock start time',
 			icon: START_AT_ICON,
-			group: 'track',
-		},
-		'set-stop': {
-			title: 'Set clock stop time',
-			icon: STOP_AT_ICON,
 			group: 'track',
 		},
 		'migrate-clock': {
@@ -470,11 +464,6 @@
 			icon: 'step-forward',
 			group: 'track',
 			control: 'fromLastEnd',
-		},
-		'migrate-last-clock': {
-			title: 'Migrate last clock to another task',
-			icon: 'move',
-			group: 'track',
 		},
 		'move-up': { title: 'Move up', icon: 'arrow-up', group: 'move' },
 		'move-down': { title: 'Move down', icon: 'arrow-down', group: 'move' },
@@ -491,47 +480,32 @@
 		'add-note': {
 			title: 'Add note',
 			icon: NOTE_FIELD_ICON,
-			group: 'note',
+			group: 'task',
 		},
 		'edit-note': {
 			title: 'Edit note',
 			icon: NOTE_FIELD_ICON,
-			group: 'note',
+			group: 'task',
 		},
 		'show-task': {
 			title: 'Show task in note',
 			icon: 'file-text',
-			group: 'show',
-		},
-		'show-clock': {
-			title: 'Show clock in note',
-			icon: 'file-clock',
-			group: 'show',
-		},
-		'show-last-clock': {
-			title: 'Show last clock in note',
-			icon: 'file-clock',
-			group: 'show',
+			group: 'task',
 		},
 		'show-in-manager': {
 			title: 'Show in task manager',
 			icon: 'list-todo',
-			group: 'show',
+			group: 'task',
 		},
 		'delete-clock': {
 			title: 'Delete clock',
 			icon: 'trash-2',
-			group: 'delete',
-		},
-		'delete-last-clock': {
-			title: 'Delete last clock',
-			icon: 'trash-2',
-			group: 'delete',
+			group: 'task',
 		},
 		'delete-task': {
 			title: 'Delete task and all clocks',
 			icon: 'trash-2',
-			group: 'delete',
+			group: 'task',
 		},
 	}
 
@@ -548,7 +522,7 @@
 				menuItem
 					.setTitle(titleWithShortcut(plugin, item.title, item.control))
 					.setIcon(item.icon)
-					.setWarning(item.group === 'delete')
+					.setWarning(action.startsWith('delete-'))
 					.onClick(() => runRowAction(action, task))
 			)
 		}
@@ -564,7 +538,7 @@
 		if (!log) return
 		const { file } = log
 		const name = task.name
-		const clock = rowClock(task)
+		const clockStart = runningClockStart(task)
 		switch (action) {
 			case 'switch-to':
 				return start(task, 'switch')
@@ -575,14 +549,10 @@
 			case 'stop-from-last-end':
 				return void stopFromLastEnd(plugin, name)
 			case 'change-start':
-				if (clock) editStart(task, clock.start)
-				return
-			case 'set-stop':
-				if (clock) void setStop(plugin, log, name, clock.start, past)
+				if (clockStart) editStart(task, clockStart)
 				return
 			case 'migrate-clock':
-			case 'migrate-last-clock':
-				return void migrateLastClock(plugin, name)
+				return void migrateClock(plugin, name)
 			case 'start-from-last-end':
 				return start(task, 'fromLastEnd')
 			case 'move-up':
@@ -598,14 +568,9 @@
 				return void editTaskNote(plugin, file, name, { notice: false })
 			case 'show-task':
 				return reveal(task)
-			case 'show-clock':
-			case 'show-last-clock':
-				if (clock) void openNoteAtLine(plugin, file.path, clock.lineIndex)
-				return
 			case 'delete-clock':
-			case 'delete-last-clock':
-				if (clock) {
-					const key = { taskName: name, start: clock.start, end: clock.end }
+				if (clockStart) {
+					const key = { taskName: name, start: clockStart, end: null }
 					void deleteClockLine(plugin, file, key)
 				}
 				return

@@ -51,8 +51,10 @@ After a start, a stop or a switch, a notice says what happened (`Stopped "Chores
 
 Every row ends with a ⋯ button for the actions that do not need a button of their own:
 
-- **Running tasks:** stop when the last task ended, change the clock's start time, set its stop time, move the clock to another task (you clocked the wrong one), add or edit its note, show the task or clock line in the note, delete the clock, delete the task and all its clocks.
-- **Other tasks:** switch to it or start it alongside, start it from when the last task ended (or now, while the bar starts from the last end), move its last clock to another task, move it up, down, to the top or the bottom, add or edit its note, show it in the note, show it in the task manager, delete its last clock, delete the task.
+- **Running tasks:** stop when the last task ended (**Stop task at last task end**, offered once a task ended after this one started), change the clock's start time, move the clock to another task (you clocked the wrong one), add or edit its note, show it in the note, show it in the task manager, delete the clock, delete the task and all its clocks.
+- **Other tasks:** switch to it or start it alongside, start it from when the last task ended (or now, while the bar starts from the last end), move it up, down, to the top or the bottom, add or edit its note, show it in the note, show it in the task manager, delete the task.
+
+To stop a running task at a time you type, use the **Stop at…** button of its row. To move or delete a clock that ended, open its menu in the [Timeline tab](timeline.md).
 
 A warning triangle on a row means something about the task looks wrong, such as a name close to another task's or overlapping clocks. Click it to see the task and the fix in [Task management](task-management.md#warnings).
 

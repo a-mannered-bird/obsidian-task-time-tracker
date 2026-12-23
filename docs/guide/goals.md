@@ -41,12 +41,11 @@ Each card's ⋯ menu has two parts: what all the goals of the metric share, then
 | Entry                                 | What it changes                                                                                       |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | **Color of distance goals…**          | Every distance goal, whatever the task                                                                |
-| **Change unit of distance goals…**    | Every distance goal, in every note; values are not converted                                          |
-| **Manage distance goals**             | Opens [Manage goals](task-management.md#goals) on that metric                                         |
+| **Show in goal manager**              | Opens [Manage goals](task-management.md#goals) on that metric                                         |
 | **Goal sound…**                       | This task's distance goal, on every day                                                               |
 | **Skip days without goal in streaks** | This task's distance goal, on every day; a weekly goal skips weeks                                    |
 | **Leave out of perfect days**         | This task's distance goal, on every day; not on a weekly, monthly or yearly goal, never part of a day |
-| **Hide goal bar in tracker**          | This task's distance goal, on every day; not on a yes/no goal, which has no bar                       |
+| **Hide goal bar in tracker**          | This task's distance goal, on every day; not on a yes/no goal, nor without a target                   |
 | **Add target**                        | The goal of this note gets its latest target back, or the one you type                                |
 | **Remove target**                     | The goal of this note keeps its result, without a target                                              |
 | **Delete goal (this note only)**      | The goal of this note; other days keep theirs                                                         |

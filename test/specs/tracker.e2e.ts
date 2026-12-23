@@ -1006,7 +1006,7 @@ describe('tracker tab', function () {
 		])
 		await openTracker()
 
-		await chooseFromRowMenu('Chores', 'Stop from last task end')
+		await chooseFromRowMenu('Chores', 'Stop task at last task end')
 		content = await waitForChange(content)
 		// Email ended at 00:20, so Chores, which ran alongside it, does too.
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), [
@@ -1086,15 +1086,15 @@ describe('tracker tab', function () {
 		])
 	})
 
-	it('migrates the last clock of a task to another one', async function () {
+	it('migrates the running clock of a task to another one', async function () {
 		let content = await writeToday([
 			'- [ ] Email',
-			'      clock: 00:00 - 00:20',
+			'      clock: 00:00 - now',
 			'- [ ] Run',
 		])
 		await openTracker()
 
-		await chooseFromRowMenu('Email', 'Migrate last clock to another task')
+		await chooseFromRowMenu('Email', 'Migrate clock to another task')
 		const picker = browser.$('.prompt')
 		await expect(picker).toBeDisplayed()
 		await browser.keys([...'Run'])
@@ -1107,7 +1107,7 @@ describe('tracker tab', function () {
 		assert.deepStrictEqual(content.trimEnd().split('\n'), [
 			'- [ ] Email',
 			'- [ ] Run',
-			'      clock: 00:00 - 00:20',
+			'      clock: 00:00 - now',
 		])
 	})
 
