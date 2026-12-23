@@ -5,6 +5,7 @@ import { plainNoticeText } from 'core/model/noticeText'
 import { periodShare, type PlanContext } from './estimates'
 import { planFit, planTasks } from './planTasks'
 import { planSuggestions } from './suggestions'
+import { describeSuggestion } from './planText'
 import { describePlanWarning, planWarnings } from './warnings'
 import { usualTime, usualWeekdays, weekdaySpeed } from './usual'
 
@@ -197,6 +198,52 @@ describe('planSuggestions', () => {
 			// Usually 30m and 20m on Thursdays.
 			[25, 'usual'],
 		])
+	})
+
+	it('reads as the tab shows it', () => {
+		expect(
+			suggestions.map((suggestion) => {
+				const { why, time } = describeSuggestion(suggestion, 'Thursday')
+				return [why.text, time.note, time.hint]
+			})
+		).toEqual([
+			['In the note', 'its daily goal', 'From a goal'],
+			['In the note', null, 'No usual time yet'],
+			[
+				'Weekly goal behind pace',
+				'its share of the period goal',
+				'From a goal',
+			],
+			['Usual on Thursdays', '20m to 30m', 'Usual time'],
+		])
+	})
+
+	it('no longer says where the time comes from once another is typed', () => {
+		const time = (typed: number) =>
+			describeSuggestion(suggestions[0]!, 'Thursday', typed).time
+		expect(time(20)).toMatchObject({ note: null, hint: 'Your estimate' })
+		expect(time(15)).toMatchObject({ note: 'its daily goal' })
+	})
+
+	it('keeps the usual range beside a typed time', () => {
+		expect(
+			describeSuggestion(suggestions[3]!, 'Thursday', 50).time
+		).toMatchObject({ note: '20m to 30m', hint: 'Your estimate' })
+	})
+
+	it('tells a task whose goals are reached by the time it took, not its usual one', () => {
+		const lines = ['      goal: 30m', '      clock: 08:00 - 08:42']
+		const done = parseTasks(['- [ ] Spanish', ...lines], DAY)
+		const [spanish] = planSuggestions(
+			context,
+			done,
+			planTasks(done, NOW),
+			new Set()
+		)
+		expect(spanish!.estimate.minutes).toBe(45)
+		expect(describeSuggestion(spanish!, 'Thursday').time.note).toBe(
+			'the time it took'
+		)
 	})
 
 	it('marks what was ignored, and carries the tags and goals of other days', () => {

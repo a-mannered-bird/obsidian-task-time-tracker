@@ -139,9 +139,23 @@ describe('Plan tab', function () {
 			browser.$('[role="dialog"][aria-label="Suggestions"]')
 		).toBeDisplayed()
 		// A new task, with no history: 30 minutes.
-		const plan = browser.$('button[aria-label="Plan Groceries for 30m"]')
+		const plan = browser.$('button[aria-label="Add Groceries"]')
 		await expect(plan).toBeDisplayed()
+		await expect(plan).toHaveText('Add')
+		await expect(
+			browser.$('input[aria-label="Estimate of Groceries"]')
+		).toHaveValue('30m')
 		await plan.click()
+		// The new layer pulses, for under two seconds.
+		await browser.waitUntil(
+			() =>
+				browser.execute(() =>
+					document
+						.getAnimations()
+						.some(({ id }) => id === 'task-time-tracker-pulse')
+				),
+			{ interval: 50, timeoutMsg: 'the added layer did not pulse' }
+		)
 		await waitForLines([
 			'- [ ] Write report',
 			'      goal: 3h',
@@ -151,6 +165,34 @@ describe('Plan tab', function () {
 			'- [ ] Groceries',
 			'      estimate: 30m',
 		])
+	})
+
+	it('writes the estimate typed in a suggestion only once it is added', async function () {
+		const open = browser.$('button*=suggestion')
+		const sheet = browser.$('[role="dialog"][aria-label="Suggestions"]')
+		const field = browser.$('input[aria-label="Estimate of Groceries"]')
+		const before = await taskLines()
+		await open.click()
+		await expect(sheet).toBeDisplayed()
+		await field.click()
+		await browser.keys('50m')
+		await browser.keys('Enter')
+		await expect(field).toHaveValue('50m')
+
+		// A press outside closes the sheet, and forgets what was typed.
+		await browser.$('.plan-left').click()
+		await expect(open).toHaveAttribute('aria-pressed', 'false')
+		await expect(browser.$('.plan-room')).toHaveChildren(1)
+		assert.deepStrictEqual(await taskLines(), before)
+
+		await open.click()
+		await expect(sheet).toBeDisplayed()
+		await expect(field).toHaveValue('30m')
+		await field.click()
+		await browser.keys('50m')
+		await expect(field).toHaveValue('50m')
+		await browser.$('button[aria-label="Add Groceries"]').click()
+		await waitForLines([...before, '      estimate: 50m'])
 	})
 
 	it('changes an estimate typed in its layer', async function () {
@@ -570,11 +612,11 @@ describe('Plan tab', function () {
 
 	it('ignores a suggestion until ignored ones are reset', async function () {
 		await browser.$('button*=suggestion').click()
-		const plan = browser.$('button[aria-label="Plan Groceries for 30m"]')
+		const plan = browser.$('button[aria-label="Add Groceries"]')
 		await expect(plan).toBeDisplayed()
 		await browser.$('button[aria-label="Ignore Groceries"]').click()
-		const reset = browser.$('button=Reset ignored (1)')
-		await expect(reset).toBeDisplayed()
+		const reset = browser.$('button[aria-label="Reset ignored suggestions"]')
+		await expect(reset).toHaveText('Reset')
 		// Every button fits, even in the narrow sidebar.
 		const overflow = await browser.execute(() => {
 			const sheet = document.querySelector('[role="dialog"].plan-sheet')

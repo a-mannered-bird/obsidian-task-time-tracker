@@ -42,7 +42,9 @@ A thin layer shows its name and amount on one line, without the controls, and a 
 
 The estimate offered is the time you usually spend on the task on that weekday, going only by the days you did it mostly on its own (at least 80% of its time with no other clock running), raised to what its goals need: a daily time goal's target, today's share of a weekly or monthly time goal, or the time a goal of your own needs at your usual speed. A limit (`goal: <45m`) caps it. Without a usual time or a goal, it is 30 minutes.
 
-**+** plans a task with that estimate, adding it to the note if it is not there yet; **×** ignores it for today, on all your devices. **Accept all** and **Ignore all** act on every suggestion, and **Reset ignored** brings the ignored ones back.
+Under each name, the first line says why it is suggested: a checklist for a task of your note, a falling line for a goal behind, a light bulb for a task usual on this weekday. The second line is the estimate, with an icon for where it comes from: a clock turning back for your usual time, with your shortest and longest beside it, a target for a goal, a timer when there is neither. Click the estimate to type another; it is forgotten if you close the suggestions without adding the task.
+
+**Add** plans a task with the estimate shown, adding it to the note if it is not there yet, and its layer pulses in the hourglass; the small **×** ignores it for today, on all your devices. **Accept all** adds every suggestion, and **Reset** brings the ignored ones back. Press anywhere outside the suggestions or the warnings to close them.
 
 ## Warnings
 

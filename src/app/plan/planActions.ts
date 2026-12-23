@@ -81,14 +81,14 @@ export async function planPickedTask(
 	showUndoNotice(plugin, edit, describeSuggestionsAdded([{ name, minutes }]))
 }
 
-/** Plan suggested tasks with their suggested estimates, as one edit. */
+/** Plan suggested tasks as one edit. False when nothing was written. */
 export async function addSuggestions(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	suggestions: readonly Suggestion[],
-	minutesOf: (suggestion: Suggestion) => number = (s) => s.estimate.minutes
-): Promise<void> {
-	if (suggestions.length === 0) return
+	minutesOf: (suggestion: Suggestion) => number
+): Promise<boolean> {
+	if (suggestions.length === 0) return false
 	const entries = suggestions.map((suggestion) => ({
 		name: suggestion.name,
 		minutes: minutesOf(suggestion),
@@ -100,14 +100,15 @@ export async function addSuggestions(
 		noteIo(plugin, file, edit),
 		(content, day) => writeEstimates(content, day, entries)
 	)
-	if (!wrote(outcome)) return
+	if (!wrote(outcome)) return false
 	showUndoNotice(
 		plugin,
 		edit,
 		describeSuggestionsAdded(
-			entries.map(({ name, minutes }) => ({ name, minutes: minutes ?? 0 }))
+			entries.map(({ name, minutes }) => ({ name, minutes }))
 		)
 	)
+	return true
 }
 
 async function saveIgnored(

@@ -22,7 +22,7 @@
 		snapEstimate,
 		withEstimate,
 	} from 'core/plan/hourglass'
-	import { describeSuggestion, describeUsualTime } from 'core/plan/planText'
+	import { describeUsualTime } from 'core/plan/planText'
 	import { sameWeekdayBefore, typedEndOfDay } from 'core/plan/capacity'
 	import { typedEstimate } from 'core/plan/estimateField'
 	import { usualTime } from 'core/plan/usual'
@@ -39,6 +39,8 @@
 	import type TaskTimeTracker from 'main'
 	import Hourglass from './Hourglass.svelte'
 	import PlanLoading from './PlanLoading.svelte'
+	import PlanSheet from './PlanSheet.svelte'
+	import PlanSuggestions from './PlanSuggestions.svelte'
 	import {
 		addSuggestions,
 		ignoreSuggestionsOn,
@@ -70,6 +72,11 @@
 	let overrideVersion = $state(0)
 	let zoom = $state(1)
 	let sheet = $state<'warnings' | 'suggestions' | null>(null)
+	let bar = $state<HTMLElement | null>(null)
+	/** How many times each task's layer was told to pulse. */
+	let pulses = $state<Record<string, number>>({})
+	/** The tasks added since the sheet opened. */
+	let added: string[] = []
 	let room = $state(0)
 	let width = $state(0)
 	let scroller = $state<HTMLElement | null>(null)
@@ -120,8 +127,8 @@
 	const shownSuggestions = $derived(
 		plan?.suggestions.filter((suggestion) => !suggestion.ignored) ?? []
 	)
-	const ignoredCount = $derived(
-		plan?.suggestions.filter((suggestion) => suggestion.ignored).length ?? 0
+	const hasIgnored = $derived(
+		plan?.suggestions.some((suggestion) => suggestion.ignored) ?? false
 	)
 
 	function tagsOf(name: string): string[] {
@@ -138,6 +145,15 @@
 
 	function iconOf(name: string, tags = tagsOf(name)): string | null {
 		return tagIcon(tags, tagMappings, iconAvailable)?.id ?? null
+	}
+
+	/** A suggested task's icon and color, as the Tracker's: none by default. */
+	function lookOf(name: string, suggested: string[]) {
+		const tags = [...tagsOf(name), ...suggested]
+		return {
+			icon: iconOf(name, tags),
+			color: taskColor(name, tags, taskColors, tagMappings),
+		}
 	}
 
 	function taskOf(name: string) {
@@ -289,19 +305,45 @@
 		if (warning.kind === 'no-estimate') {
 			const suggestion = plan?.suggestions.find((s) => s.name === warning.name)
 			if (suggestion) {
-				void addSuggestions(plugin, log.file, [suggestion], () => warning.fix)
+				void add([suggestion], () => warning.fix)
 			}
 		} else if ('fix' in warning) {
 			write(warning.name, warning.fix)
 		}
 	}
 
-	function add(suggestions: Suggestion[]) {
-		if (log?.file) void addSuggestions(plugin, log.file, suggestions)
+	function pulse(names: readonly string[]) {
+		for (const name of names) pulses[name] = (pulses[name] ?? 0) + 1
 	}
 
-	function ignore(names: string[]) {
-		if (log) void ignoreSuggestionsOn(plugin, log.date, names)
+	async function add(
+		suggestions: Suggestion[],
+		minutesOf: (suggestion: Suggestion) => number
+	) {
+		if (!log?.file) return
+		const names = suggestions.map(({ name }) => name)
+		const last = shownSuggestions.every(({ name }) => names.includes(name))
+		if (!(await addSuggestions(plugin, log.file, suggestions, minutesOf)))
+			return
+		pulse(names)
+		if (sheet) added.push(...names)
+		if (sheet === 'suggestions' && last) closeSheet()
+	}
+
+	/** What was added pulses again: the sheet covered most of the hourglass. */
+	function closeSheet() {
+		sheet = null
+		pulse(added)
+		added = []
+	}
+
+	function toggleSheet(kind: 'warnings' | 'suggestions') {
+		if (sheet === kind) closeSheet()
+		else sheet = kind
+	}
+
+	function ignore(name: string) {
+		if (log) void ignoreSuggestionsOn(plugin, log.date, [name])
 	}
 
 	/** A point of the hourglass, in pixels from its top at a zoom. */
@@ -474,6 +516,7 @@
 						{colorOf}
 						{iconOf}
 						{ended}
+						{pulses}
 						onpreview={drag}
 						oncancel={cancelDrag}
 						oncommit={(name, minutes) => void commit(name, minutes)}
@@ -486,44 +529,8 @@
 			</div>
 
 			{#if sheet && !ended}
-				<div
-					class="plan-sheet"
-					role="dialog"
-					aria-label={sheet === 'warnings' ? 'Warnings' : 'Suggestions'}
-				>
-					<div class="plan-sheet-head">
-						<h3>{sheet === 'warnings' ? 'Warnings' : 'Suggestions'}</h3>
-						<button
-							type="button"
-							aria-label="Close"
-							onclick={() => (sheet = null)}
-							use:icon={'x'}
-						></button>
-					</div>
-					{#if sheet === 'suggestions' && (ignoredCount > 0 || shownSuggestions.length > 0)}
-						<div class="plan-sheet-actions">
-							{#if ignoredCount > 0}
-								<button
-									type="button"
-									onclick={() => log && void resetIgnoredOn(plugin, log.date)}
-								>
-									Reset ignored ({ignoredCount})
-								</button>
-							{/if}
-							{#if shownSuggestions.length > 0}
-								<button type="button" onclick={() => add(shownSuggestions)}
-									>Accept all</button
-								>
-								<button
-									type="button"
-									onclick={() => ignore(shownSuggestions.map((s) => s.name))}
-								>
-									Ignore all
-								</button>
-							{/if}
-						</div>
-					{/if}
-					{#if sheet === 'warnings'}
+				{#if sheet === 'warnings'}
+					<PlanSheet title="Warnings" toggles={bar} onclose={closeSheet}>
 						{#each plan.warnings as warning, index (index)}
 							{@const text = describePlanWarning(warning, log.date)}
 							<div class="plan-warning">
@@ -544,61 +551,33 @@
 						{:else}
 							<p class="plan-detail">The plan fits your day and your goals.</p>
 						{/each}
-					{:else}
-						{#each shownSuggestions as suggestion (suggestion.name)}
-							{@const id = iconOf(suggestion.name, [
-								...tagsOf(suggestion.name),
-								...suggestion.tags,
-							])}
-							<div class="plan-suggestion">
-								<span
-									class="plan-dot"
-									style:background={colorOf(suggestion.name)}
-								></span>
-								<div class="plan-text">
-									<div>
-										{#if id}<span
-												class="plan-icon"
-												aria-hidden="true"
-												use:icon={id}
-											></span>{/if}{suggestion.name}
-									</div>
-									<div class="plan-detail">
-										{describeSuggestion(suggestion, weekday)}
-									</div>
-								</div>
-								<button
-									type="button"
-									class="mod-cta"
-									aria-label="Plan {suggestion.name} for {formatHoursMinutes(
-										suggestion.estimate.minutes
-									)}"
-									onclick={() => add([suggestion])}
-								>
-									+ {formatHoursMinutes(suggestion.estimate.minutes)}
-								</button>
-								<button
-									type="button"
-									aria-label="Ignore {suggestion.name}"
-									onclick={() => ignore([suggestion.name])}
-									use:icon={'x'}
-								></button>
-							</div>
-						{:else}
-							<p class="plan-detail">Nothing left to suggest.</p>
-						{/each}
-					{/if}
-				</div>
+					</PlanSheet>
+				{:else}
+					{#key day.valueOf()}
+						<PlanSuggestions
+							suggestions={shownSuggestions}
+							{hasIgnored}
+							{weekday}
+							toggles={bar}
+							{lookOf}
+							onadd={(suggestions, minutesOf) =>
+								void add(suggestions, minutesOf)}
+							onignore={ignore}
+							onreset={() => log && void resetIgnoredOn(plugin, log.date)}
+							onclose={closeSheet}
+						/>
+					{/key}
+				{/if}
 			{/if}
 		</div>
 
 		{#if !ended}
-			<div class="plan-bar">
+			<div class="plan-bar" bind:this={bar}>
 				<button
 					type="button"
 					class:has-warnings={plan.warnings.length > 0}
 					aria-pressed={sheet === 'warnings'}
-					onclick={() => (sheet = sheet === 'warnings' ? null : 'warnings')}
+					onclick={() => toggleSheet('warnings')}
 				>
 					<span use:icon={'alert-triangle'}></span>
 					{plan.warnings.length === 0
@@ -608,8 +587,7 @@
 				<button
 					type="button"
 					aria-pressed={sheet === 'suggestions'}
-					onclick={() =>
-						(sheet = sheet === 'suggestions' ? null : 'suggestions')}
+					onclick={() => toggleSheet('suggestions')}
 				>
 					<span use:icon={'lightbulb'}></span>
 					{shownSuggestions.length === 0
@@ -731,44 +709,7 @@
 		overflow: hidden;
 	}
 
-	.plan-sheet {
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		max-height: 78%;
-		overflow-y: auto;
-		display: flex;
-		flex-direction: column;
-		gap: var(--size-4-2);
-		padding: var(--size-4-3);
-		background: var(--background-primary);
-		border: 1px solid var(--background-modifier-border);
-		border-radius: var(--radius-l) var(--radius-l) 0 0;
-		box-shadow: var(--shadow-l);
-		z-index: 10;
-	}
-
-	.plan-sheet-head {
-		display: flex;
-		align-items: center;
-		gap: var(--size-4-1);
-	}
-
-	.plan-sheet-head h3 {
-		flex: 1;
-		margin: 0;
-		font-size: var(--font-ui-medium);
-	}
-
-	.plan-sheet-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--size-4-1);
-	}
-
-	.plan-warning,
-	.plan-suggestion {
+	.plan-warning {
 		display: flex;
 		align-items: flex-start;
 		gap: var(--size-4-2);
@@ -787,28 +728,6 @@
 		flex: none;
 	}
 
-	.plan-suggestion {
-		border: 1px dashed var(--background-modifier-border);
-	}
-
-	.plan-dot {
-		width: 10px;
-		height: 10px;
-		margin-top: 4px;
-		border-radius: 50%;
-		flex: none;
-	}
-
-	.plan-icon {
-		margin-right: 4px;
-	}
-
-	.plan-icon :global(svg) {
-		width: 14px;
-		height: 14px;
-		vertical-align: -2px;
-	}
-
 	.plan-text {
 		flex: 1;
 		min-width: 0;
@@ -823,8 +742,7 @@
 		margin-top: var(--size-4-1);
 	}
 
-	.plan-warning button,
-	.plan-suggestion button {
+	.plan-warning button {
 		flex: none;
 		white-space: nowrap;
 	}

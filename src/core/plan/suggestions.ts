@@ -28,7 +28,7 @@ import { isUsual, trackedCount } from './usual'
 export type SuggestionSource =
 	| { kind: 'note'; reached: boolean }
 	| { kind: 'period'; goal: Goal; share: PeriodShare | null }
-	| { kind: 'usual'; tracked: number; notes: number }
+	| { kind: 'usual' }
 
 export type Suggestion = {
 	name: string
@@ -214,12 +214,12 @@ function usualSuggestions(
 		.map((name) => ({ name, count: trackedCount(history, name, context.now) }))
 		.filter(({ count }) => isUsual(count))
 		.sort((a, b) => b.count.tracked - a.count.tracked)
-		.map(({ name, count }) => {
+		.map(({ name }) => {
 			const latest = latestLine(history, name)!
 			const { estimate } = estimateFor(context, name, latest.goals, 0)
 			return {
 				name,
-				source: { kind: 'usual', ...count },
+				source: { kind: 'usual' },
 				estimate,
 				tags: latest.tags,
 				goals: latest.goals,

@@ -17,6 +17,7 @@
 	import { LONG_PRESS_MS, SCROLL_SLOP_PX } from 'app/kit/longPress'
 	import { selectOnFocus } from 'app/kit/selectOnFocus'
 	import { arrowStep } from 'app/kit/stepper'
+	import { pulse } from './pulse'
 
 	type Props = {
 		layout: HourglassLayout
@@ -32,6 +33,8 @@
 		iconOf: (name: string) => string | null
 		/** The day is over: nothing falls, and what was not done is dimmed. */
 		ended: boolean
+		/** How many times each task's layer was told to pulse. */
+		pulses: Readonly<Record<string, number>>
 		/** A slice dragged to this many minutes, not written yet. */
 		onpreview: (name: string, minutes: number) => void
 		/** A drag ended where it began, or was interrupted. */
@@ -55,6 +58,7 @@
 		colorOf,
 		iconOf,
 		ended,
+		pulses,
 		onpreview,
 		oncancel,
 		oncommit,
@@ -321,7 +325,8 @@
 	color: string,
 	covered: boolean,
 	ruled = false,
-	leftOver = false
+	leftOver = false,
+	pulseCount = 0
 )}
 	<div
 		class="slice"
@@ -330,6 +335,7 @@
 		style:top="{covered ? y - 1 : y}px"
 		style:height="{covered ? h + 1 : h}px"
 		style:background={color}
+		use:pulse={pulseCount}
 	></div>
 {/snippet}
 
@@ -383,7 +389,8 @@
 				colorOf(slice.task.name),
 				!ended && index < topSlices.length - 1,
 				index > 0,
-				true
+				true,
+				pulses[slice.task.name]
 			)}
 		{/each}
 		{#each pile as slice, index (slice.task?.name ?? null)}
