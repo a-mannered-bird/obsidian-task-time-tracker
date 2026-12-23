@@ -59,6 +59,21 @@ Under each name, the first line says why it is suggested: a checklist for a task
 
 A red dot on the Plan tab tells you there is something to look at.
 
+## Notices while you work
+
+The plan also tells you when it is running short, whichever tab is open:
+
+- **The day gets too short:** once the time left is less than what is left of your estimates, a notice such as "Your day is 10m too short: 1h 30m left to do, 1h 20m left in the day." stays on screen, its figures following the time, with the sound of sand running through the hourglass. **Open plan** takes you to the tab. It closes by itself when your estimates fit again or the day ends. You get it once a day, and again if the plan fitted in between.
+- **An estimate runs out:** while a task's clock runs, a notice such as "30m left of your estimate: **Write report** · 2h of 2h30m." comes with a pinch of sand, by default at 80% of the estimate. **Raise by 15m** gives the task more time. The notice closes when the clock stops or the estimate is raised enough. Past the estimate, nothing more is said: it is a guess, not a limit. For a limit, use an "at most" [goal](goals.md#warnings-before-the-limit).
+
+Only the time passing warns you. A change you make yourself, such as planning one task too many, doesn't, as the hourglass shows it.
+
+Both are set in [Settings](settings.md#plan): turn off **Warn when the day gets too short** or choose its sound under **Day too short**, and open **Warnings before an estimate runs out** for the warnings and sound of every estimate, as many warnings as you like, in minutes before or as a share of the estimate.
+
+A task can have its own: **Estimate warnings…** in its layer's ⋯ menu. **Default (…)** follows the settings, **No warnings** silences that task, and **Custom** gives it its own list in place of the settings'. **Sound** there picks its own sound. They apply to the task on every day.
+
+A task can be near its estimate and near a goal at the same time: you get both notices, and hear the estimate's sound. A goal reached or gone over still plays its own sound first.
+
 ## When the day has ended
 
 Once the day is over, the tab shows how it went: the hourglass has run out and turned gray, marked **Day ended**. The bottom half shows the time spent, and what is left of your estimates stays dimmed in the top half. You can still change an estimate there, to compare better later; the search, suggestions and warnings are gone.

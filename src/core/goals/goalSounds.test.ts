@@ -5,6 +5,7 @@ import { goalCrossings, goalStates, noteGoalCards } from './goalCrossings'
 import {
 	isKnownSound,
 	alertSound,
+	changeSound,
 	customSoundName,
 	DEFAULT_TYPE_SOUNDS,
 	readCustomSounds,
@@ -174,6 +175,8 @@ describe('readTypeSounds', () => {
 			celebration: 'fanfare',
 			'almost-there': 'rising-pip',
 			'limit-near': 'coin',
+			'estimate-near': 'pinch-of-sand',
+			'day-short': 'falling-sand',
 		})
 		expect(readTypeSounds(undefined, [])).toEqual(DEFAULT_TYPE_SOUNDS)
 	})
@@ -252,5 +255,30 @@ describe('isKnownSound', () => {
 		expect(isKnownSound('none', [])).toBe(true)
 		expect(isKnownSound(ding.id, [ding])).toBe(true)
 		expect(isKnownSound(ding.id, [])).toBe(false)
+	})
+})
+
+describe('changeSound', () => {
+	const silent = { sound: [], celebrates: false }
+
+	it("plays the plan's warning before a goal's", () => {
+		expect(changeSound(silent, ['pinch-of-sand'], ['double-tick'])).toEqual([
+			'pinch-of-sand',
+		])
+		expect(changeSound(silent, [], ['double-tick'])).toEqual(['double-tick'])
+	})
+
+	it('plays a goal crossed before any warning', () => {
+		expect(
+			changeSound(
+				{ sound: ['chime'], celebrates: false },
+				['pinch-of-sand'],
+				['double-tick']
+			)
+		).toEqual(['chime'])
+		// The celebration plays its own sound, over which nothing may play.
+		expect(
+			changeSound({ sound: [], celebrates: true }, ['pinch-of-sand'], [])
+		).toEqual([])
 	})
 })

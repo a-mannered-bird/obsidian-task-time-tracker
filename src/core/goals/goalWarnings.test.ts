@@ -9,19 +9,21 @@ import { DEFAULT_TYPE_SOUNDS } from './goalSounds'
 import {
 	cardThresholds,
 	DEFAULT_TYPE_WARNINGS,
-	describeThresholds,
 	describeWarning,
 	GoalWarningWatch,
 	readGoalWarnings,
 	readTypeWarnings,
 	runningTaskNames,
+	warningSound,
+	type TypeWarnings,
+} from './goalWarnings'
+import {
+	describeThresholds,
 	sortThresholds,
 	stepThreshold,
 	thresholdInUnit,
 	warningMinutes,
-	warningSound,
-	type TypeWarnings,
-} from './goalWarnings'
+} from './warningThresholds'
 
 const date = new Date(2026, 7, 16)
 const at = (hours: number, minutes = 0) =>

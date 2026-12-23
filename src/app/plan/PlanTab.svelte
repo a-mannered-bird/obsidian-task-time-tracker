@@ -44,6 +44,7 @@
 	import PlanSuggestions from './PlanSuggestions.svelte'
 	import {
 		addSuggestions,
+		chooseEstimateWarnings,
 		ignoreSuggestionsOn,
 		planPickedTask,
 		resetIgnoredOn,
@@ -265,6 +266,12 @@
 				.setTitle('Show in task manager')
 				.setIcon('list-todo')
 				.onClick(() => openTaskManager(plugin, name))
+		)
+		menu.addItem((item) =>
+			item
+				.setTitle('Estimate warnings…')
+				.setIcon('bell')
+				.onClick(() => void chooseEstimateWarnings(plugin, name))
 		)
 		menu.addItem((item) =>
 			item
