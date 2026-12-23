@@ -1177,13 +1177,18 @@
 		// both handlers must be able to cancel the browser's own gesture.
 		element.addEventListener('wheel', onWheel, { passive: false })
 		element.addEventListener('touchmove', onTouchMove, { passive: false })
-		let landing: Pinch = { zoom, anchor: 0 }
+		// Never read `zoom` while this effect runs: it would run again at each
+		// zoom, and drop the pinch under way after its first step (seen as a
+		// flaky timeline.e2e.ts, 2026-12-23).
+		let landing: Pinch | null = null
 		const stopPinch = listenToPinch(element, {
 			onstart: (middle) => {
 				landing = startPinch(middle)
 			},
-			onpinch: (ratio, middle) =>
-				void zoomKeeping(landing.zoom * ratio, landing.anchor, middle),
+			onpinch: (ratio, middle) => {
+				if (!landing) return
+				void zoomKeeping(landing.zoom * ratio, landing.anchor, middle)
+			},
 			onend: () => (pinch = null),
 		})
 		scrolling?.addEventListener('scroll', onScroll, { passive: true })

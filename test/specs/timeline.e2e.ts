@@ -466,13 +466,16 @@ describe('timeline tab', function () {
 
 		// Fingers 50 px apart around Task A's middle (09:15) spread to 100 px:
 		// twice the zoom, 120 px per hour, so the half-hour block is 60 px.
+		// In two steps, frames apart: a pinch goes on after its first zoom.
 		const finger = (from: number, to: number) =>
 			browser
 				.action('pointer', { parameters: { pointerType: 'touch' } })
 				.move({ x: center.x, y: center.y + from })
 				.down()
 				.pause(50)
-				.move({ x: center.x, y: center.y + to, duration: 300 })
+				.move({ x: center.x, y: center.y + (from + to) / 2, duration: 100 })
+				.pause(100)
+				.move({ x: center.x, y: center.y + to, duration: 100 })
 				.up()
 		await browser.actions([finger(-25, -50), finger(25, 50)])
 
