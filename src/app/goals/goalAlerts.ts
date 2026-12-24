@@ -6,6 +6,7 @@ import { hasPeriodGoals, isDayOver, type GoalCard } from 'core/goals/goalCards'
 import { cardShownIcon } from 'core/goals/goalStyle'
 import { noteGoalCards } from 'core/goals/goalCrossings'
 import { missedCrossings } from 'core/goals/missedCrossings'
+import { changeSound, type SoundChain } from 'core/goals/goalSounds'
 import { SyncWait } from 'core/goals/syncWait'
 import {
 	cardThresholds,
@@ -31,6 +32,24 @@ function readLastAwake(app: App): number | null {
 	return typeof saved === 'number' && Number.isFinite(saved) ? saved : null
 }
 
+/** The Plan tab's alerts, checked with the goals' for one sound between them. */
+export type PlanAlerts = {
+	/**
+	 * Shows the notices of the change (or of the time passing, without
+	 * `before`) and returns the sound asked for; `quiet`: neither.
+	 */
+	check(
+		log: DailyLog,
+		now: Date,
+		before: DailyLog | null,
+		quiet: boolean
+	): SoundChain
+	/** The next look at the note is a first one. */
+	forget(path: string): void
+	/** The note is no longer watched: its notices close. */
+	leave(path: string): void
+}
+
 type CheckOptions = {
 	/** A change from outside: the alerts' baseline moves, nothing alerts. */
 	quiet?: boolean
@@ -49,7 +68,8 @@ type CheckOptions = {
 export function registerGoalAlerts(
 	plugin: TaskTimeTracker,
 	/** Stops these tasks' clocks in the note tracking goes to. */
-	stopTasks: (names: string[]) => Promise<void>
+	stopTasks: (names: string[]) => Promise<void>,
+	planAlerts: PlanAlerts
 ): void {
 	const { app, celebration, dailyLogs, goalWatch: watch, warningWatch } = plugin
 	const wait = new SyncWait(Date.now(), readLastAwake(app))
@@ -61,6 +81,7 @@ export function registerGoalAlerts(
 	function forget(path: string) {
 		watch.forget(path)
 		warningWatch.forget(path)
+		planAlerts.forget(path)
 	}
 
 	function isWatched(log: DailyLog, now: Date): boolean {
@@ -76,19 +97,33 @@ export function registerGoalAlerts(
 		log: DailyLog,
 		now: Date,
 		before: DailyLog | null = null,
-		{ quiet = false, missedSince = null }: CheckOptions = {}
+		options: CheckOptions = {}
 	) {
-		const path = log.file.path
+		const { path } = log.file
 		if (!isWatched(log, now)) {
 			forget(path)
+			planAlerts.leave(path)
 			return
 		}
+		const planSound = planAlerts.check(log, now, before, options.quiet ?? false)
+		checkGoals(log, now, before, options, planSound)
+	}
+
+	function checkGoals(
+		log: DailyLog,
+		now: Date,
+		before: DailyLog | null,
+		{ quiet = false, missedSince = null }: CheckOptions,
+		planSound: SoundChain
+	) {
+		const { path } = log.file
 		// Judged from this note alone, a period goal would cross once the
 		// other notes are read: it waits for them, then starts quietly.
 		if (hasPeriodGoals(log) && !plugin.vaultTasks.isReady) {
+			plugin.sounds.play(planSound)
 			void plugin.vaultTasks
 				.ensureBuilt()
-				.then(() => check(log, new Date(), null, { quiet: true }))
+				.then(() => checkGoals(log, new Date(), null, { quiet: true }, []))
 			return
 		}
 		const periods = periodNotes(plugin)
@@ -140,11 +175,12 @@ export function registerGoalAlerts(
 		})
 		if (alert.celebrates) celebration.celebrate(day)
 		else celebration.follow(day)
-		// One sound per change: a crossing's wins over a warning's.
 		plugin.sounds.play(
-			alert.sound.length || alert.celebrates
-				? alert.sound
-				: warningSound(warnings, typeSounds, goalWarningSounds)
+			changeSound(
+				alert,
+				planSound,
+				warningSound(warnings, typeSounds, goalWarningSounds)
+			)
 		)
 		showWarningNotices(warnings, ({ card }) => {
 			void (async () => {
@@ -253,6 +289,7 @@ export function registerGoalAlerts(
 			if (!change) return
 			if (!change.log) {
 				forget(change.path)
+				planAlerts.leave(change.path)
 				if (!wait.isWaiting) void settlePeriodGoals(change.path)
 				return
 			}

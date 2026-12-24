@@ -10,11 +10,14 @@ import { goalKeyId, isGoalKey, type GoalKey } from './goalEdits'
 /** A time goal coming close: to its limit, or to its target. */
 export type WarningSound = 'limit-near' | 'almost-there'
 
+/** The plan running short: a task's estimate, or the day for all of them. */
+export type PlanSound = 'estimate-near' | 'day-short'
+
 /**
  * What a sound is played for: a goal reached, a limit gone over, all goals
- * reached, a goal coming close to either.
+ * reached, a goal coming close to either, the plan running short.
  */
-export type GoalSoundType = GoalSound | 'celebration' | WarningSound
+export type GoalSoundType = GoalSound | 'celebration' | WarningSound | PlanSound
 
 export const GOAL_SOUND_TYPES: GoalSoundType[] = [
 	'reached',
@@ -22,6 +25,8 @@ export const GOAL_SOUND_TYPES: GoalSoundType[] = [
 	'celebration',
 	'almost-there',
 	'limit-near',
+	'estimate-near',
+	'day-short',
 ]
 
 export const GOAL_SOUND_TYPE_NAMES: Record<GoalSoundType, string> = {
@@ -30,6 +35,8 @@ export const GOAL_SOUND_TYPE_NAMES: Record<GoalSoundType, string> = {
 	celebration: 'All goals reached',
 	'almost-there': 'Almost there',
 	'limit-near': 'Limit near',
+	'estimate-near': 'Estimate running out',
+	'day-short': 'Day too short',
 }
 
 export const BUILT_IN_SOUNDS = [
@@ -57,6 +64,8 @@ export const BUILT_IN_SOUNDS = [
 	'submarine-alarm',
 	'sad-trombone',
 	'double-tick',
+	'pinch-of-sand',
+	'falling-sand',
 ] as const
 
 export type BuiltInSound = (typeof BUILT_IN_SOUNDS)[number]
@@ -86,6 +95,8 @@ export const BUILT_IN_SOUND_NAMES: Record<BuiltInSound, string> = {
 	'submarine-alarm': 'Submarine alarm',
 	'sad-trombone': 'Sad trombone',
 	'double-tick': 'Double tick',
+	'pinch-of-sand': 'Pinch of sand',
+	'falling-sand': 'Falling sand',
 }
 
 /** An audio file of the vault, offered with the built-in sounds. */
@@ -124,6 +135,8 @@ export const DEFAULT_TYPE_SOUNDS: TypeSounds = {
 	celebration: 'fanfare',
 	'almost-there': 'rising-pip',
 	'limit-near': 'double-tick',
+	'estimate-near': 'pinch-of-sand',
+	'day-short': 'falling-sand',
 }
 
 /** The type a goal plays: an "at most" goal only ever goes over. */
@@ -146,9 +159,16 @@ export function isKnownSound(
 	return knownSound(customSounds)(choice)
 }
 
-/** Whether the type is a warning's rather than a crossing's. */
-export function isWarningSound(type: GoalSoundType): type is WarningSound {
-	return type === 'limit-near' || type === 'almost-there'
+/** Whether the type is a warning's: chosen with it, not under Play sounds. */
+export function isWarningSound(
+	type: GoalSoundType
+): type is WarningSound | PlanSound {
+	return (
+		type === 'limit-near' ||
+		type === 'almost-there' ||
+		type === 'estimate-near' ||
+		type === 'day-short'
+	)
 }
 
 function knownSound(customSounds: CustomSound[]): KnownSound {
@@ -179,6 +199,8 @@ export function readTypeSounds(
 		celebration: valid('celebration'),
 		'almost-there': valid('almost-there'),
 		'limit-near': valid('limit-near'),
+		'estimate-near': valid('estimate-near'),
+		'day-short': valid('day-short'),
 	}
 }
 
@@ -229,6 +251,8 @@ const SOUND_GROUPS: {
 			'submarine-alarm',
 			'sad-trombone',
 			'double-tick',
+			'pinch-of-sand',
+			'falling-sand',
 		],
 	},
 ]
@@ -239,6 +263,8 @@ const TYPE_GROUPS: Record<GoalSoundType, SoundGroup> = {
 	celebration: 'celebration',
 	'almost-there': 'success',
 	'limit-near': 'warning',
+	'estimate-near': 'warning',
+	'day-short': 'warning',
 }
 
 export type SoundSection = {
@@ -331,6 +357,35 @@ export function readGoalSounds(
 	)
 }
 
+/** A task's own sound for its estimate running out, overriding the general one. */
+export type TaskOwnSound = { name: string; sound: SoundChoice }
+
+/** The task's own sound; null when it follows the general one. */
+export function ownTaskSound(
+	taskSounds: readonly TaskOwnSound[],
+	name: string
+): SoundChoice | null {
+	return taskSounds.find((entry) => entry.name === name)?.sound ?? null
+}
+
+/** The tasks' own sounds as saved, without the unknown ones (see readGoalSounds). */
+export function readTaskSounds(
+	saved: unknown,
+	customSounds: CustomSound[]
+): TaskOwnSound[] {
+	if (!Array.isArray(saved)) return []
+	const isKnown = knownSound(customSounds)
+	return saved.filter(
+		(value: unknown): value is TaskOwnSound =>
+			typeof value === 'object' &&
+			value !== null &&
+			'name' in value &&
+			typeof value.name === 'string' &&
+			'sound' in value &&
+			isKnown(value.sound)
+	)
+}
+
 /**
  * A choice and what plays if it is a custom file that cannot: its type's
  * sound for a goal's own one (`typeSound` given), then the type's built-in
@@ -388,4 +443,18 @@ export function alertSound(
 	const { crossing, own, choice } = played
 	const typeSound = own === null ? null : sounds[crossing.sound]
 	return soundChain(choice, crossing.sound, typeSound)
+}
+
+/**
+ * The one sound a change plays among all its alerts: the goals crossed or
+ * the celebration, whose own sound may be playing already, else the first
+ * warning heard, those of the plan before a goal's.
+ */
+export function changeSound(
+	crossed: { sound: SoundChain; celebrates: boolean },
+	plan: SoundChain,
+	goalWarning: SoundChain
+): SoundChain {
+	if (crossed.celebrates || crossed.sound.length) return crossed.sound
+	return plan.length ? plan : goalWarning
 }

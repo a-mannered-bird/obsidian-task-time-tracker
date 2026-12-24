@@ -1,5 +1,5 @@
 import type { Goal } from 'core/model/types/goals'
-import type { Clock, Task } from 'core/model/types/tasks'
+import type { Task } from 'core/model/types/tasks'
 import type { CompletionPlan } from './complete'
 import { startOfDay } from 'core/notes/dailyNotes'
 import {
@@ -298,10 +298,8 @@ export type RowAction =
 	| 'start-now'
 	| 'stop-from-last-end'
 	| 'change-start'
-	| 'set-stop'
 	| 'migrate-clock'
 	| 'start-from-last-end'
-	| 'migrate-last-clock'
 	| 'move-up'
 	| 'move-down'
 	| 'move-to-bottom'
@@ -309,11 +307,8 @@ export type RowAction =
 	| 'add-note'
 	| 'edit-note'
 	| 'show-task'
-	| 'show-clock'
-	| 'show-last-clock'
 	| 'show-in-manager'
 	| 'delete-clock'
-	| 'delete-last-clock'
 	| 'delete-task'
 
 /**
@@ -338,11 +333,9 @@ export function rowActions(
 				'stop-from-last-end'
 			),
 			'change-start',
-			'set-stop',
 			'migrate-clock',
 			noteAction(task),
 			'show-task',
-			'show-clock',
 			'show-in-manager',
 			'delete-clock',
 			'delete-task',
@@ -352,7 +345,6 @@ export function rowActions(
 	const index = section.findIndex((other) => other.name === task.name)
 	const notFirst = index > 0
 	const notLast = index >= 0 && index < section.length - 1
-	const clocked = task.clocks.length > 0
 	const live = start !== null
 	return [
 		...when(start === 'alongside', 'switch-to'),
@@ -362,16 +354,13 @@ export function rowActions(
 			live && start !== 'fromLastEnd' && lastEnd !== null,
 			'start-from-last-end'
 		),
-		...when(live && clocked, 'migrate-last-clock'),
 		...when(notFirst, 'move-up'),
 		...when(notLast, 'move-down'),
 		...when(notLast, 'move-to-bottom'),
 		...when(notFirst, 'move-to-top'),
 		noteAction(task),
 		'show-task',
-		...when(clocked, 'show-last-clock'),
 		'show-in-manager',
-		...when(clocked, 'delete-last-clock'),
 		'delete-task',
 	]
 }
@@ -405,14 +394,6 @@ export function describeElapsed(start: Date, now: Date): string {
 export function describeClockStart(start: Date, now: Date): string {
 	const time = formatTimeOfDay(start)
 	return start > now ? `Will start at ${time}` : `Started ${time}`
-}
-
-/** The clock a row's menu acts on: the running one, else the last line. */
-export function rowClock(task: Task): Clock | undefined {
-	return (
-		task.clocks.find((clock) => clock.end === null) ??
-		task.clocks[task.clocks.length - 1]
-	)
 }
 
 export type TaskMove =

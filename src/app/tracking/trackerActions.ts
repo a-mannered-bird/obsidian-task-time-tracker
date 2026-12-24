@@ -136,8 +136,8 @@ export function setDuration(
 	return runFromTab(plugin, [{ taskName, setDuration: true }])
 }
 
-/** Move the task's last clock (running or not) to a task picked next. */
-export async function migrateLastClock(
+/** Move the task's running clock to a task picked next. */
+export async function migrateClock(
 	plugin: TaskTimeTracker,
 	taskName: string
 ): Promise<void> {

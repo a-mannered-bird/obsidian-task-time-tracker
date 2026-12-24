@@ -38,17 +38,16 @@ A goal of your own can go without a target on some days: you still record its re
 
 Each card's ⋯ menu has two parts: what all the goals of the metric share, then what belongs to this goal alone. On a `distance` goal:
 
-| Entry                              | What it changes                                                                                       |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **Color of distance goals…**       | Every distance goal, whatever the task                                                                |
-| **Change unit of distance goals…** | Every distance goal, in every note; values are not converted                                          |
-| **Manage distance goals**          | Opens [Manage goals](task-management.md#goals) on that metric                                         |
-| **Goal sound…**                    | This task's distance goal, on every day                                                               |
-| **Leave out of perfect days**      | This task's distance goal, on every day; not on a weekly, monthly or yearly goal, never part of a day |
-| **Hide goal bar in tracker**       | This task's distance goal, on every day; not on a yes/no goal, which has no bar                       |
-| **Add target**                     | The goal of this note gets its latest target back, or the one you type                                |
-| **Remove target**                  | The goal of this note keeps its result, without a target                                              |
-| **Delete goal (this note only)**   | The goal of this note; other days keep theirs                                                         |
+| Entry                                 | What it changes                                                                                       |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Color of distance goals…**          | Every distance goal, whatever the task                                                                |
+| **Show in goal manager**              | Opens [Manage goals](task-management.md#goals) on that metric                                         |
+| **Goal sound…**                       | This task's distance goal, on every day                                                               |
+| **Leave out of perfect days**         | This task's distance goal, on every day; not on a weekly, monthly or yearly goal, never part of a day |
+| **Hide goal bar in tracker**          | This task's distance goal, on every day; not on a yes/no goal, nor without a target                   |
+| **Add target**                        | The goal of this note gets its latest target back, or the one you type                                |
+| **Remove target**                     | The goal of this note keeps its result, without a target                                              |
+| **Delete goal (this note only)**      | The goal of this note; other days keep theirs                                                         |
 
 On a time or tag goal, **Goal warnings…** follows **Goal sound…**: [its own warnings](#warnings-before-the-limit), on every day. On a tag goal, the first part holds the tag's color.
 
@@ -132,7 +131,7 @@ While Obsidian is in the background, warnings, goals reached and goals over thei
 
 #### Choosing the sounds
 
-Under **Play sounds** in [Settings](settings.md#goals), each kind of sound has its own button: **Goal reached**, **Over the limit**, and **All goals reached** (shown while the celebration is on). The warnings' sounds are set with the warnings. The button opens the list of sounds, grouped into success, celebration and warning sounds, with the group made for that kind first; you can still pick any of them. Click a sound to select it and hear it, or its play button to only listen. **No sound** mutes that kind alone. Nothing changes until you click **Save**.
+Under **Play sounds** in [Settings](settings.md#goals), each kind of sound has its own button: **Goal reached**, **Over the limit**, and **All goals reached** (shown while the celebration is on). The warnings' sounds are set with the warnings, those of the [Plan tab](plan.md#notices-while-you-work) included. The button opens the list of sounds, grouped into success, celebration and warning sounds, with the group made for that kind first; you can still pick any of them. Click a sound to select it and hear it, or its play button to only listen. **No sound** mutes that kind alone. Nothing changes until you click **Save**.
 
 A goal can have a sound of its own: **Goal sound…** in its card's ⋯ menu opens the same list, with **Default (…)** first, naming the sound its kind has now; the goal keeps following that kind until you pick something else. A goal with its own sound plays it even when its kind is set to **No sound**, and **No sound** in its menu mutes that goal alone.
 

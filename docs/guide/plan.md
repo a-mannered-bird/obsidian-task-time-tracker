@@ -28,7 +28,7 @@ Type in **Plan a task…** at the top to find any task of your notes, or to crea
 - **Type a new one** in the layer's label, "1h 05m of 2h30m": click the second time and enter `45m`, `1h30m`, or `+15m` to add to it.
 
 - **Drag the top edge of a layer** up or down; its label follows as you drag. On a touch screen, hold the edge for a moment first: a swipe scrolls. With the keyboard, focus the edge and use the arrow keys (Shift for 15 minutes).
-- **The ⋯ button** on a layer of the top bulb, or a right-click on it, offers **Raise by 15m**, **Lower by 15m** and **Remove estimate**.
+- **The ⋯ button** on a layer of the top bulb, or a right-click on it, offers **Show estimate line**, which opens your note at that line, **Show in task manager**, which opens the task in [Manage tasks](task-management.md), **Estimate warnings…** (see [Notices while you work](#notices-while-you-work)) and **Remove estimate**.
 
 A thin layer shows its name and amount on one line, without the controls, and a thinner one shows nothing; **zoom** to make room, until even a 1-minute task has its name: the − and + buttons at the top right, Ctrl or ⌘ with the scroll wheel, or a pinch on a trackpad or a touch screen. **Fit the day** shows the whole hourglass again. Every change can be undone.
 
@@ -58,6 +58,21 @@ Under each name, the first line says why it is suggested: a checklist for a task
 - a task with a daily goal has no estimate, and you ignored its suggestion: **Add**.
 
 A red dot on the Plan tab tells you there is something to look at.
+
+## Notices while you work
+
+The plan also tells you when it is running short, whichever tab is open:
+
+- **The day gets too short:** once the time left is less than what is left of your estimates, a notice such as "Your day is 10m too short: 1h 30m left to do, 1h 20m left in the day." stays on screen, its figures following the time, with the sound of sand running through the hourglass. **Open plan** takes you to the tab. It closes by itself when your estimates fit again or the day ends. You get it once a day, and again if the plan fitted in between.
+- **An estimate runs out:** while a task's clock runs, a notice such as "30m left of your estimate: **Write report** · 2h of 2h30m." comes with a pinch of sand, by default at 80% of the estimate. **Raise by 15m** gives the task more time. The notice closes when the clock stops or the estimate is raised enough. Past the estimate, nothing more is said: it is a guess, not a limit. For a limit, use an "at most" [goal](goals.md#warnings-before-the-limit).
+
+Only the time passing warns you. A change you make yourself, such as planning one task too many, doesn't, as the hourglass shows it.
+
+Both are set in [Settings](settings.md#plan): turn off **Warn when the day gets too short** or choose its sound under **Day too short**, and open **Warnings before an estimate runs out** for the warnings and sound of every estimate, as many warnings as you like, in minutes before or as a share of the estimate.
+
+A task can have its own: **Estimate warnings…** in its layer's ⋯ menu. **Default (…)** follows the settings, **No warnings** silences that task, and **Custom** gives it its own list in place of the settings'. **Sound** there picks its own sound. They apply to the task on every day.
+
+A task can be near its estimate and near a goal at the same time: you get both notices, and hear the estimate's sound. A goal reached or gone over still plays its own sound first.
 
 ## When the day has ended
 

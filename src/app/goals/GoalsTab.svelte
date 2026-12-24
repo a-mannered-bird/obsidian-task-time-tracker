@@ -125,10 +125,7 @@
 	import { selectOnFocus } from 'app/kit/selectOnFocus'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import IssueButton from 'app/manage/IssueButton.svelte'
-	import {
-		changeMetricUnit,
-		updateMetricSettings,
-	} from 'app/manage/metricActions'
+	import { updateMetricSettings } from 'app/manage/metricActions'
 	import { setTagColors } from 'app/manage/tagActions'
 	import { openMetricManager } from 'app/manage/TaskManagerModal'
 	import type TaskTimeTracker from 'main'
@@ -649,18 +646,10 @@
 				.setIcon('palette')
 				.onClick(() => openCardColorMenu(position, metric, tag))
 		)
-		if (card.goal.kind === 'metric') {
-			menu.addItem((item) =>
-				item
-					.setTitle(`Change unit of ${metric} goals…`)
-					.setIcon('ruler')
-					.onClick(() => void changeMetricUnit(plugin, metric))
-			)
-		}
 		if (tag === null) {
 			menu.addItem((item) =>
 				item
-					.setTitle(`Manage ${metric} goals`)
+					.setTitle('Show in goal manager')
 					.setIcon('gauge')
 					.onClick(() => openMetricManager(plugin, metric))
 			)
@@ -692,7 +681,8 @@
 					.onClick(() => void toggleAllGoalsLeftOut(plugin, card.key))
 			)
 		}
-		if (tag === null && card.goal.kind !== 'check') {
+		// Without a target, there is no bar to fill.
+		if (tag === null && card.goal.kind !== 'check' && card.target !== null) {
 			menu.addItem((item) =>
 				item
 					.setTitle('Hide goal bar in tracker')

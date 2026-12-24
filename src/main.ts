@@ -61,11 +61,13 @@ import { MinuteClock } from 'app/kit/minuteClock'
 import { registerSystemNotices } from 'app/kit/systemNotice'
 import { IssueWatch } from 'app/manage/issueWatch'
 import { GoalCelebration } from 'app/goals/celebration'
-import { hideGoalNotices } from 'app/goals/goalNotices'
+import { hideKeptNotices } from 'app/kit/keptNotice'
+import { createPlanAlerts } from 'app/plan/planAlerts'
 import { SoundPlayer } from 'app/goals/goalSounds'
 import {
 	readCustomSounds,
 	readGoalSounds,
+	readTaskSounds,
 	readTypeSounds,
 } from 'core/goals/goalSounds'
 import {
@@ -84,6 +86,10 @@ import {
 } from 'app/manage/TaskManagerModal'
 import { assignDateTimeType } from 'app/kit/propertyTypes'
 import { DAY_END_PROPERTY, DAY_START_PROPERTY } from 'core/model/time'
+import {
+	readEstimateWarnings,
+	readTaskWarnings,
+} from 'core/plan/estimateWarnings'
 import { isIgnoredSuggestion } from 'core/plan/ignored'
 import { GONE_NOTICE } from 'core/tracking/trackingRun'
 import { showNotice } from 'app/kit/notice'
@@ -181,14 +187,18 @@ export default class TaskTimeTracker extends Plugin {
 		await this.loadSettings()
 		registerCustomIcons()
 		this.register(() => this.sounds.close())
-		this.register(hideGoalNotices)
+		this.register(hideKeptNotices)
 		this.register(() => this.celebration.close())
 		this.dailyLogs.register(this)
 		this.clock.register(this)
 		this.issues.register()
 		// Before any daily view subscribes: the sound comes with the ring.
 		registerSystemNotices(this)
-		registerGoalAlerts(this, (names) => stopTasks(this, names, false))
+		registerGoalAlerts(
+			this,
+			(names) => stopTasks(this, names, false),
+			createPlanAlerts(this)
+		)
 		registerCustomSoundPaths(this)
 		this.watchNoteSource()
 		registerUserEditLog(this)
@@ -295,6 +305,14 @@ export default class TaskTimeTracker extends Plugin {
 		this.settings.goalWarnings = readGoalWarnings(data.goalWarnings)
 		this.settings.goalWarningSounds = readGoalSounds(
 			data.goalWarningSounds,
+			customSounds
+		)
+		this.settings.estimateWarnings = readEstimateWarnings(data.estimateWarnings)
+		this.settings.taskEstimateWarnings = readTaskWarnings(
+			data.taskEstimateWarnings
+		)
+		this.settings.taskEstimateSounds = readTaskSounds(
+			data.taskEstimateSounds,
 			customSounds
 		)
 		this.settings.ignoredPlanSuggestions = Array.isArray(

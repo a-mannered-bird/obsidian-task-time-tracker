@@ -77,6 +77,10 @@ describe('removing a custom sound', () => {
 			{ key: work, sound: horn.id },
 		],
 		goalWarningSounds: [{ key: work, sound: ding.id }],
+		taskEstimateSounds: [
+			{ name: 'Write', sound: ding.id },
+			{ name: 'Email', sound: horn.id },
+		],
 	}
 
 	it('sends its type back to the default and its goals to their type', () => {
@@ -85,22 +89,28 @@ describe('removing a custom sound', () => {
 			typeSounds: DEFAULT_TYPE_SOUNDS,
 			goalSounds: [{ key: work, sound: horn.id }],
 			goalWarningSounds: [],
+			taskEstimateSounds: [{ name: 'Email', sound: horn.id }],
 		})
 	})
 
 	it('names where it is used in its confirmation', () => {
 		const uses = customSoundUses(settings, ding.id)
-		expect(uses).toEqual({ types: ['over'], goals: [read, work] })
+		expect(uses).toEqual({
+			types: ['over'],
+			goals: [read, work],
+			tasks: ['Write'],
+		})
 		expect(removalConfirmation(ding, uses).items).toEqual([
 			'Over the limit: back to Falling notes',
 			'Read · pages: back to the default sound',
 			'#work: back to the default sound',
+			'Write · estimate: back to the default sound',
 		])
 	})
 
 	it('counts the goals past ten', () => {
 		const goals = [work, deepWork, ...Array.from({ length: 10 }, () => read)]
-		const { items } = removalConfirmation(ding, { types: [], goals })
+		const { items } = removalConfirmation(ding, { types: [], goals, tasks: [] })
 		expect(items.slice(0, 2)).toEqual([
 			'#work: back to the default sound',
 			'Deep work · time: back to the default sound',
@@ -113,7 +123,7 @@ describe('removing a custom sound', () => {
 describe('soundProblemNotice', () => {
 	it('says what played instead', () => {
 		expect(plainNoticeText(soundProblemNotice(ding, 'missing', 'Chime'))).toBe(
-			`⚠️ The goal sound "Ding" wasn't found at Sounds/Ding.mp3; Chime played instead.`
+			`⚠️ The sound "Ding" wasn't found at Sounds/Ding.mp3; Chime played instead.`
 		)
 	})
 })

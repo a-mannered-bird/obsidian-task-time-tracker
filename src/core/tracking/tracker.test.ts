@@ -21,7 +21,6 @@ import {
 	findDuplicateTask,
 	removeTaskLine,
 	rowActions,
-	rowClock,
 	startActions,
 	isLeftRunning,
 	staleStopDefault,
@@ -420,19 +419,26 @@ describe('rowActions', () => {
 		expect(actionsOf('Chores')[0]).toBe('stop-from-last-end')
 		expect(actionsOf('Email')).toEqual([
 			'change-start',
-			'set-stop',
 			'migrate-clock',
 			'add-note',
 			'show-task',
-			'show-clock',
 			'show-in-manager',
 			'delete-clock',
 			'delete-task',
 		])
 	})
 
-	it('offers clock actions on idle rows only when they have a clock', () => {
-		expect(actionsOf('Write blog post')).toContain('delete-last-clock')
+	it('offers no clock action on idle rows, clocked or not', () => {
+		expect(actionsOf('Write blog post')).toEqual([
+			'start-alongside',
+			'start-from-last-end',
+			'move-down',
+			'move-to-bottom',
+			'add-note',
+			'show-task',
+			'show-in-manager',
+			'delete-task',
+		])
 		expect(actionsOf('Plan trip')).toEqual([
 			'start-alongside',
 			'start-from-last-end',
@@ -469,18 +475,14 @@ describe('rowActions', () => {
 			'move-to-bottom',
 			'add-note',
 			'show-task',
-			'show-last-clock',
 			'show-in-manager',
-			'delete-last-clock',
 			'delete-task',
 		])
 		// A clock left running there is shown like a finished one.
 		expect(pastActions('Email')).toEqual([
 			'add-note',
 			'show-task',
-			'show-last-clock',
 			'show-in-manager',
-			'delete-last-clock',
 			'delete-task',
 		])
 	})
@@ -499,32 +501,6 @@ describe('rowActions', () => {
 		expect(rowActions(planTrip, tasks, 'fromLastEnd')).not.toContain(
 			'start-from-last-end'
 		)
-	})
-})
-
-describe('rowClock', () => {
-	it('acts on the running clock, even when it is not the last line', () => {
-		const [task] = parseTasks(
-			[
-				'- [ ] Chores',
-				'      clock: 10:42 - now',
-				'      clock: 08:00 - 08:30',
-			],
-			NOTE_DAY
-		)
-		expect(rowClock(task!)?.end).toBeNull()
-	})
-
-	it('acts on the last line when nothing runs', () => {
-		const [task] = parseTasks(
-			[
-				'- [ ] Chores',
-				'      clock: 08:00 - 08:30',
-				'      clock: 07:00 - 07:15',
-			],
-			NOTE_DAY
-		)
-		expect(rowClock(task!)?.start).toEqual(new Date(2026, 10, 12, 7, 0))
 	})
 })
 

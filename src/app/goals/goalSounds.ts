@@ -257,6 +257,22 @@ const SOUNDS: Record<SynthesizedSound, Tone[]> = {
 			filter: { type: 'bandpass' as const, frequency: 2600, q: 4 },
 		},
 	]),
+	// A few grains dropped on the heap: an estimate running out.
+	'pinch-of-sand': grains(0, 0.55, 26, 0.36),
+	// Sand running through the neck of the hourglass, thinning out to its
+	// last grains: a hiss that dies away under them.
+	'falling-sand': [
+		{
+			frequency: 5200,
+			at: 0,
+			duration: 1.7,
+			wave: 'noise',
+			gain: 0.17,
+			attack: 0.25,
+			filter: { type: 'bandpass', frequency: 5200, q: 0.8 },
+		},
+		...grains(0.1, 2.1, 90, 0.32),
+	],
 	// Two falling notes, lower and duller than the successes.
 	'falling-notes': [
 		{ frequency: 440, at: 0, duration: 0.22, wave: 'triangle', gain: 0.22 },
@@ -314,6 +330,36 @@ const SOUNDS: Record<SynthesizedSound, Tone[]> = {
 	'referee-whistle': [...whistle(0, 0.18), ...whistle(0.28, 0.7)],
 	// A dive klaxon: a buzzing tone sliding up an octave, twice.
 	'submarine-alarm': [...klaxon(0), ...klaxon(0.8)],
+}
+
+/**
+ * Sand: ticks of filtered noise a few milliseconds long, thinning out and
+ * fading as the pour ends. The scatter comes from the golden ratio rather
+ * than chance, so the sound is the same each time. The filter lets little of
+ * the noise through, hence gains well over the tones'.
+ */
+function grains(
+	at: number,
+	duration: number,
+	count: number,
+	gain: number
+): Tone[] {
+	const scatter = (index: number, seed: number) =>
+		(index * 0.618034 + seed * index * index * 0.137) % 1
+	return Array.from({ length: count }, (_, index) => {
+		// Denser at first: the square spreads the last ones apart.
+		const progress = ((index + scatter(index, 1)) / count) ** 1.6
+		const frequency = 3000 + 5000 * scatter(index, 2)
+		return {
+			frequency,
+			at: at + progress * duration,
+			duration: 0.02 + 0.02 * scatter(index, 3),
+			wave: 'noise',
+			gain: gain * (0.4 + 0.6 * scatter(index, 4)) * (1 - 0.6 * progress),
+			attack: 0.002,
+			filter: { type: 'bandpass', frequency, q: 2.5 },
+		}
+	})
 }
 
 function brass(

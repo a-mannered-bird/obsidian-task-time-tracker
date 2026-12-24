@@ -55,8 +55,8 @@ src_core_manage-->src_core_goals
 src_core_manage-->src_core_index
 src_core_manage-->src_core_plan
 src_core_notes-->src_core_model
-src_core_plan-->src_core_model
 src_core_plan-->src_core_goals
+src_core_plan-->src_core_model
 src_core_plan-->src_core_notes
 src_core_stats-->src_core_goals
 src_core_stats-->src_core_model
@@ -121,7 +121,10 @@ src_app_manage-->src_app_notes
 src_app_notes-->src_app_kit
 src_app_notes-->src_app_vault
 src_app_plan-->src_app_kit
+src_app_plan-->src_app_manage
+src_app_plan-->src_app_notes
 src_app_plan-->src_app_tracking
+src_app_plan-->src_app_goals
 src_app_plan-->src_app_vault
 src_app_settings-->src_app_goals
 src_app_settings-->src_app_kit

@@ -1,6 +1,6 @@
 import type { GoalSuggestionDismissal } from 'core/goals/goalCards'
 import { goalKeyId, type GoalKey } from 'core/goals/goalEdits'
-import type { GoalOwnSound } from 'core/goals/goalSounds'
+import type { GoalOwnSound, TaskOwnSound } from 'core/goals/goalSounds'
 import type { GoalOwnWarnings } from 'core/goals/goalWarnings'
 import {
 	tagMapping,
@@ -17,6 +17,7 @@ import {
 } from 'core/index/issues'
 import type { TagMapping } from 'core/model/types/tags'
 import { renameIgnored, type IgnoredSuggestion } from 'core/plan/ignored'
+import type { TaskOwnWarnings } from 'core/plan/estimateWarnings'
 import { replaceTags } from './tagOperations'
 
 /**
@@ -48,6 +49,10 @@ export type NameKeyedSettings = GoalKeyedSettings & {
 	noteAskingTasks: string[]
 	/** Plan tab suggestions ignored for the day; they follow their task. */
 	ignoredPlanSuggestions: IgnoredSuggestion[]
+	/** Tasks with estimate warnings of their own. */
+	taskEstimateWarnings: TaskOwnWarnings[]
+	/** Tasks with an estimate warning sound of their own. */
+	taskEstimateSounds: TaskOwnSound[]
 }
 
 /** The settings keyed by tag. */
@@ -63,6 +68,7 @@ export type TagKeyedSettings = GoalKeyedSettings & {
  * Hidden: the target's own flag when it already existed as a task, else
  * hidden only when every source was. Asking for a note: when any of the
  * merged tasks did. Plan suggestions ignored for a day follow the target.
+ * Estimate warnings and their sound: the target's own, else the first source's.
  * Source entries are dropped. Goal settings follow as moveGoalKeyed says.
  */
 export function migrateTaskNames(
@@ -106,8 +112,34 @@ export function migrateTaskNames(
 			isSource,
 			targetName
 		),
+		taskEstimateWarnings: renameOwn(
+			settings.taskEstimateWarnings,
+			sources,
+			targetName
+		),
+		taskEstimateSounds: renameOwn(
+			settings.taskEstimateSounds,
+			sources,
+			targetName
+		),
 		...moveGoalKeyed(settings, isSource, targetName),
 	}
+}
+
+/** One entry per task: the target's own, else its first source's with one. */
+function renameOwn<T extends { name: string }>(
+	entries: readonly T[],
+	sources: readonly string[],
+	target: string
+): T[] {
+	const merged = [target, ...sources]
+	const kept = merged
+		.map((name) => entries.find((entry) => entry.name === name))
+		.find((entry) => entry !== undefined)
+	return [
+		...entries.filter(({ name }) => !merged.includes(name)),
+		...(kept ? [{ ...kept, name: target }] : []),
+	]
 }
 
 /**
@@ -379,7 +411,8 @@ export function migrateMetricUnit(
 
 /**
  * Drop the deleted task's own entries (color, hide flag, note asking,
- * ignored Plan suggestions, dismissed warnings and goal suggestions,
+ * ignored Plan suggestions, estimate warnings, dismissed warnings and goal
+ * suggestions,
  * per-goal settings).
  */
 export function forgetTaskName(
@@ -395,6 +428,12 @@ export function forgetTaskName(
 			(asking) => asking !== name
 		),
 		ignoredPlanSuggestions: settings.ignoredPlanSuggestions.filter(
+			(entry) => entry.name !== name
+		),
+		taskEstimateWarnings: settings.taskEstimateWarnings.filter(
+			(entry) => entry.name !== name
+		),
+		taskEstimateSounds: settings.taskEstimateSounds.filter(
 			(entry) => entry.name !== name
 		),
 		...forgetGoalKeyed(settings, name),

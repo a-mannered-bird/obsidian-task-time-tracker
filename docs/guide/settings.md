@@ -31,11 +31,19 @@ The plugin asks once, the first time you use it, when you already keep daily not
 | Play sounds                                       | Sounds for goals reached, goals over or near their limit, goals near their target and all goals reached. Off, nothing plays and your choices are kept.                                   |
 | Goal reached, Over the limit, All goals reached   | Under Play sounds: the [sound of each kind](goals.md#choosing-the-sounds), a [file of yours](goals.md#your-own-sounds), or no sound.                                                     |
 | Warnings before a limit, Warnings before a target | [When a running time goal warns](goals.md#warnings-before-the-limit), in minutes before or a share of the goal, as many as you like, and their sound; the button opens them.             |
-| Show system notifications                         | While Obsidian is in the background, goal warnings and goals reached or over their limit also show as your system's notifications. Desktop only.                                         |
+| Show system notifications                         | While Obsidian is in the background, goal and plan warnings and goals reached or over their limit also show as your system's notifications. Desktop only.                                |
 | Volume                                            | Under Play sounds: the loudness of every sound.                                                                                                                                          |
 | Celebrate when all goals are reached              | [Confetti, a fanfare and a notice](goals.md#all-goals-reached) when you reach the last goal of the day, and a banner in the Goals tab.                                                   |
 | Ask for goal results and notes when ending a day  | End day asks for the result of each goal of the tasks it ticks that is not reached yet, and for the note of those set to always ask for one.                                             |
 | Always delete unclocked tasks with goals          | End day pre-selects the never-clocked tasks that have goals for removal, instead of keeping them.                                                                                        |
+
+## Plan
+
+| Setting                              | What it does                                                                                                                                                                                          |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Warn when the day gets too short     | [A notice that stays](plan.md#notices-while-you-work), and a sound, once the time left in the day is less than what is left of your estimates.                                                        |
+| Day too short                        | Under Warn when the day gets too short: its sound, or no sound. Shown while Play sounds is on.                                                                                                        |
+| Warnings before an estimate runs out | [When a running task's estimate warns](plan.md#notices-while-you-work), in minutes before or a share of the estimate, as many as you like, and their sound; the button opens them. By default at 80%. |
 
 ## Warnings
 

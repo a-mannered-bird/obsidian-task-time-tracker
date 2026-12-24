@@ -5,7 +5,7 @@ import {
 	WEEK_STARTS,
 	type WeekStart,
 } from 'core/notes/periods'
-import { App, PluginSettingTab, Setting } from 'obsidian'
+import { App, ButtonComponent, PluginSettingTab, Setting } from 'obsidian'
 import type { NoteViews } from 'core/tracking/timeline'
 import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
 import { ISSUE_KINDS, ISSUE_TITLES, type IssueKind } from 'core/index/issues'
@@ -21,6 +21,11 @@ import {
 } from 'core/notes/noteLocation'
 import { type GoalBarChoice, type MetricSettings } from 'core/goals/goalStyle'
 import { type GoalSuggestionDismissal } from 'core/goals/goalCards'
+import {
+	DEFAULT_ESTIMATE_WARNINGS,
+	ESTIMATE_WARNINGS_NAME,
+	type TaskOwnWarnings,
+} from 'core/plan/estimateWarnings'
 import type { IgnoredSuggestion } from 'core/plan/ignored'
 import {
 	DEFAULT_TYPE_SOUNDS,
@@ -31,18 +36,25 @@ import {
 	type CustomSound,
 	type GoalOwnSound,
 	type GoalSoundType,
+	type TaskOwnSound,
 	type TypeSounds,
 } from 'core/goals/goalSounds'
 import { pickTypeSound } from 'app/goals/SoundPickerModal'
-import { editTypeWarnings } from 'app/goals/TypeWarningsModal'
+import {
+	editEstimateWarnings,
+	editTypeWarnings,
+} from 'app/goals/TypeWarningsModal'
 import { supportsSystemNotices } from 'app/kit/systemNotice'
 import {
 	DEFAULT_TYPE_WARNINGS,
-	describeThresholds,
 	WARNING_KIND_NAMES,
 	type GoalOwnWarnings,
 	type TypeWarnings,
 } from 'core/goals/goalWarnings'
+import {
+	describeThresholds,
+	type WarningThreshold,
+} from 'core/goals/warningThresholds'
 import type { GoalKey } from 'core/goals/goalEdits'
 import {
 	DEFAULT_GOAL_GROUPINGS,
@@ -95,7 +107,15 @@ export interface TaskTimeTrackerSettings {
 	goalWarnings: GoalOwnWarnings[]
 	/** Goals with a warning sound of their own, set with their warnings. */
 	goalWarningSounds: GoalOwnSound[]
-	/** Goal notices also as system notifications while Obsidian is in the background. */
+	/** When a running task's estimate warns before it is used up. */
+	estimateWarnings: WarningThreshold[]
+	/** Tasks with estimate warnings of their own, set in the Plan tab. */
+	taskEstimateWarnings: TaskOwnWarnings[]
+	/** Tasks with an estimate warning sound of their own. */
+	taskEstimateSounds: TaskOwnSound[]
+	/** A notice once the estimates no longer fit in the time left. */
+	warnDayShort: boolean
+	/** Goal and plan notices also as system notifications while Obsidian is in the background. */
 	systemNotifications: boolean
 	/** Audio files of the vault added to the sounds offered. */
 	customSounds: CustomSound[]
@@ -153,6 +173,10 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	typeWarnings: DEFAULT_TYPE_WARNINGS,
 	goalWarnings: [],
 	goalWarningSounds: [],
+	estimateWarnings: DEFAULT_ESTIMATE_WARNINGS,
+	taskEstimateWarnings: [],
+	taskEstimateSounds: [],
+	warnDayShort: true,
 	systemNotifications: true,
 	customSounds: [],
 	soundVolume: 1,
@@ -192,6 +216,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 		this.displayManagers(containerEl)
 		this.notes.display(containerEl)
 		this.displayGoalsSection(containerEl)
+		this.displayPlanSection(containerEl)
 		this.displayWarningsSection(containerEl)
 	}
 
@@ -254,7 +279,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName('Play sounds')
 			.setDesc(
-				'A sound when a goal is reached, when an "at most" goal goes over its limit, when a time goal comes close to either, and when all goals are reached. When off, nothing plays and your choices are kept.'
+				'A sound when a goal is reached, when an "at most" goal goes over its limit, when a time goal comes close to either, when all goals are reached, and for the warnings of your plan. When off, nothing plays and your choices are kept.'
 			)
 			.addToggle((toggle) =>
 				toggle.setValue(settings.playSounds).onChange(async (value) => {
@@ -271,7 +296,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 			new Setting(containerEl)
 				.setName('Show system notifications')
 				.setDesc(
-					"While Obsidian is in the background, goal warnings and goals reached or over their limit also show as your system's notifications, so you see them from another app."
+					"While Obsidian is in the background, goal and plan warnings and goals reached or over their limit also show as your system's notifications, so you see them from another app."
 				)
 				.addToggle((toggle) =>
 					toggle
@@ -335,17 +360,7 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 			new Setting(containerEl)
 				.setName(GOAL_SOUND_TYPE_NAMES[type])
 				.setClass('task-time-tracker-setting-indented')
-				.addButton((button) =>
-					button.setButtonText(this.typeSoundName(type)).onClick(async () => {
-						const choice = await pickTypeSound(this.plugin, type)
-						if (choice !== null) {
-							settings.typeSounds = { ...settings.typeSounds, [type]: choice }
-							await this.plugin.saveSettings()
-						}
-						// Removing a custom sound in the picker may have reset it.
-						button.setButtonText(this.typeSoundName(type))
-					})
-				)
+				.addButton((button) => this.typeSoundButton(button, type))
 		}
 
 		new Setting(containerEl)
@@ -395,6 +410,60 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 						})
 				)
 		}
+	}
+
+	/** Names the type's sound and opens its picker. */
+	private typeSoundButton(button: ButtonComponent, type: GoalSoundType) {
+		const { settings } = this.plugin
+		button.setButtonText(this.typeSoundName(type)).onClick(async () => {
+			const choice = await pickTypeSound(this.plugin, type)
+			if (choice !== null) {
+				settings.typeSounds = { ...settings.typeSounds, [type]: choice }
+				await this.plugin.saveSettings()
+			}
+			// Removing a custom sound in the picker may have reset it.
+			button.setButtonText(this.typeSoundName(type))
+		})
+	}
+
+	private displayPlanSection(containerEl: HTMLElement) {
+		const { settings } = this.plugin
+		new Setting(containerEl).setName('Plan').setHeading()
+
+		new Setting(containerEl)
+			.setName('Warn when the day gets too short')
+			.setDesc(
+				'A notice that stays, and a sound, once the time left in the day is less than what is left of your estimates.'
+			)
+			.addToggle((toggle) =>
+				toggle.setValue(settings.warnDayShort).onChange(async (value) => {
+					settings.warnDayShort = value
+					await this.plugin.saveSettings()
+					this.display()
+				})
+			)
+		if (settings.warnDayShort && settings.playSounds) {
+			new Setting(containerEl)
+				.setName(GOAL_SOUND_TYPE_NAMES['day-short'])
+				.setClass('task-time-tracker-setting-indented')
+				.addButton((button) => this.typeSoundButton(button, 'day-short'))
+		}
+
+		new Setting(containerEl)
+			.setName(ESTIMATE_WARNINGS_NAME)
+			.setDesc(
+				'While the clock of a task with an estimate runs, a notice and a sound before the estimate is used up. A task can have its own in its menu on the hourglass.'
+			)
+			.addButton((button) =>
+				button
+					.setButtonText(describeThresholds(settings.estimateWarnings))
+					.onClick(async () => {
+						if (await editEstimateWarnings(this.plugin))
+							button.setButtonText(
+								describeThresholds(settings.estimateWarnings)
+							)
+					})
+			)
 	}
 
 	private typeSoundName(type: GoalSoundType): string {

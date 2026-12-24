@@ -1,11 +1,13 @@
 import { moment, type TFile } from 'obsidian'
 import { formatLocalDate } from 'core/model/time'
+import { ownTaskSound } from 'core/goals/goalSounds'
 import { rewriteNote } from 'core/notes/noteRewrite'
 import {
 	ignoreSuggestions,
 	resetIgnored,
 	type IgnoredSuggestion,
 } from 'core/plan/ignored'
+import { ownTaskWarnings } from 'core/plan/estimateWarnings'
 import { offeredEstimate, typedEstimate } from 'core/plan/estimateField'
 import { writeEstimates, type EstimateEntry } from 'core/plan/planEdits'
 import {
@@ -16,6 +18,7 @@ import {
 import type { Suggestion } from 'core/plan/suggestions'
 import type { UsualTime } from 'core/plan/usual'
 import type { TaskChoice } from 'core/tracking/toggle'
+import { chooseOwnWarnings } from 'app/goals/GoalWarningsModal'
 import { promptText } from 'app/kit/TextPromptModal'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
 import { currentTarget, noteIo, targetIo, wrote } from 'app/vault/target'
@@ -40,6 +43,36 @@ export async function setEstimate(
 	if (!wrote(outcome)) return false
 	commitSilently(plugin, edit, describeEstimateSet(name, minutes))
 	return true
+}
+
+/** Choose a task's own estimate warnings and their sound. */
+export function chooseEstimateWarnings(
+	plugin: TaskTimeTracker,
+	name: string
+): Promise<boolean> {
+	const { settings } = plugin
+	return chooseOwnWarnings(plugin, {
+		title: `Estimate warnings of ${name}`,
+		desc: 'While its clock runs, before its estimate is used up. Kept for every day.',
+		base: 'estimate',
+		general: settings.estimateWarnings,
+		thresholds: ownTaskWarnings(settings.taskEstimateWarnings, name),
+		soundType: 'estimate-near',
+		sound: ownTaskSound(settings.taskEstimateSounds, name),
+		save: async (thresholds, sound) => {
+			const warnings = settings.taskEstimateWarnings.filter(
+				(entry) => entry.name !== name
+			)
+			settings.taskEstimateWarnings =
+				thresholds === null ? warnings : [...warnings, { name, thresholds }]
+			const sounds = settings.taskEstimateSounds.filter(
+				(entry) => entry.name !== name
+			)
+			settings.taskEstimateSounds =
+				sound === null ? sounds : [...sounds, { name, sound }]
+			await plugin.saveSettings()
+		},
+	})
 }
 
 /**
