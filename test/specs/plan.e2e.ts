@@ -688,6 +688,33 @@ describe('Plan tab', function () {
 		await expect(left).toHaveText(expect.stringMatching(/^(3h 00m|2h 5[89]m)/))
 	})
 
+	it('remembers the end of day set in the tab until the note has one', async function () {
+		const reset = browser.$('button[aria-label="Reset the end of day"]')
+		const left = browser.$('.plan-left')
+		await setEndOfDay(240)
+		await expect(reset).toBeDisplayed()
+
+		// The plugin starts again from its saved data, as with Obsidian.
+		await obsidianPage.disablePlugin('obsidian-task-time-tracker')
+		await obsidianPage.enablePlugin('obsidian-task-time-tracker')
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:open-plan-tab'
+		)
+		await expect(left).toHaveText(expect.stringMatching(/^(4h 00m|3h 59m)/))
+		await expect(reset).toBeDisplayed()
+
+		// An end of day written since is the day's own.
+		const content = await obsidianPage.read(today.path)
+		const end = isoDateTime(new Date(Date.now() + 2 * 3600000))
+		await obsidianPage.write(
+			today.path,
+			content.replace(/^day_end: .*$/m, `day_end: ${end}`)
+		)
+		await expect(left).toHaveText(expect.stringMatching(/^(2h 00m|1h 59m)/))
+		// The start and end of day, without the Reset.
+		await expect(browser.$('.plan-bounds')).toHaveChildren(1)
+	})
+
 	it('ends the day once its end of day has come, until it is moved', async function () {
 		await setEndOfDay(-10)
 		await expect(browser.$('.hourglass .day-ended')).toHaveText('Day ended')

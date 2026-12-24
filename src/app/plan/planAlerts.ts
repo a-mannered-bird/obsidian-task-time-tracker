@@ -21,6 +21,7 @@ import {
 	type EstimateCountdown,
 } from 'core/plan/estimateWarnings'
 import { ESTIMATE_STEP, snapEstimate } from 'core/plan/hourglass'
+import { plannedEndOf } from 'core/plan/plannedEnds'
 import { planTasks } from 'core/plan/planTasks'
 import type { PlanAlerts } from 'app/goals/goalAlerts'
 import {
@@ -30,7 +31,7 @@ import {
 } from 'app/kit/keptNotice'
 import type TaskTimeTracker from 'main'
 import { setEstimate } from './planActions'
-import { endOverrideOf, onEndOverride } from './planData'
+import { onPlannedEnd } from './planData'
 
 /** Days this device told to be too short (local storage, not synced). */
 const TOLD_DAYS_KEY = 'task-time-tracker-short-days'
@@ -53,6 +54,8 @@ export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
 	)
 	/** The tasks warned about, by note: their notices close by themselves. */
 	const warned = new Map<string, Set<string>>()
+	/** The end set in the tab for each note, as last seen. */
+	const seenEnds = new Map<string, number | null>()
 	/** The notes waiting for the others to be read. */
 	const waiting = new Set<string>()
 
@@ -130,27 +133,33 @@ export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
 			hideKeptNotice(id)
 			return []
 		}
-		const endOverride = endOverrideOf(log.date)
+		const endOf = (note: DailyLog) =>
+			plannedEndOf(plugin.settings.plannedDayEnds, note)
+		const endOverride = endOf(log)
 		if (!vaultTasks.isReady && needsHistory({ ...log, now, endOverride })) {
 			void checkDayOnceRead(log)
 			return []
 		}
-		const roomOf = ({ date, tasks, dayStart, dayEnd }: DailyLog) =>
+		const roomOf = (note: DailyLog) =>
 			dayRoom({
-				day: date,
+				day: note.date,
 				now,
-				tasks,
-				dayStart,
-				dayEnd,
+				tasks: note.tasks,
+				dayStart: note.dayStart,
+				dayEnd: note.dayEnd,
 				notes: vaultTasks.isReady ? vaultTasks.notes() : [],
-				endOverride,
+				endOverride: endOf(note),
 			})
+		// One set on another device comes with the synced settings.
+		const { path } = log.file
+		const endMoved = seenEnds.has(path) && seenEnds.get(path) !== endOverride
+		seenEnds.set(path, endOverride)
 		const room = roomOf(log)
 		const warns = days.observe(
 			formatLocalDate(log.date),
 			room,
 			before && roomOf(before),
-			quiet
+			quiet || endMoved
 		)
 		if (!isStillShort(room, isSameDay(log.date, now))) hideKeptNotice(id)
 		else if (warns)
@@ -178,7 +187,7 @@ export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
 
 	// The tab shows what the new end changes: known without a notice.
 	plugin.register(
-		onEndOverride((date) => {
+		onPlannedEnd((date) => {
 			void dailyLogs.loadByDate(date).then((log) => {
 				if (log) checkDay(log, new Date(), null, true)
 			})

@@ -2,32 +2,33 @@ import { formatLocalDate } from 'core/model/time'
 import type { DailyLog } from 'core/notes/dailyLogs'
 import { buildDayPlan, type DayPlan } from 'core/plan/dayPlan'
 import { ignoredOn } from 'core/plan/ignored'
+import { plannedEndOf, withPlannedEnd } from 'core/plan/plannedEnds'
 import { periodRules } from 'app/kit/periodNotes'
 import type TaskTimeTracker from 'main'
 
-/**
- * Ends of day set in the Plan tab, by note day (`YYYY-MM-DD`), in minutes
- * after its midnight. In memory only: never written, gone on reload.
- */
-const endOverrides = new Map<string, number>()
-
-const overrideListeners = new Set<(date: Date) => void>()
+const endListeners = new Set<(date: Date) => void>()
 
 /** Told when the tab sets or resets a day's end. Returns the unsubscribe. */
-export function onEndOverride(listener: (date: Date) => void): () => void {
-	overrideListeners.add(listener)
-	return () => overrideListeners.delete(listener)
+export function onPlannedEnd(listener: (date: Date) => void): () => void {
+	endListeners.add(listener)
+	return () => endListeners.delete(listener)
 }
 
-export function endOverrideOf(date: Date): number | null {
-	return endOverrides.get(formatLocalDate(date)) ?? null
-}
-
-export function setEndOverride(date: Date, minutes: number | null): void {
-	const key = formatLocalDate(date)
-	if (minutes === null) endOverrides.delete(key)
-	else endOverrides.set(key, minutes)
-	for (const listener of overrideListeners) listener(date)
+/** Set the end of the note's day in the tab, or take it back (null). */
+export async function setPlannedEnd(
+	plugin: TaskTimeTracker,
+	note: Pick<DailyLog, 'date' | 'dayEnd'>,
+	minutes: number | null
+): Promise<void> {
+	const { settings } = plugin
+	settings.plannedDayEnds = withPlannedEnd(
+		settings.plannedDayEnds,
+		note,
+		minutes,
+		new Date()
+	)
+	for (const listener of endListeners) listener(note.date)
+	await plugin.saveSettings()
 }
 
 /**
@@ -50,7 +51,8 @@ export function dayPlanOf(
 		dayEnd: log.dayEnd,
 		notes: plugin.vaultTasks.notes(),
 		rules: periodRules(settings),
-		endOverride: endOverrideOf(log.date),
+		// A day done is reviewed with the end it had, not the one expected.
+		endOverride: review ? null : plannedEndOf(settings.plannedDayEnds, log),
 		ignored: ignoredOn(
 			settings.ignoredPlanSuggestions,
 			formatLocalDate(log.date)

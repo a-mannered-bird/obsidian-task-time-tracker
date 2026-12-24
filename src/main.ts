@@ -91,6 +91,7 @@ import {
 	readTaskWarnings,
 } from 'core/plan/estimateWarnings'
 import { isIgnoredSuggestion } from 'core/plan/ignored'
+import { isPlannedEnd } from 'core/plan/plannedEnds'
 import { GONE_NOTICE } from 'core/tracking/trackingRun'
 import { showNotice } from 'app/kit/notice'
 import { closeSettings } from 'app/kit/settingsTabs'
@@ -319,6 +320,9 @@ export default class TaskTimeTracker extends Plugin {
 			data.ignoredPlanSuggestions
 		)
 			? data.ignoredPlanSuggestions.filter(isIgnoredSuggestion)
+			: []
+		this.settings.plannedDayEnds = Array.isArray(data.plannedDayEnds)
+			? data.plannedDayEnds.filter(isPlannedEnd)
 			: []
 		// The stats tab was dropped; a view last left on it opens the tracker.
 		if (!isDailyViewTab(this.settings.lastDailyViewTab))

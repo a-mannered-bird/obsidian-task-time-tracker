@@ -15,7 +15,7 @@ The tab is one big hourglass, filling the view.
 - **The dashed line is now.** It comes down the top half as the day goes: above it, the time already gone. Between the line and the sand is free time. Sand above the line does not fit in what is left of your day: it is hatched red, with how much is over.
 - **While a clock runs, its sand falls** through the neck. A running task without an estimate, or past it, has no layer above: its sand fills only the funnel over the neck, with its name. While no clock runs, the gray sand of untracked time falls instead.
 
-The top row shows the day's start and end. They come from your note when it has them, otherwise from your usual start and end on that weekday. Next to them is the time left. Change the end of day in its field to plan with another one today, in the tab only: your note's end of day is not changed. A time before the start is the next day's. The round arrow that then appears beside the field brings back the end you had.
+The top row shows the day's start and end. They come from your note when it has them, otherwise from your usual start and end on that weekday. Next to them is the time left. Change the end of day in its field to plan with another one today, in the tab only: your note's end of day is not changed. The tab remembers it, even after you restart Obsidian, until the day is over or you set the end of day in your note. A time before the start is the next day's. The round arrow that then appears beside the field brings back the end you had.
 
 The first time you open the tab, it may take a moment to read your notes: an hourglass fills up meanwhile, with tips to read.
 

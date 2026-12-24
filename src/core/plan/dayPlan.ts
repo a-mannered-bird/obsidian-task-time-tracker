@@ -33,7 +33,7 @@ export type DayPlanInput = {
 	/** The vault's daily notes; the note's own is left out. */
 	notes: PlanNote[]
 	rules: PeriodRules
-	/** An end of day set in the tab, minutes after the note's midnight. */
+	/** The end of day set in the tab (see plannedEndOf), minutes after the note's midnight. */
 	endOverride: number | null
 	/** Names of the suggestions ignored on the day. */
 	ignored: ReadonlySet<string>

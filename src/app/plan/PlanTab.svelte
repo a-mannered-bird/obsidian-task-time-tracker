@@ -50,7 +50,7 @@
 		resetIgnoredOn,
 		setEstimate,
 	} from './planActions'
-	import { dayPlanOf, setEndOverride } from './planData'
+	import { dayPlanOf, setPlannedEnd } from './planData'
 
 	type Props = {
 		plugin: TaskTimeTracker
@@ -70,8 +70,6 @@
 	let scanned = $state({ done: 0, total: 0 })
 	/** Bumped when any note changes: the plan reads the other notes. */
 	let notesVersion = $state(0)
-	/** Bumped when the end of day is set in the tab. */
-	let overrideVersion = $state(0)
 	let zoom = $state(1)
 	let sheet = $state<'warnings' | 'suggestions' | null>(null)
 	let bar = $state<HTMLElement | null>(null)
@@ -97,11 +95,12 @@
 	const taskColors = $derived(plugin.liveSettings.current.taskColors)
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
 	const ignored = $derived(plugin.liveSettings.current.ignoredPlanSuggestions)
+	const plannedEnds = $derived(plugin.liveSettings.current.plannedDayEnds)
 
 	const plan = $derived.by(() => {
 		void notesVersion
-		void overrideVersion
 		void ignored
+		void plannedEnds
 		if (!log || !indexReady) return null
 		return dayPlanOf(plugin, log, now, past)
 	})
@@ -289,10 +288,7 @@
 		const { start, end } = plan.capacity
 		const typed = typedEndOfDay(field.value, start.minutes)
 		if (typed === null) field.value = formatClockMinutes(end.minutes)
-		else if (typed !== end.minutes) {
-			setEndOverride(log.date, typed)
-			overrideVersion++
-		}
+		else if (typed !== end.minutes) void setPlannedEnd(plugin, log, typed)
 	}
 
 	/**
@@ -313,9 +309,7 @@
 	}
 
 	function resetEnd() {
-		if (!log) return
-		setEndOverride(log.date, null)
-		overrideVersion++
+		if (log) void setPlannedEnd(plugin, log, null)
 	}
 
 	function act(warning: PlanWarning) {

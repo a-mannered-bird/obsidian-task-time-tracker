@@ -53,7 +53,8 @@ export function usualBound(
  * - `note`: written in the note;
  * - `usual`: the weekday's median (see usualBound), or the default without
  *   history;
- * - `override`: set in the Plan tab for this day only, never written.
+ * - `override`: set in the Plan tab for this day only, never written in the
+ *   note (see plannedEnds).
  */
 export type DayBound = {
 	minutes: number
