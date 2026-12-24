@@ -2,6 +2,7 @@ import { formatGoalMinutes } from 'core/model/goals'
 import { formatHoursMinutes } from 'core/model/time'
 import type { DayPlan } from './dayPlan'
 import type { PlanTask } from './planTasks'
+import type { Partner, TaskSpent } from './spent'
 
 /** A slice of the top bulb: what is left of a task's estimate. */
 export type TopSlice = {
@@ -25,7 +26,28 @@ export type BottomSlice = {
 	amount: string
 	/** The task takes no more time: ticked, or its day over. */
 	settled: boolean
+	/**
+	 * How much of its width is lit, from 0 to 1: up to ESTIMATE_LINE when the
+	 * time spent is the estimate. Null without an estimate, nothing to measure.
+	 */
+	lit: number | null
+	/** Null when no other task ran at the same time. */
+	shared: SharedTime | null
 }
+
+/** What a slice says of the tasks run alongside its own. */
+export type SharedTime = {
+	/** The time its height stands for, beside the time spent: `drawn as 1h 30m`. */
+	drawn: string
+	/** The rest is for its tooltip: `Ran with 10 other tasks`. */
+	title: string
+	why: string
+	/** `Cooking 30m`, the most minutes first. */
+	partners: string[]
+}
+
+/** Where the line of every estimate stands, as a part of the width. */
+export const ESTIMATE_LINE = 0.6
 
 /** What untracked time is called, in the pile and as it flows. */
 const UNTRACKED = 'Untracked'
@@ -62,14 +84,14 @@ export function hourglassLayout(plan: DayPlan): HourglassLayout {
 		.filter((task) => task.remaining > 0)
 		.sort((a, b) => Number(b === running) - Number(a === running))
 		.map((task) => topSlice(task, task.estimate ?? 0))
-	const rooms = new Map(plan.spent.tasks.map(({ name, room }) => [name, room]))
+	const spent = new Map(plan.spent.tasks.map((task) => [task.name, task]))
 	const bottom = plan.tasks
-		.filter((task) => rooms.has(task.name))
 		.reverse()
 		.sort((a, b) => Number(a === running) - Number(b === running))
-		.map((task) =>
-			bottomSlice(task, rooms.get(task.name) ?? 0, plan.ended || task.done)
-		)
+		.flatMap((task) => {
+			const room = spent.get(task.name)
+			return room ? bottomSlice(task, room, plan.ended || task.done) : []
+		})
 	const flow = flowOf(plan, running, top)
 	if (plan.spent.untracked > 0) {
 		const untracked: BottomSlice = {
@@ -78,6 +100,8 @@ export function hourglassLayout(plan: DayPlan): HourglassLayout {
 			label: UNTRACKED,
 			amount: formatHoursMinutes(plan.spent.untracked),
 			settled: true,
+			lit: null,
+			shared: null,
 		}
 		if (flow?.task === null) bottom.push(untracked)
 		else bottom.unshift(untracked)
@@ -110,15 +134,50 @@ function topSlice(task: PlanTask, estimate: number): TopSlice {
 
 function bottomSlice(
 	task: PlanTask,
-	minutes: number,
+	{ room, partners }: TaskSpent,
 	settled: boolean
 ): BottomSlice {
 	return {
-		task,
-		minutes,
+		minutes: room,
 		label: task.name,
-		amount: describeSpent(task, settled),
 		settled,
+		shared: describeShared(room, partners),
+		...againstEstimate(task, settled),
+	}
+}
+
+/** What a slice of the bottom bulb owes to the task's estimate. */
+function againstEstimate(
+	task: PlanTask,
+	settled: boolean
+): Pick<BottomSlice, 'task' | 'amount' | 'lit'> {
+	return {
+		task,
+		amount: describeSpent(task, settled),
+		lit: litPart(task),
+	}
+}
+
+function litPart({
+	spent,
+	estimate,
+}: Pick<PlanTask, 'spent' | 'estimate'>): number | null {
+	return estimate ? Math.min(1, (spent / estimate) * ESTIMATE_LINE) : null
+}
+
+function describeShared(
+	room: number,
+	partners: readonly Partner[]
+): SharedTime | null {
+	const count = partners.length
+	if (count === 0) return null
+	return {
+		drawn: `drawn as ${formatHoursMinutes(Math.round(room))}`,
+		title: `Ran with ${count} other ${count === 1 ? 'task' : 'tasks'}`,
+		why: 'Time shared with other tasks is split between them',
+		partners: partners.map(
+			({ name, minutes }) => `${name} ${formatHoursMinutes(minutes)}`
+		),
 	}
 }
 
@@ -152,7 +211,10 @@ export function withEstimate(
 		),
 		bottom: layout.bottom.map((slice) =>
 			slice.task?.name === name
-				? bottomSlice({ ...slice.task, estimate }, slice.minutes, slice.settled)
+				? {
+						...slice,
+						...againstEstimate({ ...slice.task, estimate }, slice.settled),
+					}
 				: slice
 		),
 	}

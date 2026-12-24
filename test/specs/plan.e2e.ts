@@ -537,6 +537,37 @@ describe('Plan tab', function () {
 		await expect(amount('−25%')).toHaveText('1h 30m of 2h (−25%)')
 	})
 
+	it('tells which tasks ran alongside one, and marks the estimates', async function () {
+		await obsidianPage.write(
+			today.path,
+			[
+				...head(),
+				'- [x] Podcast',
+				'      estimate: 2h',
+				`      clock: ${ago(240)} - ${ago(120)}`,
+				'- [x] Write report',
+				`      clock: ${ago(240)} - ${ago(150)}`,
+				'- [x] Read papers',
+				`      clock: ${ago(150)} - ${ago(120)}`,
+			].join('\n')
+		)
+		const shared = browser.$('.hourglass').$('[aria-label="drawn as 1h 00m"]')
+		await expect(shared).toHaveText('drawn as 1h 00m')
+		await shared.moveTo()
+		// All of its two hours were shared with one task: half are its height.
+		await expect(browser.$('.tooltip')).toHaveText(
+			[
+				'Ran with 2 other tasks',
+				'Time shared with other tasks is split between them',
+				'Write report 1h 30m',
+				'Read papers 30m',
+			].join('\n')
+		)
+		await expect(
+			browser.$('.hourglass').$('[aria-label="Estimate"]')
+		).toBeDisplayed()
+	})
+
 	it('shows the icon of a task’s tag beside its name', async function () {
 		await browser.executeObsidian(({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker

@@ -3,6 +3,7 @@ import { defaultAggregationRuleOf } from 'core/model/goals'
 import { parseTasks } from 'core/model/parser'
 import { buildDayPlan } from './dayPlan'
 import {
+	ESTIMATE_LINE,
 	bulbHeight,
 	describeSpent,
 	estimateForRemaining,
@@ -107,6 +108,31 @@ describe('hourglassLayout', () => {
 		})
 	})
 
+	it('tells which tasks ran alongside, and the height it leaves', () => {
+		expect(layout.bottom[1]!.shared).toMatchObject({
+			drawn: 'drawn as 23m',
+			title: 'Ran with 1 other task',
+			partners: ['Walk dog 15m'],
+		})
+		expect(layout.bottom[3]!.shared).toBeNull()
+	})
+
+	it('lights the sand up to the estimate line, past it when over', () => {
+		const litOf = (estimate: string | null) =>
+			hourglassLayout(
+				planOf([
+					'- [ ] Email',
+					...(estimate ? [`      estimate: ${estimate}`] : []),
+					'      clock: 10:00 - 11:00',
+				])
+			).bottom.find(({ task }) => task)?.lit
+		expect(litOf('1h')).toBeCloseTo(ESTIMATE_LINE)
+		expect(litOf('2h')).toBeCloseTo(ESTIMATE_LINE / 2)
+		expect(litOf('45m')).toBeCloseTo((ESTIMATE_LINE * 4) / 3)
+		expect(litOf('10m')).toBe(1)
+		expect(litOf(null)).toBeNull()
+	})
+
 	it('follows an estimate being changed, before it is written', () => {
 		const changed = withEstimate(layout, 'Podcast', 75)
 		expect(changed.top[2]).toMatchObject({
@@ -116,6 +142,8 @@ describe('hourglassLayout', () => {
 		})
 		expect(changed.top[1]).toEqual(layout.top[1])
 		expect(changed.bottom[1]!.amount).toBe('30m of 1h15m')
+		expect(changed.bottom[1]!.lit).toBeCloseTo(ESTIMATE_LINE * 0.4)
+		expect(changed.bottom[1]!.shared).toEqual(layout.bottom[1]!.shared)
 	})
 
 	it('gives back the estimate leaving a slice its minutes', () => {

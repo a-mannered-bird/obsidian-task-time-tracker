@@ -2,11 +2,16 @@ import type { Task } from 'core/model/types/tasks'
 import { clockToInterval } from 'core/model/intervals'
 import { toEpochMinute } from 'core/model/time'
 
+/** Another task that ran at the same time, and for how long. */
+export type Partner = { name: string; minutes: number }
+
 /** The room a task takes in the span. */
 export type TaskSpent = {
 	name: string
 	/** Its part of the span: a minute shared with other tasks is split evenly. */
 	room: number
+	/** The tasks it shared minutes with, the most minutes first. */
+	partners: Partner[]
 }
 
 export type DaySpent = {
@@ -47,7 +52,8 @@ export function daySpent(
 	boundaries.sort((a, b) => a.at - b.at)
 
 	const running = new Map<string, number>()
-	const byTask = new Map<string, TaskSpent>()
+	const rooms = new Map<string, number>()
+	const shared = new Map<string, Map<string, number>>()
 	let covered = 0
 	for (let i = 0; i < boundaries.length; i++) {
 		const boundary = boundaries[i]!
@@ -59,14 +65,25 @@ export function daySpent(
 		const minutes = next.at - boundary.at
 		covered += minutes
 		for (const name of running.keys()) {
-			const spent = byTask.get(name) ?? { name, room: 0 }
-			spent.room += minutes / running.size
-			byTask.set(name, spent)
+			rooms.set(name, (rooms.get(name) ?? 0) + minutes / running.size)
+			const partners = shared.get(name) ?? new Map<string, number>()
+			shared.set(name, partners)
+			for (const partner of running.keys()) {
+				if (partner === name) continue
+				partners.set(partner, (partners.get(partner) ?? 0) + minutes)
+			}
 		}
 	}
 	const names = new Set(tasks.map((task) => task.name))
 	return {
-		tasks: [...names].flatMap((name) => byTask.get(name) ?? []),
+		tasks: [...names].flatMap((name) => {
+			const room = rooms.get(name)
+			if (room === undefined) return []
+			const partners = [...(shared.get(name) ?? [])]
+				.map(([partner, minutes]) => ({ name: partner, minutes }))
+				.sort((a, b) => b.minutes - a.minutes)
+			return { name, room, partners }
+		}),
 		covered,
 		untracked: Math.max(0, upper - lower - covered),
 	}

@@ -3,12 +3,14 @@
 	import type { PlanFit } from 'core/plan/planTasks'
 	import {
 		CAP_HEIGHT as CAP,
+		ESTIMATE_LINE,
 		ESTIMATE_STEP,
 		NECK_HEIGHT as NECK,
 		SLICE_LINE_HEIGHT,
 		sliceContent,
 		type BottomSlice,
 		type HourglassLayout,
+		type SharedTime,
 		type TopSlice,
 	} from 'core/plan/hourglass'
 	import { stepTypedEstimate } from 'core/plan/estimateField'
@@ -17,6 +19,7 @@
 	import { LONG_PRESS_MS, SCROLL_SLOP_PX } from 'app/kit/longPress'
 	import { selectOnFocus } from 'app/kit/selectOnFocus'
 	import { arrowStep } from 'app/kit/stepper'
+	import { instantTooltip, type TooltipHint } from 'app/kit/tooltip'
 	import { pulse } from './pulse'
 
 	type Props = {
@@ -156,9 +159,33 @@
 			`C${W * 0.62},0 ${W * 0.72},${H * 0.75} ${W},${H}`,
 			`V${H + h} H0 Z`,
 		].join(' ')
-		return { y: (slice?.y ?? Math.round(pileTop)) - H, h: H + h, path }
+		return {
+			y: (slice?.y ?? Math.round(pileTop)) - H,
+			h: H + h,
+			path,
+			lit: slice?.lit ?? null,
+		}
 	})
 	const pile = $derived(bottomSlices.filter((slice) => !lump || !flows(slice)))
+	const ESTIMATE_LABEL_HEIGHT = 15
+	/**
+	 * The line of every estimate, from over the pile down to the lowest task
+	 * with one. Null when none has.
+	 */
+	const estimateLine = $derived.by(() => {
+		const lowest = bottomSlices.find((slice) => slice.lit !== null)
+		const highest = bottomSlices.at(-1)
+		if (!lowest || !highest) return null
+		const top = lump?.y ?? highest.y
+		return { top, height: lowest.y + lowest.h - top }
+	})
+	const estimateHint: TooltipHint = () => [
+		'The line is each task’s estimate.',
+		'Bright sand is the time spent: short of the line under it, past the line over it.',
+	]
+	const sharedHint =
+		({ title, why, partners }: SharedTime): TooltipHint =>
+		() => [title, { aside: why }, ...partners]
 	/** How far the grains fall, and how much longer a tall glass makes it. */
 	const fall = $derived(Math.max(0, pileTop - bulb - NECK - 2))
 	const slower = $derived(Math.max(1, Math.sqrt(fall / 150)))
@@ -326,7 +353,8 @@
 	covered: boolean,
 	ruled = false,
 	leftOver = false,
-	pulseCount = 0
+	pulseCount = 0,
+	lit: number | null = null
 )}
 	<div
 		class="slice"
@@ -336,7 +364,25 @@
 		style:height="{covered ? h + 1 : h}px"
 		style:background={color}
 		use:pulse={pulseCount}
-	></div>
+	>
+		{@render dim(lit)}
+	</div>
+{/snippet}
+
+{#snippet dim(lit: number | null)}
+	{#if lit !== null && lit < 1}
+		<div class="dim" style:left="{lit * 100}%"></div>
+	{/if}
+{/snippet}
+
+{#snippet drawnAs(shared: SharedTime | null)}
+	{#if shared}
+		<span
+			class="drawn task-time-tracker-has-tooltip"
+			aria-label={shared.drawn}
+			use:instantTooltip={sharedHint(shared)}>{shared.drawn}</span
+		>
+	{/if}
 {/snippet}
 
 {#snippet title(label: string, task: string | null)}
@@ -400,7 +446,10 @@
 				slice.h,
 				sandColor(slice.task?.name ?? null),
 				lump !== null || index < pile.length - 1,
-				index > 0
+				index > 0,
+				false,
+				0,
+				slice.lit
 			)}
 		{/each}
 		{#if flowColor && lump}
@@ -410,7 +459,9 @@
 				style:height="{lump.h}px"
 				style:background={flowColor}
 				style:clip-path="path('{lump.path}')"
-			></div>
+			>
+				{@render dim(lump.lit)}
+			</div>
 			<div
 				class="stream"
 				style:left="{glassWidth / 2}px"
@@ -430,6 +481,21 @@
 					></span>
 				{/each}
 			</div>
+		{/if}
+		{#if estimateLine}
+			<div
+				class="estimate-line"
+				style:left="{ESTIMATE_LINE * 100}%"
+				style:top="{estimateLine.top}px"
+				style:height="{estimateLine.height}px"
+			></div>
+			<span
+				class="estimate-mark task-time-tracker-has-tooltip"
+				style:left="{ESTIMATE_LINE * 100}%"
+				style:top="{estimateLine.top - ESTIMATE_LABEL_HEIGHT}px"
+				style:line-height="{ESTIMATE_LABEL_HEIGHT}px"
+				use:instantTooltip={estimateHint}>Estimate</span
+			>
 		{/if}
 		<div
 			class="shine"
@@ -574,16 +640,25 @@
 				style:height="{slice.h}px"
 			>
 				{#if content.kind === 'full'}
-					<div class="content" style:--name-lines={content.nameLines}>
+					<!-- With room for it, one line less of name lets the time wrap. -->
+					{@const wraps = slice.shared !== null && content.nameLines > 1}
+					<div
+						class="content"
+						style:--name-lines={content.nameLines - Number(wraps)}
+					>
 						<div class="text">
 							<div class="name">
 								{@render title(slice.label, slice.task?.name ?? null)}
 							</div>
-							<div class="amount">{slice.amount}</div>
+							<div class="time" class:wraps>
+								<span class="amount">{slice.amount}</span>
+								{@render drawnAs(slice.shared)}
+							</div>
 						</div>
 					</div>
 				{:else if content.kind === 'small'}
 					{@render line(slice.label, slice.task?.name ?? null, slice.amount)}
+					{@render drawnAs(slice.shared)}
 				{/if}
 			</div>
 		{/each}
@@ -760,6 +835,65 @@
 			transparent 70%,
 			rgba(0, 0, 0, 0.25)
 		);
+	}
+
+	/* The part of the sand past the time spent, towards the estimate. */
+	.dim {
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		background: rgba(8, 8, 16, 0.45);
+	}
+
+	/* Its dark edge keeps it in sight on light sand. */
+	.estimate-line {
+		position: absolute;
+		width: 0;
+		margin-left: -1px;
+		border-left: 1.5px dashed rgba(255, 255, 255, 0.85);
+		filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6));
+		pointer-events: none;
+		z-index: 2;
+	}
+
+	.estimate-mark {
+		position: absolute;
+		color: var(--text-muted);
+		font-size: var(--font-ui-smaller);
+		z-index: 3;
+	}
+
+	.time {
+		display: flex;
+		column-gap: 6px;
+	}
+
+	.time.wraps {
+		flex-wrap: wrap;
+	}
+
+	/* The first to give way in a narrow sidebar: the amount says more. */
+	.drawn {
+		flex-shrink: 100000;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		text-decoration-color: currentColor;
+		/* Room for the underline, which the clipping would cut. */
+		padding-bottom: 3px;
+		margin-bottom: -3px;
+	}
+
+	/* Not a gap, which would take its room from the amount even with no
+	   width left for this text. */
+	.line + .drawn {
+		text-indent: 6px;
+	}
+
+	.time .amount {
+		flex: none;
 	}
 
 	.stream {
