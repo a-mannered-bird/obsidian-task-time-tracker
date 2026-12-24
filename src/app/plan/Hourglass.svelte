@@ -97,7 +97,7 @@
 		const T = NECK
 		const n = NECK_HALF
 		const G = height
-		const r = 36
+		const r = 10
 		const mid = W / 2
 		return [
 			`M0,${r} Q0,0 ${r},0 H${W - r} Q${W},0 ${W},${r} V${H}`,
@@ -360,6 +360,7 @@
 	style:height="{height + 2 * CAP}px"
 >
 	<div class="cap" style:top="0"></div>
+	<div class="collar" style:top="{CAP + bulb + NECK}px"></div>
 	<div class="post left" style:top="{CAP}px" style:height="{height}px"></div>
 	<div class="post right" style:top="{CAP}px" style:height="{height}px"></div>
 	<div
@@ -430,7 +431,6 @@
 				{/each}
 			</div>
 		{/if}
-		<div class="grain-texture"></div>
 		<div
 			class="shine"
 			style:top="22px"
@@ -599,13 +599,24 @@
 	>
 		<path d={glassPath} />
 	</svg>
-	<div class="cap" style:top="{CAP + height}px"></div>
+	<div class="cap bottom" style:top="{CAP + height}px"></div>
 </div>
 
 <style>
+	/* Obsidian: black slabs in both themes, only their edges change. */
 	.hourglass {
+		--obsidian-violet: #7f77dd;
+		--obsidian-pale: #cecbf6;
+		--obsidian-edge: #7f77dd;
+		--obsidian-glass-edge: #8f87e6;
+		--obsidian-slab: linear-gradient(180deg, #2c2a3a, #08080c);
 		position: relative;
 		margin: 0 auto;
+	}
+
+	:global(.theme-light) .hourglass {
+		--obsidian-edge: #3c3489;
+		--obsidian-glass-edge: #534ab7;
 	}
 
 	.cap {
@@ -613,31 +624,76 @@
 		left: 0;
 		right: 0;
 		height: 16px;
-		border-radius: 8px;
-		background: linear-gradient(180deg, #9a7653, #6b4f37 55%, #4f3a28);
-		box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+		box-sizing: border-box;
+		overflow: hidden;
+		border: 1px solid var(--obsidian-edge);
+		border-radius: 4px;
+		background: var(--obsidian-slab);
+		box-shadow: inset 0 1px 0 var(--obsidian-pale);
 		z-index: 5;
 	}
 
-	/* The wood loses its warmth: the glass is at rest. */
-	.ended .cap,
-	.ended .post {
+	.cap.bottom {
+		transform: scaleY(-1);
+	}
+
+	/* The light the polished slab reflects: a wide band and a thin one. */
+	.cap::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 20px;
+		width: 52px;
+		transform: skewX(-38deg);
+		background: linear-gradient(
+			90deg,
+			var(--obsidian-violet) 0 38px,
+			transparent 38px 44px,
+			var(--obsidian-pale) 44px
+		);
+		opacity: 0.42;
+	}
+
+	.collar {
+		position: absolute;
+		left: 50%;
+		width: 18px;
+		height: 6px;
+		box-sizing: border-box;
+		transform: translate(-50%, -50%);
+		border: 1px solid var(--obsidian-edge);
+		border-radius: 3px;
+		background: #17142e;
+		z-index: 5;
+	}
+
+	/* The obsidian loses its violet: the glass is at rest. */
+	.ended :is(.cap, .post, .collar) {
 		filter: grayscale(0.85);
 	}
 
 	.post {
 		position: absolute;
-		width: 7px;
-		border-radius: 4px;
-		background: linear-gradient(90deg, #4f3a28, #8a6a4c 45%, #4f3a28);
+		width: 5px;
+		box-sizing: border-box;
+		border: solid var(--obsidian-edge);
+		border-width: 0 1px;
+		background: linear-gradient(
+			90deg,
+			#0b0a12,
+			#6a62c4 33%,
+			#14122a 66%,
+			#08080c
+		);
 	}
 
 	.post.left {
-		left: 10px;
+		left: 9px;
 	}
 
 	.post.right {
-		right: 10px;
+		right: 9px;
 	}
 
 	.glass {
@@ -650,7 +706,7 @@
 				transparent 65%,
 				rgba(255, 255, 255, 0.04)
 			),
-			var(--background-secondary);
+			color-mix(in srgb, var(--obsidian-violet) 6%, var(--background-secondary));
 	}
 
 	.outline {
@@ -662,7 +718,7 @@
 
 	.outline path {
 		fill: none;
-		stroke: var(--background-modifier-border-focus);
+		stroke: var(--obsidian-glass-edge);
 		stroke-width: 1.5;
 	}
 
@@ -737,17 +793,6 @@
 		.grain {
 			animation: none;
 		}
-	}
-
-	/* A small tile repeated: a filter over the whole glass would be computed
-	   for all of its height, thousands of pixels once zoomed in. */
-	.grain-texture {
-		position: absolute;
-		inset: 0;
-		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E");
-		mix-blend-mode: soft-light;
-		opacity: 0.55;
-		pointer-events: none;
 	}
 
 	.shine {
