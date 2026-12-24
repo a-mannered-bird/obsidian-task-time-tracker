@@ -19,6 +19,15 @@ export const DAILY_VIEW_TABS: readonly {
 		},
 	},
 	{
+		id: 'timeline',
+		label: 'Timeline',
+		command: {
+			id: 'open-timeline-tab',
+			name: 'Open timeline tab',
+			icon: 'calendar-range',
+		},
+	},
+	{
 		id: 'goals',
 		label: 'Goals',
 		command: { id: 'open-goals-tab', name: 'Open goals tab', icon: 'target' },
@@ -27,15 +36,6 @@ export const DAILY_VIEW_TABS: readonly {
 		id: 'plan',
 		label: 'Plan',
 		command: { id: 'open-plan-tab', name: 'Open plan tab', icon: 'hourglass' },
-	},
-	{
-		id: 'timeline',
-		label: 'Timeline',
-		command: {
-			id: 'open-timeline-tab',
-			name: 'Open timeline tab',
-			icon: 'calendar-range',
-		},
 	},
 ]
 

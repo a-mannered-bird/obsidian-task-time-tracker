@@ -8,6 +8,7 @@ import {
 describe('typedEstimate', () => {
 	it('reads a time, bare minutes, or a change to the current one', () => {
 		expect(typedEstimate('1h30m', 60)).toEqual({ minutes: 90 })
+		expect(typedEstimate('1h30', 60)).toEqual({ minutes: 90 })
 		expect(typedEstimate('90', 60)).toEqual({ minutes: 90 })
 		expect(typedEstimate('+15m', 60)).toEqual({ minutes: 75 })
 	})
@@ -17,6 +18,11 @@ describe('typedEstimate', () => {
 		expect(typedEstimate('soon', 60)).toHaveProperty('error')
 		expect(typedEstimate('', 60)).toHaveProperty('error')
 		expect(typedEstimate('0m', 60)).toHaveProperty('error')
+	})
+
+	it('never offers a limit as a valid estimate', () => {
+		const typed = typedEstimate('soon', 60)
+		expect('error' in typed && typed.error).not.toContain('<')
 	})
 })
 

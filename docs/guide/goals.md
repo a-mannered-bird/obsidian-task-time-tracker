@@ -17,7 +17,7 @@ A target starting with `<` is a maximum; anything else is a minimum. An "at leas
 
 ## The Goals tab
 
-The Goals tab of the daily view shows one card per goal of the day, grouped by task. Each card has a ring filling up in the goal's color, its result and target as fields you can type in, and − / + buttons to step the result. Typing `+2` or `-1` adds to or takes from the value already there. A goal that is done closes its ring and gets a green tint and a badge.
+The Goals tab of the daily view shows one card per goal of the day, grouped by task. Each card has a ring filling up in the goal's color, its result and target as fields you can type in, and − / + buttons to step the result. Typing `+2` or `-1` adds to or takes from the value already there. A time goal's target takes `45m`, `1h30m` or just `1h30`. A goal that is done closes its ring and gets a green tint and a badge.
 
 A blue tint means a goal is under way, neither met nor missed yet:
 

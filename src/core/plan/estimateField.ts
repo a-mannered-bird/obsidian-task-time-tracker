@@ -8,6 +8,9 @@ import {
 import { NEW_TASK_ESTIMATE } from './estimates'
 import type { UsualTime } from './usual'
 
+/** Without the `<` a goal's own message offers: an estimate has no limit. */
+const ESTIMATE_PROBLEM = 'Type a time, like 1h30m or 45m'
+
 /** An estimate as the goals' field helpers take it: a minimum of the day. */
 function asGoal(minutes: number): TimeGoal {
 	return { kind: 'time', minutes, atMost: false, period: 'day' }
@@ -15,13 +18,14 @@ function asGoal(minutes: number): TimeGoal {
 
 /**
  * The estimate typed in a field showing `current`, read like a time goal's
- * target: `1h30m`, `90` (minutes), or `+15m` and `-15m` from the current one.
+ * target: `1h30m`, `1h30`, `90` (minutes), or `+15m` and `-15m` from the
+ * current one.
  */
 export function typedEstimate(
 	text: string,
 	current: number
 ): { minutes: number } | { error: string } {
-	const edit = parseTypedTimeTargetEdit(text)
+	const edit = parseTypedTimeTargetEdit(text, ESTIMATE_PROBLEM)
 	if ('error' in edit) return edit
 	const { minutes, atMost } = timeTargetAfter(asGoal(current), edit)
 	return atMost

@@ -265,6 +265,19 @@ describe('typed values', () => {
 		expect(parseTypedTimeTarget('0m')).toHaveProperty('error')
 	})
 
+	it('reads minutes typed without their m after the hours', () => {
+		expect(parseTypedTimeTarget('1h30')).toEqual({ minutes: 90, atMost: false })
+		expect(parseTypedTimeTarget('1H 05')).toEqual({
+			minutes: 65,
+			atMost: false,
+		})
+		expect(parseTypedTimeTarget('<1h30')).toEqual({ minutes: 90, atMost: true })
+		expect(parseTypedTimeTargetEdit('+1h30')).toMatchObject({
+			change: { add: 90 },
+		})
+		expect(parseTypedTimeTarget('h30')).toHaveProperty('error')
+	})
+
 	it("reads a new metric's unit alone, or nothing, as no target", () => {
 		expect(parseTypedTargetUnit('km')).toEqual({
 			target: null,

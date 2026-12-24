@@ -343,24 +343,35 @@ export function parseTypedTargetEdit(text: string): TypedTargetEdit {
 	return { change, atMost }
 }
 
+const TIME_TARGET_PROBLEM = 'Type a time, like 1h30m, 45m or <30m'
+
+/** `1h30`, short for `1h30m`. */
+const MINUTES_WITHOUT_UNIT = /h\s*\d+$/i
+
 /**
- * A typed time target: a duration (`1h30m`, `<30m`), or a bare number
- * of minutes as every time prompt takes it.
+ * A typed time target: a duration (`1h30m`, `1h30`, `<30m`), or a bare
+ * number of minutes as every time prompt takes it. `problem` is what an
+ * unreadable one says.
  */
 export type TypedTimeTarget =
 	| { minutes: number; atMost: boolean }
 	| { error: string }
 
-export function parseTypedTimeTarget(text: string): TypedTimeTarget {
+export function parseTypedTimeTarget(
+	text: string,
+	problem = TIME_TARGET_PROBLEM
+): TypedTimeTarget {
 	const trimmed = text.trim()
-	const duration = parseGoalDuration(trimmed)
+	const duration = parseGoalDuration(
+		MINUTES_WITHOUT_UNIT.test(trimmed) ? `${trimmed}m` : trimmed
+	)
 	if (duration && duration.minutes > 0) return duration
 	const atMost = trimmed.startsWith('<')
 	const minutes = parseTypedNumber(atMost ? trimmed.slice(1) : trimmed)
 	if ('value' in minutes && minutes.value) {
 		return { minutes: Math.round(minutes.value), atMost }
 	}
-	return { error: 'Type a time, like 1h30m, 45m or <30m' }
+	return { error: problem }
 }
 
 /**
@@ -373,12 +384,15 @@ export type TypedTimeTargetEdit =
 	| { change: TypedChange; atMost: boolean | null }
 	| { error: string }
 
-export function parseTypedTimeTargetEdit(text: string): TypedTimeTargetEdit {
+export function parseTypedTimeTargetEdit(
+	text: string,
+	problem = TIME_TARGET_PROBLEM
+): TypedTimeTargetEdit {
 	const trimmed = text.trim()
 	const atMost = trimmed.startsWith('<')
 	const relative = RELATIVE.exec(atMost ? trimmed.slice(1).trim() : trimmed)
 	if (!relative) {
-		const time = parseTypedTimeTarget(trimmed)
+		const time = parseTypedTimeTarget(trimmed, problem)
 		if ('error' in time) return time
 		return { change: { set: time.minutes }, atMost: time.atMost }
 	}
