@@ -594,6 +594,50 @@ describe('Plan tab', function () {
 		])
 	})
 
+	it('estimates a task from the command, adding it when the note lacks it', async function () {
+		// The same weekday last week: 20 minutes on a task today's note lacks.
+		await obsidianPage.write(
+			dayNote(-7).path,
+			['- [ ] Water plants #home', '      clock: 09:00 - 09:20'].join('\n')
+		)
+		const estimate = async (query: string, name: string, offered: string) => {
+			await browser.executeObsidianCommand(
+				'obsidian-task-time-tracker:estimate-task'
+			)
+			const picker = browser.$('.prompt')
+			await expect(picker).toBeDisplayed()
+			await browser.keys([...query])
+			await expect(picker.$('.suggestion-item.is-selected')).toHaveText(
+				expect.stringContaining(name)
+			)
+			await browser.keys('Enter')
+			await expect(browser.$('.modal-title')).toHaveText(`Plan ${name}`)
+			await expect(browser.$('.modal input[type="text"]')).toHaveValue(offered)
+		}
+
+		// The estimate it has, selected: typing replaces it.
+		await estimate('papers', 'Read papers', '2h')
+		await browser.keys([...'1h30', 'Enter'])
+		const changed = [
+			'- [ ] Write report',
+			'      goal: 3h',
+			'      estimate: 2h30m',
+			'- [ ] Read papers',
+			'      estimate: 1h30m',
+			'- [ ] Groceries',
+		]
+		await waitForLines(changed)
+
+		// Its usual time on the weekday, for a task of another note.
+		await estimate('water', 'Water plants', '20m')
+		await browser.keys('Enter')
+		await waitForLines([
+			...changed,
+			'- [ ] Water plants #home',
+			'      estimate: 20m',
+		])
+	})
+
 	it('accepts every suggestion at once, in order, as one change', async function () {
 		// The fixture's notes would count as history on their weekdays, and
 		// suggest tasks of their own.

@@ -82,6 +82,7 @@ An earlier day is always over. Today is once its end of day has come, the one in
 
 ## Commands
 
-| Command       | What it does                             |
-| ------------- | ---------------------------------------- |
-| Open plan tab | Open the daily view on its **Plan** tab. |
+| Command         | What it does                                                                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open plan tab   | Open the daily view on its **Plan** tab.                                                                                                                 |
+| Estimate a task | Pick any task, or create one, and set its estimate, filled in as in [Planning a task](#planning-a-task). The task is added to the note if it is missing. |

@@ -62,6 +62,7 @@ import { registerSystemNotices } from 'app/kit/systemNotice'
 import { IssueWatch } from 'app/manage/issueWatch'
 import { GoalCelebration } from 'app/goals/celebration'
 import { hideKeptNotices } from 'app/kit/keptNotice'
+import { registerEstimateCommand } from 'app/plan/planActions'
 import { createPlanAlerts } from 'app/plan/planAlerts'
 import { SoundPlayer } from 'app/goals/goalSounds'
 import {
@@ -244,6 +245,7 @@ export default class TaskTimeTracker extends Plugin {
 
 		registerTrackingCommands(this)
 		registerPlanCommand(this)
+		registerEstimateCommand(this)
 		registerNoteFieldCommands(this)
 		registerFrontmatterTimeCommands(this)
 		registerCompleteJournalCommand(this)

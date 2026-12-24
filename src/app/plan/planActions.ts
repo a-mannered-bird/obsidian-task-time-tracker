@@ -2,6 +2,9 @@ import { moment, type TFile } from 'obsidian'
 import { formatLocalDate } from 'core/model/time'
 import { ownTaskSound } from 'core/goals/goalSounds'
 import { rewriteNote } from 'core/notes/noteRewrite'
+import { ESTIMATE_ICON } from 'core/model/estimate'
+import { TaskNote } from 'core/model/note'
+import { sameWeekdayBefore } from 'core/plan/capacity'
 import {
 	ignoreSuggestions,
 	resetIgnored,
@@ -15,13 +18,22 @@ import {
 	describeSuggestionsAdded,
 	describeUsualSpread,
 } from 'core/plan/planText'
+import type { DailyTarget } from 'core/notes/dailyNotes'
 import type { Suggestion } from 'core/plan/suggestions'
-import type { UsualTime } from 'core/plan/usual'
+import { planTasks } from 'core/plan/planTasks'
+import { usualTime, type UsualTime } from 'core/plan/usual'
 import type { TaskChoice } from 'core/tracking/toggle'
 import { chooseOwnWarnings } from 'app/goals/GoalWarningsModal'
 import { promptText } from 'app/kit/TextPromptModal'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
-import { currentTarget, noteIo, targetIo, wrote } from 'app/vault/target'
+import { pickNoteTask } from 'app/vault/notePicker'
+import {
+	currentTarget,
+	noteIo,
+	readTaskNote,
+	targetIo,
+	wrote,
+} from 'app/vault/target'
 import type TaskTimeTracker from 'main'
 
 /**
@@ -81,11 +93,22 @@ export function chooseEstimateWarnings(
  */
 export async function planPickedTask(
 	plugin: TaskTimeTracker,
-	{ name, tags, goals }: TaskChoice,
-	known: { estimate: number | null; usual: UsualTime | null }
+	choice: TaskChoice,
+	known: KnownTimes
 ): Promise<void> {
 	const target = await currentTarget(plugin)
-	if (!target) return
+	if (target) await promptEstimate(plugin, target, choice, known)
+}
+
+/** What the prompt starts with: see offeredEstimate. */
+type KnownTimes = { estimate: number | null; usual: UsualTime | null }
+
+async function promptEstimate(
+	plugin: TaskTimeTracker,
+	target: DailyTarget,
+	{ name, tags, goals }: TaskChoice,
+	known: KnownTimes
+): Promise<void> {
 	const read = (text: string) => typedEstimate(text, known.estimate ?? 0)
 	const typed = await promptText(plugin.app, {
 		title: `Plan ${name}`,
@@ -112,6 +135,46 @@ export async function planPickedTask(
 	)
 	if (!wrote(outcome)) return
 	showUndoNotice(plugin, edit, describeSuggestionsAdded([{ name, minutes }]))
+}
+
+/**
+ * Pick a task (of the note, another note's, or a new one) and estimate it,
+ * as the Plan tab's search does. The note's ticked tasks are offered too: a
+ * past day's estimates can still be corrected.
+ */
+async function estimateTask(plugin: TaskTimeTracker): Promise<void> {
+	const target = await currentTarget(plugin)
+	if (!target) return
+	const readNote = async () =>
+		target.file
+			? readTaskNote(plugin, target.file)
+			: new TaskNote('', target.date)
+	const choice = await pickNoteTask(plugin, target.path, await readNote(), {
+		choices: (version) => version.tasks,
+		placeholder: 'Which task to estimate?',
+		includeVault: true,
+	})
+	if (!choice) return
+	const { name } = choice
+	await plugin.vaultTasks.ensureBuilt()
+	const now = new Date()
+	const history = sameWeekdayBefore(plugin.vaultTasks.notes(), target.date)
+	// Read again: the note can have changed while the picker was open.
+	const { tasks } = await readNote()
+	const planned = planTasks(tasks, now).find((task) => task.name === name)
+	await promptEstimate(plugin, target, choice, {
+		estimate: planned?.estimate ?? null,
+		usual: usualTime(history, name, now),
+	})
+}
+
+export function registerEstimateCommand(plugin: TaskTimeTracker) {
+	plugin.addCommand({
+		id: 'estimate-task',
+		name: 'Estimate a task',
+		icon: ESTIMATE_ICON,
+		callback: () => void estimateTask(plugin),
+	})
 }
 
 /** Plan suggested tasks as one edit. False when nothing was written. */
