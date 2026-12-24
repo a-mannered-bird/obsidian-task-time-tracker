@@ -731,10 +731,10 @@
 	// ----- menu -----
 
 	const ACTION_ITEMS: Record<ClockAction, { title: string; icon: string }> = {
-		open: { title: 'Go to clock line', icon: 'file-text' },
-		reopen: { title: 'Remove end time', icon: 'play' },
-		duplicate: { title: 'Duplicate as…', icon: 'copy' },
 		move: { title: 'Migrate to…', icon: 'move' },
+		duplicate: { title: 'Duplicate as…', icon: 'copy' },
+		reopen: { title: 'Remove end time', icon: 'play' },
+		open: { title: 'Go to clock line', icon: 'file-text' },
 		delete: { title: 'Delete clock line', icon: 'trash-2' },
 	}
 

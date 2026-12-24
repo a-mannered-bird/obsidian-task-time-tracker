@@ -933,8 +933,8 @@ function runningNames(tasks: Task[]): Set<string> {
 	return new Set(tasks.filter(isRunning).map((task) => task.name))
 }
 
-/** What the menu of a block offers for its clock line. */
-export type ClockAction = 'open' | 'reopen' | 'duplicate' | 'move' | 'delete'
+/** What the menu of a block offers for its clock line, in menu order. */
+export type ClockAction = 'move' | 'duplicate' | 'reopen' | 'open' | 'delete'
 
 /**
  * The actions on a block's clock line. Removing the end (the clock runs
@@ -955,9 +955,9 @@ export function clockActions(
 	const reopenable =
 		!block.running &&
 		others.every((other) => !other.running && other.start < block.start)
-	const actions: ClockAction[] = ['open']
+	const actions: ClockAction[] = ['move', 'duplicate']
 	if (reopenable) actions.push('reopen')
-	actions.push('duplicate', 'move', 'delete')
+	actions.push('open', 'delete')
 	return actions
 }
 

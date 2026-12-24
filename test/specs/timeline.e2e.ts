@@ -898,10 +898,10 @@ describe('timeline tab', function () {
 	/** The clock's actions, then its task's. */
 	const finishedLatestClockMenu = (task: string, ownColor = false) => [
 		[
-			'Go to clock line',
-			'Remove end time',
-			'Duplicate as…',
 			'Migrate to…',
+			'Duplicate as…',
+			'Remove end time',
+			'Go to clock line',
 			'Delete clock line',
 		],
 		[

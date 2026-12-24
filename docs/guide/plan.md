@@ -28,7 +28,7 @@ Type in **Plan a task…** at the top to find any task of your notes, or to crea
 - **Type a new one** in the layer's label, "1h 05m of 2h30m": click the second time and enter `45m`, `1h30m`, or `+15m` to add to it.
 
 - **Drag the top edge of a layer** up or down; its label follows as you drag. On a touch screen, hold the edge for a moment first: a swipe scrolls. With the keyboard, focus the edge and use the arrow keys (Shift for 15 minutes).
-- **The ⋯ button** on a layer of the top bulb, or a right-click on it, offers **Raise by 15m**, **Lower by 15m** and **Remove estimate**.
+- **The ⋯ button** on a layer of the top bulb, or a right-click on it, offers **Show estimate line**, which opens your note at that line, **Show in task manager**, which opens the task in [Manage tasks](task-management.md), **Estimate warnings…** (see [Notices while you work](#notices-while-you-work)) and **Remove estimate**.
 
 A thin layer shows its name and amount on one line, without the controls, and a thinner one shows nothing; **zoom** to make room, until even a 1-minute task has its name: the − and + buttons at the top right, Ctrl or ⌘ with the scroll wheel, or a pinch on a trackpad or a touch screen. **Fit the day** shows the whole hourglass again. Every change can be undone.
 

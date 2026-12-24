@@ -1295,6 +1295,17 @@ describe('goals tab', function () {
 			await hide.click()
 			await openDailyView('Tracker')
 			await expect(bars).toHaveChildren(2)
+
+			// Without a target there is no bar to hide.
+			await writeNote(today.path, [
+				'- [ ] Run #sport',
+				'      goal: distance 8 km',
+			])
+			await openDailyView('Goals')
+			await (await goalControl('Actions for Run · distance')).click()
+			await expect(browser.$('.menu-item-title=Add target')).toBeDisplayed()
+			assert.strictEqual(await hide.isExisting(), false)
+			await browser.keys('Escape')
 		} finally {
 			await browser.executeObsidian(async ({ plugins }, settings) => {
 				const plugin = plugins.obsidianTaskTimeTracker
@@ -1554,9 +1565,12 @@ describe('goals tab', function () {
 			{ timeoutMsg: 'the index did not pick the goals up' }
 		)
 		await (await goalControl('Actions for Run · distance')).click()
-		const item = browser.$('.menu-item-title=Change unit of distance goals…')
+		const item = browser.$('.menu-item-title=Show in goal manager')
 		await expect(item).toBeDisplayed()
 		await item.click()
+		const changeUnit = browser.$('button[aria-label="Change unit of distance"]')
+		await expect(changeUnit).toBeDisplayed()
+		await changeUnit.click()
 
 		const prompt = await topModal()
 		await expect(prompt.$('.modal-title')).toHaveText('Change unit of distance')
@@ -1585,6 +1599,11 @@ describe('goals tab', function () {
 			await obsidianPage.read(yesterday.path),
 			before.replace('km', 'mi')
 		)
+		// Left open, the manager covers the view the next test waits on.
+		const manager = browser.$('.modal')
+		await expect(manager).toBeDisplayed()
+		await browser.keys('Escape')
+		await browser.waitUntil(async () => !(await manager.isExisting()))
 	})
 
 	it('sets, edits and deletes a tag goal measured by covered time', async function () {

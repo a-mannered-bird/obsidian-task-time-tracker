@@ -622,6 +622,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] Layers dragged by a finger only after a long press, a middle dot before the time left, the hourglass and tips of vault-wide runs while the notes are read. (2026-12-23: `PlanLoading.svelte`; `VaultTaskIndex.ensureBuilt` tells its progress; `startTips` in `app/kit/tipCarousel.svelte.ts` and `app/kit/longPress.ts` are shared.)
 - [x] Suggestions easier to scan: the task's icon in its color, an icon each for the reason and the estimate, a plain Add button, a small ignore button, no Ignore all. (2026-12-23: `describeSuggestion` in `core/plan/planText.ts`.)
 - [x] Suggested estimates editable before adding, added layers pulsing, sheets closed by a press outside. (2026-12-23: `PlanSheet.svelte`, `PlanSuggestions.svelte` and `pulse.ts` in `app/plan`.)
+- [x] Shorter context menus in the Tracker, Timeline, Goals and Plan tabs. (2026-12-23: see the dated changes in [Tracker tab redesign](docs/decisions/2026-11-12-tracker-tab-redesign.md), [Timeline tab](docs/decisions/2026-11-11-timeline-tab.md), [Goals](docs/decisions/2026-11-18-goals.md) and [Plan tab](docs/decisions/2026-12-19-plan-tab.md).)
 
 ## Phase 53: Plan warnings
 

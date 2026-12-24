@@ -977,10 +977,10 @@ describe('clockActions', () => {
 
 	it('lets the end of the task latest clock go when none of its clocks runs', () => {
 		expect(actionsAt('Deep work', at(10, 15))).toEqual([
-			'open',
-			'reopen',
-			'duplicate',
 			'move',
+			'duplicate',
+			'reopen',
+			'open',
 			'delete',
 		])
 	})
@@ -988,25 +988,25 @@ describe('clockActions', () => {
 	it('keeps the end of an earlier clock, and of any clock while one runs', () => {
 		// Deep work clocks again at 10:15.
 		expect(actionsAt('Deep work', at(9))).toEqual([
-			'open',
-			'duplicate',
 			'move',
+			'duplicate',
+			'open',
 			'delete',
 		])
 		// Email runs since 13:00.
 		expect(actionsAt('Email', at(10))).toEqual([
-			'open',
-			'duplicate',
 			'move',
+			'duplicate',
+			'open',
 			'delete',
 		])
 	})
 
 	it('duplicates a running clock too, but never reopens it', () => {
 		expect(actionsAt('Email', at(13))).toEqual([
-			'open',
-			'duplicate',
 			'move',
+			'duplicate',
+			'open',
 			'delete',
 		])
 	})
