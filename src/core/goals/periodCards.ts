@@ -224,11 +224,6 @@ export function dayAnswer(card: GoalCard): boolean | null {
 	return card.dayValue === null ? null : card.dayValue === 1
 }
 
-/** The streak setting of a goal, worded by its period. */
-export function streakSkipLabel(period: GoalPeriod): string {
-	return `Skip ${period}s without goal in streaks`
-}
-
 /** The periods a goal can be set for, as the Per choice offers them. */
 /** The help under a target's "Per" choice. */
 export const PER_PERIOD_HINT =

@@ -317,8 +317,8 @@ export type DatedTask = { date: Date; task: Task }
 /**
  * The days in a row, ending on `day`, the goal was met, and the longest
  * streak before them; a day it was set and missed ends a streak. A day
- * without the task or the goal ends it too, unless `skipMissing` (the
- * goal's own setting): then only the days holding the goal count. A day
+ * without the task or the goal ends it too, unless `skipMissing` (a
+ * setting for every goal): then only the days holding the goal count. A day
  * holding the goal without a target is always skipped: it was chosen not
  * to be judged. Past days are judged as over ("at most" goals that stayed
  * under count). A period goal counts periods instead (see periodStreak).

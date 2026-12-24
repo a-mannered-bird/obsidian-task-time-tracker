@@ -29,15 +29,14 @@ const settings: NameKeyedSettings = {
 		{ day: '2026-08-03', taskName: 'Deep wok', metric: null, unit: '' },
 		{ day: '2026-08-03', taskName: 'Task A', metric: 'pages', unit: '' },
 	],
-	streakSkipsMissingDays: [
-		{ taskName: 'Deep wok', metric: 'pages', unit: '' },
-		{ taskName: 'Task A', metric: 'pages', unit: '' },
-	],
 	goalBarChoices: [
 		{ key: { taskName: 'Deep wok', metric: null, unit: '' }, hidden: true },
 		{ key: { taskName: 'Task A', metric: null, unit: '' }, hidden: true },
 	],
-	allGoalsLeftOut: [{ taskName: 'Deep wok', metric: 'pages', unit: '' }],
+	allGoalsLeftOut: [
+		{ taskName: 'Deep wok', metric: 'pages', unit: '' },
+		{ taskName: 'Task A', metric: 'pages', unit: '' },
+	],
 	goalSounds: [
 		{ key: { taskName: 'Deep wok', metric: null, unit: '' }, sound: 'gong' },
 	],
@@ -87,6 +86,7 @@ describe('migrateTaskNames', () => {
 		])
 		expect(migrated.allGoalsLeftOut).toEqual([
 			{ taskName: 'Deep work', metric: 'pages', unit: '' },
+			{ taskName: 'Task A', metric: 'pages', unit: '' },
 		])
 		// A suggestion dismissed for the old name stays dismissed.
 		expect(migrated.dismissedGoalSuggestions).toEqual([
@@ -171,7 +171,7 @@ describe('migrateTaskNames', () => {
 			true
 		)
 		// Both had the setting for pages: the target keeps one.
-		expect(migrated.streakSkipsMissingDays).toEqual([
+		expect(migrated.allGoalsLeftOut).toEqual([
 			{ taskName: 'Task A', metric: 'pages', unit: '' },
 		])
 		expect(migrated.goalBarChoices).toEqual([
@@ -253,7 +253,7 @@ describe('forgetTaskName', () => {
 		expect(forgotten.dismissedGoalSuggestions).toEqual([
 			{ day: '2026-08-03', taskName: 'Task A', metric: 'pages', unit: '' },
 		])
-		expect(forgotten.streakSkipsMissingDays).toEqual([
+		expect(forgotten.allGoalsLeftOut).toEqual([
 			{ taskName: 'Task A', metric: 'pages', unit: '' },
 		])
 		expect(forgotten.goalBarChoices).toEqual([
@@ -270,7 +270,6 @@ const tagSettings: TagKeyedSettings = {
 	],
 	dismissedIssues: ['["similar-tag","#job","#jobs"]'],
 	dismissedGoalSuggestions: [],
-	streakSkipsMissingDays: [{ taskName: '#job', metric: null, unit: '' }],
 	goalBarChoices: [],
 	allGoalsLeftOut: [{ taskName: '#job', metric: null, unit: '' }],
 	goalSounds: [],
@@ -289,7 +288,6 @@ describe('migrateTags', () => {
 			],
 			dismissedIssues: ['["similar-tag","#jobs","#work"]'],
 			dismissedGoalSuggestions: [],
-			streakSkipsMissingDays: [{ taskName: '#work', metric: null, unit: '' }],
 			goalBarChoices: [],
 			allGoalsLeftOut: [{ taskName: '#work', metric: null, unit: '' }],
 			goalSounds: [],
@@ -337,7 +335,6 @@ describe('forgetTag', () => {
 			],
 			dismissedIssues: [],
 			dismissedGoalSuggestions: [],
-			streakSkipsMissingDays: [],
 			goalBarChoices: [],
 			allGoalsLeftOut: [],
 			goalSounds: [],
@@ -362,8 +359,7 @@ const metricSettings: MetricKeyedSettings = {
 	dismissedGoalSuggestions: [
 		{ day: '2026-08-03', taskName: 'Run', metric: 'km', unit: 'km' },
 	],
-	streakSkipsMissingDays: [{ taskName: 'Run', metric: 'km', unit: 'mi' }],
-	allGoalsLeftOut: [{ taskName: 'Run', metric: 'km', unit: 'km' }],
+	allGoalsLeftOut: [{ taskName: 'Run', metric: 'km', unit: 'mi' }],
 	goalBarChoices: [
 		{ key: { taskName: 'Run', metric: 'km', unit: 'km' }, hidden: true },
 		{ key: { taskName: 'Run', metric: 'distance', unit: 'km' }, hidden: true },
@@ -387,11 +383,8 @@ describe('migrateMetrics', () => {
 				hidden: true,
 			},
 		])
-		expect(migrated.streakSkipsMissingDays).toEqual([
-			{ taskName: 'Run', metric: 'distance', unit: 'mi' },
-		])
 		expect(migrated.allGoalsLeftOut).toEqual([
-			{ taskName: 'Run', metric: 'distance', unit: 'km' },
+			{ taskName: 'Run', metric: 'distance', unit: 'mi' },
 		])
 		expect(migrated.dismissedGoalSuggestions).toEqual([
 			{ day: '2026-08-03', taskName: 'Run', metric: 'distance', unit: 'km' },
@@ -428,14 +421,14 @@ describe('forgetMetrics', () => {
 	it("drops the metrics' settings and their goals' settings", () => {
 		const forgotten = forgetMetrics(metricSettings, ['km'])
 		expect(Object.keys(forgotten.metricSettings)).toEqual(['distance', 'dist'])
-		expect(forgotten.streakSkipsMissingDays).toEqual([])
+		expect(forgotten.allGoalsLeftOut).toEqual([])
 	})
 })
 
 describe('migrateMetricUnit', () => {
 	it('moves the goal settings of the changed units only', () => {
 		const migrated = migrateMetricUnit(metricSettings, 'km', ['mi'], 'km')
-		expect(migrated.streakSkipsMissingDays).toEqual([
+		expect(migrated.allGoalsLeftOut).toEqual([
 			{ taskName: 'Run', metric: 'km', unit: 'km' },
 		])
 	})

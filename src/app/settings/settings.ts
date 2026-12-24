@@ -73,8 +73,8 @@ export interface TaskTimeTrackerSettings {
 	tagMappings: TagMapping[]
 	/** Color, icon and aggregation rule per metric name (see goalStyle). */
 	metricSettings: MetricSettings
-	/** Goals whose streak skips the days without them (see goalStreak). */
-	streakSkipsMissingDays: GoalKey[]
+	/** Goal streaks skip the days, or periods, without the goal (see goalStreak). */
+	skipMissingDaysInStreaks: boolean
 	/** Tracker bars hidden or shown against their default. */
 	goalBarChoices: GoalBarChoice[]
 	/** Goals left out of "All goals reached" (see countedInAllGoals). */
@@ -140,7 +140,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	dismissedGoalSuggestions: [],
 	ignoredPlanSuggestions: [],
 	metricSettings: {},
-	streakSkipsMissingDays: [],
+	skipMissingDaysInStreaks: true,
 	goalBarChoices: [],
 	allGoalsLeftOut: [],
 	goalGrouping: DEFAULT_GOAL_GROUPINGS,
@@ -236,6 +236,20 @@ export class TaskTimeTrackerSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings()
 				})
 			})
+
+		new Setting(containerEl)
+			.setName('Skip days without goal in streaks')
+			.setDesc(
+				'A day a goal is not set does not end its streak, nor does a week, month or year without a longer goal. When off, it does.'
+			)
+			.addToggle((toggle) =>
+				toggle
+					.setValue(settings.skipMissingDaysInStreaks)
+					.onChange(async (value) => {
+						settings.skipMissingDaysInStreaks = value
+						await this.plugin.saveSettings()
+					})
+			)
 
 		new Setting(containerEl)
 			.setName('Play sounds')

@@ -228,7 +228,7 @@ describe('goalStreak', () => {
 		).toBe(0)
 	})
 
-	it("skips the days without the goal when it is the goal's setting", () => {
+	it('skips the days without the goal when the setting is on', () => {
 		const occurrences = [
 			day(10, ['  goal: cards 100/200']),
 			day(12, ['  goal: cards 200/200']),

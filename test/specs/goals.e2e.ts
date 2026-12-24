@@ -1347,15 +1347,10 @@ describe('goals tab', function () {
 		}
 	})
 
-	it("lets a goal's streak skip the days without it", async function () {
+	it('skips the days without a goal in its streak, unless the setting is off', async function () {
 		const saved = await browser.executeObsidian(({ plugins }) => {
 			const { settings } = plugins.obsidianTaskTimeTracker
-			return { streakSkipsMissingDays: settings.streakSkipsMissingDays }
-		})
-		await browser.executeObsidian(async ({ plugins }) => {
-			const plugin = plugins.obsidianTaskTimeTracker
-			plugin.settings.streakSkipsMissingDays = []
-			await plugin.refreshViews()
+			return { skipMissingDaysInStreaks: settings.skipMissingDaysInStreaks }
 		})
 		try {
 			await writeNote(dayNote(-3).path, [
@@ -1370,21 +1365,21 @@ describe('goals tab', function () {
 			await writeNote(today.path, ['- [ ] Anki', '      goal: cards 230/200'])
 			await openGoals()
 
-			// The day before yesterday has no Anki: the streak stops there.
+			// The day before yesterday has no Anki: skipped by default, the
+			// streak reaches back three days earlier.
 			await restRows()
 			const flame = card('Anki · cards').$('[aria-label$="days in a row"]')
-			await expect(flame).toHaveText('2')
-
-			await (await goalControl('Actions for Anki · cards')).click()
-			const skip = browser.$(
-				'.menu-item-title=Skip days without goal in streaks'
-			)
-			await expect(skip).toBeDisplayed()
-			await skip.click()
-			// Skipping that day, the streak reaches back three days earlier.
-			await restRows()
 			await expect(flame).toHaveText('3')
 			await expect(flame).toHaveAttribute('aria-label', 'Met 3 days in a row')
+
+			await browser.executeObsidian(async ({ plugins }) => {
+				const plugin = plugins.obsidianTaskTimeTracker
+				plugin.settings.skipMissingDaysInStreaks = false
+				await plugin.saveSettings()
+			})
+			// Not skipped, that day ends the streak.
+			await expect(flame).toHaveText('2')
+			await expect(flame).toHaveAttribute('aria-label', 'Met 2 days in a row')
 		} finally {
 			await browser.executeObsidian(async ({ plugins }, values) => {
 				const plugin = plugins.obsidianTaskTimeTracker

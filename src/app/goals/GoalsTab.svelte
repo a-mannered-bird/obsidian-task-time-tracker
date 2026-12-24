@@ -21,7 +21,6 @@
 		suggestionsOf,
 		toggleAllGoalsLeftOut,
 		toggleGoalBar,
-		toggleStreakSkip,
 	} from './goalActions'
 	import { controlHint } from 'app/kit/shortcuts'
 	import {
@@ -66,7 +65,6 @@
 		periodTitle,
 		ringSplit,
 		suggestionTitle,
-		streakSkipLabel,
 	} from 'core/goals/periodCards'
 	import { filterGoals } from 'core/goals/goalFilter'
 	import type { GoalPeriod } from 'core/model/types/goals'
@@ -231,22 +229,21 @@
 
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
 	const metricSettings = $derived(plugin.liveSettings.current.metricSettings)
-	const streakSkips = $derived(
-		plugin.liveSettings.current.streakSkipsMissingDays
+	const skipMissing = $derived(
+		plugin.liveSettings.current.skipMissingDaysInStreaks
 	)
 	const allGoalsLeftOut = $derived(plugin.liveSettings.current.allGoalsLeftOut)
 
 	/** The days in a row the goal was met, for the streak flame. */
 	function streak(card: GoalCard): Streak {
 		if (!log || !indexReady) return { count: 0, previousBest: 0 }
-		const skip = hasGoalKey(streakSkips, card.key)
 		return card.tag === null
 			? goalStreak(
 					plugin.vaultTasks.occurrences(card.key.taskName),
 					card.key,
 					log.date,
 					rules,
-					skip
+					skipMissing
 				)
 			: tagGoalStreak(
 					plugin.vaultTasks.notes(),
@@ -254,7 +251,7 @@
 					card.goal.period,
 					log.date,
 					rules,
-					skip
+					skipMissing
 				)
 	}
 
@@ -685,13 +682,6 @@
 					.onClick(() => void chooseGoalWarnings(plugin, card))
 			)
 		}
-		menu.addItem((item) =>
-			item
-				.setTitle(streakSkipLabel(card.goal.period))
-				.setIcon('flame')
-				.setChecked(hasGoalKey(streakSkips, card.key))
-				.onClick(() => void toggleStreakSkip(plugin, card.key))
-		)
 		// A period's goal is never part of a day's: nothing to leave out.
 		if (card.goal.period === 'day') {
 			menu.addItem((item) =>

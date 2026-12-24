@@ -28,8 +28,6 @@ type GoalKeyedSettings = {
 	dismissedIssues: string[]
 	/** Goal suggestions dismissed for a day; they follow their task. */
 	dismissedGoalSuggestions: GoalSuggestionDismissal[]
-	/** Goals whose streak skips missing days; they follow their task. */
-	streakSkipsMissingDays: GoalKey[]
 	/** Tracker bars hidden or shown by hand; they follow their task. */
 	goalBarChoices: GoalBarChoice[]
 	/** Goals left out of "All goals reached"; they follow their task. */
@@ -234,13 +232,6 @@ function remapGoalKeys(
 			(entry) => entry,
 			byKey,
 			(entry) => `${entry.day}\n${goalKeyId(entry)}`,
-			remap
-		),
-		streakSkipsMissingDays: remapEntries(
-			settings.streakSkipsMissingDays,
-			(key) => key,
-			byKey,
-			goalKeyId,
 			remap
 		),
 		goalBarChoices: remapEntries(

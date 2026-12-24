@@ -274,6 +274,8 @@ export default class TaskTimeTracker extends Plugin {
 		delete data.doneBadge
 		delete data.goalBadges
 		delete data.stampTexts
+		// Replaced by skipMissingDaysInStreaks, one setting for every goal.
+		delete data.streakSkipsMissingDays
 		// Replaced by templateHint, which lets the hint come back.
 		delete data.templateHintDismissed
 		// Renamed when End day started asking for notes too.

@@ -38,18 +38,17 @@ A goal of your own can go without a target on some days: you still record its re
 
 Each card's ⋯ menu has two parts: what all the goals of the metric share, then what belongs to this goal alone. On a `distance` goal:
 
-| Entry                                 | What it changes                                                                                       |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **Color of distance goals…**          | Every distance goal, whatever the task                                                                |
-| **Change unit of distance goals…**    | Every distance goal, in every note; values are not converted                                          |
-| **Manage distance goals**             | Opens [Manage goals](task-management.md#goals) on that metric                                         |
-| **Goal sound…**                       | This task's distance goal, on every day                                                               |
-| **Skip days without goal in streaks** | This task's distance goal, on every day; a weekly goal skips weeks                                    |
-| **Leave out of perfect days**         | This task's distance goal, on every day; not on a weekly, monthly or yearly goal, never part of a day |
-| **Hide goal bar in tracker**          | This task's distance goal, on every day; not on a yes/no goal, which has no bar                       |
-| **Add target**                        | The goal of this note gets its latest target back, or the one you type                                |
-| **Remove target**                     | The goal of this note keeps its result, without a target                                              |
-| **Delete goal (this note only)**      | The goal of this note; other days keep theirs                                                         |
+| Entry                              | What it changes                                                                                       |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Color of distance goals…**       | Every distance goal, whatever the task                                                                |
+| **Change unit of distance goals…** | Every distance goal, in every note; values are not converted                                          |
+| **Manage distance goals**          | Opens [Manage goals](task-management.md#goals) on that metric                                         |
+| **Goal sound…**                    | This task's distance goal, on every day                                                               |
+| **Leave out of perfect days**      | This task's distance goal, on every day; not on a weekly, monthly or yearly goal, never part of a day |
+| **Hide goal bar in tracker**       | This task's distance goal, on every day; not on a yes/no goal, which has no bar                       |
+| **Add target**                     | The goal of this note gets its latest target back, or the one you type                                |
+| **Remove target**                  | The goal of this note keeps its result, without a target                                              |
+| **Delete goal (this note only)**   | The goal of this note; other days keep theirs                                                         |
 
 On a time or tag goal, **Goal warnings…** follows **Goal sound…**: [its own warnings](#warnings-before-the-limit), on every day. On a tag goal, the first part holds the tag's color.
 
@@ -117,7 +116,7 @@ When you tick a task from the plugin (its checkbox, Done, a "tick" command, End 
 
 ### Streaks and sounds
 
-A goal reaching its target shows its streak, a flame with the number of days in a row it was reached (weeks, months or years for a longer goal), and plays a short chime. A streak longer than any before it, once your best was at least 3, shows a crown instead of the flame; equalling your best is not enough. A goal going over its limit plays two falling notes. A time or tag goal crossed by its clocks also shows a notice naming it, starting with the goal's own icon in its color; a target you change on its card does not, as the ring already shows it.
+A goal reaching its target shows its streak, a flame with the number of days in a row it was reached (weeks, months or years for a longer goal), and plays a short chime. A streak longer than any before it, once your best was at least 3, shows a crown instead of the flame; equalling your best is not enough. Days without the goal are skipped, so a day off does not end its streak (nor does a week without a weekly goal); turn off **Skip days without goal in streaks** in the [settings](settings.md#goals) to have them end it. A goal going over its limit plays two falling notes. A time or tag goal crossed by its clocks also shows a notice naming it, starting with the goal's own icon in its color; a target you change on its card does not, as the ring already shows it.
 
 #### Warnings before the limit
 

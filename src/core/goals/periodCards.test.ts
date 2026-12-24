@@ -15,7 +15,6 @@ import {
 	periodName,
 	periodTitle,
 	ringSplit,
-	streakSkipLabel,
 } from './periodCards'
 
 const NOTE_DAY = new Date(2026, 7, 16)
@@ -261,10 +260,5 @@ describe('period card wording', () => {
 		expect(cardName(card('goal: distance 8/30 km @week'), 'this week')).toBe(
 			'Run · distance (this week)'
 		)
-	})
-
-	it('words the streak setting by period', () => {
-		expect(streakSkipLabel('day')).toBe('Skip days without goal in streaks')
-		expect(streakSkipLabel('month')).toBe('Skip months without goal in streaks')
 	})
 })

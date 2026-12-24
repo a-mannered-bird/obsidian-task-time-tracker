@@ -439,19 +439,6 @@ async function editGoal(
 	else plugin.goalWatch.dropCardTarget(file.path, goalKeyId(key))
 }
 
-/** Switch whether the goal's streak skips the days without it. */
-export async function toggleStreakSkip(
-	plugin: TaskTimeTracker,
-	key: GoalKey
-): Promise<void> {
-	const { settings } = plugin
-	settings.streakSkipsMissingDays = toggleGoalKey(
-		settings.streakSkipsMissingDays,
-		key
-	)
-	await plugin.saveSettings()
-}
-
 /** Switch whether the goal takes part in "All goals reached". */
 export async function toggleAllGoalsLeftOut(
 	plugin: TaskTimeTracker,
