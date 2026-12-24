@@ -1,5 +1,6 @@
 import type { TagGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
+import { getLastEndOf, isRunning } from 'core/model/note'
 import { addMinutes } from 'core/model/time'
 import type { PeriodRules } from 'core/goals/goalCards'
 import {
@@ -53,6 +54,18 @@ export type DayPlan = {
 }
 
 /**
+ * The end of a day under review: its note's, else its last clock's. Null,
+ * for the usual one, without clocks or with one never stopped, whose end
+ * nobody knows.
+ */
+function reviewedEnd({
+	dayEnd,
+	tasks,
+}: Pick<DayPlanInput, 'dayEnd' | 'tasks'>): Date | null {
+	return dayEnd ?? (tasks.some(isRunning) ? null : getLastEndOf(tasks))
+}
+
+/**
  * Everything the Plan tab shows of a day: its capacity, the time spent in
  * it, its tasks and what is left of them, what is suggested and what is
  * warned of. The history is the same weekday's for capacity and usual
@@ -64,9 +77,14 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 		(note) => note.date.valueOf() !== day.valueOf()
 	)
 	const history = sameWeekdayBefore(notes, day)
-	const capacity = dayCapacity({ ...input, history })
+	// Under review, the time since the day must not count as spent in it: its
+	// capacity is taken from its midnight, then shown as gone.
+	const capacity = dayCapacity({
+		...input,
+		history,
+		...(input.review ? { now: day, dayEnd: reviewedEnd(input) } : {}),
+	})
 	const ended = input.review || hasDayEnded(capacity, day, input.now)
-	// A day under review has gone by: its hourglass has run out.
 	const now = input.review ? addMinutes(day, capacity.end.minutes) : input.now
 	const shown = ended
 		? { ...capacity, gone: capacity.capacity, left: 0 }

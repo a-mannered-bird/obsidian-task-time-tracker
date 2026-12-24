@@ -625,6 +625,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] Shorter context menus in the Tracker, Timeline, Goals and Plan tabs. (2026-12-23: see the dated changes in [Tracker tab redesign](docs/decisions/2026-11-12-tracker-tab-redesign.md), [Timeline tab](docs/decisions/2026-11-11-timeline-tab.md), [Goals](docs/decisions/2026-11-18-goals.md) and [Plan tab](docs/decisions/2026-12-19-plan-tab.md).)
 - [x] The end of day set in the tab kept across restarts, until the day is done. (2026-12-24: `core/plan/plannedEnds.ts`.)
 - [x] A command, Estimate a task: any task, added to the note if missing, its estimate filled in as in the tab's search. (2026-12-24: `estimateTask` in `app/plan/planActions.ts`.)
+- [x] Time flowing past an estimated end of day; only the end written in the note ends the day. (2026-12-24: `dayCapacity` in `core/plan/capacity.ts`.)
 
 ## Phase 53: Plan warnings
 

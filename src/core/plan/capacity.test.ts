@@ -103,10 +103,41 @@ describe('dayCapacity', () => {
 		expect(result.left).toBe(270)
 	})
 
+	it('ends at the note’s end, whatever was set in the tab', () => {
+		const result = dayCapacity({
+			...base,
+			dayStart: at(17, 9),
+			dayEnd: at(17, 17),
+			endOverride: 19 * 60,
+			now: at(17, 18),
+		})
+		expect(result).toMatchObject({
+			end: { minutes: 1020, source: 'note' },
+			gone: 480,
+			left: 0,
+		})
+	})
+
+	it('goes on past an end that is only an estimate', () => {
+		const late = { ...base, dayStart: at(17, 9), now: at(17, 23) }
+		for (const endOverride of [null, 19 * 60]) {
+			expect(dayCapacity({ ...late, endOverride })).toMatchObject({
+				capacity: 14 * 60,
+				gone: 14 * 60,
+				left: 0,
+			})
+		}
+	})
+
 	it('has nothing gone before the start and nothing left after the end', () => {
 		const early = dayCapacity({ ...base, dayStart: at(17, 9), now: at(17, 7) })
 		expect([early.gone, early.left]).toEqual([0, 540])
-		const late = dayCapacity({ ...base, dayStart: at(17, 9), now: at(17, 23) })
+		const late = dayCapacity({
+			...base,
+			dayStart: at(17, 9),
+			dayEnd: at(17, 18),
+			now: at(17, 23),
+		})
 		expect([late.gone, late.left]).toEqual([540, 0])
 	})
 })
@@ -129,13 +160,13 @@ describe('hasDayEnded', () => {
 	const endedAt = (now: Date, source: 'note' | 'usual' | 'override') =>
 		hasDayEnded({ end: { minutes: 18 * 60, source } }, DAY, now)
 
-	it('ends the day at the end written in the note or set in the tab', () => {
+	it('ends the day at the end written in the note', () => {
 		expect(endedAt(at(17, 17, 59), 'note')).toBe(false)
 		expect(endedAt(at(17, 18), 'note')).toBe(true)
-		expect(endedAt(at(17, 18), 'override')).toBe(true)
 	})
 
-	it('lets a day outlast its usual end', () => {
+	it('lets a day outlast its usual end, or one set in the tab', () => {
 		expect(endedAt(at(17, 20), 'usual')).toBe(false)
+		expect(endedAt(at(17, 20), 'override')).toBe(false)
 	})
 })

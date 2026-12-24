@@ -64,7 +64,7 @@ export type DayBound = {
 export type DayCapacity = {
 	start: DayBound
 	end: DayBound
-	/** Minutes from the start to the end of day. */
+	/** Minutes from the start to the end of day, or to `now` once past it. */
 	capacity: number
 	/** Minutes of the capacity behind `now`. */
 	gone: number
@@ -75,7 +75,8 @@ export type DayCapacity = {
 /**
  * The time the day has, from its start and end, and how much of it is gone
  * at `now`. An end of day set in the tab replaces the note's or the usual
- * one; an end before the start leaves no capacity.
+ * one, until the note's has come: that one ends the day for good. Any other
+ * is only an estimate, and time goes on past it.
  */
 export function dayCapacity(input: {
 	day: Date
@@ -92,17 +93,21 @@ export function dayCapacity(input: {
 				minutes: usualBound(history, 'start') ?? DEFAULT_DAY_START,
 				source: 'usual',
 			}
+	const written: DayBound = input.dayEnd
+		? { minutes: getMinutesBetween(day, input.dayEnd), source: 'note' }
+		: {
+				minutes: usualBound(history, 'end') ?? DEFAULT_DAY_END,
+				source: 'usual',
+			}
+	const ended = hasDayEnded({ end: written }, day, now)
 	const end: DayBound =
-		input.endOverride !== null
+		input.endOverride !== null && !ended
 			? { minutes: input.endOverride, source: 'override' }
-			: input.dayEnd
-				? { minutes: getMinutesBetween(day, input.dayEnd), source: 'note' }
-				: {
-						minutes: usualBound(history, 'end') ?? DEFAULT_DAY_END,
-						source: 'usual',
-					}
-	const capacity = Math.max(0, end.minutes - start.minutes)
-	const gone = clamp(getMinutesBetween(day, now) - start.minutes, 0, capacity)
+			: written
+	const expected = Math.max(0, end.minutes - start.minutes)
+	const elapsed = Math.max(0, getMinutesBetween(day, now) - start.minutes)
+	const gone = ended ? Math.min(elapsed, expected) : elapsed
+	const capacity = Math.max(expected, gone)
 	return { start, end, capacity, gone, left: capacity - gone }
 }
 
@@ -119,17 +124,13 @@ export function typedEndOfDay(text: string, start: number): number | null {
 }
 
 /**
- * Whether the day is over at `now`: its end, written in the note or set in
- * the tab, has come. A usual end is only a guess, which the day may outlast.
+ * Whether the day is over at `now`: the end written in its note has come. A
+ * usual end, or one set in the tab, is an estimate the day may outlast.
  */
 export function hasDayEnded(
 	{ end }: Pick<DayCapacity, 'end'>,
 	day: Date,
 	now: Date
 ): boolean {
-	return end.source !== 'usual' && getMinutesBetween(day, now) >= end.minutes
-}
-
-function clamp(value: number, min: number, max: number): number {
-	return Math.min(max, Math.max(min, value))
+	return end.source === 'note' && getMinutesBetween(day, now) >= end.minutes
 }

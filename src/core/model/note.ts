@@ -27,12 +27,17 @@ function getRunningClock(task: Task): Clock | undefined {
 }
 
 /** End of the most recently closed clock, or null when nothing was closed yet. */
-export function getLastEnd(task: Task): Date | null {
+export function getLastEnd(task: Pick<Task, 'clocks'>): Date | null {
 	let last: Date | null = null
 	for (const clock of task.clocks) {
 		if (clock.end && (!last || clock.end > last)) last = clock.end
 	}
 	return last
+}
+
+/** End of the most recently closed clock of all these tasks, null without any. */
+export function getLastEndOf(tasks: readonly Task[]): Date | null {
+	return getLastEnd({ clocks: tasks.flatMap((task) => task.clocks) })
 }
 
 /**

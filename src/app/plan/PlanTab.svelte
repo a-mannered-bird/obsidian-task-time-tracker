@@ -105,7 +105,7 @@
 		return dayPlanOf(plugin, log, now, past)
 	})
 
-	/** The day is over, today's included once its end of day has come. */
+	/** The day is over, today's included once the end in its note has come. */
 	const ended = $derived(plan?.ended ?? past)
 
 	const layout = $derived.by(() => {
@@ -458,7 +458,7 @@
 			<div class="plan-bounds">
 				<span class="plan-range"
 					>{formatClockMinutes(plan.capacity.start.minutes)} –
-					{#if past}
+					{#if ended}
 						<strong>{formatClockMinutes(plan.capacity.end.minutes)}</strong>
 					{:else}
 						<input

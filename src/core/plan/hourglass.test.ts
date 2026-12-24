@@ -16,13 +16,17 @@ import {
 const DAY = new Date(2026, 11, 17)
 const NOW = new Date(2026, 11, 17, 14, 30)
 
-const planOf = (lines: string[], now = NOW) =>
+const planOf = (
+	lines: string[],
+	now = NOW,
+	dayEnd: Date | null = new Date(2026, 11, 17, 18)
+) =>
 	buildDayPlan({
 		day: DAY,
 		now,
 		tasks: parseTasks(lines, DAY),
 		dayStart: new Date(2026, 11, 17, 9),
-		dayEnd: new Date(2026, 11, 17, 18),
+		dayEnd,
 		notes: [],
 		rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
 		endOverride: null,
@@ -195,7 +199,51 @@ describe('buildDayPlan once the end of day has come', () => {
 	})
 })
 
+describe('buildDayPlan past an estimated end of day', () => {
+	it('keeps the time flowing and piling up', () => {
+		// No end in the note: 18:00 is only the default, two hours ago.
+		const lines = ['- [ ] Groceries', '      clock: 17:00 - 19:00']
+		const late = planOf(lines, new Date(2026, 11, 17, 20), null)
+		expect(late.ended).toBe(false)
+		expect(late.spent).toMatchObject({ covered: 120, untracked: 540 })
+		expect(hourglassLayout(late).flow?.neckLabel).toBe('Untracked')
+	})
+})
+
 describe('buildDayPlan under review', () => {
+	const endless = (lines: string[]) =>
+		buildDayPlan({
+			day: DAY,
+			now: new Date(2026, 11, 19),
+			tasks: parseTasks(lines, DAY),
+			dayStart: new Date(2026, 11, 17, 9),
+			dayEnd: null,
+			notes: [],
+			rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
+			endOverride: null,
+			ignored: new Set(),
+			review: true,
+		})
+
+	it('runs until the last clock of a day without an end in its note', () => {
+		const late = ['- [ ] Report', '      clock: 21:00 - 23:00', '- [ ] Email']
+		// 09:00 to 23:00, past the default end of 18:00.
+		expect(endless(late).capacity.gone).toBe(14 * 60)
+		expect(endless(late).spent).toMatchObject({ covered: 120, untracked: 720 })
+		const early = ['- [ ] Report', '      clock: 09:00 - 12:00']
+		expect(endless(early).spent).toMatchObject({ covered: 180, untracked: 0 })
+	})
+
+	it('keeps the usual end without clocks, or with one never stopped', () => {
+		expect(endless(['- [ ] Report']).spent.untracked).toBe(9 * 60)
+		const forgotten = [
+			'- [ ] Report',
+			'      clock: 09:00 - 10:00',
+			'      clock: 16:00 - now',
+		]
+		expect(endless(forgotten).capacity.gone).toBe(9 * 60)
+	})
+
 	it('has run out, with nothing suggested or warned of', () => {
 		const review = buildDayPlan({
 			day: DAY,

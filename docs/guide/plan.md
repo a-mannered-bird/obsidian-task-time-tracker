@@ -13,7 +13,7 @@ The tab is one big hourglass, filling the view.
 - **The top half holds what is left of your estimates**, one layer of sand per task, in the task's color. A task whose clock runs lies at the bottom, by the neck.
 - **The bottom half holds the time you spent today**, by task, against its estimate and how far it missed it: `1h 30m of 1h (+50%)`. Time left counts as a miss (`−25%`) only once the task is ticked or the day is over. Time with no clock running is gray, **Untracked**. When clocks ran together, each layer still tells its task's full time, but they share the room, so the sand never rises above the time gone.
 - **The dashed line is now.** It comes down the top half as the day goes: above it, the time already gone. Between the line and the sand is free time. Sand above the line does not fit in what is left of your day: it is hatched red, with how much is over.
-- **While a clock runs, its sand falls** through the neck. A running task without an estimate, or past it, has no layer above: its sand fills only the funnel over the neck, with its name. While no clock runs, the gray sand of untracked time falls instead.
+- **While a clock runs, its sand falls** through the neck. A running task without an estimate, or past it, has no layer above: its sand fills only the funnel over the neck, with its name. While no clock runs, the gray sand of untracked time falls instead. Sand keeps falling past your estimated end of day, until [the day has ended](#when-the-day-has-ended).
 
 The top row shows the day's start and end. They come from your note when it has them, otherwise from your usual start and end on that weekday. Next to them is the time left. Change the end of day in its field to plan with another one today, in the tab only: your note's end of day is not changed. The tab remembers it, even after you restart Obsidian, until the day is over or you set the end of day in your note. A time before the start is the next day's. The round arrow that then appears beside the field brings back the end you had.
 
@@ -78,7 +78,7 @@ A task can be near its estimate and near a goal at the same time: you get both n
 
 Once the day is over, the tab shows how it went: the hourglass has run out and turned gray, marked **Day ended**. The bottom half shows the time spent, and what is left of your estimates stays dimmed in the top half. You can still change an estimate there, to compare better later; the search, suggestions and warnings are gone.
 
-An earlier day is always over. Today is once its end of day has come, the one in your note or the one you set in the tab; your usual end of day does not end it. To go on, set a later end of day in the field at the top.
+An earlier day is always over; without an end of day in its note, it runs until its last clock. Today is once the end of day in your note has come: the one **End day** writes, or one you set in the daily view's top row. Your usual end of day, or one you set in the tab, is only an estimate: past it, time keeps flowing through the hourglass until you end the day.
 
 ## Commands
 

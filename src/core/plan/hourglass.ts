@@ -46,7 +46,7 @@ export type HourglassLayout = {
 	top: TopSlice[]
 	/** Bottom to top: untracked time first, but what flows always on top. */
 	bottom: BottomSlice[]
-	/** Null once the day is over, or while untracked time takes none of it. */
+	/** Null once the day is over, or before it starts without a clock. */
 	flow: Flow | null
 }
 
@@ -95,8 +95,7 @@ function flowOf(
 		const hasSlice = top.some((slice) => slice.task === running)
 		return { task: running.name, neckLabel: hasSlice ? null : running.name }
 	}
-	const goesBy = capacity.gone > 0 && capacity.left > 0
-	return goesBy ? { task: null, neckLabel: UNTRACKED } : null
+	return capacity.gone > 0 ? { task: null, neckLabel: UNTRACKED } : null
 }
 
 function topSlice(task: PlanTask, estimate: number): TopSlice {

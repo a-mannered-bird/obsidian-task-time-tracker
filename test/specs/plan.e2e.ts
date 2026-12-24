@@ -74,6 +74,16 @@ async function setEndOfDay(minutes: number) {
 	await expect(field).toHaveValue(time)
 }
 
+/** Write the note's own end of day some minutes from now. */
+async function writeDayEnd(minutes: number) {
+	const content = await obsidianPage.read(today.path)
+	const end = isoDateTime(new Date(Date.now() + minutes * 60000))
+	await obsidianPage.write(
+		today.path,
+		content.replace(/^day_end: .*$/m, `day_end: ${end}`)
+	)
+}
+
 describe('Plan tab', function () {
 	beforeEach(async function () {
 		await resetVault()
@@ -417,12 +427,12 @@ describe('Plan tab', function () {
 		const reset = browser.$('button[aria-label="Reset the end of day"]')
 		await expect(reset).toBeDisplayed()
 		await assertOneRow()
-		await setEndOfDay(-10)
-		await expect(browser.$('.hourglass .day-ended')).toHaveText('Day ended')
-		await assertOneRow()
 		await reset.click()
 		// The Reset is gone: only the start and end of day are left.
 		await expect(browser.$('.plan-bounds')).toHaveChildren(1)
+		await assertOneRow()
+		await writeDayEnd(-10)
+		await expect(browser.$('.hourglass .day-ended')).toHaveText('Day ended')
 		await assertOneRow()
 	})
 
@@ -748,28 +758,31 @@ describe('Plan tab', function () {
 		await expect(reset).toBeDisplayed()
 
 		// An end of day written since is the day's own.
-		const content = await obsidianPage.read(today.path)
-		const end = isoDateTime(new Date(Date.now() + 2 * 3600000))
-		await obsidianPage.write(
-			today.path,
-			content.replace(/^day_end: .*$/m, `day_end: ${end}`)
-		)
+		await writeDayEnd(120)
 		await expect(left).toHaveText(expect.stringMatching(/^(2h 00m|1h 59m)/))
 		// The start and end of day, without the Reset.
 		await expect(browser.$('.plan-bounds')).toHaveChildren(1)
 	})
 
-	it('ends the day once its end of day has come, until it is moved', async function () {
+	it('keeps time flowing past an estimated end, until the note has one', async function () {
 		await setEndOfDay(-10)
+		await expect(browser.$('.plan-left')).toHaveText(
+			expect.stringMatching(/^0m/)
+		)
+		// Five hours since the start of day, ten minutes past its estimated end.
+		await expect(browser.$('.hourglass .gone')).toHaveText(
+			expect.stringMatching(/^5h 0[0-2]m gone/)
+		)
+		await expect(browser.$('.hourglass .stream')).toExist()
+		await expect(browser.$('button*=suggestion')).toBeDisplayed()
+
+		await writeDayEnd(-5)
 		await expect(browser.$('.hourglass .day-ended')).toHaveText('Day ended')
 		// The header and the hourglass: no search, warnings nor suggestions.
 		await expect(browser.$('.plan-tab')).toHaveChildren(2)
-
-		await setEndOfDay(120)
-		await expect(browser.$('.plan-left')).toHaveText(
-			expect.stringMatching(/^(2h 00m|1h 59m)/)
-		)
-		await expect(browser.$('button*=suggestion')).toBeDisplayed()
+		// Ended for good: the times alone, no field nor Reset to move the end.
+		await expect(browser.$('.plan-range')).toHaveChildren(1)
+		await expect(browser.$('.plan-range strong')).toHaveText(ago(5))
 	})
 
 	it('lets untracked time flow while no clock runs', async function () {
@@ -805,6 +818,14 @@ describe('Plan tab', function () {
 		// 09:00 to 12:00 with two hours tracked.
 		await expect(hourglass).toHaveText(
 			expect.stringMatching(/Untracked\s*1h 00m/)
+		)
+
+		// Without an end in the note, the day runs until its last clock.
+		const content = await obsidianPage.read(past.path)
+		await obsidianPage.write(past.path, content.replace(/^day_end: .*\n/m, ''))
+		await expect(browser.$('.plan-range strong')).toHaveText('11:00')
+		await expect(browser.$('.plan-left')).toHaveText(
+			expect.stringMatching(/^2h 00m/)
 		)
 	})
 })

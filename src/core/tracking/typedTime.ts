@@ -1,5 +1,6 @@
 import { moment } from 'obsidian'
 import type { Task } from 'core/model/types/tasks'
+import { getLastEndOf } from 'core/model/note'
 import { addDays, isSameDay } from 'core/notes/dailyNotes'
 import { describeDay } from './overnight'
 import { addMinutes, toEpochMinute } from 'core/model/time'
@@ -204,14 +205,8 @@ export function pastDayEndDefault(
 	day: Date,
 	dayStart: Date | null
 ): Date {
-	let lastEnd: Date | null = null
-	for (const task of tasks) {
-		for (const { end } of task.clocks) {
-			if (end && (!lastEnd || end > lastEnd)) lastEnd = end
-		}
-	}
 	const at =
-		lastEnd ??
+		getLastEndOf(tasks) ??
 		(dayStart
 			? addMinutes(dayStart, 60)
 			: new Date(
