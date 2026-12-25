@@ -76,6 +76,9 @@
 	}: Props = $props()
 
 	const NECK_HALF = 2.5
+	/** How much each strand more widens the neck by, up to a widest one. */
+	const NECK_HALF_STEP = 2
+	const WIDEST_NECK_HALF = 8
 	const MOUND_HEIGHT = 14
 	const NECK_LABEL_TOP = 3
 	/** How far the caps reach past the glass, on each side. */
@@ -98,11 +101,20 @@
 	const ending = $derived(ended ? dayEnding(capacity, need) : null)
 	const pileTop = $derived(height - capacity.gone * scale)
 
+	const flow = $derived(layout.flow)
+	/** Several strands need a wider neck to be told apart. */
+	const neckHalf = $derived(
+		Math.min(
+			WIDEST_NECK_HALF,
+			NECK_HALF + NECK_HALF_STEP * Math.max(0, flow.length - 1)
+		)
+	)
+
 	const glassPath = $derived.by(() => {
 		const W = glassWidth
 		const H = bulb
 		const T = NECK
-		const n = NECK_HALF
+		const n = neckHalf
 		const G = height
 		const r = 10
 		const mid = W / 2
@@ -142,16 +154,64 @@
 	const topSlices = $derived(stack(layout.top, bulb))
 	const bottomSlices = $derived(stack(layout.bottom, height))
 
-	const flow = $derived(layout.flow)
-	const flowColor = $derived(flow && sandColor(flow.task))
+	const isLive = (name: string | null) =>
+		name !== null && flow.some(({ task }) => task === name)
 	/**
-	 * The slice under the heap: that of the falling sand, or once nothing falls
-	 * the highest, where the last grains landed.
+	 * The slice under the heap: the highest, unless what falls has no slice yet,
+	 * being just started.
 	 */
-	const heaped = $derived(
-		flow
-			? bottomSlices.find((slice) => (slice.task?.name ?? null) === flow.task)
-			: bottomSlices.at(-1)
+	const heaped = $derived.by(() => {
+		const highest = bottomSlices.at(-1)
+		const name = highest?.task?.name ?? null
+		const falls = flow.some(({ task }) => task === name)
+		return flow.length === 0 || falls ? highest : undefined
+	})
+	/** The strands of the funnel, from the left. */
+	const funnel = $derived(
+		flow.map(({ task }, index) => ({
+			task,
+			color: sandColor(task),
+			path: strandPath(index / flow.length),
+		}))
+	)
+
+	/**
+	 * A strand of the funnel, from this part of its width to the right wall:
+	 * the next one is drawn over it, as two side by side would show a seam. Its
+	 * edge follows the glass, whose curve it shares (see glassPath).
+	 */
+	function strandPath(from: number): string {
+		const T = NECK
+		const at = (part: number, half: number) =>
+			glassWidth / 2 + (2 * part - 1) * half
+		const wide = glassWidth / 2
+		const edge = (part: number) => [at(part, wide), at(part, neckHalf)] as const
+		const [left, leftNeck] = edge(from)
+		const [right, rightNeck] = edge(1)
+		return [
+			`M${left},0 V1 C${left},${1 + T * 0.5} ${leftNeck},${1 + T * 0.55} ${leftNeck},${1 + T}`,
+			`H${rightNeck} C${rightNeck},${1 + T * 0.55} ${right},${1 + T * 0.5} ${right},1 V0 Z`,
+		].join(' ')
+	}
+
+	function heapPath(under: number): string {
+		const W = glassWidth
+		const H = MOUND_HEIGHT
+		return [
+			`M0,${H} C${W * 0.28},${H * 0.75} ${W * 0.38},0 ${W / 2},0`,
+			`C${W * 0.62},0 ${W * 0.72},${H * 0.75} ${W},${H}`,
+			`V${H + under} H0 Z`,
+		].join(' ')
+	}
+
+	/** The heap of several strands, side by side over the pile. */
+	const crest = $derived(
+		flow.length > 1
+			? {
+					y: (bottomSlices.at(-1)?.y ?? Math.round(pileTop)) - MOUND_HEIGHT,
+					path: heapPath(1),
+				}
+			: null
 	)
 	/**
 	 * The heap from wall to wall, highest where the grains land, and its slice
@@ -160,26 +220,26 @@
 	 * pile.
 	 */
 	const lump = $derived.by(() => {
+		if (crest) return null
 		const slice = heaped
-		const color = slice ? sandColor(slice.task?.name ?? null) : flowColor
+		const color = slice
+			? sandColor(slice.task?.name ?? null)
+			: flow[0] && sandColor(flow[0].task)
 		if (!color) return null
-		const W = glassWidth
 		const H = MOUND_HEIGHT
 		const h = Math.max(1, slice?.h ?? 0)
-		const path = [
-			`M0,${H} C${W * 0.28},${H * 0.75} ${W * 0.38},0 ${W / 2},0`,
-			`C${W * 0.62},0 ${W * 0.72},${H * 0.75} ${W},${H}`,
-			`V${H + h} H0 Z`,
-		].join(' ')
 		return {
 			y: (slice?.y ?? Math.round(pileTop)) - H,
 			h: H + h,
-			path,
+			path: heapPath(h),
 			color,
 			lit: slice ? litOf(slice) : 1,
 		}
 	})
-	const pile = $derived(bottomSlices.filter((slice) => slice !== heaped))
+	const pile = $derived(
+		lump ? bottomSlices.filter((slice) => slice !== heaped) : bottomSlices
+	)
+	const heapTop = $derived((crest ?? lump)?.y)
 	const ESTIMATE_LABEL_HEIGHT = 15
 	/** Kept free at the right of the view, where a scrollbar can show. */
 	const VIEW_MARGIN = 8
@@ -198,7 +258,7 @@
 		const [lowest] = estimated
 		const highest = estimated.at(-1)
 		if (!lowest || !highest) return null
-		const top = lump && highest === heaped ? lump.y : highest.y
+		const top = highest === heaped ? (heapTop ?? highest.y) : highest.y
 		return {
 			left: Math.min(layout.estimateLine * glassWidth, glassWidth - 4),
 			top,
@@ -215,11 +275,13 @@
 	/** How far the grains fall, and how much longer a tall glass makes it. */
 	const fall = $derived(Math.max(0, pileTop - bulb - NECK - 2))
 	const slower = $derived(Math.max(1, Math.sqrt(fall / 150)))
+	/** Enough of them in each of several strands for its color to be seen. */
+	const STRAND_GRAINS = 14
+	const strandWidth = $derived((2 * neckHalf) / Math.max(1, flow.length))
+	/** Where each strand falls, from the middle of the neck. */
+	const strandX = (index: number) => strandWidth * (index + 0.5) - neckHalf
 	const grains = Array.from({ length: 26 }, (_, i) => ({
-		x: (
-			(((i * 37) % 17) / 16 - 0.5) *
-			(1 + (((i * 29) % 13) / 12) * 2)
-		).toFixed(1),
+		x: (((i * 37) % 17) / 16 - 0.5) * (1 + (((i * 29) % 13) / 12) * 2),
 		size: (1 + (((i * 53) % 11) / 10) * 1.6).toFixed(1),
 		duration: 0.5 + (((i * 29) % 13) / 12) * 0.35,
 		delay: ((((i * 53) % 11) / 10) * 0.85 + i * 0.013).toFixed(2),
@@ -414,7 +476,11 @@
 
 {#snippet title(label: string, task: string | null)}
 	{@const id = task === null ? null : iconOf(task)}
-	{#if id}<span class="task-icon" aria-hidden="true" use:icon={id}
+	{#if isLive(task)}<span class="live" role="img" aria-label="Running"
+		></span>{/if}{#if id}<span
+			class="task-icon"
+			aria-hidden="true"
+			use:icon={id}
 		></span>{/if}{label}
 {/snippet}
 
@@ -445,6 +511,7 @@
 		class:shut={ending?.notDone}
 		class:slides={!past}
 		style:top="{CAP + bulb + NECK}px"
+		style:--opening="{2 * neckHalf}px"
 	>
 		{#if ending?.notDone}
 			{@render dayEnded(ending.label)}
@@ -469,15 +536,21 @@
 				{/if}
 			</div>
 		{/if}
-		{#if flowColor && flow?.neckLabel}
-			{@render sand(bulb, NECK, flowColor, topSlices.length > 0)}
-		{/if}
+		<!-- A pixel under the bulb's sand, for the same reason as the layers. -->
+		{#each funnel as { task, color, path } (task)}
+			<div
+				class="slice"
+				style:top="{bulb - 1}px"
+				style:height="{NECK + 1}px"
+				style:--sand={color}
+				style:clip-path="path('{path}')"
+				use:pulse={task === null ? 0 : (pulses.top[task] ?? 0)}
+			></div>
+		{/each}
 		{#each topSlices as slice, index (slice.task.name)}
 			{@render sand(
 				slice.y,
-				(ended && index === 0) || slice.task.name === flow?.task
-					? slice.h + NECK
-					: Math.max(1, slice.h),
+				ended && index === 0 ? slice.h + NECK : Math.max(1, slice.h),
 				colorOf(slice.task.name),
 				index < topSlices.length - 1,
 				index > 0,
@@ -490,7 +563,7 @@
 				slice.y,
 				slice.h,
 				sandColor(slice.task?.name ?? null),
-				lump !== null || index < pile.length - 1,
+				heapTop !== undefined || index < pile.length - 1,
 				index > 0,
 				false,
 				bottomPulses(slice),
@@ -509,27 +582,45 @@
 				{@render dim(lump.lit)}
 			</div>
 		{/if}
-		{#if flowColor}
+		{#if crest}
 			<div
-				class="stream"
-				style:left="{glassWidth / 2}px"
-				style:top="{bulb + NECK - 4}px"
-				style:--fall="{fall}px"
+				class="crest"
+				style:top="{crest.y}px"
+				style:height="{MOUND_HEIGHT + 1}px"
+				style:clip-path="path('{crest.path}')"
 			>
-				{#each grains as grain, index (index)}
-					<span
-						class="grain"
-						style:left="{grain.x}px"
-						style:width="{grain.size}px"
-						style:height="{grain.size}px"
-						style:background={flowColor}
-						style:opacity={grain.light ? 0.7 : 1}
-						style:animation-duration="{(grain.duration * slower).toFixed(2)}s"
-						style:animation-delay="-{grain.delay}s"
-					></span>
+				{#each funnel as { task, color }, index (task)}
+					<div
+						class="slice"
+						style:top="0"
+						style:height="100%"
+						style:--sand={color}
+						style:clip-path="inset(0 0 0 {(index / funnel.length) * 100}%)"
+					></div>
 				{/each}
 			</div>
 		{/if}
+		{#each funnel as { task, color }, strand (task)}
+			<div
+				class="stream"
+				style:left="{glassWidth / 2 + strandX(strand)}px"
+				style:top="{bulb + NECK - 4}px"
+				style:--fall="{fall}px"
+			>
+				{#each funnel.length > 1 ? grains.slice(0, STRAND_GRAINS) : grains as grain, index (index)}
+					<span
+						class="grain"
+						style:left="{(grain.x * strandWidth) / (2 * NECK_HALF)}px"
+						style:width="{grain.size}px"
+						style:height="{grain.size}px"
+						style:background={color}
+						style:opacity={grain.light ? 0.7 : 1}
+						style:animation-duration="{(grain.duration * slower).toFixed(2)}s"
+						style:animation-delay="-{Number(grain.delay) + strand * 0.17}s"
+					></span>
+				{/each}
+			</div>
+		{/each}
 		{#if estimateLine}
 			<div
 				class="estimate-line"
@@ -647,22 +738,30 @@
 				></button>
 			{/if}
 		{/each}
-		{#if flow?.neckLabel}
-			{@const { task, neckLabel } = flow}
-			<!-- svelte-ignore a11y_no_static_element_interactions -->
+		{#if flow.some(({ neckLabel }) => neckLabel)}
 			<div
-				class="label in-neck"
-				class:untracked={task === null}
-				style:--line="{SLICE_LINE_HEIGHT}px"
+				class="in-neck"
 				style:top="{bulb + NECK_LABEL_TOP}px"
 				style:height="{SLICE_LINE_HEIGHT}px"
-				oncontextmenu={(event) => {
-					if (task !== null) onmenu(task, event)
-				}}
 			>
-				<div class="line">
-					<span class="name">{@render title(neckLabel, task)}</span>
-				</div>
+				{#each flow as { task, neckLabel } (task)}
+					<!-- Empty over the strand of a layer: each name is on its own sand. -->
+					<!-- svelte-ignore a11y_no_static_element_interactions -->
+					<div
+						class="label"
+						class:untracked={task === null}
+						style:--line="{SLICE_LINE_HEIGHT}px"
+						oncontextmenu={(event) => {
+							if (task !== null) onmenu(task, event)
+						}}
+					>
+						{#if neckLabel}
+							<div class="line">
+								<span class="name">{@render title(neckLabel, task)}</span>
+							</div>
+						{/if}
+					</div>
+				{/each}
 			</div>
 		{/if}
 		{#each bottomSlices as slice (slice.task?.name ?? null)}
@@ -781,7 +880,7 @@
 	.collar {
 		position: absolute;
 		left: 50%;
-		width: 18px;
+		width: calc(var(--opening) + 13px);
 		height: 6px;
 		box-sizing: border-box;
 		transform: translate(-50%, -50%);
@@ -1004,6 +1103,12 @@
 		flex: none;
 	}
 
+	.crest {
+		position: absolute;
+		left: 0;
+		right: 0;
+	}
+
 	.stream {
 		position: absolute;
 		width: 0;
@@ -1168,9 +1273,29 @@
 
 	/* The glass narrows fast below the bulb: a long name stays between its
 	   walls. */
-	.label.in-neck {
+	.in-neck {
+		position: absolute;
+		left: 0;
+		right: 0;
+		display: flex;
+		padding: 0 4%;
+		z-index: 3;
+	}
+
+	.in-neck .label {
+		position: relative;
+		flex: 1 1 0;
+		min-width: 0;
 		justify-content: center;
-		padding: 0 15%;
+		padding: 0 3px;
+	}
+
+	.in-neck .label:first-child {
+		padding-left: 8%;
+	}
+
+	.in-neck .label:last-child {
+		padding-right: 8%;
 	}
 
 	/* In a slice taller than the view, the text stays in sight. */
@@ -1196,6 +1321,29 @@
 
 	.task-icon {
 		margin-right: 3px;
+	}
+
+	/* A clock runs on this task. */
+	.live {
+		display: inline-block;
+		width: 6px;
+		height: 6px;
+		margin-right: 5px;
+		border-radius: 50%;
+		background: currentColor;
+		vertical-align: 1px;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.live {
+			animation: task-time-tracker-live 1.6s ease-in-out infinite;
+		}
+	}
+
+	@keyframes task-time-tracker-live {
+		50% {
+			opacity: 0.35;
+		}
 	}
 
 	.task-icon :global(svg) {

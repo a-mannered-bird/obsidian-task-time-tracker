@@ -53,7 +53,7 @@ describe('hourglassLayout', () => {
 	const layout = hourglassLayout(plan)
 
 	it('lays the running task’s sand by the neck in both bulbs', () => {
-		expect(layout.flow?.task).toBe('Write report')
+		expect(layout.flow.map(({ task }) => task)).toEqual(['Write report'])
 		expect(layout.top.map(({ task }) => task.name)).toEqual([
 			'Write report',
 			'Read papers',
@@ -69,19 +69,66 @@ describe('hourglassLayout', () => {
 
 	it('names the running task in the neck when it has no sand above', () => {
 		const neckLabel = (lines: string[]) =>
-			hourglassLayout(planOf(lines)).flow?.neckLabel
-		expect(layout.flow?.neckLabel).toBeNull()
+			hourglassLayout(planOf(lines)).flow[0]?.neckLabel
+		expect(layout.flow[0]?.neckLabel).toBeNull()
 		const unplanned = ['- [ ] Email', '      clock: 14:00 - now']
 		expect(neckLabel(unplanned)).toBe('Email')
 		const pastEstimate = [...unplanned, '      estimate: 10m']
 		expect(neckLabel(pastEstimate)).toBe('Email')
 	})
 
+	describe('with several clocks running', () => {
+		const several = hourglassLayout(
+			planOf([
+				'- [ ] Read papers',
+				'      estimate: 2h',
+				'      clock: 10:00 - 11:00',
+				'- [ ] Podcast',
+				'      clock: 13:30 - now',
+				'- [ ] Write report',
+				'      estimate: 2h',
+				'      clock: 14:00 - now',
+				'- [ ] Lunch',
+				'      clock: 12:00 - 12:30',
+				'- [ ] Laundry',
+				'      estimate: 1h',
+				'      clock: 14:10 - now',
+				'- [x] Email',
+				'      clock: 14:00 - now',
+			])
+		)
+
+		it('flows a strand per running task, naming those without sand above', () => {
+			expect(several.flow).toEqual([
+				{ task: 'Podcast', neckLabel: 'Podcast' },
+				{ task: 'Write report', neckLabel: null },
+				{ task: 'Laundry', neckLabel: null },
+			])
+		})
+
+		it('lays them all by the neck, the estimates staying together below', () => {
+			expect(several.top.map(({ task }) => task.name)).toEqual([
+				'Write report',
+				'Laundry',
+				'Read papers',
+			])
+			expect(several.bottom.map(({ label }) => label)).toEqual([
+				'Untracked',
+				'Email',
+				'Lunch',
+				'Read papers',
+				'Laundry',
+				'Write report',
+				'Podcast',
+			])
+		})
+	})
+
 	it('lets untracked time flow, on top of the pile, while no clock runs', () => {
 		const stopped = hourglassLayout(
 			planOf(['- [ ] Email', '      clock: 14:00 - 14:20'])
 		)
-		expect(stopped.flow).toEqual({ task: null, neckLabel: 'Untracked' })
+		expect(stopped.flow).toEqual([{ task: null, neckLabel: 'Untracked' }])
 		expect(stopped.bottom.map(({ label }) => label)).toEqual([
 			'Email',
 			'Untracked',
@@ -92,8 +139,8 @@ describe('hourglassLayout', () => {
 		const flowAt = (hours: number) =>
 			hourglassLayout(planOf(['- [ ] Email'], new Date(2026, 11, 17, hours)))
 				.flow
-		expect(flowAt(8)).toBeNull()
-		expect(flowAt(18)).toBeNull()
+		expect(flowAt(8)).toEqual([])
+		expect(flowAt(18)).toEqual([])
 	})
 
 	it('tells a task’s full time, whatever ran alongside', () => {
@@ -320,7 +367,7 @@ describe('buildDayPlan once the end of day has come', () => {
 		expect(ended.ended).toBe(true)
 		expect(ended.capacity.left).toBe(0)
 		expect([ended.suggestions, ended.warnings]).toEqual([[], []])
-		expect(hourglassLayout(ended).flow).toBeNull()
+		expect(hourglassLayout(ended).flow).toEqual([])
 	})
 
 	it('still goes on a minute before', () => {
@@ -337,7 +384,7 @@ describe('buildDayPlan past an estimated end of day', () => {
 		const late = planOf(lines, new Date(2026, 11, 17, 20), null)
 		expect(late.ended).toBe(false)
 		expect(late.spent).toMatchObject({ covered: 120, untracked: 540 })
-		expect(hourglassLayout(late).flow?.neckLabel).toBe('Untracked')
+		expect(hourglassLayout(late).flow[0]?.neckLabel).toBe('Untracked')
 	})
 })
 
