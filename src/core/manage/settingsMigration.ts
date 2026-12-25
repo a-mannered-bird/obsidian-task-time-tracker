@@ -16,7 +16,12 @@ import {
 	moveIssueKeyTags,
 } from 'core/index/issues'
 import type { TagMapping } from 'core/model/types/tags'
-import { renameIgnored, type IgnoredSuggestion } from 'core/plan/ignored'
+import {
+	renameIgnored,
+	renameIgnoredWarnings,
+	type IgnoredSuggestion,
+	type IgnoredWarning,
+} from 'core/plan/ignored'
 import type { TaskOwnWarnings } from 'core/plan/estimateWarnings'
 import { replaceTags } from './tagOperations'
 
@@ -49,6 +54,8 @@ export type NameKeyedSettings = GoalKeyedSettings & {
 	noteAskingTasks: string[]
 	/** Plan tab suggestions ignored for the day; they follow their task. */
 	ignoredPlanSuggestions: IgnoredSuggestion[]
+	/** Plan tab warnings ignored for the day; they follow their task. */
+	ignoredPlanWarnings: IgnoredWarning[]
 	/** Tasks with estimate warnings of their own. */
 	taskEstimateWarnings: TaskOwnWarnings[]
 	/** Tasks with an estimate warning sound of their own. */
@@ -67,7 +74,8 @@ export type TagKeyedSettings = GoalKeyedSettings & {
  * Colors: the target's own wins, else the first source with one transfers.
  * Hidden: the target's own flag when it already existed as a task, else
  * hidden only when every source was. Asking for a note: when any of the
- * merged tasks did. Plan suggestions ignored for a day follow the target.
+ * merged tasks did. Plan suggestions and warnings ignored for a day follow
+ * the target.
  * Estimate warnings and their sound: the target's own, else the first source's.
  * Source entries are dropped. Goal settings follow as moveGoalKeyed says.
  */
@@ -109,6 +117,11 @@ export function migrateTaskNames(
 		noteAskingTasks,
 		ignoredPlanSuggestions: renameIgnored(
 			settings.ignoredPlanSuggestions,
+			isSource,
+			targetName
+		),
+		ignoredPlanWarnings: renameIgnoredWarnings(
+			settings.ignoredPlanWarnings,
 			isSource,
 			targetName
 		),
@@ -411,9 +424,8 @@ export function migrateMetricUnit(
 
 /**
  * Drop the deleted task's own entries (color, hide flag, note asking,
- * ignored Plan suggestions, estimate warnings, dismissed warnings and goal
- * suggestions,
- * per-goal settings).
+ * ignored Plan suggestions and warnings, estimate warnings, dismissed
+ * warnings and goal suggestions, per-goal settings).
  */
 export function forgetTaskName(
 	settings: NameKeyedSettings,
@@ -428,6 +440,9 @@ export function forgetTaskName(
 			(asking) => asking !== name
 		),
 		ignoredPlanSuggestions: settings.ignoredPlanSuggestions.filter(
+			(entry) => entry.name !== name
+		),
+		ignoredPlanWarnings: settings.ignoredPlanWarnings.filter(
 			(entry) => entry.name !== name
 		),
 		taskEstimateWarnings: settings.taskEstimateWarnings.filter(

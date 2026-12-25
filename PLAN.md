@@ -630,6 +630,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] Overlap and accuracy in the bottom bulb: the time a layer is drawn as, the tasks run alongside in its tooltip; the estimate line, the sand lit up to the time spent. (2026-12-24: `partners` in `core/plan/spent.ts`, `lit` and `shared` in `core/plan/hourglass.ts`.)
 - [x] Added and changed layers brought in sight above the open sheet; the heap kept on ended days; accuracy visible on dark sand. (2026-12-25: `core/plan/reveal.ts`.)
 - [x] An ended day's neck closed on the sand not done, with its total; open when nothing is left. (2026-12-25: `dayEnding` in `core/plan/hourglass.ts`.)
+- [x] Warnings ignored for the day, with a Reset; estimates in the example templates of the guide. (2026-12-25: `ignoredPlanWarnings`, `core/plan/ignored.ts`; `PlanWarnings.svelte`.)
 
 ## Phase 53: Plan warnings
 

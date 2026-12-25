@@ -31,7 +31,7 @@
 	import { revealStretch, stretchOf } from 'core/plan/reveal'
 	import type { TaskChoice } from 'core/tracking/toggle'
 	import type { Suggestion } from 'core/plan/suggestions'
-	import { describePlanWarning, type PlanWarning } from 'core/plan/warnings'
+	import type { PlanWarning } from 'core/plan/warnings'
 	import { icon, iconAvailable } from 'app/kit/icon'
 	import { showNotice } from 'app/kit/notice'
 	import { listenToPinch } from 'app/kit/pinch'
@@ -41,14 +41,16 @@
 	import type TaskTimeTracker from 'main'
 	import Hourglass from './Hourglass.svelte'
 	import PlanLoading from './PlanLoading.svelte'
-	import PlanSheet from './PlanSheet.svelte'
 	import PlanSuggestions from './PlanSuggestions.svelte'
+	import PlanWarnings from './PlanWarnings.svelte'
 	import {
 		addSuggestions,
 		chooseEstimateWarnings,
 		ignoreSuggestionsOn,
+		ignoreWarningOn,
 		planPickedTask,
 		resetIgnoredOn,
+		resetIgnoredWarningsOn,
 		setEstimate,
 	} from './planActions'
 	import { dayPlanOf, setPlannedEnd } from './planData'
@@ -111,11 +113,15 @@
 	const taskColors = $derived(plugin.liveSettings.current.taskColors)
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
 	const ignored = $derived(plugin.liveSettings.current.ignoredPlanSuggestions)
+	const ignoredWarnings = $derived(
+		plugin.liveSettings.current.ignoredPlanWarnings
+	)
 	const plannedEnds = $derived(plugin.liveSettings.current.plannedDayEnds)
 
 	const plan = $derived.by(() => {
 		void notesVersion
 		void ignored
+		void ignoredWarnings
 		void plannedEnds
 		if (!log || !indexReady) return null
 		return dayPlanOf(plugin, log, now, past)
@@ -615,33 +621,18 @@
 
 			{#if sheet && !ended}
 				{#if sheet === 'warnings'}
-					<PlanSheet
-						title="Warnings"
+					<PlanWarnings
+						warnings={plan.warnings}
+						hasIgnored={plan.hasIgnoredWarnings}
+						date={log.date}
 						toggles={bar}
+						onfix={(warning) => void act(warning)}
+						onignore={(warning) =>
+							log && void ignoreWarningOn(plugin, log.date, warning)}
+						onreset={() => log && void resetIgnoredWarningsOn(plugin, log.date)}
 						onclose={closeSheet}
 						bind:element={sheetElement}
-					>
-						{#each plan.warnings as warning, index (index)}
-							{@const text = describePlanWarning(warning, log.date)}
-							<div class="plan-warning">
-								<span class="plan-warning-icon" use:icon={'alert-triangle'}
-								></span>
-								<div class="plan-text">
-									<div>{text.text}</div>
-									<div class="plan-detail">{text.detail}</div>
-									{#if text.action}
-										<button
-											type="button"
-											class="plan-fix"
-											onclick={() => void act(warning)}>{text.action}</button
-										>
-									{/if}
-								</div>
-							</div>
-						{:else}
-							<p class="plan-detail">The plan fits your day and your goals.</p>
-						{/each}
-					</PlanSheet>
+					/>
 				{:else}
 					{#key day.valueOf()}
 						<PlanSuggestions
@@ -798,44 +789,6 @@
 		min-width: min-content;
 		height: 1lh;
 		overflow: hidden;
-	}
-
-	.plan-warning {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--size-4-2);
-		padding: var(--size-4-2);
-		border-radius: var(--radius-m);
-		font-size: var(--font-ui-small);
-	}
-
-	.plan-warning {
-		background: color-mix(in srgb, var(--text-error) 8%, transparent);
-		border: 1px solid color-mix(in srgb, var(--text-error) 35%, transparent);
-	}
-
-	.plan-warning-icon {
-		color: var(--text-error);
-		flex: none;
-	}
-
-	.plan-text {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.plan-detail {
-		color: var(--text-muted);
-		font-size: var(--font-ui-smaller);
-	}
-
-	.plan-fix {
-		margin-top: var(--size-4-1);
-	}
-
-	.plan-warning button {
-		flex: none;
-		white-space: nowrap;
 	}
 
 	.plan-bar {

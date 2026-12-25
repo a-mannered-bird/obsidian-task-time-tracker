@@ -21,6 +21,12 @@ const settings: NameKeyedSettings = {
 		{ day: '2026-08-03', name: 'Deep work' },
 		{ day: '2026-08-03', name: 'Task A' },
 	],
+	ignoredPlanWarnings: [
+		{ day: '2026-08-03', kind: 'over', name: null },
+		{ day: '2026-08-03', kind: 'daily-short', name: 'Deep wok' },
+		{ day: '2026-08-03', kind: 'daily-short', name: 'Deep work' },
+		{ day: '2026-08-03', kind: 'over-limit', name: 'Deep wok' },
+	],
 	taskEstimateWarnings: [
 		{ name: 'Deep wok', thresholds: [{ unit: 'minutes', value: 10 }] },
 		{ name: 'Task A', thresholds: [] },
@@ -273,6 +279,19 @@ describe('migrateTaskNames: ignored Plan suggestions', () => {
 	})
 })
 
+describe('migrateTaskNames: ignored Plan warnings', () => {
+	it('lets them follow the target, once a day and kind', () => {
+		expect(
+			migrateTaskNames(settings, ['Deep wok'], 'Deep work', true)
+				.ignoredPlanWarnings
+		).toEqual([
+			{ day: '2026-08-03', kind: 'over', name: null },
+			{ day: '2026-08-03', kind: 'daily-short', name: 'Deep work' },
+			{ day: '2026-08-03', kind: 'over-limit', name: 'Deep work' },
+		])
+	})
+})
+
 describe('forgetTaskName', () => {
 	it("stops asking for the deleted task's note", () => {
 		expect(forgetTaskName(settings, 'Task B').noteAskingTasks).toEqual([
@@ -287,6 +306,10 @@ describe('forgetTaskName', () => {
 		expect(forgotten.ignoredPlanSuggestions).toEqual([
 			{ day: '2026-08-03', name: 'Deep work' },
 			{ day: '2026-08-03', name: 'Task A' },
+		])
+		expect(forgotten.ignoredPlanWarnings).toEqual([
+			{ day: '2026-08-03', kind: 'over', name: null },
+			{ day: '2026-08-03', kind: 'daily-short', name: 'Deep work' },
 		])
 		expect(forgotten.dismissedIssues).toEqual([
 			'["tag-drift","Task A","#project"]',

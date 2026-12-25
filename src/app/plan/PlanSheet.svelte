@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
+	import { icon } from 'app/kit/icon'
 
 	type Props = {
 		title: string
@@ -8,6 +9,8 @@
 		onclose: () => void
 		/** The sheet itself, for what it covers. */
 		element?: HTMLElement | null
+		/** Brings back what was ignored; null when nothing is. */
+		reset: { label: string; onclick: () => void } | null
 		actions?: Snippet
 		children: Snippet
 	}
@@ -17,6 +20,7 @@
 		toggles,
 		onclose,
 		element = $bindable(null),
+		reset,
 		actions,
 		children,
 	}: Props = $props()
@@ -57,6 +61,16 @@
 >
 	<div class="plan-sheet-head">
 		<h3>{title}</h3>
+		{#if reset}
+			<button
+				type="button"
+				class="reset"
+				aria-label={reset.label}
+				onclick={reset.onclick}
+			>
+				<span aria-hidden="true" use:icon={'rotate-ccw'}></span>Reset
+			</button>
+		{/if}
 		{@render actions?.()}
 	</div>
 	{@render children()}
@@ -92,6 +106,19 @@
 		flex: 1;
 		margin: 0;
 		font-size: var(--font-ui-medium);
+	}
+
+	.reset {
+		gap: var(--size-4-1);
+	}
+
+	.reset span {
+		display: inline-flex;
+	}
+
+	.reset :global(svg) {
+		width: 14px;
+		height: 14px;
 	}
 
 	/* Small enough for one row in a sidebar of the default width. */

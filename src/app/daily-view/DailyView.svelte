@@ -172,6 +172,7 @@
 	const planWarnings = $derived.by(() => {
 		void notesVersion
 		void plugin.liveSettings.current.ignoredPlanSuggestions
+		void plugin.liveSettings.current.ignoredPlanWarnings
 		void plugin.liveSettings.current.plannedDayEnds
 		if (!log || past) return 0
 		return dayPlanOf(plugin, log, now, false)?.warnings.length ?? 0

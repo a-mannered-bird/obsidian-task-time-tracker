@@ -7,6 +7,7 @@ import { TaskNote } from 'core/model/note'
 import { sameWeekdayBefore } from 'core/plan/capacity'
 import {
 	ignoreSuggestions,
+	ignoreWarning,
 	resetIgnored,
 	type IgnoredSuggestion,
 } from 'core/plan/ignored'
@@ -20,6 +21,7 @@ import {
 } from 'core/plan/planText'
 import type { DailyTarget } from 'core/notes/dailyNotes'
 import type { Suggestion } from 'core/plan/suggestions'
+import type { PlanWarning } from 'core/plan/warnings'
 import { planTasks } from 'core/plan/planTasks'
 import { usualTime, type UsualTime } from 'core/plan/usual'
 import type { TaskChoice } from 'core/tracking/toggle'
@@ -240,4 +242,32 @@ export function resetIgnoredOn(
 		plugin,
 		resetIgnored(plugin.settings.ignoredPlanSuggestions, formatLocalDate(date))
 	)
+}
+
+/** Set a warning aside for the note's day, on every device. */
+export async function ignoreWarningOn(
+	plugin: TaskTimeTracker,
+	date: Date,
+	warning: PlanWarning
+): Promise<void> {
+	const { settings } = plugin
+	settings.ignoredPlanWarnings = ignoreWarning(
+		settings.ignoredPlanWarnings,
+		formatLocalDate(date),
+		warning
+	)
+	await plugin.saveSettings()
+}
+
+/** Bring back the warnings ignored on the note's day. */
+export async function resetIgnoredWarningsOn(
+	plugin: TaskTimeTracker,
+	date: Date
+): Promise<void> {
+	const { settings } = plugin
+	settings.ignoredPlanWarnings = resetIgnored(
+		settings.ignoredPlanWarnings,
+		formatLocalDate(date)
+	)
+	await plugin.saveSettings()
 }
