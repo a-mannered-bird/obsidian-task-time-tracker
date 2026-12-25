@@ -924,6 +924,44 @@ describe('Plan tab', function () {
 		await expect(plan).toBeDisplayed()
 	})
 
+	it('ignores a warning until ignored ones are reset', async function () {
+		const toggle = browser.$('button*=warning')
+		await expect(toggle).toHaveText(expect.stringContaining('1 warning'))
+		await toggle.click()
+		const sheet = browser.$('[role="dialog"][aria-label="Warnings"]')
+		await expect(sheet).toBeDisplayed()
+		const fix = sheet.$('button=Top up to 3h 00m')
+		await expect(fix).toBeDisplayed()
+		const ignore = sheet.$('button[aria-label^="Ignore: Write report"]')
+		await expect(ignore).toBeDisplayed()
+		// The cross in the card's top right corner, the fix in its bottom right.
+		const corners = await browser.execute(
+			(cross, fix) => {
+				const card = cross.parentElement!.getBoundingClientRect()
+				const { top, right } = cross.getBoundingClientRect()
+				const button = fix.getBoundingClientRect()
+				return [
+					top - card.top,
+					card.right - right,
+					card.bottom - button.bottom,
+					card.right - button.right,
+				].map((gap) => gap >= 0 && gap <= 12)
+			},
+			await ignore.getElement(),
+			await fix.getElement()
+		)
+		assert.deepStrictEqual(corners, [true, true, true, true])
+
+		await ignore.click()
+		await expect(sheet.$('p')).toHaveText('No other warnings.')
+		await expect(toggle).toHaveText(expect.stringContaining('No warnings'))
+		const reset = sheet.$('button[aria-label="Reset ignored warnings"]')
+		await expect(reset).toHaveText('Reset')
+		await reset.click()
+		await expect(fix).toBeDisplayed()
+		await expect(toggle).toHaveText(expect.stringContaining('1 warning'))
+	})
+
 	it('removes an estimate from its layer’s menu', async function () {
 		await browser
 			.$('.hourglass')

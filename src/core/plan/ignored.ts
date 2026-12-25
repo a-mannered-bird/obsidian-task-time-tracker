@@ -1,3 +1,5 @@
+import type { PlanWarning } from './warnings'
+
 /**
  * A Plan tab suggestion set aside for a day (`YYYY-MM-DD`). Saved in the
  * settings, synced, so one ignored on a device is ignored on the others;
@@ -31,11 +33,14 @@ export function ignoreSuggestions(
 	]
 }
 
-/** Bring back every suggestion ignored on `today`, older days dropped. */
-export function resetIgnored(
-	ignored: readonly IgnoredSuggestion[],
+/**
+ * Bring back every suggestion, or warning, ignored on `today`, older days
+ * dropped.
+ */
+export function resetIgnored<T extends { day: string }>(
+	ignored: readonly T[],
 	today: string
-): IgnoredSuggestion[] {
+): T[] {
 	return ignored.filter((entry) => entry.day > today)
 }
 
@@ -68,5 +73,84 @@ export function isIgnoredSuggestion(
 		'name' in value &&
 		typeof value.day === 'string' &&
 		typeof value.name === 'string'
+	)
+}
+
+/**
+ * A Plan tab warning set aside for a day, kept as IgnoredSuggestion is. It
+ * stays so when its figures change: they follow the clock and the estimates.
+ */
+export type IgnoredWarning = {
+	day: string
+	kind: PlanWarning['kind']
+	/** The task's name; null for the warning on the whole day. */
+	name: string | null
+}
+
+const WARNING_KINDS: Record<PlanWarning['kind'], true> = {
+	over: true,
+	'daily-short': true,
+	'no-estimate': true,
+	'metric-short': true,
+	'over-limit': true,
+	'period-behind': true,
+}
+
+const warningName = (warning: PlanWarning) =>
+	'name' in warning ? warning.name : null
+
+export function isWarningIgnored(
+	ignored: readonly IgnoredWarning[],
+	day: string,
+	warning: PlanWarning
+): boolean {
+	return ignored.some(
+		(entry) =>
+			entry.day === day &&
+			entry.kind === warning.kind &&
+			entry.name === warningName(warning)
+	)
+}
+
+/** Ignore the warning on `today`, older days dropped. */
+export function ignoreWarning(
+	ignored: readonly IgnoredWarning[],
+	today: string,
+	warning: PlanWarning
+): IgnoredWarning[] {
+	const kept = ignored.filter((entry) => entry.day >= today)
+	return isWarningIgnored(kept, today, warning)
+		? kept
+		: [...kept, { day: today, kind: warning.kind, name: warningName(warning) }]
+}
+
+/** As renameIgnored: once per day and kind. */
+export function renameIgnoredWarnings(
+	ignored: readonly IgnoredWarning[],
+	isSource: (name: string) => boolean,
+	targetName: string
+): IgnoredWarning[] {
+	const seen = new Set<string>()
+	return ignored.flatMap((entry) => {
+		const name =
+			entry.name !== null && isSource(entry.name) ? targetName : entry.name
+		const id = JSON.stringify([entry.day, entry.kind, name])
+		if (seen.has(id)) return []
+		seen.add(id)
+		return [{ ...entry, name }]
+	})
+}
+
+export function isIgnoredWarning(value: unknown): value is IgnoredWarning {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'day' in value &&
+		'kind' in value &&
+		'name' in value &&
+		typeof value.day === 'string' &&
+		typeof value.kind === 'string' &&
+		Object.keys(WARNING_KINDS).includes(value.kind) &&
+		(value.name === null || typeof value.name === 'string')
 	)
 }

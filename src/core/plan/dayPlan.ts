@@ -1,7 +1,7 @@
 import type { TagGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import { getLastEndOf, isRunning } from 'core/model/note'
-import { addMinutes } from 'core/model/time'
+import { addMinutes, formatLocalDate } from 'core/model/time'
 import type { PeriodRules } from 'core/goals/goalCards'
 import {
 	dayCapacity,
@@ -10,6 +10,7 @@ import {
 	type DayCapacity,
 } from './capacity'
 import type { PlanContext } from './estimates'
+import { isWarningIgnored, type IgnoredWarning } from './ignored'
 import { planFit, planTasks, type PlanFit, type PlanTask } from './planTasks'
 import { daySpent, type DaySpent } from './spent'
 import { planSuggestions, type Suggestion } from './suggestions'
@@ -38,6 +39,7 @@ export type DayPlanInput = {
 	endOverride: number | null
 	/** Names of the suggestions ignored on the day. */
 	ignored: ReadonlySet<string>
+	ignoredWarnings: readonly IgnoredWarning[]
 	/** The note is of an earlier day, over whatever its end of day. */
 	review: boolean
 }
@@ -50,7 +52,9 @@ export type DayPlan = {
 	tasks: PlanTask[]
 	fit: PlanFit
 	suggestions: Suggestion[]
+	/** Those not ignored on the day. */
 	warnings: PlanWarning[]
+	hasIgnoredWarnings: boolean
 }
 
 /**
@@ -105,6 +109,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 			fit,
 			suggestions: [],
 			warnings: [],
+			hasIgnoredWarnings: false,
 		}
 	}
 	const context: PlanContext = {
@@ -114,6 +119,11 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 		periods: { ...input.rules, date: day, notes },
 	}
 	const suggestions = planSuggestions(context, tasks, rows, input.ignored)
+	const found = planWarnings(context, tasks, rows, fit, suggestions)
+	const date = formatLocalDate(day)
+	const warnings = found.filter(
+		(warning) => !isWarningIgnored(input.ignoredWarnings, date, warning)
+	)
 	return {
 		ended,
 		capacity: shown,
@@ -121,6 +131,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 		tasks: rows,
 		fit,
 		suggestions,
-		warnings: planWarnings(context, tasks, rows, fit, suggestions),
+		warnings,
+		hasIgnoredWarnings: warnings.length < found.length,
 	}
 }

@@ -26,7 +26,7 @@ import {
 	ESTIMATE_WARNINGS_NAME,
 	type TaskOwnWarnings,
 } from 'core/plan/estimateWarnings'
-import type { IgnoredSuggestion } from 'core/plan/ignored'
+import type { IgnoredSuggestion, IgnoredWarning } from 'core/plan/ignored'
 import type { PlannedEnd } from 'core/plan/plannedEnds'
 import {
 	DEFAULT_TYPE_SOUNDS,
@@ -96,6 +96,8 @@ export interface TaskTimeTrackerSettings {
 	dismissedGoalSuggestions: GoalSuggestionDismissal[]
 	/** Plan tab suggestions ignored, today's only (see ignoreSuggestions). */
 	ignoredPlanSuggestions: IgnoredSuggestion[]
+	/** Plan tab warnings ignored, today's only (see ignoreWarning). */
+	ignoredPlanWarnings: IgnoredWarning[]
 	/** Ends of day set in the Plan tab, for days not done (see withPlannedEnd). */
 	plannedDayEnds: PlannedEnd[]
 	/** The master switch of the goal sounds, keeping the choices below. */
@@ -162,6 +164,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	dismissedIssues: [],
 	dismissedGoalSuggestions: [],
 	ignoredPlanSuggestions: [],
+	ignoredPlanWarnings: [],
 	plannedDayEnds: [],
 	metricSettings: {},
 	skipMissingDaysInStreaks: true,

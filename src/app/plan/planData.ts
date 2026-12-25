@@ -57,6 +57,7 @@ export function dayPlanOf(
 			settings.ignoredPlanSuggestions,
 			formatLocalDate(log.date)
 		),
+		ignoredWarnings: settings.ignoredPlanWarnings,
 		review,
 	})
 }
