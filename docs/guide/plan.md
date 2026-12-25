@@ -59,6 +59,8 @@ The **+** button plans a task with the estimate shown, adding it to the note if 
 - an estimate is below today's share of a weekly, monthly or yearly goal: **Top up**;
 - a task with a daily goal has no estimate, and you ignored its suggestion: **Add**.
 
+The **×** at the top right of a warning ignores it for today, on all your devices, even if its figures change. **Reset** brings the ignored ones back. Ignoring one doesn't turn off the [notices](#notices-while-you-work).
+
 A red dot on the Plan tab tells you there is something to look at.
 
 ## Notices while you work

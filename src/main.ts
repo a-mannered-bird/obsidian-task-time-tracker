@@ -91,7 +91,7 @@ import {
 	readEstimateWarnings,
 	readTaskWarnings,
 } from 'core/plan/estimateWarnings'
-import { isIgnoredSuggestion } from 'core/plan/ignored'
+import { isIgnoredSuggestion, isIgnoredWarning } from 'core/plan/ignored'
 import { isPlannedEnd } from 'core/plan/plannedEnds'
 import { GONE_NOTICE } from 'core/tracking/trackingRun'
 import { showNotice } from 'app/kit/notice'
@@ -322,6 +322,9 @@ export default class TaskTimeTracker extends Plugin {
 			data.ignoredPlanSuggestions
 		)
 			? data.ignoredPlanSuggestions.filter(isIgnoredSuggestion)
+			: []
+		this.settings.ignoredPlanWarnings = Array.isArray(data.ignoredPlanWarnings)
+			? data.ignoredPlanWarnings.filter(isIgnoredWarning)
 			: []
 		this.settings.plannedDayEnds = Array.isArray(data.plannedDayEnds)
 			? data.plannedDayEnds.filter(isPlannedEnd)

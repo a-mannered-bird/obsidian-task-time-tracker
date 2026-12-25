@@ -346,15 +346,27 @@ tag_goals:
 
 - [ ] Deep work #work
       goal: 3h
+      estimate: 4h
 - [ ] Email #work
       goal: <30m
+      estimate: 20m
 - [ ] Run #sport
       goal: distance /5 km
       goal: distance /20 km @week
+      estimate: 35m
 - [ ] Reading #leisure
       goal: pages /20
       goal: pages /500 @month
+      estimate: 45m
 `
+			)
+		})
+
+		it('plans less deep work on a Friday', async function () {
+			const note = await renderFor('2026-12-18')
+			assert.match(
+				note,
+				/^- \[ \] Deep work #work\n {6}goal: 3h\n {6}estimate: 3h$/m
 			)
 		})
 
@@ -372,16 +384,21 @@ tag_goals:
 
 - [ ] Deep work #work
       goal: 3h
+      estimate: 4h
 - [ ] Email #work
       goal: <30m
+      estimate: 20m
 - [ ] Run #sport
       goal: distance /5 km
       goal: distance /20 km @week
+      estimate: 35m
 - [ ] Climbing #sport
       goal: 2h
+      estimate: 2h
 - [ ] Reading #leisure
       goal: pages /20
       goal: pages /500 @month
+      estimate: 45m
 `
 			)
 		})
@@ -400,12 +417,16 @@ tag_goals:
 - [ ] Run #sport
       goal: distance /5 km
       goal: distance /20 km @week
+      estimate: 35m
 - [ ] Pottery class #hobby
       goal: 2h30m
+      estimate: 2h30m
 - [ ] Groceries #home
+      estimate: 45m
 - [ ] Reading #leisure
       goal: pages /50
       goal: pages /500 @month
+      estimate: 1h45m
 `
 			)
 		})
@@ -424,12 +445,15 @@ tag_goals:
 - [ ] Run #sport
       goal: distance /5 km
       goal: distance /20 km @week
+      estimate: 35m
 - [ ] Meal prep #home
       goal: 1h30m
+      estimate: 1h30m
 - [ ] Call the family
 - [ ] Reading #leisure
       goal: pages /50
       goal: pages /500 @month
+      estimate: 1h45m
 `
 			)
 		})

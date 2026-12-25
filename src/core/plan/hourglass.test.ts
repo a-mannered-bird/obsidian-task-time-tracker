@@ -33,6 +33,7 @@ const planOf = (
 		rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
 		endOverride: null,
 		ignored: new Set(),
+		ignoredWarnings: [],
 		review: false,
 	})
 
@@ -400,6 +401,7 @@ describe('buildDayPlan under review', () => {
 			rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
 			endOverride: null,
 			ignored: new Set(),
+			ignoredWarnings: [],
 			review: true,
 		})
 
@@ -433,6 +435,7 @@ describe('buildDayPlan under review', () => {
 			rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
 			endOverride: null,
 			ignored: new Set(),
+			ignoredWarnings: [],
 			review: true,
 		})
 		expect([review.capacity.gone, review.capacity.left]).toEqual([480, 0])

@@ -23,10 +23,11 @@ Once you have tracked two days, the daily view shows a strip above its tabs whil
 
 ## What goes in a template
 
-Anything you like: headings, a journal section, links. The plugin reads only the task lines, the goal lines under them and the `tag_goals` property, and leaves the rest alone. The [note format](note-format.md) describes these lines, and [goals](goals.md#goal-lines-in-the-note) their syntax. In a template:
+Anything you like: headings, a journal section, links. The plugin reads only the task lines, the goal and estimate lines under them and the `tag_goals` property, and leaves the rest alone. The [note format](note-format.md) describes these lines, and [goals](goals.md#goal-lines-in-the-note) their syntax. In a template:
 
 - write each task as an unticked `- [ ]` line with its tags, and its goal lines below it, indented;
 - give goals a **target but no result**: `goal: distance /5 km`, not `goal: distance 0/5 km`. You record the result during the day, and a time goal (`goal: 2h`) takes its result from the clocks;
+- add an **estimate** below the goals, `estimate: 45m`, to a task whose usual length you know: the [Plan tab](plan.md) then opens on a day already planned. The tasks without one are offered in its suggestions;
 - add `@week`, `@month` or `@year` for a goal counted over a period: repeat the line in every day's note, and each day adds to the period's total;
 - put **tag goals** in the frontmatter, under `tag_goals`. They count the time of every task carrying the tag;
 - leave out clock lines and the `day_start` and `day_end` properties: they record what happened.
@@ -48,16 +49,23 @@ tag_goals:
 
 - [ ] Deep work #work
       goal: 3h
+      estimate: 3h30m
 - [ ] Email #work
       goal: <30m
+      estimate: 20m
 - [ ] Run #sport
       goal: distance /5 km
       goal: distance /20 km @week
+      estimate: 35m
 - [ ] Reading #leisure
       goal: pages /20
       goal: pages /500 @month
+      estimate: 45m
 - [ ] Stretching #health
       goal: stretched /yes 4x @week
+      estimate: 10m
+- [ ] Cooking #home
+      estimate: 1h
 - [ ] Social media #screen
       goal: <30m
 ```
@@ -67,6 +75,13 @@ This plans six hours of work a day and thirty a week, keeps screens under two ho
 - a time goal, at least 3 hours of deep work, and a limit, at most 30 minutes of email;
 - number goals with a target and no result: 5 km a run and 20 km a week, 20 pages a day and 500 a month;
 - a yes/no goal counted in days: stretching on 4 days a week.
+
+It also estimates how long each task should take, six hours and twenty minutes in all:
+
+- a goal is what you aim for, an estimate what you expect: 3 hours of deep work at least, but probably three and a half. An estimate below a daily time goal, or above a limit, gives a [warning](plan.md#warnings) in the Plan tab;
+- an estimate gives a time to goals that have none, such as 35 minutes for the 5 km run;
+- a task needs no goal to have one: cooking takes an hour, and nothing judges it;
+- social media has a limit but no estimate, as you don't plan to spend time on it.
 
 `{{date:dddd D MMMM}}` becomes the note's day, `Monday 14 December`. Templates can use `{{title}}`, `{{date}}` and `{{time}}`, with an optional [Moment format](https://momentjs.com/docs/#/displaying/format/), as with Obsidian's core Templates plugin.
 
@@ -99,36 +114,46 @@ tag_goals:
 <%* if (!weekend) { -%>
 - [ ] Deep work #work
       goal: 3h
+      estimate: <% day === 5 ? "3h" : "4h" %>
 - [ ] Email #work
       goal: <30m
+      estimate: 20m
 <%* } -%>
 - [ ] Run #sport
       goal: distance /5 km
       goal: distance /20 km @week
+      estimate: 35m
 <%* if (day === 2 || day === 4) { -%>
 - [ ] Climbing #sport
       goal: 2h
+      estimate: 2h
 <%* } -%>
 <%* if (day === 6) { -%>
 - [ ] Pottery class #hobby
       goal: 2h30m
+      estimate: 2h30m
 - [ ] Groceries #home
+      estimate: 45m
 <%* } -%>
 <%* if (day === 7) { -%>
 - [ ] Meal prep #home
       goal: 1h30m
+      estimate: 1h30m
 - [ ] Call the family
 <%* } -%>
 - [ ] Reading #leisure
       goal: pages /<% weekend ? 50 : 20 %>
       goal: pages /500 @month
+      estimate: <% weekend ? "1h45m" : "45m" %>
 ```
 
 On weekdays this plans seven hours of work; on weekends, work is a limit of one hour. Climbing comes on Tuesdays and Thursdays, the pottery class and groceries on Saturdays, meal prep and a call to the family on Sundays. Every day has its run and its reading, with a bigger reading goal at the weekend.
 
+Estimates change with the day too: four hours of deep work, but three on Fridays, and a longer reading time at the weekend, to match its goal. The call to the family has none: the Plan tab suggests one.
+
 A few things to know:
 
-- **`-%>` at the end of a tag** removes the line break after it. Without it, every `<%* … %>` line would leave a blank line, and a blank line between a task and its goal lines ends the task. See Templater's [whitespace control](https://silentvoid13.github.io/Templater/commands/whitespace-control.html).
+- **`-%>` at the end of a tag** removes the line break after it. Without it, every `<%* … %>` line would leave a blank line, and a blank line between a task and its goal or estimate lines ends the task. See Templater's [whitespace control](https://silentvoid13.github.io/Templater/commands/whitespace-control.html).
 - **The first tag can come before the frontmatter:** with `-%>`, it leaves nothing, and `---` stays the note's first line.
 - **`moment`** is available in Templater commands, as in the example; `tp.date.now("dddd", 0, tp.file.title, "YYYY-MM-DD")` does the same through Templater's own functions.
 - **A template error** shows a notice, and the template's commands are not run.

@@ -90,18 +90,16 @@
 	}
 </script>
 
-<PlanSheet title="Suggestions" {toggles} {onclose} bind:element>
+<PlanSheet
+	title="Suggestions"
+	{toggles}
+	{onclose}
+	reset={hasIgnored
+		? { label: 'Reset ignored suggestions', onclick: onreset }
+		: null}
+	bind:element
+>
 	{#snippet actions()}
-		{#if hasIgnored}
-			<button
-				type="button"
-				class="reset"
-				aria-label="Reset ignored suggestions"
-				onclick={onreset}
-			>
-				<span aria-hidden="true" use:icon={'rotate-ccw'}></span>Reset
-			</button>
-		{/if}
 		{#if suggestions.length > 0}
 			<button type="button" onclick={() => onadd(suggestions, minutesOf)}
 				>Accept all</button
@@ -174,19 +172,6 @@
 		border: 1px dashed var(--background-modifier-border);
 		border-radius: var(--radius-m);
 		font-size: var(--font-ui-small);
-	}
-
-	.reset {
-		gap: var(--size-4-1);
-	}
-
-	.reset span {
-		display: inline-flex;
-	}
-
-	.reset :global(svg) {
-		width: 14px;
-		height: 14px;
 	}
 
 	.text {
