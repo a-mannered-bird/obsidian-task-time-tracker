@@ -39,8 +39,8 @@
 		ended: boolean
 		/** The note is of an earlier day, whose neck closed long ago. */
 		past: boolean
-		/** How many times each task's layer was told to pulse. */
-		pulses: Readonly<Record<string, number>>
+		/** How many times each task's layer was told to pulse, by bulb. */
+		pulses: Readonly<Record<'top' | 'bottom', Record<string, number>>>
 		/** A slice dragged to this many minutes, not written yet. */
 		onpreview: (name: string, minutes: number) => void
 		/** A drag ended where it began, or was interrupted. */
@@ -180,6 +180,8 @@
 	})
 	const pile = $derived(bottomSlices.filter((slice) => slice !== heaped))
 	const ESTIMATE_LABEL_HEIGHT = 15
+	const bottomPulses = ({ task }: BottomSlice) =>
+		(task && pulses.bottom[task.name]) ?? 0
 	const litOf = (slice: BottomSlice) => litPart(slice, layout.estimateLine)
 	/** The line of every estimate, along the layers with one. */
 	const estimateLine = $derived.by(() => {
@@ -472,7 +474,7 @@
 				index < topSlices.length - 1,
 				index > 0,
 				true,
-				pulses[slice.task.name]
+				pulses.top[slice.task.name]
 			)}
 		{/each}
 		{#each pile as slice, index (slice.task?.name ?? null)}
@@ -483,7 +485,7 @@
 				lump !== null || index < pile.length - 1,
 				index > 0,
 				false,
-				0,
+				bottomPulses(slice),
 				litOf(slice)
 			)}
 		{/each}
@@ -494,6 +496,7 @@
 				style:height="{lump.h}px"
 				style:--sand={lump.color}
 				style:clip-path="path('{lump.path}')"
+				use:pulse={heaped ? bottomPulses(heaped) : 0}
 			>
 				{@render dim(lump.lit)}
 			</div>

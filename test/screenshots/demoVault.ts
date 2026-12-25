@@ -179,12 +179,16 @@ export function demoPlannedNote(note: string, now = new Date()): string {
 	const end = new Date(
 		Math.floor(now.getTime() / 300_000) * 300_000 + 300 * 60_000
 	)
-	return note
-		.replace('tag_goals:', `day_end: ${stamp(end)}\ntag_goals:`)
-		.replace(/(- \[ \] Deep work.*)/, '$1\n      estimate: 4h30m')
-		.replace('words 12/20', 'words 12/20\n      estimate: 45m')
-		.replace('pages 18/30', 'pages 18/30\n      estimate: 1h15m')
-		.replace('takeaway /no', 'takeaway /no\n      estimate: 1h15m')
+	return (
+		note
+			.replace('tag_goals:', `day_end: ${stamp(end)}\ntag_goals:`)
+			.replace(/(- \[ \] Deep work.*)/, '$1\n      estimate: 4h30m')
+			// Over its estimate: the estimate line then stands clear of the edge.
+			.replace('      note: Felt', '      estimate: 45m\n      note: Felt')
+			.replace('words 12/20', 'words 12/20\n      estimate: 45m')
+			.replace('pages 18/30', 'pages 18/30\n      estimate: 1h15m')
+			.replace('takeaway /no', 'takeaway /no\n      estimate: 1h15m')
+	)
 }
 
 const REVIEW = [

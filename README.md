@@ -51,7 +51,7 @@ The Timeline tab draws each work session as a block. Drag it to move it, pull it
 
 Give each task an estimate and the Plan tab pours your day into an hourglass: what is left to do in the top half, the time you spent in the bottom one, and a line for now that comes down as the hours go. It suggests how long a task should take from your own history and your goals, and warns when the day holds more than it can.
 
-<img src="docs/assets/plan-tab.png" alt="The Plan tab: an hourglass with the estimates left above, the time spent below, and the running task's sand falling" width="320">
+<img src="docs/assets/plan-tab.png" alt="The Plan tab: an hourglass with the estimates left above, the time spent below, and the running task's sand falling" width="256">
 
 [Plan guide →](docs/guide/plan.md)
 

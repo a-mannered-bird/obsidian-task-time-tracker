@@ -294,7 +294,7 @@ describe('Plan tab', function () {
 		await expect(sheet).toBeDisplayed()
 		await field.click()
 		await browser.keys('50m')
-		await browser.keys('Enter')
+		await browser.keys('Tab')
 		await expect(field).toHaveValue('50m')
 
 		// A press outside closes the sheet, and forgets what was typed.
@@ -311,6 +311,65 @@ describe('Plan tab', function () {
 		await expect(field).toHaveValue('50m')
 		await browser.$('button[aria-label="Add Groceries"]').click()
 		await waitForLines([...before, '      estimate: 50m'])
+	})
+
+	it('adds a suggestion on Enter in its estimate, once it can be read', async function () {
+		const before = await taskLines()
+		await browser.$('button*=suggestion').click()
+		const field = browser.$('input[aria-label="Estimate of Groceries"]')
+		await expect(field).toHaveValue('30m')
+		await field.click()
+		await browser.keys([...'soon', 'Enter'])
+		// Refused: the estimate is back, and nothing was written.
+		await expect(field).toHaveValue('30m')
+		assert.deepStrictEqual(await taskLines(), before)
+
+		await browser.execute(
+			(el) => (el as unknown as HTMLInputElement).select(),
+			await field.getElement()
+		)
+		await browser.keys([...'50m', 'Enter'])
+		await waitForLines([...before, '      estimate: 50m'])
+	})
+
+	it('pulses an added layer in the bottom bulb when its estimate is used up', async function () {
+		await obsidianPage.write(
+			today.path,
+			[
+				...head(),
+				'- [ ] Read papers',
+				'      estimate: 2h',
+				'- [ ] Groceries',
+				`      clock: ${ago(240)} - ${ago(150)}`,
+			].join('\n')
+		)
+		await browser.$('button*=suggestion').click()
+		const add = browser.$('button[aria-label="Add Groceries"]')
+		await expect(add).toBeDisplayed()
+		await add.click()
+		// An hour and a half spent, of the 30 minutes suggested.
+		await browser.waitUntil(
+			() =>
+				browser.execute(() => {
+					const neck = document
+						.querySelector('.hourglass .collar')!
+						.getBoundingClientRect().bottom
+					const pulsing = document
+						.getAnimations()
+						.filter(({ id }) => id === 'task-time-tracker-pulse')
+						.map(({ effect }) =>
+							effect instanceof KeyframeEffect ? effect.target : null
+						)
+					return (
+						pulsing.length === 1 &&
+						(pulsing[0]?.getBoundingClientRect().top ?? 0) > neck
+					)
+				}),
+			{ interval: 50, timeoutMsg: 'the layer did not pulse in the bottom bulb' }
+		)
+		await expect(
+			browser.$('.hourglass').$('.amount*=1h 30m of 30m')
+		).toBeDisplayed()
 	})
 
 	it('changes an estimate typed in its layer', async function () {

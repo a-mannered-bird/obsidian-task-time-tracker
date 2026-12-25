@@ -44,9 +44,9 @@ A thin layer shows its name and amount on one line, without the controls, and a 
 
 The estimate offered is the time you usually spend on the task on that weekday, going only by the days you did it mostly on its own (at least 80% of its time with no other clock running), raised to what its goals need: a daily time goal's target, today's share of a weekly or monthly time goal, or the time a goal of your own needs at your usual speed. A limit (`goal: <45m`) caps it. Without a usual time or a goal, it is 30 minutes.
 
-Beside each name is the estimate. The line below says why it is suggested: a checklist for a task of your note, a falling line for a goal behind, a light bulb for a task usual on this weekday. After it comes what the estimate is based on: your shortest and longest usual times, or a goal; nothing when there is neither. Click the estimate to type another; it is forgotten if you close the suggestions without adding the task.
+Beside each name is the estimate. The line below says why it is suggested: a checklist for a task of your note, a falling line for a goal behind, a light bulb for a task usual on this weekday. After it comes what the estimate is based on: your shortest and longest usual times, or a goal; nothing when there is neither. Click the estimate to type another, and press Enter to add the task with it; it is forgotten if you close the suggestions without adding the task.
 
-The **+** button plans a task with the estimate shown, adding it to the note if it is not there yet, and its layer pulses in the hourglass, which scrolls and zooms to show it above the suggestions; the **×** ignores it for today, on all your devices. **Accept all** adds every suggestion, and **Reset** brings the ignored ones back. Press anywhere outside the suggestions or the warnings to close them.
+The **+** button plans a task with the estimate shown, adding it to the note if it is not there yet, and its layer pulses in the hourglass (in the bottom half when you already spent that time), which scrolls and zooms to show it above the suggestions; the **×** ignores it for today, on all your devices. **Accept all** adds every suggestion, and **Reset** brings the ignored ones back. Press anywhere outside the suggestions or the warnings to close them.
 
 ## Warnings
 

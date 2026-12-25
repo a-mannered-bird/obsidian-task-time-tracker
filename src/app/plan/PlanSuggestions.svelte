@@ -52,19 +52,20 @@
 
 	type FieldEvent<E> = E & { currentTarget: HTMLInputElement }
 
-	function onFieldBlur(event: FieldEvent<FocusEvent>, suggestion: Suggestion) {
-		const field = event.currentTarget
+	/** Take the estimate in the field; false when it cannot be read. */
+	function readField(field: HTMLInputElement, suggestion: Suggestion): boolean {
 		const current = minutesOf(suggestion)
 		const shown = formatGoalMinutes(current)
-		if (field.value.trim() === shown) return
+		if (field.value.trim() === shown) return true
 		const result = typedEstimate(field.value.trim(), current)
 		if ('error' in result) {
 			showNotice(`${NOTICE_ICON.warning} ${result.error}.`)
 			field.value = shown
-			return
+			return false
 		}
 		typed[suggestion.name] = result.minutes
 		field.value = formatGoalMinutes(result.minutes)
+		return true
 	}
 
 	function onFieldKey(
@@ -78,7 +79,8 @@
 			event.preventDefault()
 			field.value = stepTypedEstimate(field.value, current, direction)
 		}
-		if (event.key === 'Enter') field.blur()
+		if (event.key === 'Enter' && readField(field, suggestion))
+			onadd([suggestion], minutesOf)
 		if (event.key === 'Escape') {
 			// Leaves the field, not the sheet.
 			event.stopPropagation()
@@ -131,7 +133,7 @@
 						value={estimate}
 						size={Math.max(3, estimate.length)}
 						use:selectOnFocus
-						onblur={(event) => onFieldBlur(event, suggestion)}
+						onblur={(event) => readField(event.currentTarget, suggestion)}
 						onkeydown={(event) => onFieldKey(event, suggestion)}
 					/>
 				</div>

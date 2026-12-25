@@ -74,8 +74,11 @@
 	let zoom = $state(1)
 	let sheet = $state<'warnings' | 'suggestions' | null>(null)
 	let bar = $state<HTMLElement | null>(null)
-	/** How many times each task's layer was told to pulse. */
-	let pulses = $state<Record<string, number>>({})
+	/** How many times each task's layer was told to pulse, by bulb. */
+	let pulses = $state<Record<'top' | 'bottom', Record<string, number>>>({
+		top: {},
+		bottom: {},
+	})
 	/** The tasks added since the sheet opened. */
 	let added: string[] = []
 	/** The open sheet, and how much of the hourglass's foot it was found to cover. */
@@ -85,7 +88,11 @@
 	 * Tasks whose layers to bring in sight, with the estimates they had: their
 	 * layers change only once the note is read again.
 	 */
-	let toReveal = $state.raw<Map<string, number | null> | null>(null)
+	let toReveal = $state.raw<{
+		before: Map<string, number | null>
+		/** Just planned: their layers also pulse. */
+		planned: boolean
+	} | null>(null)
 	let room = $state(0)
 	let width = $state(0)
 	let scroller = $state<HTMLElement | null>(null)
@@ -334,12 +341,20 @@
 		} else if ('fix' in warning) {
 			const { name, fix } = warning
 			const before = estimatesOf([name])
-			if (await setEstimate(plugin, log.file, name, fix)) toReveal = before
+			if (await setEstimate(plugin, log.file, name, fix))
+				toReveal = { before, planned: false }
 		}
 	}
 
+	/** Pulse the layers the tasks are revealed by, in either bulb. */
 	function pulse(names: readonly string[]) {
-		for (const name of names) pulses[name] = (pulses[name] ?? 0) + 1
+		if (!layout) return
+		for (const name of names) {
+			const stretch = stretchOf(layout, [name])
+			if (!stretch) continue
+			const counts = pulses[stretch.bulb]
+			counts[name] = (counts[name] ?? 0) + 1
+		}
 	}
 
 	async function add(
@@ -352,10 +367,8 @@
 		const before = estimatesOf(names)
 		if (!(await addSuggestions(plugin, log.file, suggestions, minutesOf)))
 			return
-		pulse(names)
-		if (sheet) added.push(...names)
 		if (sheet === 'suggestions' && last) closeSheet()
-		toReveal = before
+		toReveal = { before, planned: true }
 	}
 
 	/** What was added pulses again: the sheet covered most of the hourglass. */
@@ -392,15 +405,19 @@
 	}
 
 	$effect(() => {
-		const before = toReveal
-		if (!before || !plan) return
+		if (!toReveal || !plan) return
+		const { before, planned } = toReveal
 		const changed = [...before].every(
 			([name, estimate]) => (taskOf(name)?.estimate ?? null) !== estimate
 		)
 		if (!changed) return
 		untrack(() => {
 			toReveal = null
-			void reveal([...before.keys()])
+			const names = [...before.keys()]
+			void reveal(names)
+			if (!planned) return
+			pulse(names)
+			if (sheet) added.push(...names)
 		})
 	})
 

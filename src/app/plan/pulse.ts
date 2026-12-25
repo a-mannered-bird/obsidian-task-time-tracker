@@ -1,7 +1,6 @@
 /**
- * Svelte action pulsing the element each time `count` goes up, and when it
- * appears with one: a task just planned may get its layer only once the note
- * is read again. 0 never pulses.
+ * Svelte action pulsing the element each time `count` goes up. Not when it
+ * appears: a layer coming back would replay the pulse of a task added earlier.
  */
 export function pulse(el: HTMLElement, count: number) {
 	let animation: Animation | null = null
@@ -18,7 +17,6 @@ export function pulse(el: HTMLElement, count: number) {
 			}
 		)
 	}
-	if (count > 0) play()
 	return {
 		update(next: number) {
 			if (next > count) play()

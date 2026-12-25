@@ -19,6 +19,8 @@ const shot = (name: string) => path.join(ASSETS, `${name}.png`)
 const RIGHT_SIDEBAR = '.workspace-split.mod-right-split'
 const STATS_BLOCK = '.block-language-task-stats'
 const SIDEBAR_WIDTH = 400
+/** A slimmer hourglass, with room for how far a task is over its estimate. */
+const PLAN_SIDEBAR_WIDTH = 320
 
 async function clearNotices() {
 	await browser.execute(() => {
@@ -63,6 +65,21 @@ async function setZoom(factor: number) {
 		).require('electron')
 		electron.webFrame.setZoomFactor(zoom)
 	}, factor)
+}
+
+async function setSidebarWidth(width: number) {
+	// The sidebar's width has no public API: `setSize` is Obsidian's own.
+	await browser.executeObsidian(({ app }, width) => {
+		const resizable = (
+			split: object
+		): split is { setSize(width: number): void } =>
+			'setSize' in split && typeof split.setSize === 'function'
+		const split = app.workspace.rightSplit
+		if (!resizable(split)) {
+			throw new Error('The right sidebar has no setSize any more')
+		}
+		split.setSize(width)
+	}, width)
 }
 
 describe('Documentation screenshots', () => {
@@ -124,18 +141,7 @@ describe('Documentation screenshots', () => {
 		})
 		await obsidianPage.openFile(demoTodayNote())
 		await openDailyView('Tracker')
-		// The sidebar's width has no public API: `setSize` is Obsidian's own.
-		await browser.executeObsidian(({ app }, width) => {
-			const resizable = (
-				split: object
-			): split is { setSize(width: number): void } =>
-				'setSize' in split && typeof split.setSize === 'function'
-			const split = app.workspace.rightSplit
-			if (!resizable(split)) {
-				throw new Error('The right sidebar has no setSize any more')
-			}
-			split.setSize(width)
-		}, SIDEBAR_WIDTH)
+		await setSidebarWidth(SIDEBAR_WIDTH)
 		// The demo's "Emial": its dot and warning come once the notes settled.
 		await expect(
 			browser.$('[aria-label="Settings and managers"]')
@@ -239,6 +245,7 @@ describe('Documentation screenshots', () => {
 		const note = await obsidianPage.read(path)
 		await obsidianPage.write(path, demoPlannedNote(note))
 		await selectDailyViewTab('Plan')
+		await setSidebarWidth(PLAN_SIDEBAR_WIDTH)
 		await expect(
 			browser.$('.hourglass [aria-label="Estimate of Deep work"]')
 		).toHaveValue('4h30m')
@@ -262,6 +269,7 @@ describe('Documentation screenshots', () => {
 		await setStatusBarShown(false)
 		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('plan-tab'))
 		await setStatusBarShown(true)
+		await setSidebarWidth(SIDEBAR_WIDTH)
 		await obsidianPage.write(path, note)
 	})
 
