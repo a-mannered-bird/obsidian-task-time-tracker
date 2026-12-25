@@ -203,32 +203,28 @@ describe('planSuggestions', () => {
 	it('reads as the tab shows it', () => {
 		expect(
 			suggestions.map((suggestion) => {
-				const { why, time } = describeSuggestion(suggestion, 'Thursday')
-				return [why.text, time.note, time.hint]
+				const { why, note } = describeSuggestion(suggestion, 'Thursday')
+				return [why.text, note]
 			})
 		).toEqual([
-			['In the note', 'its daily goal', 'From a goal'],
-			['In the note', null, 'No usual time yet'],
-			[
-				'Weekly goal behind pace',
-				'its share of the period goal',
-				'From a goal',
-			],
-			['Usual on Thursdays', '20m to 30m', 'Usual time'],
+			['In the note', 'its daily goal'],
+			['In the note', null],
+			['Weekly goal behind pace', 'its share of the period goal'],
+			['Usual on Thursdays', '20m to 30m'],
 		])
 	})
 
 	it('no longer says where the time comes from once another is typed', () => {
-		const time = (typed: number) =>
-			describeSuggestion(suggestions[0]!, 'Thursday', typed).time
-		expect(time(20)).toMatchObject({ note: null, hint: 'Your estimate' })
-		expect(time(15)).toMatchObject({ note: 'its daily goal' })
+		const note = (typed: number) =>
+			describeSuggestion(suggestions[0]!, 'Thursday', typed).note
+		expect(note(20)).toBeNull()
+		expect(note(15)).toBe('its daily goal')
 	})
 
 	it('keeps the usual range beside a typed time', () => {
-		expect(
-			describeSuggestion(suggestions[3]!, 'Thursday', 50).time
-		).toMatchObject({ note: '20m to 30m', hint: 'Your estimate' })
+		expect(describeSuggestion(suggestions[3]!, 'Thursday', 50).note).toBe(
+			'20m to 30m'
+		)
 	})
 
 	it('tells a task whose goals are reached by the time it took, not its usual one', () => {
@@ -241,7 +237,7 @@ describe('planSuggestions', () => {
 			new Set()
 		)
 		expect(spanish!.estimate.minutes).toBe(45)
-		expect(describeSuggestion(spanish!, 'Thursday').time.note).toBe(
+		expect(describeSuggestion(spanish!, 'Thursday').note).toBe(
 			'the time it took'
 		)
 	})

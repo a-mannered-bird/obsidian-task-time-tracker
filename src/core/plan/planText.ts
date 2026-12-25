@@ -48,11 +48,10 @@ const PERIOD_GOAL = {
 	year: 'yearly goal',
 }
 
-/** Why a task is suggested and the time offered for it, each with its icon. */
+/** Why a task is suggested, with its icon, and what its time comes from. */
 export type SuggestionText = {
 	why: { icon: string; text: string }
-	/** `note` stands beside the time, `hint` on its icon. */
-	time: { icon: string; note: string | null; hint: string }
+	note: string | null
 }
 
 /** `typed` is the estimate the user gave instead of the suggested one. */
@@ -63,10 +62,10 @@ export function describeSuggestion(
 ): SuggestionText {
 	return {
 		why: describeSource(suggestion.source, weekday),
-		time:
+		note:
 			typed !== null && typed !== suggestion.estimate.minutes
-				? describeTypedTime(suggestion)
-				: describeOfferedTime(suggestion),
+				? noteTypedTime(suggestion)
+				: noteOfferedTime(suggestion),
 	}
 }
 
@@ -100,24 +99,21 @@ function isTimeItTook({ source }: Suggestion): boolean {
 }
 
 /** The usual range still helps to judge a typed time; a goal no longer set it. */
-function describeTypedTime(suggestion: Suggestion): SuggestionText['time'] {
+function noteTypedTime(suggestion: Suggestion): string | null {
 	const { rule, usual } = suggestion.estimate
-	const fromUsual = rule === 'usual' && !isTimeItTook(suggestion)
-	return {
-		icon: 'pencil',
-		note: fromUsual ? describeRange(usual) : null,
-		hint: 'Your estimate',
-	}
+	return rule === 'usual' && !isTimeItTook(suggestion)
+		? describeRange(usual)
+		: null
 }
 
-function describeOfferedTime(suggestion: Suggestion): SuggestionText['time'] {
+function noteOfferedTime(suggestion: Suggestion): string | null {
 	const { estimate } = suggestion
-	const time = isTimeItTook(suggestion)
-		? { icon: 'history', note: 'the time it took', hint: 'Time spent' }
-		: describeRule(estimate)
-	if (!estimate.capped) return time
+	const note = isTimeItTook(suggestion)
+		? 'the time it took'
+		: noteRule(estimate)
+	if (!estimate.capped) return note
 	const capped = 'capped by its limit'
-	return { ...time, note: time.note ? `${time.note}, ${capped}` : capped }
+	return note ? `${note}, ${capped}` : capped
 }
 
 /** The shortest and longest usual times; null when they are the same. */
@@ -126,26 +122,18 @@ function describeRange(usual: UsualTime | null): string | null {
 	return `${formatHoursMinutes(usual.low)} to ${formatHoursMinutes(usual.high)}`
 }
 
-function describeRule({
-	rule,
-	usual,
-}: SuggestedEstimate): SuggestionText['time'] {
-	const goal = { icon: 'target', hint: 'From a goal' }
+function noteRule({ rule, usual }: SuggestedEstimate): string | null {
 	switch (rule) {
 		case 'daily':
-			return { ...goal, note: 'its daily goal' }
+			return 'its daily goal'
 		case 'period':
-			return { ...goal, note: 'its share of the period goal' }
+			return 'its share of the period goal'
 		case 'metric':
-			return { ...goal, note: 'its goal at your usual speed' }
+			return 'its goal at your usual speed'
 		case 'usual':
-			return {
-				icon: 'history',
-				note: describeRange(usual),
-				hint: 'Usual time',
-			}
+			return describeRange(usual)
 		case 'new':
-			return { icon: 'timer', note: null, hint: 'No usual time yet' }
+			return null
 	}
 }
 

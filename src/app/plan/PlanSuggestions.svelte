@@ -8,7 +8,6 @@
 	import { showNotice } from 'app/kit/notice'
 	import { selectOnFocus } from 'app/kit/selectOnFocus'
 	import { arrowStep } from 'app/kit/stepper'
-	import { instantTooltip } from 'app/kit/tooltip'
 	import PlanSheet from './PlanSheet.svelte'
 
 	type Props = {
@@ -107,63 +106,53 @@
 	{#each suggestions as suggestion (suggestion.name)}
 		{@const { name } = suggestion}
 		{@const look = lookOf(name, suggestion.tags)}
-		{@const { why, time } = describeSuggestion(
+		{@const { why, note } = describeSuggestion(
 			suggestion,
 			weekday,
 			typed[name] ?? null
 		)}
 		{@const estimate = formatGoalMinutes(minutesOf(suggestion))}
 		<div class="plan-suggestion">
-			<div class="row">
-				<div class="text">
+			<div class="text">
+				<div>
 					<span
 						class="mark task"
 						aria-hidden="true"
 						style:--icon-color={look.color}
 						use:icon={look.icon ?? 'hash'}
 					></span>{name}
+					<input
+						class="estimate"
+						type="text"
+						aria-label="Estimate of {name}"
+						value={estimate}
+						size={Math.max(3, estimate.length)}
+						use:selectOnFocus
+						onblur={(event) => onFieldBlur(event, suggestion)}
+						onkeydown={(event) => onFieldKey(event, suggestion)}
+					/>
 				</div>
+				<div class="detail">
+					<span class="mark" aria-hidden="true" use:icon={why.icon}
+					></span>{why.text}{#if note}{' '}<span aria-hidden="true">·</span>
+						<span class="note">{note}</span>{/if}
+				</div>
+			</div>
+			<div class="actions">
 				<button
 					type="button"
-					class="clickable-icon ignore"
+					class="clickable-icon"
 					aria-label="Ignore {name}"
 					onclick={() => onignore(name)}
 					use:icon={'x'}
 				></button>
-			</div>
-			<div class="row bottom">
-				<div class="text detail">
-					<div>
-						<span class="mark" aria-hidden="true" use:icon={why.icon}
-						></span>{why.text}
-					</div>
-					<div class="time">
-						<span
-							class="mark"
-							role="img"
-							aria-label={time.hint}
-							use:icon={time.icon}
-							use:instantTooltip
-						></span><input
-							class="estimate"
-							type="text"
-							aria-label="Estimate of {name}"
-							value={estimate}
-							size={Math.max(3, estimate.length)}
-							use:selectOnFocus
-							onblur={(event) => onFieldBlur(event, suggestion)}
-							onkeydown={(event) => onFieldKey(event, suggestion)}
-						/>{#if time.note}<span class="note"
-								><span aria-hidden="true">·</span> {time.note}</span
-							>{/if}
-					</div>
-				</div>
 				<button
 					type="button"
-					class="mod-cta"
+					class="clickable-icon add"
 					aria-label="Add {name}"
-					onclick={() => onadd([suggestion], minutesOf)}>Add</button
-				>
+					onclick={() => onadd([suggestion], minutesOf)}
+					use:icon={'plus'}
+				></button>
 			</div>
 		</div>
 	{:else}
@@ -174,8 +163,8 @@
 <style>
 	.plan-suggestion {
 		display: flex;
-		flex-direction: column;
-		gap: var(--size-2-1);
+		align-items: center;
+		gap: var(--size-4-2);
 		padding: var(--size-4-2);
 		border: 1px dashed var(--background-modifier-border);
 		border-radius: var(--radius-m);
@@ -193,20 +182,6 @@
 	.reset :global(svg) {
 		width: 14px;
 		height: 14px;
-	}
-
-	.row {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--size-4-2);
-	}
-
-	.row.bottom {
-		align-items: flex-end;
-	}
-
-	.row button {
-		flex: none;
 	}
 
 	.text {
@@ -244,43 +219,61 @@
 		height: 15px;
 	}
 
-	.time {
-		display: flex;
-		align-items: center;
-		margin-top: var(--size-2-1);
-	}
-
+	/* Drops to the next line whole when the card is too narrow. */
 	.note {
-		margin-left: var(--size-4-1);
+		display: inline-block;
 	}
 
-	.time .estimate {
+	.text .estimate {
 		field-sizing: content;
-		flex: none;
 		width: auto;
 		min-width: 4ch;
 		height: 22px;
 		min-height: 0;
+		margin-left: var(--size-2-1);
 		padding: 0 var(--size-2-2);
-		color: var(--text-normal);
-		font-size: inherit;
+		font-size: var(--font-ui-smaller);
 		font-weight: var(--font-semibold);
 		font-variant-numeric: tabular-nums;
 		text-align: center;
+		vertical-align: middle;
 	}
 
-	.row .ignore {
-		padding: var(--size-2-1);
+	.actions {
+		display: flex;
+		flex: none;
+		gap: var(--size-4-1);
 	}
 
-	.ignore :global(svg) {
-		width: 12px;
-		height: 12px;
+	.actions button {
+		width: 26px;
+		height: 26px;
+		padding: 0;
 	}
 
-	/* A finger needs more room than the small cross. */
-	:global(body.is-mobile) .row .ignore {
-		width: 32px;
-		height: 32px;
+	.actions button :global(svg) {
+		width: 14px;
+		height: 14px;
+	}
+
+	.actions .add {
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--interactive-accent) 15%, transparent);
+		color: var(--text-accent);
+	}
+
+	.actions .add:hover {
+		background: color-mix(in srgb, var(--interactive-accent) 28%, transparent);
+	}
+
+	/* A finger needs more room than a pointer. */
+	:global(body.is-mobile) .actions button {
+		width: 36px;
+		height: 36px;
+	}
+
+	:global(body.is-mobile) .actions button :global(svg) {
+		width: 18px;
+		height: 18px;
 	}
 </style>

@@ -181,7 +181,6 @@ describe('Plan tab', function () {
 		// A new task, with no history: 30 minutes.
 		const plan = browser.$('button[aria-label="Add Groceries"]')
 		await expect(plan).toBeDisplayed()
-		await expect(plan).toHaveText('Add')
 		await expect(
 			browser.$('input[aria-label="Estimate of Groceries"]')
 		).toHaveValue('30m')
