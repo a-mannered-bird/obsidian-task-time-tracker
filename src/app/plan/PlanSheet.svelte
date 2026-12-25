@@ -6,11 +6,20 @@
 		/** The buttons opening and closing the sheets, not outside of them. */
 		toggles: HTMLElement | null
 		onclose: () => void
+		/** The sheet itself, for what it covers. */
+		element?: HTMLElement | null
 		actions?: Snippet
 		children: Snippet
 	}
 
-	const { title, toggles, onclose, actions, children }: Props = $props()
+	let {
+		title,
+		toggles,
+		onclose,
+		element = $bindable(null),
+		actions,
+		children,
+	}: Props = $props()
 
 	function closeOnOutsidePress(sheet: HTMLElement) {
 		const doc = sheet.ownerDocument
@@ -39,6 +48,7 @@
 
 <div
 	class="plan-sheet"
+	bind:this={element}
 	role="dialog"
 	aria-label={title}
 	tabindex="-1"

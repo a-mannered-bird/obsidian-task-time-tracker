@@ -12,7 +12,7 @@ The tab is one big hourglass, filling the view.
 
 - **The top half holds what is left of your estimates**, one layer of sand per task, in the task's color. A task whose clock runs lies at the bottom, by the neck.
 - **The bottom half holds the time you spent today**, by task, against its estimate and how far it missed it: `1h 30m of 1h (+50%)`. Time left counts as a miss (`−25%`) only once the task is ticked or the day is over. Time with no clock running is gray, **Untracked**.
-- **The Estimate line** runs along the tasks with an estimate, which lie together, above the ones without. It stands at the right edge of the glass: a layer's sand is bright as far as the time spent goes, and reaches the edge when the estimate is used up. When a task goes over its estimate, the line moves left, for all tasks alike, and the bright sand of that task passes it. It moves no further than the middle, for a task at twice its estimate or more.
+- **The Estimate line** runs along the tasks with an estimate, which lie together, above the ones without. It stands at the right edge of the glass: a layer's sand is bright as far as the time spent goes, dimmed after it (paler, on a dark color), and reaches the edge when the estimate is used up. When a task goes over its estimate, the line moves left, for all tasks alike, and the bright sand of that task passes it. It moves no further than the middle, for a task at twice its estimate or more.
 - **Tasks run at the same time share the room**, so the sand never rises above the time gone. Each layer still tells its task's full time, followed by the time its height stands for: `2h 00m of 2h drawn as 1h 00m`. Hover over **drawn as**, or tap it, to see which tasks ran alongside, and for how long.
 - **The dashed line across the top half is now.** It comes down the top half as the day goes: above it, the time already gone. Between the line and the sand is free time. Sand above the line does not fit in what is left of your day: it is hatched red, with how much is over.
 - **While a clock runs, its sand falls** through the neck. A running task without an estimate, or past it, has no layer above: its sand fills only the funnel over the neck, with its name. While no clock runs, the gray sand of untracked time falls instead. Sand keeps falling past your estimated end of day, until [the day has ended](#when-the-day-has-ended).
@@ -46,11 +46,11 @@ The estimate offered is the time you usually spend on the task on that weekday, 
 
 Beside each name is the estimate. The line below says why it is suggested: a checklist for a task of your note, a falling line for a goal behind, a light bulb for a task usual on this weekday. After it comes what the estimate is based on: your shortest and longest usual times, or a goal; nothing when there is neither. Click the estimate to type another; it is forgotten if you close the suggestions without adding the task.
 
-The **+** button plans a task with the estimate shown, adding it to the note if it is not there yet, and its layer pulses in the hourglass; the **×** ignores it for today, on all your devices. **Accept all** adds every suggestion, and **Reset** brings the ignored ones back. Press anywhere outside the suggestions or the warnings to close them.
+The **+** button plans a task with the estimate shown, adding it to the note if it is not there yet, and its layer pulses in the hourglass, which scrolls and zooms to show it above the suggestions; the **×** ignores it for today, on all your devices. **Accept all** adds every suggestion, and **Reset** brings the ignored ones back. Press anywhere outside the suggestions or the warnings to close them.
 
 ## Warnings
 
-**Warnings** at the bottom lists where the plan and your day or goals disagree, each with a button that fixes it where it can:
+**Warnings** at the bottom lists where the plan and your day or goals disagree, each with a button that fixes it where it can, the hourglass then moving to the layer it changed:
 
 - the estimates left are more than the time left in the day;
 - a daily time goal is above its task's estimate: **Top up**;

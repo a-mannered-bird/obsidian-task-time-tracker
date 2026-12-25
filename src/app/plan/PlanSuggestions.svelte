@@ -27,9 +27,11 @@
 		onignore: (name: string) => void
 		onreset: () => void
 		onclose: () => void
+		/** See PlanSheet. */
+		element?: HTMLElement | null
 	}
 
-	const {
+	let {
 		suggestions,
 		hasIgnored,
 		weekday,
@@ -39,6 +41,7 @@
 		onignore,
 		onreset,
 		onclose,
+		element = $bindable(null),
 	}: Props = $props()
 
 	/** Estimates typed here, by task: gone with the sheet unless added. */
@@ -85,7 +88,7 @@
 	}
 </script>
 
-<PlanSheet title="Suggestions" {toggles} {onclose}>
+<PlanSheet title="Suggestions" {toggles} {onclose} bind:element>
 	{#snippet actions()}
 		{#if hasIgnored}
 			<button

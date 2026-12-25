@@ -140,17 +140,25 @@
 
 	const flow = $derived(layout.flow)
 	const flowColor = $derived(flow && sandColor(flow.task))
-	const flows = (slice: BottomSlice) =>
-		flow !== null && (slice.task?.name ?? null) === flow.task
 	/**
-	 * The falling sand's pile below: the heap from wall to wall, highest where
-	 * the grains land, and its slice under it. One shape, as two would show a
-	 * seam between them at some zooms. A task just started has no slice yet:
-	 * the heap then goes a pixel into the pile.
+	 * The slice under the heap: that of the falling sand, or once nothing falls
+	 * the highest, where the last grains landed.
+	 */
+	const heaped = $derived(
+		flow
+			? bottomSlices.find((slice) => (slice.task?.name ?? null) === flow.task)
+			: bottomSlices.at(-1)
+	)
+	/**
+	 * The heap from wall to wall, highest where the grains land, and its slice
+	 * under it. One shape, as two would show a seam between them at some zooms.
+	 * A task just started has no slice yet: the heap then goes a pixel into the
+	 * pile.
 	 */
 	const lump = $derived.by(() => {
-		if (!flowColor) return null
-		const slice = bottomSlices.find(flows)
+		const slice = heaped
+		const color = slice ? sandColor(slice.task?.name ?? null) : flowColor
+		if (!color) return null
 		const W = glassWidth
 		const H = MOUND_HEIGHT
 		const h = Math.max(1, slice?.h ?? 0)
@@ -163,10 +171,11 @@
 			y: (slice?.y ?? Math.round(pileTop)) - H,
 			h: H + h,
 			path,
+			color,
 			lit: slice ? litOf(slice) : 1,
 		}
 	})
-	const pile = $derived(bottomSlices.filter((slice) => !lump || !flows(slice)))
+	const pile = $derived(bottomSlices.filter((slice) => slice !== heaped))
 	const ESTIMATE_LABEL_HEIGHT = 15
 	const litOf = (slice: BottomSlice) => litPart(slice, layout.estimateLine)
 	/** The line of every estimate, along the layers with one. */
@@ -176,7 +185,7 @@
 		const [lowest] = estimated
 		const highest = estimated.at(-1)
 		if (!lowest || !highest) return null
-		const top = lump && flows(highest) ? lump.y : highest.y
+		const top = lump && highest === heaped ? lump.y : highest.y
 		return {
 			left: `${layout.estimateLine * 100}%`,
 			top,
@@ -366,7 +375,7 @@
 		class:left-over={leftOver}
 		style:top="{covered ? y - 1 : y}px"
 		style:height="{covered ? h + 1 : h}px"
-		style:background={color}
+		style:--sand={color}
 		use:pulse={pulseCount}
 	>
 		{@render dim(lit)}
@@ -456,16 +465,18 @@
 				litOf(slice)
 			)}
 		{/each}
-		{#if flowColor && lump}
+		{#if lump}
 			<div
 				class="slice"
 				style:top="{lump.y}px"
 				style:height="{lump.h}px"
-				style:background={flowColor}
+				style:--sand={lump.color}
 				style:clip-path="path('{lump.path}')"
 			>
 				{@render dim(lump.lit)}
 			</div>
+		{/if}
+		{#if flowColor}
 			<div
 				class="stream"
 				style:left="{glassWidth / 2}px"
@@ -823,6 +834,7 @@
 
 	.slice {
 		position: absolute;
+		background: var(--sand);
 		left: 0;
 		right: 0;
 	}
@@ -852,6 +864,20 @@
 		right: 0;
 		bottom: 0;
 		background: rgba(8, 8, 16, 0.45);
+	}
+
+	/*
+	 * Darker does not show on sand already dark: its dim part is paler instead.
+	 * The clamp is 1 under a lightness of 32, else 0. Without relative colors
+	 * (an Obsidian installed long ago), the shade above stays.
+	 */
+	@supports (background: lch(from red l c h)) {
+		.dim {
+			background: lch(
+				from var(--sand) calc(l * 0.55 + clamp(0, (32 - l) * 1000, 1) * 26)
+					calc(c * 0.6) h
+			);
+		}
 	}
 
 	/* Its dark edge keeps it in sight on light sand. */

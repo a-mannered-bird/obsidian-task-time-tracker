@@ -206,6 +206,85 @@ describe('Plan tab', function () {
 		])
 	})
 
+	/** Wait for a task's layer to lie whole between the view's top and the sheet. */
+	async function expectClearOfSheet(task: string, title: string) {
+		const sheet = browser.$(`[role="dialog"][aria-label="${title}"]`)
+		const measure = () =>
+			browser.execute(
+				(name, title) => {
+					const field = document.querySelector(
+						`input[aria-label="Estimate of ${name}"]:not([role="dialog"] *)`
+					)
+					const layer = field?.closest('.label')?.getBoundingClientRect()
+					const view = document
+						.querySelector('.plan-scroller')!
+						.getBoundingClientRect()
+					const sheet = document
+						.querySelector(`[role="dialog"][aria-label="${title}"]`)!
+						.getBoundingClientRect()
+					return layer
+						? {
+								above: layer.top - view.top,
+								below: sheet.top - layer.bottom,
+							}
+						: null
+				},
+				task,
+				title
+			)
+		await browser.waitUntil(
+			async () => {
+				const room = await measure()
+				return room !== null && room.above >= 0 && room.below >= 0
+			},
+			{ timeoutMsg: `the layer of ${task} is not in sight` }
+		)
+		await expect(sheet).toBeDisplayed()
+		const room = await measure()
+		assert.ok(room && room.above >= 0 && room.below >= 0)
+	}
+
+	it('brings an added layer in sight, clear of the suggestions', async function () {
+		const others = ['Email', 'Laundry', 'Stretch', 'Cooking', 'Reading']
+		await obsidianPage.write(
+			today.path,
+			[...head(), ...tasks(), ...others.map((name) => `- [ ] ${name}`)].join(
+				'\n'
+			)
+		)
+		await browser.$('button*=suggestion').click()
+		const add = browser.$('button[aria-label="Add Email"]')
+		await expect(add).toBeDisplayed()
+		await add.click()
+		// 30 minutes: too thin for its field until the view zooms in.
+		await expectClearOfSheet('Email', 'Suggestions')
+		await browser.$('button[aria-label="Add Laundry"]').click()
+		await expectClearOfSheet('Laundry', 'Suggestions')
+	})
+
+	it('brings a layer changed by a warning in sight, clear of the warnings', async function () {
+		const goals = ['Email', 'Laundry', 'Stretch', 'Cooking']
+		await obsidianPage.write(
+			today.path,
+			[
+				...head(),
+				...goals.flatMap((name) => [
+					`- [ ] ${name}`,
+					'      goal: 40m',
+					'      estimate: 10m',
+				]),
+			].join('\n')
+		)
+		await browser.$('button*=warning').click()
+		const fix = browser.$('button=Top up to 40m')
+		await expect(fix).toBeDisplayed()
+		await fix.click()
+		await expect(browser.$('button*=warning')).toHaveText(
+			expect.stringContaining('3 warnings')
+		)
+		await expectClearOfSheet('Email', 'Warnings')
+	})
+
 	it('writes the estimate typed in a suggestion only once it is added', async function () {
 		const open = browser.$('button*=suggestion')
 		const sheet = browser.$('[role="dialog"][aria-label="Suggestions"]')
@@ -567,6 +646,49 @@ describe('Plan tab', function () {
 		).toBeDisplayed()
 	})
 
+	it('sets the sand short of the estimate apart on dark colors too', async function () {
+		const setColors = (colors: Record<string, string>) =>
+			browser.executeObsidian(({ plugins }, colors) => {
+				const plugin = plugins.obsidianTaskTimeTracker
+				plugin.settings.taskColors = colors
+				return plugin.saveSettings()
+			}, colors)
+		await setColors({ 'Read papers': '#101018', Podcast: '#e8d44d' })
+		try {
+			await obsidianPage.write(
+				today.path,
+				[
+					...head(),
+					'- [x] Read papers',
+					'      estimate: 2h',
+					`      clock: ${ago(240)} - ${ago(180)}`,
+					'- [x] Podcast',
+					'      estimate: 2h',
+					`      clock: ${ago(180)} - ${ago(120)}`,
+				].join('\n')
+			)
+			await expect(browser.$('.hourglass .dim')).toExist()
+			/** Lightness of each dim part, by the color of its sand. */
+			const lightness = await browser.execute(() =>
+				Object.fromEntries(
+					Array.from(
+						document.querySelectorAll<HTMLElement>('.hourglass .dim')
+					).map((dim) => [
+						dim.parentElement!.style.getPropertyValue('--sand'),
+						Number(
+							/^lch\(([\d.]+)/.exec(getComputedStyle(dim).backgroundColor)?.[1]
+						),
+					])
+				)
+			)
+			// #101018 has a lightness of 5, #e8d44d of 84.
+			assert.ok(lightness['#101018']! > 20, JSON.stringify(lightness))
+			assert.ok(lightness['#e8d44d']! < 60, JSON.stringify(lightness))
+		} finally {
+			await setColors({})
+		}
+	})
+
 	it('shows the icon of a task’s tag beside its name', async function () {
 		await browser.executeObsidian(({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker
@@ -845,6 +967,8 @@ describe('Plan tab', function () {
 		const hourglass = browser.$('.hourglass')
 		await expect(hourglass.$('div=Write report')).toBeDisplayed()
 		await expect(hourglass.$('.day-ended')).toHaveText('Day ended')
+		// The sand keeps its heap, though nothing falls any more.
+		await expect(hourglass.$('.slice[style*="clip-path"]')).toBeDisplayed()
 		// 09:00 to 12:00 with two hours tracked.
 		await expect(hourglass).toHaveText(
 			expect.stringMatching(/Untracked\s*1h 00m/)

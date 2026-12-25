@@ -28,6 +28,7 @@
 	import { NOTICE_ICON } from 'core/model/noticeText'
 	import { startOfDay } from 'core/notes/dailyNotes'
 	import { noteDayHeading } from 'core/tracking/overnight'
+	import { revealStretch, stretchOf } from 'core/plan/reveal'
 	import type { TaskChoice } from 'core/tracking/toggle'
 	import type { Suggestion } from 'core/plan/suggestions'
 	import { describePlanWarning, type PlanWarning } from 'core/plan/warnings'
@@ -77,6 +78,14 @@
 	let pulses = $state<Record<string, number>>({})
 	/** The tasks added since the sheet opened. */
 	let added: string[] = []
+	/** The open sheet, and how much of the hourglass's foot it was found to cover. */
+	let sheetElement = $state<HTMLElement | null>(null)
+	let covered = $state(0)
+	/**
+	 * Tasks whose layers to bring in sight, with the estimates they had: their
+	 * layers change only once the note is read again.
+	 */
+	let toReveal = $state.raw<Map<string, number | null> | null>(null)
 	let room = $state(0)
 	let width = $state(0)
 	let scroller = $state<HTMLElement | null>(null)
@@ -312,7 +321,10 @@
 		if (log) void setPlannedEnd(plugin, log, null)
 	}
 
-	function act(warning: PlanWarning) {
+	const estimatesOf = (names: readonly string[]) =>
+		new Map(names.map((name) => [name, taskOf(name)?.estimate ?? null]))
+
+	async function act(warning: PlanWarning) {
 		if (!log?.file) return
 		if (warning.kind === 'no-estimate') {
 			const suggestion = plan?.suggestions.find((s) => s.name === warning.name)
@@ -320,7 +332,9 @@
 				void add([suggestion], () => warning.fix)
 			}
 		} else if ('fix' in warning) {
-			write(warning.name, warning.fix)
+			const { name, fix } = warning
+			const before = estimatesOf([name])
+			if (await setEstimate(plugin, log.file, name, fix)) toReveal = before
 		}
 	}
 
@@ -335,16 +349,19 @@
 		if (!log?.file) return
 		const names = suggestions.map(({ name }) => name)
 		const last = shownSuggestions.every(({ name }) => names.includes(name))
+		const before = estimatesOf(names)
 		if (!(await addSuggestions(plugin, log.file, suggestions, minutesOf)))
 			return
 		pulse(names)
 		if (sheet) added.push(...names)
 		if (sheet === 'suggestions' && last) closeSheet()
+		toReveal = before
 	}
 
 	/** What was added pulses again: the sheet covered most of the hourglass. */
 	function closeSheet() {
 		sheet = null
+		covered = 0
 		pulse(added)
 		added = []
 	}
@@ -372,6 +389,39 @@
 		const target = resizedOffset(point.offset, bulb * point.zoom, bulb * zoom)
 		await tick()
 		if (scroller) scroller.scrollTop = target - at
+	}
+
+	$effect(() => {
+		const before = toReveal
+		if (!before || !plan) return
+		const changed = [...before].every(
+			([name, estimate]) => (taskOf(name)?.estimate ?? null) !== estimate
+		)
+		if (!changed) return
+		untrack(() => {
+			toReveal = null
+			void reveal([...before.keys()])
+		})
+	})
+
+	/** Scroll and zoom to the tasks' layers, clear of the open sheet. */
+	async function reveal(names: readonly string[]) {
+		const stretch = layout && stretchOf(layout, names)
+		if (!stretch || !plan || !scroller) return
+		covered = sheet ? (sheetElement?.offsetHeight ?? 0) : 0
+		const next = revealStretch(
+			stretch,
+			{ zoom: shownZoom, scrollTop: scroller.scrollTop },
+			{
+				bulb,
+				capacity: plan.capacity.capacity,
+				maxZoom: zoomLimit,
+				visible: room - covered,
+			}
+		)
+		zoom = next.zoom
+		await tick()
+		if (scroller) scroller.scrollTop = next.scrollTop
 	}
 
 	function setZoom(next: number, at = (scroller?.clientHeight ?? 0) / 2) {
@@ -516,7 +566,12 @@
 		</header>
 
 		<div class="plan-room" bind:clientHeight={room} bind:clientWidth={width}>
-			<div class="plan-scroller" bind:this={scroller}>
+			<!-- The padding lets the hourglass's foot scroll clear of the sheet. -->
+			<div
+				class="plan-scroller"
+				bind:this={scroller}
+				style:padding-bottom="{covered}px"
+			>
 				{#if room > 0}
 					<Hourglass
 						bind:this={hourglass}
@@ -542,7 +597,12 @@
 
 			{#if sheet && !ended}
 				{#if sheet === 'warnings'}
-					<PlanSheet title="Warnings" toggles={bar} onclose={closeSheet}>
+					<PlanSheet
+						title="Warnings"
+						toggles={bar}
+						onclose={closeSheet}
+						bind:element={sheetElement}
+					>
 						{#each plan.warnings as warning, index (index)}
 							{@const text = describePlanWarning(warning, log.date)}
 							<div class="plan-warning">
@@ -555,7 +615,7 @@
 										<button
 											type="button"
 											class="plan-fix"
-											onclick={() => act(warning)}>{text.action}</button
+											onclick={() => void act(warning)}>{text.action}</button
 										>
 									{/if}
 								</div>
@@ -577,6 +637,7 @@
 							onignore={ignore}
 							onreset={() => log && void resetIgnoredOn(plugin, log.date)}
 							onclose={closeSheet}
+							bind:element={sheetElement}
 						/>
 					{/key}
 				{/if}
