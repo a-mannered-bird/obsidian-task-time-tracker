@@ -4,11 +4,9 @@
 	import {
 		CAP_HEIGHT as CAP,
 		ESTIMATE_STEP,
-		FUNNEL_CURVE,
 		NECK_HEIGHT as NECK,
 		SLICE_LINE_HEIGHT,
 		dayEnding,
-		funnelOpening,
 		litPart,
 		sliceContent,
 		type BottomSlice,
@@ -89,6 +87,7 @@
 	const glassWidth = $derived(
 		Math.max(200, Math.min(360, width - 2 * OVERHANG - 24))
 	)
+	const outerWidth = $derived(glassWidth + 2 * OVERHANG)
 	const height = $derived(2 * bulb + 2 * NECK)
 	const scale = $derived(bulb / Math.max(1, capacity.capacity))
 	const nowY = $derived(Math.min(bulb, capacity.gone * scale))
@@ -107,14 +106,13 @@
 		const G = height
 		const r = 10
 		const mid = W / 2
-		const { neck, wall } = FUNNEL_CURVE
 		return [
 			`M0,${r} Q0,0 ${r},0 H${W - r} Q${W},0 ${W},${r} V${H}`,
-			`C${W},${H + T * (1 - wall)} ${mid + n},${H + T * (1 - neck)} ${mid + n},${H + T}`,
-			`C${mid + n},${H + T * (1 + neck)} ${W},${H + T * (1 + wall)} ${W},${H + 2 * T}`,
+			`C${W},${H + T * 0.5} ${mid + n},${H + T * 0.55} ${mid + n},${H + T}`,
+			`C${mid + n},${H + T * 1.45} ${W},${H + T * 1.5} ${W},${H + 2 * T}`,
 			`V${G - r} Q${W},${G} ${W - r},${G} H${r} Q0,${G} 0,${G - r} V${H + 2 * T}`,
-			`C0,${H + T * (1 + wall)} ${mid - n},${H + T * (1 + neck)} ${mid - n},${H + T}`,
-			`C${mid - n},${H + T * (1 - neck)} 0,${H + T * (1 - wall)} 0,${H} Z`,
+			`C0,${H + T * 1.5} ${mid - n},${H + T * 1.45} ${mid - n},${H + T}`,
+			`C${mid - n},${H + T * 0.55} 0,${H + T * 0.5} 0,${H} Z`,
 		].join(' ')
 	})
 
@@ -183,17 +181,17 @@
 	})
 	const pile = $derived(bottomSlices.filter((slice) => slice !== heaped))
 	const ESTIMATE_LABEL_HEIGHT = 15
+	/** Kept free at the right of the view, where a scrollbar can show. */
+	const VIEW_MARGIN = 8
 	const bottomPulses = ({ task }: BottomSlice) =>
 		(task && pulses.bottom[task.name]) ?? 0
 	const litOf = (slice: BottomSlice) => litPart(slice, layout.estimateLine)
-	/** How far right the line's label may go at `y`, as a part of the width. */
-	function markEndAt(y: number): number {
-		const half = glassWidth / 2
-		const opening = funnelOpening(y - bulb - NECK)
-		const wall = half + NECK_HALF + (half - NECK_HALF) * opening
-		return Math.min(0.91, (wall - 4) / glassWidth)
-	}
-	/** The line of every estimate, along the layers with one. */
+	/** Where the view ends on the right, from the hourglass's left edge. */
+	const viewEnd = $derived(Math.min(width, (width + outerWidth) / 2))
+	/**
+	 * The line of every estimate, along the layers with one. At the edge, it
+	 * stands just inside the outline, which would cover it.
+	 */
 	const estimateLine = $derived.by(() => {
 		if (layout.estimateLine === null) return null
 		const estimated = bottomSlices.filter((slice) => slice.used !== null)
@@ -202,10 +200,9 @@
 		if (!lowest || !highest) return null
 		const top = lump && highest === heaped ? lump.y : highest.y
 		return {
-			left: `${layout.estimateLine * 100}%`,
+			left: Math.min(layout.estimateLine * glassWidth, glassWidth - 4),
 			top,
 			height: lowest.y + lowest.h - top,
-			markEnd: markEndAt(top - ESTIMATE_LABEL_HEIGHT),
 		}
 	})
 	const estimateHint: TooltipHint = () => [
@@ -439,7 +436,7 @@
 	class="hourglass"
 	class:ended
 	use:dragInsteadOfScroll
-	style:width="{glassWidth + 2 * OVERHANG}px"
+	style:width="{outerWidth}px"
 	style:height="{height + 2 * CAP}px"
 >
 	<div class="cap" style:top="0"></div>
@@ -536,22 +533,10 @@
 		{#if estimateLine}
 			<div
 				class="estimate-line"
-				style:--line-left={estimateLine.left}
+				style:left="{estimateLine.left}px"
 				style:top="{estimateLine.top}px"
 				style:height="{estimateLine.height}px"
 			></div>
-			<div
-				class="estimate-mark"
-				style:--line-left={estimateLine.left}
-				style:--mark-end={estimateLine.markEnd}
-				style:top="{estimateLine.top - ESTIMATE_LABEL_HEIGHT}px"
-				style:line-height="{ESTIMATE_LABEL_HEIGHT}px"
-			>
-				<span
-					class="task-time-tracker-has-tooltip"
-					use:instantTooltip={estimateHint}>Estimate</span
-				>
-			</div>
 		{/if}
 		<div
 			class="shine"
@@ -725,6 +710,19 @@
 		<path d={glassPath} />
 	</svg>
 	<div class="cap bottom" style:top="{CAP + height}px"></div>
+	{#if estimateLine}
+		{@const left = OVERHANG + estimateLine.left}
+		<div
+			class="estimate-mark task-time-tracker-has-tooltip"
+			style:left="{left}px"
+			style:top="{CAP + estimateLine.top - ESTIMATE_LABEL_HEIGHT}px"
+			style:line-height="{ESTIMATE_LABEL_HEIGHT}px"
+			style:--room="{viewEnd - VIEW_MARGIN - left}px"
+			use:instantTooltip={estimateHint}
+		>
+			Estimate
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -954,39 +952,24 @@
 	.estimate-line {
 		position: absolute;
 		width: 0;
-		/* At the edge, just inside the outline, which would cover it. */
-		left: min(var(--line-left), 100% - 4px);
 		border-left: 1.5px dashed rgba(255, 255, 255, 0.85);
 		filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6));
 		pointer-events: none;
 		z-index: 2;
 	}
 
-	/* Starts at the line, or as near it as fits in the glass, which narrows
-	   above a full bulb. */
+	/* In front of the glass, which would cut it. Centered on the line, unless
+	   that takes it past the room there is on the right. */
 	.estimate-mark {
 		position: absolute;
-		left: 0;
-		width: calc(var(--mark-end) * 100%);
-		display: flex;
-		pointer-events: none;
-		font-size: var(--font-ui-smaller);
-		z-index: 3;
-	}
-
-	.estimate-mark::before {
-		content: '';
-		flex: 0 1 calc(var(--line-left) / var(--mark-end));
-	}
-
-	/* It can lie on the sand of a layer without an estimate. */
-	.estimate-mark span {
-		flex: none;
+		translate: min(-50%, var(--room) - 100%);
 		padding: 0 4px;
 		border-radius: var(--radius-s);
-		background: color-mix(in srgb, var(--background-primary) 75%, transparent);
+		background: var(--background-primary);
 		color: var(--text-normal);
-		pointer-events: auto;
+		font-size: var(--font-ui-smaller);
+		white-space: nowrap;
+		z-index: 6;
 	}
 
 	.time {

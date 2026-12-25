@@ -296,33 +296,6 @@ export function sliceContent(
 export const NECK_HEIGHT = 52
 export const CAP_HEIGHT = 16
 
-/**
- * The curve of the glass from the neck to a bulb's wall, as parts of the
- * neck's height: how far it keeps to the neck, and where it reaches for the
- * wall (the control points of a cubic curve).
- */
-export const FUNNEL_CURVE = { neck: 0.45, wall: 0.5 }
-
-/**
- * How far the glass has opened at this many pixels under the neck: 0 at the
- * neck, 1 from the bulb's straight walls on.
- */
-export function funnelOpening(depth: number): number {
-	const target = Math.min(1, Math.max(0, depth / NECK_HEIGHT))
-	const curve = (t: number, from: number, to: number) =>
-		3 * (1 - t) ** 2 * t * from + 3 * (1 - t) * t ** 2 * to + t ** 3
-	let low = 0
-	let high = 1
-	// The depth only grows along the curve: halving finds its point.
-	for (let step = 0; step < 20; step++) {
-		const middle = (low + high) / 2
-		if (curve(middle, FUNNEL_CURVE.neck, FUNNEL_CURVE.wall) < target)
-			low = middle
-		else high = middle
-	}
-	return curve(high, 0, 1)
-}
-
 /** The height of a bulb at zoom 1, the hourglass filling the room it has. */
 export function bulbHeight(room: number): number {
 	return Math.max(120, (room - 2 * NECK_HEIGHT - 2 * CAP_HEIGHT - 24) / 2)

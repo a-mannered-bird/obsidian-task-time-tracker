@@ -1073,25 +1073,53 @@ describe('Plan tab', function () {
 		// 2h left of the report's 4h, and the hour of papers never started.
 		await expect(hourglass.$('span=3h 00m not done')).toBeDisplayed()
 
-		// The pile fills its bulb: the label over it stays within the glass,
-		// which cuts what lies past its walls (a cut corner cannot be hit).
-		const mark = hourglass.$('span=Estimate')
-		await expect(mark).toBeDisplayed()
-		const cornerShown = await browser.execute(
-			(el) => {
-				const element = el as unknown as HTMLElement
-				const { right, top } = element.getBoundingClientRect()
-				return document.elementFromPoint(right - 2, top + 2) === element
-			},
-			await mark.getElement()
-		)
-		assert.strictEqual(cornerShown, true)
-
 		// Ticked, the tasks have nothing left to do: the neck opens.
 		const content = await obsidianPage.read(past.path)
 		await obsidianPage.write(past.path, content.replace(/- \[ \]/g, '- [x]'))
 		await expect(hourglass.$('.run-out .day-ended')).toHaveText(
 			'Day ended 17:00'
 		)
+	})
+
+	it('keeps the estimate label on its line, within the sidebar', async function () {
+		const mark = browser.$('.hourglass').$('div=Estimate')
+		const measure = async () => {
+			await expect(mark).toBeDisplayed()
+			return browser.execute(
+				(el) => {
+					const label = (el as unknown as HTMLElement).getBoundingClientRect()
+					const line = document
+						.querySelector('.hourglass .estimate-line')
+						?.getBoundingClientRect()
+					const view = document
+						.querySelector('.plan-scroller')
+						?.getBoundingClientRect()
+					if (!line || !view) throw new Error('No estimate line')
+					return {
+						offCenter: Math.abs(
+							(label.left + label.right) / 2 - (line.left + line.right) / 2
+						),
+						room: view.right - label.right,
+					}
+				},
+				await mark.getElement()
+			)
+		}
+		const normal = await measure()
+		assert.ok(normal.offCenter <= 1.5, `${normal.offCenter}px off the line`)
+		assert.ok(normal.room >= 0, `${-normal.room}px past the sidebar`)
+
+		// Narrower than the hourglass can be: the label gives way, not cut.
+		const setWidth = (width: string) =>
+			browser.execute((value) => {
+				const room = document.querySelector<HTMLElement>('.plan-room')
+				if (room) room.style.width = value
+			}, width)
+		await setWidth('235px')
+		await expect(browser.$('.plan-room')).toHaveWidth(235)
+		await browser.waitUntil(async () => (await measure()).room >= 0, {
+			timeoutMsg: 'The label is past the narrow view',
+		})
+		await setWidth('')
 	})
 })

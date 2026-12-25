@@ -7,7 +7,6 @@ import {
 	dayEnding,
 	describeSpent,
 	estimateForRemaining,
-	funnelOpening,
 	hourglassLayout,
 	litPart,
 	maxZoom,
@@ -297,21 +296,6 @@ describe('resizedOffset', () => {
 		expect(resizedOffset(66, 100, 200)).toBe(116)
 		expect(resizedOffset(168, 100, 200)).toBe(268)
 		expect(resizedOffset(320, 100, 200)).toBe(520)
-	})
-})
-
-describe('funnelOpening', () => {
-	it('opens from the neck to the walls, and no further', () => {
-		const openings = [0, 13, 26, 39, 52].map(funnelOpening)
-		expect(openings[0]).toBeCloseTo(0)
-		expect(openings).toEqual([...openings].sort((a, b) => a - b))
-		expect(openings[4]).toBeCloseTo(1)
-		expect(funnelOpening(300)).toBeCloseTo(1)
-	})
-
-	it('follows the glass between the two', () => {
-		// Halfway along the curve: 0.48125 of the depth, half the width.
-		expect(funnelOpening(0.48125 * 52)).toBeCloseTo(0.5)
 	})
 })
 
