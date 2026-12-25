@@ -6,6 +6,7 @@
 		ESTIMATE_STEP,
 		NECK_HEIGHT as NECK,
 		SLICE_LINE_HEIGHT,
+		dayEnding,
 		litPart,
 		sliceContent,
 		type BottomSlice,
@@ -34,8 +35,10 @@
 		colorOf: (name: string) => string
 		/** The task's icon, from its tags. */
 		iconOf: (name: string) => string | null
-		/** The day is over: nothing falls, and what was not done is dimmed. */
+		/** The day is over: nothing falls, and the neck holds what was not done. */
 		ended: boolean
+		/** The note is of an earlier day, whose neck closed long ago. */
+		past: boolean
 		/** How many times each task's layer was told to pulse. */
 		pulses: Readonly<Record<string, number>>
 		/** A slice dragged to this many minutes, not written yet. */
@@ -61,6 +64,7 @@
 		colorOf,
 		iconOf,
 		ended,
+		past,
 		pulses,
 		onpreview,
 		oncancel,
@@ -90,8 +94,7 @@
 	const sandTop = $derived(bulb - need * scale)
 	/** Above both the now line and the sand, clear of the slices' controls. */
 	const marksY = $derived(Math.max(2, Math.min(nowY, sandTop) - MARKS_HEIGHT))
-	/** What the marks leave of the time gone, for its own label. */
-	const goneRoom = $derived(ended ? Math.min(nowY, sandTop) : marksY)
+	const ending = $derived(ended ? dayEnding(capacity, need) : null)
 	const pileTop = $derived(height - capacity.gone * scale)
 
 	const glassPath = $derived.by(() => {
@@ -373,6 +376,7 @@
 		class="slice"
 		class:ruled
 		class:left-over={leftOver}
+		class:covered
 		style:top="{covered ? y - 1 : y}px"
 		style:height="{covered ? h + 1 : h}px"
 		style:--sand={color}
@@ -404,6 +408,13 @@
 		></span>{/if}{label}
 {/snippet}
 
+{#snippet dayEnded(label: string)}
+	<span class="day-ended"
+		><span class="task-icon" aria-hidden="true" use:icon={'moon'}
+		></span>{label}</span
+	>
+{/snippet}
+
 {#snippet line(label: string, task: string | null, amount: string)}
 	<div class="line">
 		<span class="name">{@render title(label, task)}</span>
@@ -419,7 +430,16 @@
 	style:height="{height + 2 * CAP}px"
 >
 	<div class="cap" style:top="0"></div>
-	<div class="collar" style:top="{CAP + bulb + NECK}px"></div>
+	<div
+		class="collar"
+		class:shut={ending?.notDone}
+		class:slides={!past}
+		style:top="{CAP + bulb + NECK}px"
+	>
+		{#if ending?.notDone}
+			{@render dayEnded(ending.label)}
+		{/if}
+	</div>
 	<div class="post left" style:top="{CAP}px" style:height="{height}px"></div>
 	<div class="post right" style:top="{CAP}px" style:height="{height}px"></div>
 	<div
@@ -430,24 +450,26 @@
 		style:height="{height}px"
 		style:clip-path="path('{glassPath}')"
 	>
-		<div class="gone" style:height="{nowY}px">
-			{#if goneRoom >= 18}
-				<span style:height="{goneRoom}px"
-					>{formatHoursMinutes(capacity.gone)} gone</span
-				>
-			{/if}
-		</div>
+		{#if !ended}
+			<div class="gone" style:height="{nowY}px">
+				{#if marksY >= 18}
+					<span style:height="{marksY}px"
+						>{formatHoursMinutes(capacity.gone)} gone</span
+					>
+				{/if}
+			</div>
+		{/if}
 		{#if flowColor && flow?.neckLabel}
 			{@render sand(bulb, NECK, flowColor, topSlices.length > 0)}
 		{/if}
 		{#each topSlices as slice, index (slice.task.name)}
 			{@render sand(
 				slice.y,
-				slice.task.name === flow?.task && flowColor
+				(ended && index === 0) || slice.task.name === flow?.task
 					? slice.h + NECK
 					: Math.max(1, slice.h),
 				colorOf(slice.task.name),
-				!ended && index < topSlices.length - 1,
+				index < topSlices.length - 1,
 				index > 0,
 				true,
 				pulses[slice.task.name]
@@ -547,6 +569,15 @@
 				{/if}
 			</div>
 		{/if}
+		{#if ending?.notDone}
+			<div class="marks" style:top="{marksY}px">
+				<span class="not-done-mark">{ending.notDone}</span>
+			</div>
+		{:else if ending}
+			<div class="run-out" style:height="{bulb}px">
+				{@render dayEnded(ending.label)}
+			</div>
+		{/if}
 		{#each topSlices as slice (slice.task.name)}
 			{@const content = sliceContent(slice.h)}
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -631,21 +662,6 @@
 			>
 				<div class="line">
 					<span class="name">{@render title(neckLabel, task)}</span>
-				</div>
-			</div>
-		{/if}
-		{#if ended}
-			<div
-				class="label in-neck day-ended"
-				style:--line="{SLICE_LINE_HEIGHT}px"
-				style:top="{bulb + NECK_LABEL_TOP}px"
-				style:height="{SLICE_LINE_HEIGHT}px"
-			>
-				<div class="line">
-					<span class="name"
-						><span class="task-icon" aria-hidden="true" use:icon={'moon'}
-						></span>Day ended</span
-					>
 				</div>
 			</div>
 		{/if}
@@ -760,6 +776,45 @@
 		border-radius: 3px;
 		background: #17142e;
 		z-index: 5;
+	}
+
+	/* A gate across the neck, holding the sand that did not fall. */
+	.collar.shut {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 13em;
+		height: 2em;
+		overflow: hidden;
+		color: #fff;
+		font-size: var(--font-ui-smaller);
+		font-weight: var(--font-semibold);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.collar.shut.slides {
+			transition:
+				width 300ms ease-out,
+				height 300ms ease-out;
+		}
+	}
+
+	.day-ended {
+		flex: none;
+		white-space: nowrap;
+	}
+
+	/* All the sand fell: the end of the day is told where it was. */
+	.run-out {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		color: var(--text-muted);
+		font-size: var(--font-ui-smaller);
 	}
 
 	/* The obsidian loses its violet: the glass is at rest. */
@@ -1052,7 +1107,8 @@
 		padding: 0 5px;
 	}
 
-	.now-mark {
+	.now-mark,
+	.not-done-mark {
 		color: var(--background-primary);
 		background: var(--text-normal);
 	}
@@ -1080,14 +1136,33 @@
 		line-height: var(--line);
 	}
 
-	/* What was planned and not done: the sand that will not fall. */
+	/* What was planned and not done: the sand that will not fall. Opaque, or
+	   the layers would show through each other where they overlap. */
 	.ended .slice.left-over {
-		opacity: 0.4;
+		background: color-mix(
+			in srgb,
+			var(--sand) 40%,
+			var(--background-secondary)
+		);
+	}
+
+	.ended .slice.left-over::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: min(2px, 100%);
+		background: var(--sand);
+	}
+
+	/* Its first pixel is under the layer above. */
+	.ended .slice.left-over.covered::before {
+		top: 1px;
 	}
 
 	/* These follow the theme, unlike the sand's colors. */
 	.label.untracked,
-	.label.day-ended,
 	.ended .label.left-over {
 		color: var(--text-normal);
 		text-shadow: none;

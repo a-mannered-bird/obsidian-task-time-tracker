@@ -583,6 +583,7 @@
 						{colorOf}
 						{iconOf}
 						{ended}
+						{past}
 						{pulses}
 						onpreview={drag}
 						oncancel={cancelDrag}

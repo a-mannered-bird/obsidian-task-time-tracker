@@ -4,6 +4,7 @@ import { parseTasks } from 'core/model/parser'
 import { buildDayPlan } from './dayPlan'
 import {
 	bulbHeight,
+	dayEnding,
 	describeSpent,
 	estimateForRemaining,
 	hourglassLayout,
@@ -231,6 +232,46 @@ describe('describeSpent', () => {
 		expect(describeSpent({ spent: 60, estimate: 60 }, true)).toBe(
 			'1h 00m of 1h'
 		)
+	})
+})
+
+describe('dayEnding', () => {
+	const evening = new Date(2026, 11, 17, 18)
+	const endingOf = (lines: string[]) => {
+		const { capacity, fit } = planOf(lines, evening)
+		return dayEnding(capacity, fit.need)
+	}
+
+	it('tells what was not done, ticked tasks left out', () => {
+		const ending = endingOf([
+			'- [ ] Read papers',
+			'      estimate: 2h',
+			'- [ ] Write report',
+			'      estimate: 1h',
+			'      clock: 14:00 - 14:30',
+			'- [x] Email',
+			'      estimate: 1h',
+		])
+		expect(ending).toEqual({
+			label: 'Day ended 18:00',
+			notDone: '2h 30m not done',
+		})
+	})
+
+	it('has nothing left once every estimate is used up or ticked', () => {
+		const ending = endingOf([
+			'- [ ] Write report',
+			'      estimate: 1h',
+			'      clock: 14:00 - 15:00',
+			'- [x] Email',
+			'      estimate: 1h',
+		])
+		expect(ending.notDone).toBeNull()
+	})
+
+	it('gives no time when the end is only the usual one', () => {
+		const end = { minutes: 18 * 60, source: 'usual' as const }
+		expect(dayEnding({ end }, 0).label).toBe('Day ended')
 	})
 })
 

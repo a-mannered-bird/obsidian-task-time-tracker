@@ -1,5 +1,6 @@
 import { formatGoalMinutes } from 'core/model/goals'
-import { formatHoursMinutes } from 'core/model/time'
+import { formatClockMinutes, formatHoursMinutes } from 'core/model/time'
+import type { DayCapacity } from './capacity'
 import type { DayPlan } from './dayPlan'
 import type { PlanTask } from './planTasks'
 import type { Partner, TaskSpent } from './spent'
@@ -217,6 +218,30 @@ export function describeSpent(
 	const missed = Math.round((Math.abs(spent - estimate) / estimate) * 100)
 	if (missed === 0 || (spent < estimate && !settled)) return text
 	return `${text} (${spent > estimate ? '+' : '−'}${missed}%)`
+}
+
+/** How the hourglass shows a day that is over. */
+export type DayEnding = {
+	/** `Day ended 21:10`, without the time when the note does not tell it. */
+	label: string
+	/**
+	 * `2h 30m not done`: the sand left above, held by the closed neck. Null
+	 * when all of it fell, the neck staying open.
+	 */
+	notDone: string | null
+}
+
+/** `need` is what is left of the estimates, in minutes. */
+export function dayEnding(
+	{ end }: Pick<DayCapacity, 'end'>,
+	need: number
+): DayEnding {
+	const time =
+		end.source === 'note' ? ` ${formatClockMinutes(end.minutes)}` : ''
+	return {
+		label: `Day ended${time}`,
+		notDone: need > 0 ? `${formatHoursMinutes(need)} not done` : null,
+	}
 }
 
 /** The layout with a task's estimate changed, before it is written. */

@@ -78,7 +78,7 @@ A task can be near its estimate and near a goal at the same time: you get both n
 
 ## When the day has ended
 
-Once the day is over, the tab shows how it went: the hourglass has run out and turned gray, marked **Day ended**. The bottom half shows the time spent, and what is left of your estimates stays dimmed in the top half. You can still change an estimate there, to compare better later; the search, suggestions and warnings are gone.
+Once the day is over, the tab shows how it went: the hourglass turns gray and nothing falls any more. The bottom half shows the time spent. If some of your estimates are left, the neck closes, marked **Day ended** with the time, and holds their sand in the top half, paler, with the total above it: `2h 30m not done`. If nothing is left, the neck stays open and the top half is empty, but for **Day ended**. You can still change an estimate there, to compare better later; the search, suggestions and warnings are gone.
 
 An earlier day is always over; without an end of day in its note, it runs until its last clock. Today is once the end of day in your note has come: the one **End day** writes, or one you set in the daily view's top row. Your usual end of day, or one you set in the tab, is only an estimate: past it, time keeps flowing through the hourglass until you end the day.
 

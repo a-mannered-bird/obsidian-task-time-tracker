@@ -510,7 +510,9 @@ describe('Plan tab', function () {
 		await expect(browser.$('.plan-bounds')).toHaveChildren(1)
 		await assertOneRow()
 		await writeDayEnd(-10)
-		await expect(browser.$('.hourglass .day-ended')).toHaveText('Day ended')
+		await expect(browser.$('.hourglass .day-ended')).toHaveText(
+			expect.stringMatching(/^Day ended \d\d:\d\d$/)
+		)
 		await assertOneRow()
 	})
 
@@ -929,7 +931,9 @@ describe('Plan tab', function () {
 		await expect(browser.$('button*=suggestion')).toBeDisplayed()
 
 		await writeDayEnd(-5)
-		await expect(browser.$('.hourglass .day-ended')).toHaveText('Day ended')
+		await expect(browser.$('.hourglass .day-ended')).toHaveText(
+			expect.stringMatching(/^Day ended \d\d:\d\d$/)
+		)
 		// The header and the hourglass: no search, warnings nor suggestions.
 		await expect(browser.$('.plan-tab')).toHaveChildren(2)
 		// Ended for good: the times alone, no field nor Reset to move the end.
@@ -966,7 +970,10 @@ describe('Plan tab', function () {
 		)
 		const hourglass = browser.$('.hourglass')
 		await expect(hourglass.$('div=Write report')).toBeDisplayed()
-		await expect(hourglass.$('.day-ended')).toHaveText('Day ended')
+		// Everything planned is done: the neck stays open, the label above it.
+		await expect(hourglass.$('.run-out .day-ended')).toHaveText(
+			'Day ended 12:00'
+		)
 		// The sand keeps its heap, though nothing falls any more.
 		await expect(hourglass.$('.slice[style*="clip-path"]')).toBeDisplayed()
 		// 09:00 to 12:00 with two hours tracked.
@@ -980,6 +987,38 @@ describe('Plan tab', function () {
 		await expect(browser.$('.plan-range strong')).toHaveText('11:00')
 		await expect(browser.$('.plan-left')).toHaveText(
 			expect.stringMatching(/^2h 00m/)
+		)
+	})
+
+	it('closes the neck of a day that is over on the sand not done', async function () {
+		const past = dayNote(-1)
+		await obsidianPage.write(
+			past.path,
+			[
+				'---',
+				`day_start: ${past.date}T09:00:00`,
+				`day_end: ${past.date}T17:00:00`,
+				'---',
+				'- [ ] Write report',
+				'      estimate: 4h',
+				'      clock: 09:00 - 11:00',
+				'- [ ] Read papers',
+				'      estimate: 1h',
+			].join('\n')
+		)
+		await obsidianPage.openFile(past.path)
+		const hourglass = browser.$('.hourglass')
+		await expect(hourglass.$('.collar .day-ended')).toHaveText(
+			'Day ended 17:00'
+		)
+		// 2h left of the report's 4h, and the hour of papers never started.
+		await expect(hourglass.$('span=3h 00m not done')).toBeDisplayed()
+
+		// Ticked, the tasks have nothing left to do: the neck opens.
+		const content = await obsidianPage.read(past.path)
+		await obsidianPage.write(past.path, content.replace(/- \[ \]/g, '- [x]'))
+		await expect(hourglass.$('.run-out .day-ended')).toHaveText(
+			'Day ended 17:00'
 		)
 	})
 })
