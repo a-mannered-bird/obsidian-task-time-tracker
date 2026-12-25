@@ -3,10 +3,10 @@
 	import type { PlanFit } from 'core/plan/planTasks'
 	import {
 		CAP_HEIGHT as CAP,
-		ESTIMATE_LINE,
 		ESTIMATE_STEP,
 		NECK_HEIGHT as NECK,
 		SLICE_LINE_HEIGHT,
+		litPart,
 		sliceContent,
 		type BottomSlice,
 		type HourglassLayout,
@@ -163,24 +163,28 @@
 			y: (slice?.y ?? Math.round(pileTop)) - H,
 			h: H + h,
 			path,
-			lit: slice?.lit ?? null,
+			lit: slice ? litOf(slice) : 1,
 		}
 	})
 	const pile = $derived(bottomSlices.filter((slice) => !lump || !flows(slice)))
 	const ESTIMATE_LABEL_HEIGHT = 15
-	/**
-	 * The line of every estimate, from over the pile down to the lowest task
-	 * with one. Null when none has.
-	 */
+	const litOf = (slice: BottomSlice) => litPart(slice, layout.estimateLine)
+	/** The line of every estimate, along the layers with one. */
 	const estimateLine = $derived.by(() => {
-		const lowest = bottomSlices.find((slice) => slice.lit !== null)
-		const highest = bottomSlices.at(-1)
+		if (layout.estimateLine === null) return null
+		const estimated = bottomSlices.filter((slice) => slice.used !== null)
+		const [lowest] = estimated
+		const highest = estimated.at(-1)
 		if (!lowest || !highest) return null
-		const top = lump?.y ?? highest.y
-		return { top, height: lowest.y + lowest.h - top }
+		const top = lump && flows(highest) ? lump.y : highest.y
+		return {
+			left: `${layout.estimateLine * 100}%`,
+			top,
+			height: lowest.y + lowest.h - top,
+		}
 	})
 	const estimateHint: TooltipHint = () => [
-		'The line is each task’s estimate.',
+		'The line is each task’s estimate. It moves in when one is exceeded.',
 		'Bright sand is the time spent: short of the line under it, past the line over it.',
 	]
 	const sharedHint =
@@ -354,7 +358,7 @@
 	ruled = false,
 	leftOver = false,
 	pulseCount = 0,
-	lit: number | null = null
+	lit = 1
 )}
 	<div
 		class="slice"
@@ -369,8 +373,8 @@
 	</div>
 {/snippet}
 
-{#snippet dim(lit: number | null)}
-	{#if lit !== null && lit < 1}
+{#snippet dim(lit: number)}
+	{#if lit < 1}
 		<div class="dim" style:left="{lit * 100}%"></div>
 	{/if}
 {/snippet}
@@ -449,7 +453,7 @@
 				index > 0,
 				false,
 				0,
-				slice.lit
+				litOf(slice)
 			)}
 		{/each}
 		{#if flowColor && lump}
@@ -485,17 +489,21 @@
 		{#if estimateLine}
 			<div
 				class="estimate-line"
-				style:left="{ESTIMATE_LINE * 100}%"
+				style:--line-left={estimateLine.left}
 				style:top="{estimateLine.top}px"
 				style:height="{estimateLine.height}px"
 			></div>
-			<span
-				class="estimate-mark task-time-tracker-has-tooltip"
-				style:left="{ESTIMATE_LINE * 100}%"
+			<div
+				class="estimate-mark"
+				style:--line-left={estimateLine.left}
 				style:top="{estimateLine.top - ESTIMATE_LABEL_HEIGHT}px"
 				style:line-height="{ESTIMATE_LABEL_HEIGHT}px"
-				use:instantTooltip={estimateHint}>Estimate</span
 			>
+				<span
+					class="task-time-tracker-has-tooltip"
+					use:instantTooltip={estimateHint}>Estimate</span
+				>
+			</div>
 		{/if}
 		<div
 			class="shine"
@@ -850,18 +858,39 @@
 	.estimate-line {
 		position: absolute;
 		width: 0;
-		margin-left: -1px;
+		/* At the edge, just inside the outline, which would cover it. */
+		left: min(var(--line-left), 100% - 4px);
 		border-left: 1.5px dashed rgba(255, 255, 255, 0.85);
 		filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6));
 		pointer-events: none;
 		z-index: 2;
 	}
 
+	/* Starts at the line, or as near it as fits in the glass, which narrows
+	   above a full bulb. */
 	.estimate-mark {
 		position: absolute;
-		color: var(--text-muted);
+		left: 0;
+		right: 9%;
+		display: flex;
+		pointer-events: none;
 		font-size: var(--font-ui-smaller);
 		z-index: 3;
+	}
+
+	.estimate-mark::before {
+		content: '';
+		flex: 0 1 calc(var(--line-left) / 0.91);
+	}
+
+	/* It can lie on the sand of a layer without an estimate. */
+	.estimate-mark span {
+		flex: none;
+		padding: 0 4px;
+		border-radius: var(--radius-s);
+		background: color-mix(in srgb, var(--background-primary) 75%, transparent);
+		color: var(--text-normal);
+		pointer-events: auto;
 	}
 
 	.time {

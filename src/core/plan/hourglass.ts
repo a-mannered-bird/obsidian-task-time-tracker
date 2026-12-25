@@ -26,11 +26,8 @@ export type BottomSlice = {
 	amount: string
 	/** The task takes no more time: ticked, or its day over. */
 	settled: boolean
-	/**
-	 * How much of its width is lit, from 0 to 1: up to ESTIMATE_LINE when the
-	 * time spent is the estimate. Null without an estimate, nothing to measure.
-	 */
-	lit: number | null
+	/** The time spent as a part of the estimate, 1 when equal; null without one. */
+	used: number | null
 	/** Null when no other task ran at the same time. */
 	shared: SharedTime | null
 }
@@ -46,8 +43,11 @@ export type SharedTime = {
 	partners: string[]
 }
 
-/** Where the line of every estimate stands, as a part of the width. */
-export const ESTIMATE_LINE = 0.6
+/**
+ * As far as the estimate line moves in, for a task at twice its estimate:
+ * one far over would otherwise leave the others no width to compare.
+ */
+const INNERMOST_LINE = 0.5
 
 /** What untracked time is called, in the pile and as it flows. */
 const UNTRACKED = 'Untracked'
@@ -66,8 +66,17 @@ export type Flow = {
 export type HourglassLayout = {
 	/** Bottom to top: the running task's at the bottom, by the neck. */
 	top: TopSlice[]
-	/** Bottom to top: untracked time first, but what flows always on top. */
+	/**
+	 * Bottom to top: untracked time, the tasks without an estimate, then those
+	 * with one, but what flows always on top.
+	 */
 	bottom: BottomSlice[]
+	/**
+	 * Where the line of every estimate stands in the bottom bulb, as a part of
+	 * its width: its edge (1), or further in to make room for the time over the
+	 * most exceeded one. Null when no slice has an estimate.
+	 */
+	estimateLine: number | null
 	/** Null once the day is over, or before it starts without a clock. */
 	flow: Flow | null
 }
@@ -85,9 +94,13 @@ export function hourglassLayout(plan: DayPlan): HourglassLayout {
 		.sort((a, b) => Number(b === running) - Number(a === running))
 		.map((task) => topSlice(task, task.estimate ?? 0))
 	const spent = new Map(plan.spent.tasks.map((task) => [task.name, task]))
-	const bottom = plan.tasks
+	const bottom = [...plan.tasks]
 		.reverse()
-		.sort((a, b) => Number(a === running) - Number(b === running))
+		.sort(
+			(a, b) =>
+				Number(a === running) - Number(b === running) ||
+				Number(Boolean(a.estimate)) - Number(Boolean(b.estimate))
+		)
 		.flatMap((task) => {
 			const room = spent.get(task.name)
 			return room ? bottomSlice(task, room, plan.ended || task.done) : []
@@ -100,13 +113,28 @@ export function hourglassLayout(plan: DayPlan): HourglassLayout {
 			label: UNTRACKED,
 			amount: formatHoursMinutes(plan.spent.untracked),
 			settled: true,
-			lit: null,
+			used: null,
 			shared: null,
 		}
 		if (flow?.task === null) bottom.push(untracked)
 		else bottom.unshift(untracked)
 	}
-	return { top, bottom, flow }
+	return { top, bottom, estimateLine: estimateLineOf(bottom), flow }
+}
+
+function estimateLineOf(bottom: readonly BottomSlice[]): number | null {
+	const used = bottom.flatMap((slice) => slice.used ?? [])
+	if (used.length === 0) return null
+	return Math.max(INNERMOST_LINE, 1 / Math.max(1, ...used))
+}
+
+/** How much of a slice's width is lit, from 0 to 1: its time spent. */
+export function litPart(
+	{ used }: Pick<BottomSlice, 'used'>,
+	estimateLine: number | null
+): number {
+	if (used === null || estimateLine === null) return 1
+	return Math.min(1, used * estimateLine)
 }
 
 function flowOf(
@@ -150,19 +178,12 @@ function bottomSlice(
 function againstEstimate(
 	task: PlanTask,
 	settled: boolean
-): Pick<BottomSlice, 'task' | 'amount' | 'lit'> {
+): Pick<BottomSlice, 'task' | 'amount' | 'used'> {
 	return {
 		task,
 		amount: describeSpent(task, settled),
-		lit: litPart(task),
+		used: task.estimate ? task.spent / task.estimate : null,
 	}
-}
-
-function litPart({
-	spent,
-	estimate,
-}: Pick<PlanTask, 'spent' | 'estimate'>): number | null {
-	return estimate ? Math.min(1, (spent / estimate) * ESTIMATE_LINE) : null
 }
 
 function describeShared(
@@ -204,19 +225,21 @@ export function withEstimate(
 	name: string,
 	estimate: number
 ): HourglassLayout {
+	const bottom = layout.bottom.map((slice) =>
+		slice.task?.name === name
+			? {
+					...slice,
+					...againstEstimate({ ...slice.task, estimate }, slice.settled),
+				}
+			: slice
+	)
 	return {
 		...layout,
 		top: layout.top.map((slice) =>
 			slice.task.name === name ? topSlice(slice.task, estimate) : slice
 		),
-		bottom: layout.bottom.map((slice) =>
-			slice.task?.name === name
-				? {
-						...slice,
-						...againstEstimate({ ...slice.task, estimate }, slice.settled),
-					}
-				: slice
-		),
+		bottom,
+		estimateLine: estimateLineOf(bottom),
 	}
 }
 

@@ -3,11 +3,11 @@ import { defaultAggregationRuleOf } from 'core/model/goals'
 import { parseTasks } from 'core/model/parser'
 import { buildDayPlan } from './dayPlan'
 import {
-	ESTIMATE_LINE,
 	bulbHeight,
 	describeSpent,
 	estimateForRemaining,
 	hourglassLayout,
+	litPart,
 	maxZoom,
 	resizedOffset,
 	sliceContent,
@@ -60,8 +60,8 @@ describe('hourglassLayout', () => {
 		])
 		expect(layout.bottom.map(({ label }) => label)).toEqual([
 			'Untracked',
-			'Podcast',
 			'Walk dog',
+			'Podcast',
 			'Write report',
 		])
 	})
@@ -97,7 +97,7 @@ describe('hourglassLayout', () => {
 
 	it('tells a task’s full time, whatever ran alongside', () => {
 		// 12:15 to 12:30 is shared with Walk dog: half of it is its room.
-		expect(layout.bottom[1]).toMatchObject({
+		expect(layout.bottom[2]).toMatchObject({
 			minutes: 22.5,
 			amount: '30m of 1h',
 		})
@@ -109,7 +109,7 @@ describe('hourglassLayout', () => {
 	})
 
 	it('tells which tasks ran alongside, and the height it leaves', () => {
-		expect(layout.bottom[1]!.shared).toMatchObject({
+		expect(layout.bottom[2]!.shared).toMatchObject({
 			drawn: 'drawn as 23m',
 			title: 'Ran with 1 other task',
 			partners: ['Walk dog 15m'],
@@ -117,20 +117,81 @@ describe('hourglassLayout', () => {
 		expect(layout.bottom[3]!.shared).toBeNull()
 	})
 
-	it('lights the sand up to the estimate line, past it when over', () => {
-		const litOf = (estimate: string | null) =>
-			hourglassLayout(
-				planOf([
-					'- [ ] Email',
-					...(estimate ? [`      estimate: ${estimate}`] : []),
-					'      clock: 10:00 - 11:00',
-				])
-			).bottom.find(({ task }) => task)?.lit
-		expect(litOf('1h')).toBeCloseTo(ESTIMATE_LINE)
-		expect(litOf('2h')).toBeCloseTo(ESTIMATE_LINE / 2)
-		expect(litOf('45m')).toBeCloseTo((ESTIMATE_LINE * 4) / 3)
-		expect(litOf('10m')).toBe(1)
-		expect(litOf(null)).toBeNull()
+	it('keeps the tasks with an estimate together, under what flows', () => {
+		const lines = [
+			'- [ ] Email',
+			'      estimate: 1h',
+			'      clock: 09:00 - 09:30',
+			'- [ ] Lunch',
+			'      clock: 09:30 - 10:00',
+			'- [ ] Cooking',
+			'      estimate: 1h',
+			'      clock: 10:00 - 10:30',
+		]
+		const order = (extra: string[] = []) =>
+			hourglassLayout(planOf([...lines, ...extra])).bottom.map(
+				({ label }) => label
+			)
+		expect(order()).toEqual(['Lunch', 'Cooking', 'Email', 'Untracked'])
+		expect(order(['- [ ] Call', '      clock: 14:00 - now'])).toEqual([
+			'Untracked',
+			'Lunch',
+			'Cooking',
+			'Email',
+			'Call',
+		])
+	})
+
+	it('leaves the plan’s own tasks in their order', () => {
+		const names = plan.tasks.map(({ name }) => name)
+		hourglassLayout(plan)
+		expect(plan.tasks.map(({ name }) => name)).toEqual(names)
+		expect(names[0]).toBe('Read papers')
+	})
+
+	describe('the estimate line', () => {
+		/** An hour of Email and one of Cooking, against these estimates. */
+		const linesOf = (...estimates: (string | null)[]) => {
+			const { bottom, estimateLine } = hourglassLayout(
+				planOf(
+					estimates.flatMap((estimate, i) => [
+						`- [ ] ${['Email', 'Cooking'][i]}`,
+						...(estimate ? [`      estimate: ${estimate}`] : []),
+						`      clock: 1${i}:00 - 1${i + 1}:00`,
+					])
+				)
+			)
+			const litOf = (name: string) =>
+				litPart(bottom.find(({ label }) => label === name)!, estimateLine)
+			return { estimateLine, litOf }
+		}
+
+		it('stands at the edge while no estimate is exceeded', () => {
+			const { estimateLine, litOf } = linesOf('1h', '2h')
+			expect(estimateLine).toBe(1)
+			expect(litOf('Email')).toBe(1)
+			expect(litOf('Cooking')).toBe(0.5)
+		})
+
+		it('moves in by what the most exceeded one needs', () => {
+			const { estimateLine, litOf } = linesOf('45m', '2h')
+			expect(estimateLine).toBeCloseTo(0.75)
+			expect(litOf('Email')).toBeCloseTo(1)
+			expect(litOf('Cooking')).toBeCloseTo(0.375)
+		})
+
+		it('goes no further than halfway', () => {
+			const { estimateLine, litOf } = linesOf('10m', '1h')
+			expect(estimateLine).toBe(0.5)
+			expect(litOf('Email')).toBe(1)
+			expect(litOf('Cooking')).toBe(0.5)
+		})
+
+		it('is absent without estimates, the sand lit all over', () => {
+			const { estimateLine, litOf } = linesOf(null)
+			expect(estimateLine).toBeNull()
+			expect(litOf('Email')).toBe(1)
+		})
 	})
 
 	it('follows an estimate being changed, before it is written', () => {
@@ -141,9 +202,10 @@ describe('hourglassLayout', () => {
 			estimate: '1h15m',
 		})
 		expect(changed.top[1]).toEqual(layout.top[1])
-		expect(changed.bottom[1]!.amount).toBe('30m of 1h15m')
-		expect(changed.bottom[1]!.lit).toBeCloseTo(ESTIMATE_LINE * 0.4)
-		expect(changed.bottom[1]!.shared).toEqual(layout.bottom[1]!.shared)
+		expect(changed.bottom[2]!.amount).toBe('30m of 1h15m')
+		expect(changed.estimateLine).toBe(1)
+		expect(withEstimate(layout, 'Podcast', 20).estimateLine).toBeCloseTo(2 / 3)
+		expect(changed.bottom[2]!.shared).toEqual(layout.bottom[2]!.shared)
 	})
 
 	it('gives back the estimate leaving a slice its minutes', () => {

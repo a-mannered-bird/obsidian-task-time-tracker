@@ -626,6 +626,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] The end of day set in the tab kept across restarts, until the day is done. (2026-12-24: `core/plan/plannedEnds.ts`.)
 - [x] A command, Estimate a task: any task, added to the note if missing, its estimate filled in as in the tab's search. (2026-12-24: `estimateTask` in `app/plan/planActions.ts`.)
 - [x] Time flowing past an estimated end of day; only the end written in the note ends the day. (2026-12-24: `dayCapacity` in `core/plan/capacity.ts`.)
+- [x] The layers with an estimate together in the bottom bulb, the estimate line at its edge, moving in only for an exceeded one. (2026-12-25: `estimateLine` in `core/plan/hourglass.ts`.)
 - [x] Overlap and accuracy in the bottom bulb: the time a layer is drawn as, the tasks run alongside in its tooltip; the estimate line, the sand lit up to the time spent. (2026-12-24: `partners` in `core/plan/spent.ts`, `lit` and `shared` in `core/plan/hourglass.ts`.)
 
 ## Phase 53: Plan warnings
