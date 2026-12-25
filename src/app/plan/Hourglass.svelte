@@ -4,9 +4,11 @@
 	import {
 		CAP_HEIGHT as CAP,
 		ESTIMATE_STEP,
+		FUNNEL_CURVE,
 		NECK_HEIGHT as NECK,
 		SLICE_LINE_HEIGHT,
 		dayEnding,
+		funnelOpening,
 		litPart,
 		sliceContent,
 		type BottomSlice,
@@ -105,13 +107,14 @@
 		const G = height
 		const r = 10
 		const mid = W / 2
+		const { neck, wall } = FUNNEL_CURVE
 		return [
 			`M0,${r} Q0,0 ${r},0 H${W - r} Q${W},0 ${W},${r} V${H}`,
-			`C${W},${H + T * 0.5} ${mid + n},${H + T * 0.55} ${mid + n},${H + T}`,
-			`C${mid + n},${H + T * 1.45} ${W},${H + T * 1.5} ${W},${H + 2 * T}`,
+			`C${W},${H + T * (1 - wall)} ${mid + n},${H + T * (1 - neck)} ${mid + n},${H + T}`,
+			`C${mid + n},${H + T * (1 + neck)} ${W},${H + T * (1 + wall)} ${W},${H + 2 * T}`,
 			`V${G - r} Q${W},${G} ${W - r},${G} H${r} Q0,${G} 0,${G - r} V${H + 2 * T}`,
-			`C0,${H + T * 1.5} ${mid - n},${H + T * 1.45} ${mid - n},${H + T}`,
-			`C${mid - n},${H + T * 0.55} 0,${H + T * 0.5} 0,${H} Z`,
+			`C0,${H + T * (1 + wall)} ${mid - n},${H + T * (1 + neck)} ${mid - n},${H + T}`,
+			`C${mid - n},${H + T * (1 - neck)} 0,${H + T * (1 - wall)} 0,${H} Z`,
 		].join(' ')
 	})
 
@@ -183,6 +186,13 @@
 	const bottomPulses = ({ task }: BottomSlice) =>
 		(task && pulses.bottom[task.name]) ?? 0
 	const litOf = (slice: BottomSlice) => litPart(slice, layout.estimateLine)
+	/** How far right the line's label may go at `y`, as a part of the width. */
+	function markEndAt(y: number): number {
+		const half = glassWidth / 2
+		const opening = funnelOpening(y - bulb - NECK)
+		const wall = half + NECK_HALF + (half - NECK_HALF) * opening
+		return Math.min(0.91, (wall - 4) / glassWidth)
+	}
 	/** The line of every estimate, along the layers with one. */
 	const estimateLine = $derived.by(() => {
 		if (layout.estimateLine === null) return null
@@ -195,6 +205,7 @@
 			left: `${layout.estimateLine * 100}%`,
 			top,
 			height: lowest.y + lowest.h - top,
+			markEnd: markEndAt(top - ESTIMATE_LABEL_HEIGHT),
 		}
 	})
 	const estimateHint: TooltipHint = () => [
@@ -532,6 +543,7 @@
 			<div
 				class="estimate-mark"
 				style:--line-left={estimateLine.left}
+				style:--mark-end={estimateLine.markEnd}
 				style:top="{estimateLine.top - ESTIMATE_LABEL_HEIGHT}px"
 				style:line-height="{ESTIMATE_LABEL_HEIGHT}px"
 			>
@@ -955,7 +967,7 @@
 	.estimate-mark {
 		position: absolute;
 		left: 0;
-		right: 9%;
+		width: calc(var(--mark-end) * 100%);
 		display: flex;
 		pointer-events: none;
 		font-size: var(--font-ui-smaller);
@@ -964,7 +976,7 @@
 
 	.estimate-mark::before {
 		content: '';
-		flex: 0 1 calc(var(--line-left) / 0.91);
+		flex: 0 1 calc(var(--line-left) / var(--mark-end));
 	}
 
 	/* It can lie on the sand of a layer without an estimate. */

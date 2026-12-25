@@ -1073,6 +1073,20 @@ describe('Plan tab', function () {
 		// 2h left of the report's 4h, and the hour of papers never started.
 		await expect(hourglass.$('span=3h 00m not done')).toBeDisplayed()
 
+		// The pile fills its bulb: the label over it stays within the glass,
+		// which cuts what lies past its walls (a cut corner cannot be hit).
+		const mark = hourglass.$('span=Estimate')
+		await expect(mark).toBeDisplayed()
+		const cornerShown = await browser.execute(
+			(el) => {
+				const element = el as unknown as HTMLElement
+				const { right, top } = element.getBoundingClientRect()
+				return document.elementFromPoint(right - 2, top + 2) === element
+			},
+			await mark.getElement()
+		)
+		assert.strictEqual(cornerShown, true)
+
 		// Ticked, the tasks have nothing left to do: the neck opens.
 		const content = await obsidianPage.read(past.path)
 		await obsidianPage.write(past.path, content.replace(/- \[ \]/g, '- [x]'))

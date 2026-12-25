@@ -176,17 +176,25 @@ function todayNote(now: Date): string {
  * estimates would crowd the other pictures showing the note.
  */
 export function demoPlannedNote(note: string, now = new Date()): string {
-	const end = new Date(
-		Math.floor(now.getTime() / 300_000) * 300_000 + 300 * 60_000
-	)
+	const anchor = Math.floor(now.getTime() / 300_000) * 300_000
+	const at = (minutes: number) => stamp(new Date(anchor + minutes * 60_000))
+	const time = (minutes: number) => at(minutes).slice(11, 16)
 	return (
 		note
-			.replace('tag_goals:', `day_end: ${stamp(end)}\ntag_goals:`)
+			// Earlier than in the other pictures, so that the untracked time left
+			// by the reading below still has room for its name.
+			.replace(/day_start: .*/, `day_start: ${at(-420)}`)
+			.replace('tag_goals:', `day_end: ${at(300)}\ntag_goals:`)
 			.replace(/(- \[ \] Deep work.*)/, '$1\n      estimate: 4h30m')
-			// Over its estimate: the estimate line then stands clear of the edge.
+			// Two tasks over their estimates, by 44% and 15%: the estimate line
+			// stands clear of the edge. Their short names leave room for both.
 			.replace('      note: Felt', '      estimate: 45m\n      note: Felt')
-			.replace('words 12/20', 'words 12/20\n      estimate: 45m')
-			.replace('pages 18/30', 'pages 18/30\n      estimate: 1h15m')
+			.replace(
+				'pages 18/30',
+				`pages 18/30\n      estimate: 1h\n      clock: ${time(-109)} - ${time(-40)}`
+			)
+			// Its time goes to the reading.
+			.replace(/words 12\/20\n.*clock: .*/, 'words 12/20\n      estimate: 45m')
 			.replace('takeaway /no', 'takeaway /no\n      estimate: 1h15m')
 	)
 }
