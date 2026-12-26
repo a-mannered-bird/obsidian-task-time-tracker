@@ -546,7 +546,7 @@ describe('Plan tab', function () {
 	it('keeps its header on one row in a sidebar of the default width', async function () {
 		const assertOneRow = async () => {
 			const middles = await browser.execute(() =>
-				['.plan-bounds', '.plan-left', '.plan-zoom'].map((part) => {
+				['.plan-bounds', '.plan-left', '.zoom-buttons'].map((part) => {
 					const rect = document
 						.querySelector(`.plan-header ${part}`)!
 						.getBoundingClientRect()

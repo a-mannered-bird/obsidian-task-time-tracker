@@ -527,6 +527,30 @@ describe('tracker tab', function () {
 		await browser.keys('Escape')
 	})
 
+	it('remembers the pressed mode across tabs and plugin restarts', async function () {
+		await writeToday(['- [ ] Chores', '      clock: 00:00 - now', '- [ ] Run'])
+		await openTracker()
+		const alongside = button('Toggle mode')
+		await browser.execute((el) => el.click(), await alongside.getElement())
+		await expect(alongside).toHaveAttribute('aria-pressed', 'true')
+
+		await openDailyView('Goals')
+		await openTracker()
+		await expect(alongside).toHaveAttribute('aria-pressed', 'true')
+		await expect(button('Start Run alongside')).toBeDisplayed()
+
+		await obsidianPage.disablePlugin('obsidian-task-time-tracker')
+		await obsidianPage.enablePlugin('obsidian-task-time-tracker')
+		await openTracker()
+		await expect(alongside).toHaveAttribute('aria-pressed', 'true')
+		await expect(button('Start Run alongside')).toBeDisplayed()
+
+		// The mode outlives the test: leave the bar switching.
+		const switchButton = button('Switch mode')
+		await browser.execute((el) => el.click(), await switchButton.getElement())
+		await expect(switchButton).toHaveAttribute('aria-pressed', 'true')
+	})
+
 	it('starts from the last task end once its button is pressed', async function () {
 		let content = await writeToday([
 			'- [ ] Chores',
@@ -679,6 +703,11 @@ describe('tracker tab', function () {
 			content.split('\n').filter((line) => line.startsWith('- [')),
 			['- [x] Write']
 		)
+
+		// The mode outlives the test: leave the bar starting tasks.
+		const startButton = button('Start mode')
+		await browser.execute((el) => el.click(), await startButton.getElement())
+		await expect(startButton).toHaveAttribute('aria-pressed', 'true')
 	})
 
 	it('keeps the unclocked tasks with goals at the end of the day, unless ticked', async function () {

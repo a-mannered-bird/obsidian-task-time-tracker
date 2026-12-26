@@ -35,6 +35,7 @@
 	import { icon, iconAvailable } from 'app/kit/icon'
 	import { showNotice } from 'app/kit/notice'
 	import { listenToPinch } from 'app/kit/pinch'
+	import ZoomButtons from 'app/kit/ZoomButtons.svelte'
 	import { openTaskManager } from 'app/manage/TaskManagerModal'
 	import { openNoteAtLine } from 'app/notes/noteNavigation'
 	import TaskBar from 'app/tracking/TaskBar.svelte'
@@ -564,28 +565,13 @@
 					<span>left</span>
 				{/if}
 			</div>
-			<div class="plan-zoom">
-				<button
-					class="clickable-icon"
-					aria-label="Zoom out"
-					use:icon={'zoom-out'}
-					disabled={shownZoom <= MIN_ZOOM}
-					onclick={() => setZoom(shownZoom / ZOOM_STEP)}
-				></button>
-				<button
-					class="clickable-icon"
-					aria-label="Zoom in"
-					use:icon={'zoom-in'}
-					disabled={shownZoom >= zoomLimit}
-					onclick={() => setZoom(shownZoom * ZOOM_STEP)}
-				></button>
-				<button
-					class="clickable-icon"
-					aria-label="Fit the day"
-					use:icon={'fold-vertical'}
-					onclick={() => setZoom(1)}
-				></button>
-			</div>
+			<ZoomButtons
+				canZoomOut={shownZoom > MIN_ZOOM}
+				canZoomIn={shownZoom < zoomLimit}
+				onzoomout={() => setZoom(shownZoom / ZOOM_STEP)}
+				onzoomin={() => setZoom(shownZoom * ZOOM_STEP)}
+				onfit={() => setZoom(1)}
+			/>
 		</header>
 
 		<div class="plan-room" bind:clientHeight={room} bind:clientWidth={width}>
@@ -762,17 +748,6 @@
 		overflow-x: hidden;
 		/* Pinches reach the zoom instead of the browser's page zoom. */
 		touch-action: pan-y;
-	}
-
-	.plan-zoom {
-		margin-left: auto;
-		display: flex;
-		flex: none;
-		align-items: center;
-	}
-
-	.plan-header .clickable-icon {
-		padding: var(--size-2-2);
 	}
 
 	.plan-header .plan-reset {

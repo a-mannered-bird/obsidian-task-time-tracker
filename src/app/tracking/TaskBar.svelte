@@ -34,6 +34,7 @@
 		startIcon,
 		type BarAction,
 		type BarButton,
+		type BarChoice,
 		type BarMode,
 	} from 'core/tracking/tracker'
 	import type { TaskChoice } from 'core/tracking/toggle'
@@ -52,6 +53,8 @@
 		noteHeading: string
 		/** Set by the last pressed button; the tab's rows follow it too. */
 		mode?: BarMode
+		/** A button was pressed, not Alt held: the mode to remember. */
+		onchoose?: (choice: BarChoice) => void
 		/** A past day: picking only plans, nothing starts there. */
 		planOnly?: boolean
 		/** What planning a picked task does, instead of adding it to the plan. */
@@ -68,6 +71,7 @@
 		placeholders,
 		noteHeading,
 		mode = $bindable(INITIAL_BAR_MODE),
+		onchoose,
 		planOnly = false,
 		onplan,
 		plannable = [],
@@ -179,6 +183,7 @@
 	 */
 	function press(button: BarButton) {
 		mode = pressBarButton(mode, button, actions)
+		onchoose?.({ start: mode.start, planning: mode.planning })
 		if (query.trim() !== '') run(options[selected] ?? null, action)
 		else if (button === 'plan') {
 			input?.focus()

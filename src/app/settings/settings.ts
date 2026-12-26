@@ -8,6 +8,7 @@ import {
 import { App, ButtonComponent, PluginSettingTab, Setting } from 'obsidian'
 import type { NoteViews } from 'core/tracking/timeline'
 import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
+import { DEFAULT_BAR_CHOICE, type BarChoice } from 'core/tracking/tracker'
 import { ISSUE_KINDS, ISSUE_TITLES, type IssueKind } from 'core/index/issues'
 import type TaskTimeTracker from 'main'
 import { openTaskManager } from 'app/manage/TaskManagerModal'
@@ -143,6 +144,8 @@ export interface TaskTimeTrackerSettings {
 	goalGrouping: GoalGroupings
 	/** UI state, not shown in the settings tab. */
 	lastDailyViewTab: DailyViewTab
+	/** The tracker bar's button pressed last (UI state). */
+	trackerBarChoice: BarChoice
 	/**
 	 * Timeline zoom and scroll per note (UI state); a note without a zoom
 	 * opens fitted to its day.
@@ -190,6 +193,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	celebrateAllGoals: true,
 	deleteGoalTasksOnEndDay: false,
 	lastDailyViewTab: 'tracker',
+	trackerBarChoice: DEFAULT_BAR_CHOICE,
 	timelineViews: {},
 	seenTips: [],
 	templateHint: NO_HINT_DISMISSAL,

@@ -34,6 +34,7 @@ import { NO_HINT_DISMISSAL, readHintDismissal } from 'core/notes/noteTemplate'
 import { DailyLogStore } from 'app/vault/dailyLogStore'
 import { UndoHistory } from 'core/history/history'
 import { isDailyViewTab, type DailyViewTab } from 'core/tracking/dailyViewTabs'
+import { readBarChoice } from 'core/tracking/tracker'
 import {
 	getDailyNoteDate,
 	isDailyNote,
@@ -332,6 +333,7 @@ export default class TaskTimeTracker extends Plugin {
 		// The stats tab was dropped; a view last left on it opens the tracker.
 		if (!isDailyViewTab(this.settings.lastDailyViewTab))
 			this.settings.lastDailyViewTab = DEFAULT_SETTINGS.lastDailyViewTab
+		this.settings.trackerBarChoice = readBarChoice(data.trackerBarChoice)
 		if (!isWeekStart(this.settings.firstDayOfWeek))
 			this.settings.firstDayOfWeek = DEFAULT_SETTINGS.firstDayOfWeek
 		if (!isNoteLocation(this.settings.noteLocation))

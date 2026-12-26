@@ -26,7 +26,7 @@ Type in the bar, pick a suggestion or keep your own text, and press Enter. Typin
 - **Alongside** (＋, shown while something runs): the running tasks keep going and the new one starts too, for background work such as a call while you cook.
 - **Plan**: the task is added to today's plan without starting any clock.
 
-The bar remembers the button you pressed, and the start buttons of the plan and Done rows follow it. Ctrl+Enter (⌘+Enter on macOS) starts alongside once (from the last end while nothing runs), and holding Alt swaps the two ways of starting while you pick: switching and running alongside, or starting now and from the last end. A new task typed with tags (`Write report #work`) is created with them. Each row also has a second button that starts the task at a time you type.
+The bar remembers the button you pressed, even after you switch tabs or restart Obsidian, and the start buttons of the plan and Done rows follow it. Ctrl+Enter (⌘+Enter on macOS) starts alongside once (from the last end while nothing runs), and holding Alt swaps the two ways of starting while you pick: switching and running alongside, or starting now and from the last end. A new task typed with tags (`Write report #work`) is created with them. Each row also has a second button that starts the task at a time you type.
 
 ### Running tasks
 

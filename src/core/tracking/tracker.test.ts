@@ -24,6 +24,7 @@ import {
 	startActions,
 	isLeftRunning,
 	staleStopDefault,
+	readBarChoice,
 	trackerLayout,
 	type BarMode,
 } from './tracker'
@@ -260,6 +261,21 @@ describe('bar mode', () => {
 	it('starts alongside once Alongside is pressed, ending planning', () => {
 		const pressed = pressBarButton(planning, 'alongside', busy)
 		expect(barAction(pressed, busy)).toBe('alongside')
+	})
+
+	it('reads the saved choice, each bad part back to its default', () => {
+		expect(readBarChoice({ start: 'alongside', planning: true })).toEqual({
+			start: 'alongside',
+			planning: true,
+		})
+		expect(readBarChoice({ start: 'later', planning: true })).toEqual({
+			start: 'primary',
+			planning: true,
+		})
+		expect(readBarChoice(undefined)).toEqual({
+			start: 'primary',
+			planning: false,
+		})
 	})
 
 	it('ends the swap when a button is pressed', () => {

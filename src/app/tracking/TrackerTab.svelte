@@ -57,6 +57,7 @@
 		trackerLayout,
 		describeDuplicateTask,
 		findDuplicateTask,
+		type BarChoice,
 		type BarMode,
 		type RowAction,
 		type RowStart,
@@ -153,7 +154,15 @@
 	const tasks = $derived(log?.tasks ?? [])
 	const duplicate = $derived(findDuplicateTask(tasks))
 	const layout = $derived(trackerLayout(tasks, past, log?.date ?? null))
-	let barMode = $state<BarMode>(INITIAL_BAR_MODE)
+	// svelte-ignore state_referenced_locally -- deliberately only the initial value
+	let barMode = $state<BarMode>({
+		...INITIAL_BAR_MODE,
+		...plugin.settings.trackerBarChoice,
+	})
+	function rememberBarChoice(choice: BarChoice) {
+		plugin.settings.trackerBarChoice = choice
+		void plugin.saveSettings()
+	}
 	const rowStarts = $derived(
 		rowStart(barMode, startActions(layout.running, lastTaskEnd(tasks)))
 	)
@@ -864,6 +873,7 @@
 			{plugin}
 			{tasks}
 			bind:mode={barMode}
+			onchoose={rememberBarChoice}
 			planOnly={past}
 			onplan={past && log
 				? (choice) => void setClock(plugin, log, choice)

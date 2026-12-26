@@ -94,6 +94,7 @@
 	import { listenToPinch } from 'app/kit/pinch'
 	import { findScroller } from 'app/kit/scroller'
 	import { TEST_IDS } from 'app/kit/testIds'
+	import ZoomButtons from 'app/kit/ZoomButtons.svelte'
 	import type TaskTimeTracker from 'main'
 
 	type Props = {
@@ -1234,27 +1235,14 @@
 		bind:offsetHeight={toolbarPx}
 	>
 		<span class="timeline-day">{formatTimelineDay(log.date)}</span>
-		<button
-			class="clickable-icon"
-			aria-label="Zoom out"
-			use:icon={'zoom-out'}
-			disabled={zoom <= ZOOM_MIN}
-			onclick={() => zoomBy(1 / ZOOM_BUTTON_FACTOR)}
-		></button>
-		<button
-			class="clickable-icon"
-			aria-label="Zoom in"
-			use:icon={'zoom-in'}
-			disabled={zoom >= ZOOM_MAX}
-			onclick={() => zoomBy(ZOOM_BUTTON_FACTOR)}
-		></button>
-		<button
-			class="clickable-icon"
-			aria-label="Fit the day"
-			use:icon={'fold-vertical'}
-			disabled={!fitRange(log.dayStart, log.dayEnd, shown, now)}
-			onclick={() => void fit()}
-		></button>
+		<ZoomButtons
+			canZoomOut={zoom > ZOOM_MIN}
+			canZoomIn={zoom < ZOOM_MAX}
+			canFit={fitRange(log.dayStart, log.dayEnd, shown, now) !== null}
+			onzoomout={() => zoomBy(1 / ZOOM_BUTTON_FACTOR)}
+			onzoomin={() => zoomBy(ZOOM_BUTTON_FACTOR)}
+			onfit={() => void fit()}
+		/>
 	</div>
 
 	<!-- svelte-ignore a11y_no_static_element_interactions -- background press only clears the touch selection -->
@@ -1511,7 +1499,6 @@
 		z-index: 4;
 		display: flex;
 		align-items: center;
-		justify-content: flex-end;
 		gap: 0.25em;
 		padding: 0.25em 0;
 		background: var(--timeline-page);
@@ -1521,7 +1508,6 @@
 	}
 
 	.timeline-day {
-		margin-right: auto;
 		color: var(--text-muted);
 		font-weight: var(--font-semibold);
 	}

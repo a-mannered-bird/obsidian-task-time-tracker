@@ -178,10 +178,30 @@ export type BarMode = {
 	flip: BarFlip
 }
 
-export const INITIAL_BAR_MODE: BarMode = {
+/** What the settings remember of the mode: a swap ends with its key. */
+export type BarChoice = Omit<BarMode, 'flip'>
+
+export const DEFAULT_BAR_CHOICE: BarChoice = {
 	start: 'primary',
 	planning: false,
-	flip: 'off',
+}
+
+export const INITIAL_BAR_MODE: BarMode = { ...DEFAULT_BAR_CHOICE, flip: 'off' }
+
+function isBarStart(value: unknown): value is BarChoice['start'] {
+	return value === 'primary' || value === 'alongside' || value === 'fromLastEnd'
+}
+
+/** The choice saved in the settings, each bad part back to its default. */
+export function readBarChoice(saved: unknown): BarChoice {
+	if (typeof saved !== 'object' || saved === null) return DEFAULT_BAR_CHOICE
+	return {
+		start:
+			'start' in saved && isBarStart(saved.start)
+				? saved.start
+				: DEFAULT_BAR_CHOICE.start,
+		planning: 'planning' in saved && saved.planning === true,
+	}
 }
 
 export type BarButton = 'primary' | SecondaryStart | 'plan'
