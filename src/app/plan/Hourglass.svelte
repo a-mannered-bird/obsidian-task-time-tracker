@@ -7,9 +7,11 @@
 		NECK_HEIGHT as NECK,
 		SLICE_LINE_HEIGHT,
 		dayEnding,
+		estimateGap,
 		litPart,
 		sliceContent,
 		type BottomSlice,
+		type EstimateGap,
 		type HourglassLayout,
 		type SharedTime,
 		type TopSlice,
@@ -234,6 +236,7 @@
 			path: heapPath(h),
 			color,
 			lit: slice ? litOf(slice) : 1,
+			gap: slice ? gapOf(slice) : null,
 		}
 	})
 	const pile = $derived(
@@ -246,6 +249,7 @@
 	const bottomPulses = ({ task }: BottomSlice) =>
 		(task && pulses.bottom[task.name]) ?? 0
 	const litOf = (slice: BottomSlice) => litPart(slice, layout.estimateLine)
+	const gapOf = (slice: BottomSlice) => estimateGap(slice, layout.estimateLine)
 	/** Where the view ends on the right, from the hourglass's left edge. */
 	const viewEnd = $derived(Math.min(width, (width + outerWidth) / 2))
 	/**
@@ -267,7 +271,7 @@
 	})
 	const estimateHint: TooltipHint = () => [
 		'The line is each task’s estimate. It moves in when one is exceeded.',
-		'Bright sand is the time spent: short of the line under it, past the line over it.',
+		'Stripes are the time missing on its left, and the time over on its right.',
 	]
 	const sharedHint =
 		({ title, why, partners }: SharedTime): TooltipHint =>
@@ -442,7 +446,8 @@
 	ruled = false,
 	leftOver = false,
 	pulseCount = 0,
-	lit = 1
+	lit = 1,
+	gap: EstimateGap | null = null
 )}
 	<div
 		class="slice"
@@ -454,13 +459,21 @@
 		style:--sand={color}
 		use:pulse={pulseCount}
 	>
-		{@render dim(lit)}
+		{@render accuracy(lit, gap)}
 	</div>
 {/snippet}
 
-{#snippet dim(lit: number)}
+{#snippet accuracy(lit: number, gap: EstimateGap | null)}
 	{#if lit < 1}
 		<div class="dim" style:left="{lit * 100}%"></div>
+	{/if}
+	{#if gap}
+		<div
+			class="gap"
+			class:exceeded={gap.over}
+			style:left="{gap.from * 100}%"
+			style:width="{(gap.to - gap.from) * 100}%"
+		></div>
 	{/if}
 {/snippet}
 
@@ -472,6 +485,10 @@
 			use:instantTooltip={sharedHint(shared)}>{shared.drawn}</span
 		>
 	{/if}
+{/snippet}
+
+{#snippet missTag(miss: string | null)}
+	{#if miss}<span class="miss">{miss}</span>{/if}
 {/snippet}
 
 {#snippet title(label: string, task: string | null)}
@@ -567,7 +584,8 @@
 				index > 0,
 				false,
 				bottomPulses(slice),
-				litOf(slice)
+				litOf(slice),
+				gapOf(slice)
 			)}
 		{/each}
 		{#if lump}
@@ -579,7 +597,7 @@
 				style:clip-path="path('{lump.path}')"
 				use:pulse={heaped ? bottomPulses(heaped) : 0}
 			>
-				{@render dim(lump.lit)}
+				{@render accuracy(lump.lit, lump.gap)}
 			</div>
 		{/if}
 		{#if crest}
@@ -781,8 +799,11 @@
 						style:--name-lines={content.nameLines - Number(wraps)}
 					>
 						<div class="text">
-							<div class="name">
-								{@render title(slice.label, slice.task?.name ?? null)}
+							<div class="head">
+								<div class="name">
+									{@render title(slice.label, slice.task?.name ?? null)}
+								</div>
+								{@render missTag(slice.miss)}
 							</div>
 							<div class="time" class:wraps>
 								<span class="amount">{slice.amount}</span>
@@ -793,6 +814,7 @@
 				{:else if content.kind === 'small'}
 					{@render line(slice.label, slice.task?.name ?? null, slice.amount)}
 					{@render drawnAs(slice.shared)}
+					{@render missTag(slice.miss)}
 				{/if}
 			</div>
 		{/each}
@@ -1047,6 +1069,32 @@
 		}
 	}
 
+	/* What separates the time spent from the estimate: striped over the dim
+	   sand when missing, over the bright sand when exceeding it. */
+	.gap {
+		--stripe: rgba(255, 255, 255, 0.28);
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		background: repeating-linear-gradient(
+			45deg,
+			var(--stripe) 0 2px,
+			transparent 2px 6px
+		);
+	}
+
+	.gap.exceeded {
+		--stripe: rgba(255, 255, 255, 0.5);
+	}
+
+	/* White does not show on sand already light: black does. The clamp is 100
+	   (white) under a lightness of 70, else 0. */
+	@supports (background: lch(from red l c h)) {
+		.gap.exceeded {
+			--stripe: lch(from var(--sand) clamp(0, (70 - l) * 1000, 100) 0 h / 0.45);
+		}
+	}
+
 	/* Its dark edge keeps it in sight on light sand. */
 	.estimate-line {
 		position: absolute;
@@ -1069,6 +1117,28 @@
 		font-size: var(--font-ui-smaller);
 		white-space: nowrap;
 		z-index: 6;
+	}
+
+	/* The tag beside the name: the time below needs the whole width in a
+	   narrow sidebar. */
+	.head {
+		display: flex;
+		align-items: flex-start;
+		gap: 6px;
+	}
+
+	/* How far from the estimate, at the right end of the layer. */
+	.miss {
+		flex: none;
+		margin-left: auto;
+		padding: 0 5px;
+		border-radius: 7px;
+		background: rgba(255, 255, 255, 0.92);
+		color: #22222a;
+		font-weight: var(--font-semibold);
+		line-height: 14px;
+		text-shadow: none;
+		white-space: nowrap;
 	}
 
 	.time {

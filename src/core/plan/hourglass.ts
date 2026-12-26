@@ -23,8 +23,10 @@ export type BottomSlice = {
 	/** The room it takes in the time gone (see TaskSpent). */
 	minutes: number
 	label: string
-	/** The time spent, against the estimate if any (see describeSpent). */
+	/** The time spent, against the estimate if any: `1h 30m of 2h`. */
 	amount: string
+	/** How far from the estimate, for its tag (see describeMiss). */
+	miss: string | null
 	/** The task takes no more time: ticked, or its day over. */
 	settled: boolean
 	/** The time spent as a part of the estimate, 1 when equal; null without one. */
@@ -112,6 +114,7 @@ export function hourglassLayout(plan: DayPlan): HourglassLayout {
 			minutes: plan.spent.untracked,
 			label: UNTRACKED,
 			amount: formatHoursMinutes(plan.spent.untracked),
+			miss: null,
 			settled: true,
 			used: null,
 			shared: null,
@@ -145,6 +148,26 @@ export function litPart(
 ): number {
 	if (used === null || estimateLine === null) return 1
 	return Math.min(1, used * estimateLine)
+}
+
+/** The part of a slice's width between its time spent and its estimate. */
+export type EstimateGap = {
+	/** Both from 0 to 1. */
+	from: number
+	to: number
+	/** Past the estimate, rather than short of it. */
+	over: boolean
+}
+
+/** Null without an estimate, or when it is just met. */
+export function estimateGap(
+	slice: Pick<BottomSlice, 'used'>,
+	estimateLine: number | null
+): EstimateGap | null {
+	if (slice.used === null || estimateLine === null) return null
+	const lit = litPart(slice, estimateLine)
+	if (slice.used > 1) return { from: estimateLine, to: lit, over: true }
+	return slice.used < 1 ? { from: lit, to: estimateLine, over: false } : null
 }
 
 function flowOf(
@@ -188,10 +211,11 @@ function bottomSlice(
 function againstEstimate(
 	task: PlanTask,
 	settled: boolean
-): Pick<BottomSlice, 'task' | 'amount' | 'used'> {
+): Pick<BottomSlice, 'task' | 'amount' | 'miss' | 'used'> {
 	return {
 		task,
-		amount: describeSpent(task, settled),
+		amount: describeSpent(task),
+		miss: describeMiss(task, settled),
 		used: task.estimate ? task.spent / task.estimate : null,
 	}
 }
@@ -212,21 +236,27 @@ function describeShared(
 	}
 }
 
+function describeSpent({
+	spent,
+	estimate,
+}: Pick<PlanTask, 'spent' | 'estimate'>): string {
+	const time = formatHoursMinutes(spent)
+	return estimate ? `${time} of ${formatGoalMinutes(estimate)}` : time
+}
+
 /**
- * The time spent on a task against its estimate, and how far it missed it:
- * `2h 00m of 1h30m (+33%)`. Time still missing is a miss only once the
- * task is settled.
+ * How far the time spent on a task is from its estimate, `+20m` or `−1h 05m`;
+ * null when met. Time still missing is a miss only once the task is settled.
  */
-export function describeSpent(
+export function describeMiss(
 	{ spent, estimate }: Pick<PlanTask, 'spent' | 'estimate'>,
 	settled: boolean
-): string {
-	const time = formatHoursMinutes(spent)
-	if (!estimate) return time
-	const text = `${time} of ${formatGoalMinutes(estimate)}`
-	const missed = Math.round((Math.abs(spent - estimate) / estimate) * 100)
-	if (missed === 0 || (spent < estimate && !settled)) return text
-	return `${text} (${spent > estimate ? '+' : '−'}${missed}%)`
+): string | null {
+	if (!estimate) return null
+	// Rounded as the time spent is told, for the figures to add up.
+	const missed = Math.round(spent) - estimate
+	if (missed > 0) return `+${formatHoursMinutes(missed)}`
+	return missed < 0 && settled ? `−${formatHoursMinutes(-missed)}` : null
 }
 
 /** How the hourglass shows a day that is over. */
