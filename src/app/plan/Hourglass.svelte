@@ -154,8 +154,6 @@
 	const topSlices = $derived(stack(layout.top, bulb))
 	const bottomSlices = $derived(stack(layout.bottom, height))
 
-	const isLive = (name: string | null) =>
-		name !== null && flow.some(({ task }) => task === name)
 	/**
 	 * The slice under the heap: the highest, unless what falls has no slice yet,
 	 * being just started.
@@ -476,11 +474,7 @@
 
 {#snippet title(label: string, task: string | null)}
 	{@const id = task === null ? null : iconOf(task)}
-	{#if isLive(task)}<span class="live" role="img" aria-label="Running"
-		></span>{/if}{#if id}<span
-			class="task-icon"
-			aria-hidden="true"
-			use:icon={id}
+	{#if id}<span class="task-icon" aria-hidden="true" use:icon={id}
 		></span>{/if}{label}
 {/snippet}
 
@@ -1321,29 +1315,6 @@
 
 	.task-icon {
 		margin-right: 3px;
-	}
-
-	/* A clock runs on this task. */
-	.live {
-		display: inline-block;
-		width: 6px;
-		height: 6px;
-		margin-right: 5px;
-		border-radius: 50%;
-		background: currentColor;
-		vertical-align: 1px;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.live {
-			animation: task-time-tracker-live 1.6s ease-in-out infinite;
-		}
-	}
-
-	@keyframes task-time-tracker-live {
-		50% {
-			opacity: 0.35;
-		}
 	}
 
 	.task-icon :global(svg) {

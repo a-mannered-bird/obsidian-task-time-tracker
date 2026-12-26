@@ -10,7 +10,7 @@ It is not a calendar: nothing says when a task happens, only how long.
 
 The tab is one big hourglass, filling the view.
 
-- **The top half holds what is left of your estimates**, one layer of sand per task, in the task's color. Tasks whose clock runs lie at the bottom, by the neck, with a pulsing dot before their name.
+- **The top half holds what is left of your estimates**, one layer of sand per task, in the task's color. Tasks whose clock runs lie at the bottom, by the neck.
 - **The bottom half holds the time you spent today**, by task, against its estimate and how far it missed it: `1h 30m of 1h (+50%)`. Time left counts as a miss (`−25%`) only once the task is ticked or the day is over. Time with no clock running is gray, **Untracked**.
 - **The Estimate line** runs along the tasks with an estimate, which lie together, above the ones without. It stands at the right edge of the glass: a layer's sand is bright as far as the time spent goes, dimmed after it (paler, on a dark color), and reaches the edge when the estimate is used up. When a task goes over its estimate, the line moves left, for all tasks alike, and the bright sand of that task passes it. It moves no further than the middle, for a task at twice its estimate or more.
 - **Tasks run at the same time share the room**, so the sand never rises above the time gone. Each layer still tells its task's full time, followed by the time its height stands for: `2h 00m of 2h drawn as 1h 00m`. Hover over **drawn as**, or tap it, to see which tasks ran alongside, and for how long.

@@ -790,19 +790,15 @@ describe('Plan tab', function () {
 		const report = '- [ ] Write report\n      estimate: 4h'
 		const papers = '- [ ] Read papers\n      estimate: 4h'
 		const email = '- [ ] Email'
-		// Long enough for a third of it to have room for a name.
-		const started = `\n      clock: ${ago(180)} - now`
+		const started = `\n      clock: ${ago(90)} - now`
 		await obsidianPage.write(
 			today.path,
 			[...head(), report + started, papers, email].join('\n')
 		)
 		const strands = () => browser.$$('.hourglass .stream').length
-		const live = () => browser.$$('.hourglass [aria-label="Running"]').length
-		// One strand; its layer is marked above and below.
-		await browser.waitUntil(
-			async () => (await strands()) === 1 && (await live()) === 2,
-			{ timeoutMsg: 'not one strand and two live layers' }
-		)
+		await browser.waitUntil(async () => (await strands()) === 1, {
+			timeoutMsg: 'not one strand',
+		})
 
 		await obsidianPage.write(
 			today.path,
@@ -810,12 +806,10 @@ describe('Plan tab', function () {
 				'\n'
 			)
 		)
-		// Report and papers in both bulbs; Email, without sand above, over its
-		// strand of the funnel and below.
-		await browser.waitUntil(
-			async () => (await strands()) === 3 && (await live()) === 6,
-			{ timeoutMsg: 'not three strands and six live layers' }
-		)
+		await browser.waitUntil(async () => (await strands()) === 3, {
+			timeoutMsg: 'not three strands',
+		})
+		// Email has no sand above: its name is over its own strand.
 		const neck = browser.$('.hourglass .in-neck')
 		await expect(neck).toHaveChildren(3)
 		await expect(neck.$('div.label:nth-child(3)')).toHaveText('Email')
