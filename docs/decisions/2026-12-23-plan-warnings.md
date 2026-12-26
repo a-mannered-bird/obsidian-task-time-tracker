@@ -30,3 +30,9 @@ The Plan tab only warned whoever looked at it. Two notices now come by themselve
 ## Sounds
 
 - **Sand, for the hourglass:** "Falling sand" for the day, two seconds of grains thinning out, and "Pinch of sand" for an estimate, half a second. Synthesized like the others, among the warning sounds, and offered for every type. "Play sounds" and the volume cover them.
+
+Changed 2026-12-26: **completing a task tells how its estimate turned out,** "took 33% longer than estimated: 2h of 1h30m".
+
+- **Once the task is done, wherever it is ticked:** the tracker tab, a command, End day (one notice, a line per task) or the note itself. As for the other notices, only for changes made on this device, in the notes still watched.
+- **A notice of its own, without a sound,** rather than a part of "Finished …": ticking in the tab or the note shows no such notice.
+- **Nothing without tracked time:** a task ticked without a clock would be "100% less". Reaching the estimate while working still says nothing.

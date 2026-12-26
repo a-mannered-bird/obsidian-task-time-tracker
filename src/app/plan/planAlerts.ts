@@ -12,6 +12,7 @@ import {
 	needsHistory,
 	readToldDays,
 } from 'core/plan/dayShort'
+import { describeAccuracy } from 'core/plan/estimateAccuracy'
 import {
 	describeEstimateWarning,
 	estimateCountdowns,
@@ -29,6 +30,7 @@ import {
 	showKeptNotice,
 	updateKeptNotice,
 } from 'app/kit/keptNotice'
+import { ACTION_NOTICE_DURATION, showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
 import { setEstimate } from './planActions'
 import { onPlannedEnd } from './planData'
@@ -42,7 +44,8 @@ const dayNoticeId = (path: string) => `day-short\n${path}`
 
 /**
  * The Plan tab's alerts, open or not: an estimate running out while its
- * clock runs, and the day getting too short for what is left to do. When to
+ * clock runs, how it turned out once its task is completed, and the day
+ * getting too short for what is left to do. When to
  * look, and which note, is the goal alerts' business.
  */
 export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
@@ -196,6 +199,9 @@ export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
 
 	return {
 		check(log, now, before, quiet) {
+			const accuracy =
+				before && !quiet && describeAccuracy(before.tasks, log.tasks, now)
+			if (accuracy) showNotice(accuracy, ACTION_NOTICE_DURATION)
 			const estimateSound = checkEstimates(log, now, before, quiet)
 			const daySound = checkDay(log, now, before, quiet)
 			return estimateSound.length ? estimateSound : daySound

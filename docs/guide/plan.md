@@ -44,7 +44,7 @@ A thin layer shows its name and amount on one line, without the controls, and a 
 
 The estimate offered is the time you usually spend on the task on that weekday, going only by the days you did it mostly on its own (at least 80% of its time with no other clock running), raised to what its goals need: a daily time goal's target, today's share of a weekly or monthly time goal, or the time a goal of your own needs at your usual speed. A limit (`goal: <45m`) caps it. Without a usual time or a goal, it is 30 minutes.
 
-Beside each name is the estimate. The line below says why it is suggested: a checklist for a task of your note, a falling line for a goal behind, a light bulb for a task usual on this weekday. After it comes what the estimate is based on: your shortest and longest usual times, or a goal; nothing when there is neither. Click the estimate to type another, and press Enter to add the task with it; it is forgotten if you close the suggestions without adding the task.
+Beside each name is the estimate. The line below says why it is suggested: a checklist for a task of your note, a falling line for a goal behind, a light bulb for a task usual on this weekday. After it comes what the estimate is based on: your shortest and longest usual times, or a goal; nothing when there is neither. Click the estimate to type another, and press Enter (the done key of a phone's keyboard) to add the task with it; it is forgotten if you close the suggestions without adding the task.
 
 The **+** button plans a task with the estimate shown, adding it to the note if it is not there yet, and its layer pulses in the hourglass (in the bottom half when you already spent that time), which scrolls and zooms to show it above the suggestions; the **×** ignores it for today, on all your devices. **Accept all** adds every suggestion, and **Reset** brings the ignored ones back. Press anywhere outside the suggestions or the warnings to close them.
 
@@ -69,8 +69,9 @@ The plan also tells you when it is running short, whichever tab is open:
 
 - **The day gets too short:** once the time left is less than what is left of your estimates, a notice such as "Your day is 10m too short: 1h 30m left to do, 1h 20m left in the day." stays on screen, its figures following the time, with the sound of sand running through the hourglass. **Open plan** takes you to the tab. It closes by itself when your estimates fit again or the day ends. You get it once a day, and again if the plan fitted in between.
 - **An estimate runs out:** while a task's clock runs, a notice such as "30m left of your estimate: **Write report** · 2h of 2h30m." comes with a pinch of sand, by default at 80% of the estimate. **Raise by 15m** gives the task more time. The notice closes when the clock stops or the estimate is raised enough. Past the estimate, nothing more is said: it is a guess, not a limit. For a limit, use an "at most" [goal](goals.md#warnings-before-the-limit).
+- **You complete a task that has an estimate:** a notice tells how it turned out, such as "**Write report** took 33% longer than estimated: 2h of 1h30m." You get it wherever you tick the task, in the note too, unless no time was tracked on it.
 
-Only the time passing warns you. A change you make yourself, such as planning one task too many, doesn't, as the hourglass shows it.
+Only the time passing gives you the first two. A change you make yourself, such as planning one task too many, doesn't, as the hourglass shows it.
 
 Both are set in [Settings](settings.md#plan): turn off **Warn when the day gets too short** or choose its sound under **Day too short**, and open **Warnings before an estimate runs out** for the warnings and sound of every estimate, as many warnings as you like, in minutes before or as a share of the estimate.
 

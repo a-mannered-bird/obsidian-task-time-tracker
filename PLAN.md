@@ -631,7 +631,8 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] Added and changed layers brought in sight above the open sheet; the heap kept on ended days; accuracy visible on dark sand. (2026-12-25: `core/plan/reveal.ts`.)
 - [x] An ended day's neck closed on the sand not done, with its total; open when nothing is left. (2026-12-25: `dayEnding` in `core/plan/hourglass.ts`.)
 - [x] Warnings ignored for the day, with a Reset; estimates in the example templates of the guide. (2026-12-25: `ignoredPlanWarnings`, `core/plan/ignored.ts`; `PlanWarnings.svelte`.)
-- [x] A strand of sand per running task, their layers by the neck. (2026-12-25: `flow` in `core/plan/hourglass.ts` lists the strands; E2E in `plan.e2e.ts`.)
+- [x] A strand of sand per running task, their layers by the neck marked with a dot. (2026-12-25: `flow` in `core/plan/hourglass.ts` lists the strands; E2E in `plan.e2e.ts`.)
+- [x] Enter adding a suggestion on phones, the loader ending on its last facet, the estimate label off its line. (2026-12-26: the index's scan now tells its last note, `LANDING_MS` shared with the vault-wide runs.)
 
 ## Phase 53: Plan warnings
 
@@ -641,6 +642,7 @@ Decisions: [Plan warnings](docs/decisions/2026-12-23-plan-warnings.md).
 - [x] Settings: a Plan section (the day too short and its sound, the warnings before an estimate runs out), a task's own warnings from its layer's menu; rename, merge and delete migrate them.
 - [x] Two sand sounds, Falling sand and Pinch of sand. (Levels measured next to the other sounds; still to approve by ear.)
 - [x] The notices, E2E and guide. (2026-12-23: `app/plan/planAlerts.ts`, checked by `goalAlerts.ts`; `app/kit/keptNotice.ts`; `planWarnings.e2e.ts`.)
+- [x] A notice on completing a task, telling how far its estimate was off. (2026-12-26: `core/plan/estimateAccuracy.ts`, shown by `planAlerts.ts`.)
 
 ## Later
 

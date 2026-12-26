@@ -12,21 +12,22 @@
 		/** The notes read so far, out of `total`. */
 		done: number
 		total: number
+		/** On screen: not at once, most vaults being read before. */
+		shown?: boolean
 	}
 
-	const { plugin, done, total }: Props = $props()
+	let { plugin, done, total, shown = $bindable(false) }: Props = $props()
 
 	const LABEL = 'Reading your notes…'
 
 	// svelte-ignore state_referenced_locally -- the plugin never changes
 	const tips = startTips(plugin)
-	/** Not at once: most vaults are read before it would be more than a flash. */
-	let shown = $state(false)
 
 	onMount(() => {
 		const timer = window.setTimeout(() => (shown = true), SHOW_AFTER_MS)
 		return () => {
 			window.clearTimeout(timer)
+			shown = false
 			tips.end()
 		}
 	})

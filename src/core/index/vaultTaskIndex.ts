@@ -285,6 +285,8 @@ export class VaultTaskIndex {
 				if (generation !== this.generation) break
 				if (log) this.byPath.set(file.path, noteEntry(log))
 			}
+			if (generation === this.generation)
+				this.tellProgress(files.length, files.length)
 		} while (generation !== this.generation)
 		this.built = true
 		this.building = null

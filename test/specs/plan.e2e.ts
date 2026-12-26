@@ -13,6 +13,9 @@ const ago = (minutes: number) => {
 	return `${pad(at.getHours())}:${pad(at.getMinutes())}`
 }
 
+/** The points of the loader's last facet once placed (core/manage/hourglass.ts). */
+const LAST_FACET = '75,135 120,135 120,105 120,105'
+
 const today = dayNote(0)
 const head = () => [
 	'---',
@@ -506,12 +509,27 @@ describe('Plan tab', function () {
 			await expect(progress).toBeDisplayed()
 			await expect(progress).toHaveText('Reading your notes…')
 			await expect(browser.$('.plan-tab [aria-label="Tip"]')).toBeDisplayed()
+			// The loader's last look: every facet is at its place in the glass.
+			await browser.execute(() => {
+				const frame = () => {
+					const facets = document.querySelectorAll('.plan-loading .facet')
+					if (facets.length === 0) return
+					const last = facets[facets.length - 1]
+					Reflect.set(window, 'lastFacet', last?.getAttribute('points'))
+					requestAnimationFrame(frame)
+				}
+				frame()
+			})
 		} finally {
 			await browser.execute(() =>
 				(window as Window & { releaseNotes?: () => void }).releaseNotes?.()
 			)
 		}
 		await expect(browser.$('.hourglass')).toBeDisplayed()
+		assert.strictEqual(
+			await browser.execute((): unknown => Reflect.get(window, 'lastFacet')),
+			LAST_FACET
+		)
 	})
 
 	it('names a 1-minute task of an 18-hour day once zoomed in', async function () {
@@ -1148,6 +1166,21 @@ describe('Plan tab', function () {
 		)
 	})
 
+	it('tells how the estimate turned out once its task is ticked', async function () {
+		await selectDailyViewTab('Tracker')
+		await browser
+			.$('input[aria-label="Done: stop and tick Write report"]')
+			.click()
+		// 2h10m, then half an hour: 2h40m for 2h30m, a minute more if one passed.
+		const notice = noticeWith('longer than estimated')
+		await expect(notice).toBeDisplayed()
+		await expect(notice).toHaveText(
+			expect.stringMatching(
+				/^"Write report" took [78]% longer than estimated: 2h4[01]m of 2h30m\.$/
+			)
+		)
+	})
+
 	it('keeps the estimate label on its line, within the sidebar', async function () {
 		const mark = browser.$('.hourglass').$('div=Estimate')
 		const measure = async () => {
@@ -1166,6 +1199,7 @@ describe('Plan tab', function () {
 						offCenter: Math.abs(
 							(label.left + label.right) / 2 - (line.left + line.right) / 2
 						),
+						above: line.top - label.bottom,
 						room: view.right - label.right,
 					}
 				},
@@ -1174,6 +1208,10 @@ describe('Plan tab', function () {
 		}
 		const normal = await measure()
 		assert.ok(normal.offCenter <= 1.5, `${normal.offCenter}px off the line`)
+		assert.ok(
+			normal.above >= 2 && normal.above <= 8,
+			`${normal.above}px above the line`
+		)
 		assert.ok(normal.room >= 0, `${-normal.room}px past the sidebar`)
 
 		// Narrower than the hourglass can be: the label gives way, not cut.

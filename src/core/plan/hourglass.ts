@@ -2,7 +2,7 @@ import { formatGoalMinutes } from 'core/model/goals'
 import { formatClockMinutes, formatHoursMinutes } from 'core/model/time'
 import type { DayCapacity } from './capacity'
 import type { DayPlan } from './dayPlan'
-import type { PlanTask } from './planTasks'
+import { missedPercent, type PlanTask } from './planTasks'
 import type { Partner, TaskSpent } from './spent'
 
 /** A slice of the top bulb: what is left of a task's estimate. */
@@ -224,9 +224,9 @@ export function describeSpent(
 	const time = formatHoursMinutes(spent)
 	if (!estimate) return time
 	const text = `${time} of ${formatGoalMinutes(estimate)}`
-	const missed = Math.round((Math.abs(spent - estimate) / estimate) * 100)
-	if (missed === 0 || (spent < estimate && !settled)) return text
-	return `${text} (${spent > estimate ? '+' : '−'}${missed}%)`
+	const missed = missedPercent(spent, estimate)
+	if (missed === 0 || (missed < 0 && !settled)) return text
+	return `${text} (${missed > 0 ? '+' : '−'}${Math.abs(missed)}%)`
 }
 
 /** How the hourglass shows a day that is over. */

@@ -48,6 +48,11 @@ export function planTasks(tasks: readonly Task[], now: Date): PlanTask[] {
 	})
 }
 
+/** How far the time spent is from the estimate: above zero when over it. */
+export function missedPercent(spent: number, estimate: number): number {
+	return Math.round(((spent - estimate) / estimate) * 100)
+}
+
 /** Whether the estimates left fit in the time left. */
 export type PlanFit = {
 	/** What is left of the estimates, added up. */

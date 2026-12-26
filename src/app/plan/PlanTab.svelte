@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Menu, Platform, moment } from 'obsidian'
 	import { onMount, tick, untrack } from 'svelte'
+	import { LANDING_MS } from 'core/manage/vaultRun'
 	import { seriesColor, taskColor } from 'core/model/chartColors'
 	import { tagIcon } from 'core/model/icons'
 	import {
@@ -72,6 +73,7 @@
 	// svelte-ignore state_referenced_locally -- the plugin never changes
 	let indexReady = $state(plugin.vaultTasks.isReady)
 	let scanned = $state({ done: 0, total: 0 })
+	let loaderShown = $state(false)
 	/** Bumped when any note changes: the plan reads the other notes. */
 	let notesVersion = $state(0)
 	let zoom = $state(1)
@@ -488,9 +490,14 @@
 
 	async function readNotes() {
 		indexReady = false
-		await plugin.vaultTasks.ensureBuilt((done, total) => {
-			scanned = { done, total }
-		})
+		// Again when the index was emptied while the last facets landed.
+		while (!plugin.vaultTasks.isReady) {
+			await plugin.vaultTasks.ensureBuilt((done, total) => {
+				scanned = { done, total }
+			})
+			if (loaderShown)
+				await new Promise((resolve) => window.setTimeout(resolve, LANDING_MS))
+		}
 		indexReady = true
 		onready()
 	}
@@ -526,7 +533,7 @@
 	{#if !log}
 		<p class="plan-empty">No note for this day.</p>
 	{:else if !plan || !layout || !fit}
-		<PlanLoading {plugin} {...scanned} />
+		<PlanLoading {plugin} {...scanned} bind:shown={loaderShown} />
 	{:else}
 		<header class="plan-header">
 			<div class="plan-bounds">
