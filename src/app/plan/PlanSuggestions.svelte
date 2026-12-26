@@ -124,9 +124,12 @@
 						style:--icon-color={look.color}
 						use:icon={look.icon ?? 'hash'}
 					></span>{name}
+					<!-- Without the hint, Android's key moves to the next suggestion's
+					     field and sends no Enter. -->
 					<input
 						class="estimate"
 						type="text"
+						enterkeyhint="done"
 						aria-label="Estimate of {name}"
 						value={estimate}
 						size={Math.max(3, estimate.length)}

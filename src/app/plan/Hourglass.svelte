@@ -241,6 +241,8 @@
 	)
 	const heapTop = $derived((crest ?? lump)?.y)
 	const ESTIMATE_LABEL_HEIGHT = 15
+	/** Between the label and the top of its line. */
+	const ESTIMATE_LABEL_GAP = 4
 	/** Kept free at the right of the view, where a scrollbar can show. */
 	const VIEW_MARGIN = 8
 	const bottomPulses = ({ task }: BottomSlice) =>
@@ -814,7 +816,10 @@
 		<div
 			class="estimate-mark task-time-tracker-has-tooltip"
 			style:left="{left}px"
-			style:top="{CAP + estimateLine.top - ESTIMATE_LABEL_HEIGHT}px"
+			style:top="{CAP +
+				estimateLine.top -
+				ESTIMATE_LABEL_HEIGHT -
+				ESTIMATE_LABEL_GAP}px"
 			style:line-height="{ESTIMATE_LABEL_HEIGHT}px"
 			style:--room="{viewEnd - VIEW_MARGIN - left}px"
 			use:instantTooltip={estimateHint}

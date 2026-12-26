@@ -151,6 +151,7 @@ describe('VaultTaskIndex.ensureBuilt', () => {
 		expect(steps).toEqual([
 			[1, 3],
 			[2, 3],
+			[3, 3],
 		])
 	})
 })
