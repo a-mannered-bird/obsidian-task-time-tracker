@@ -55,8 +55,8 @@ export function showWarningNotices(
 			card.id,
 			describeWarning(warning),
 			isLimit(card.goal)
-				? { label: 'Stop clock', run: () => stop(warning) }
-				: undefined
+				? [{ label: 'Stop clock', run: () => stop(warning) }]
+				: []
 		)
 		warned.add(card.id)
 	}
@@ -73,5 +73,5 @@ export function showCelebrationNotice(
 	message: string,
 	seeIt: () => void
 ): void {
-	showKeptNotice(CELEBRATION_ID, message, { label: 'See it', run: seeIt })
+	showKeptNotice(CELEBRATION_ID, message, [{ label: 'See it', run: seeIt }])
 }

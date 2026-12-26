@@ -3,7 +3,7 @@ import { defaultAggregationRuleOf } from 'core/model/goals'
 import { parseTasks } from 'core/model/parser'
 import { plainNoticeText } from 'core/model/noticeText'
 import { periodShare, type PlanContext } from './estimates'
-import { planFit, planTasks } from './planTasks'
+import { planTasks } from './planTasks'
 import { planSuggestions } from './suggestions'
 import { describeSuggestion } from './planText'
 import { describePlanWarning, planWarnings } from './warnings'
@@ -272,19 +272,18 @@ describe('planSuggestions', () => {
 })
 
 describe('planWarnings', () => {
+	const at = (left: number): Parameters<typeof planWarnings>[3] => ({
+		start: { minutes: 9 * 60, source: 'note' },
+		gone: 5 * 60,
+		left,
+	})
 	const suggestions = planSuggestions(
 		context,
 		today,
 		rows,
 		new Set(['Stretch'])
 	)
-	const warnings = planWarnings(
-		context,
-		today,
-		rows,
-		planFit(rows, { left: 60 }),
-		suggestions
-	)
+	const warnings = planWarnings(context, today, rows, at(60), suggestions)
 
 	it('warns of the day first, then of each task in the note’s order', () => {
 		expect(warnings.map(({ kind }) => kind)).toEqual([
@@ -319,28 +318,20 @@ describe('planWarnings', () => {
 			DAY
 		)
 		const capRows = planTasks(capped, NOW)
-		expect(
-			planWarnings(
-				context,
-				capped,
-				capRows,
-				planFit(capRows, { left: 600 }),
-				[]
-			)
-		).toEqual([])
+		expect(planWarnings(context, capped, capRows, at(600), [])).toEqual([])
 	})
 
 	it('reads as the tab shows it', () => {
 		expect(
-			warnings.map((warning) =>
-				plainNoticeText(
-					Object.values(describePlanWarning(warning, DAY)).join(' | ')
-				)
-			)
+			warnings.map((warning) => {
+				const { text, detail, actions } = describePlanWarning(warning, DAY)
+				const labels = actions.map(({ label }) => label)
+				return plainNoticeText([text, detail, ...labels].join(' | '))
+			})
 		).toEqual([
 			// Left to do: 20m of cards, 45m of Gym, 1h of Email (the report is
 			// over its estimate already).
-			'Over capacity by 1h 05m | 2h 05m left to do, 1h 00m left in the day | ',
+			'Over capacity by 1h 05m | 2h 05m left to do, 1h 00m left in the day | Shorten estimates by 1h 10m | End day later, at 16:10',
 			'Write report: daily goal of 3h 00m won’t be reached | Estimated 2h 30m | Top up to 3h 00m',
 			'Study cards: 120 cards needs about 1h 30m | 70 cards to go at your usual 90 cards/h on Thursdays | Top up to 1h 30m',
 			'Gym: falling behind its weekly goal | Today’s share is 1h 00m, estimated 45m | Top up to 1h 00m',

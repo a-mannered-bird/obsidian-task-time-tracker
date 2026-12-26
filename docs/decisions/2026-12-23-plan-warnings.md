@@ -36,3 +36,10 @@ Changed 2026-12-26: **completing a task tells how its estimate turned out,** "to
 - **Once the task is done, wherever it is ticked:** the tracker tab, a command, End day (one notice, a line per task) or the note itself. As for the other notices, only for changes made on this device, in the notes still watched.
 - **A notice of its own, without a sound,** rather than a part of "Finished …": ticking in the tab or the note shows no such notice.
 - **Nothing without tracked time:** a task ticked without a clock would be "100% less". Reaching the estimate while working still says nothing.
+
+Changed 2026-12-26: **a day too short can be fixed from its notice and from the Plan tab's warning,** with **Shorten estimates** and **End day later**.
+
+- **Five minutes stay free,** or the next minute without a clock would make the day short again.
+- **Shorten estimates takes the same share off what is left of each,** not the same minutes, which would empty the short tasks first. The time already spent is not touched. To the minute rather than by steps of 5, to leave the 5 minutes asked for. Each task keeps at least a minute; without the time for it, the action is not offered.
+- **End day later sets the plan's end of day,** never the note's, as the tab's own field does. An end written in the note still ends the day.
+- **The notice's buttons have no figures:** they would go stale while it stays. The change is worked out when one is pressed. The tab's say how much.

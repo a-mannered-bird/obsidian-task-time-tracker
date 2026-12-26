@@ -39,7 +39,13 @@ const short = room(at(15, 40))
 
 describe('dayRoom', () => {
 	it('compares what is left to do with the time left', () => {
-		expect(fits).toEqual({ need: 90, left: 90, over: 0, ended: false })
+		expect(fits).toMatchObject({
+			need: 90,
+			left: 90,
+			over: 0,
+			ended: false,
+			fixes: [],
+		})
 		expect(plainNoticeText(describeDayShort(short))).toBe(
 			'⏳ Your day is 10m too short: 1h 30m left to do, 1h 20m left in the day.'
 		)

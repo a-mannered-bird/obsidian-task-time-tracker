@@ -14,24 +14,24 @@ const shown = new Map<string, Kept>()
 export function showKeptNotice(
 	id: string,
 	message: string,
-	action?: NoticeAction
+	actions: readonly NoticeAction[] = []
 ): void {
 	hideKeptNotice(id)
 	const dismiss = () => {
 		kept.notice.hide()
 		if (shown.get(id) === kept) shown.delete(id)
 	}
-	const actions: NoticeAction[] = [{ label: 'Dismiss', run: dismiss }]
-	if (action) {
-		actions.unshift({
-			label: action.label,
+	const buttons: NoticeAction[] = [
+		...actions.map(({ label, run }) => ({
+			label,
 			run: () => {
 				dismiss()
-				action.run()
+				run()
 			},
-		})
-	}
-	const kept = createActionNotice(message, actions, 0)
+		})),
+		{ label: 'Dismiss', run: dismiss },
+	]
+	const kept = createActionNotice(message, buttons, 0)
 	shown.set(id, kept)
 	showSystemNotice(message)
 }

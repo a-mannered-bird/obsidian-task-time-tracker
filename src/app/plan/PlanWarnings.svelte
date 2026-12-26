@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { DayFix } from 'core/plan/dayFixes'
 	import { describePlanWarning, type PlanWarning } from 'core/plan/warnings'
 	import { icon } from 'app/kit/icon'
 	import PlanSheet from './PlanSheet.svelte'
@@ -10,6 +11,7 @@
 		date: Date
 		toggles: HTMLElement | null
 		onfix: (warning: PlanWarning) => void
+		onfixday: (fix: DayFix) => void
 		onignore: (warning: PlanWarning) => void
 		onreset: () => void
 		onclose: () => void
@@ -23,6 +25,7 @@
 		date,
 		toggles,
 		onfix,
+		onfixday,
 		onignore,
 		onreset,
 		onclose,
@@ -44,7 +47,7 @@
 	bind:element
 >
 	{#each warnings as warning (keyOf(warning))}
-		{@const { text, detail, action } = describePlanWarning(warning, date)}
+		{@const { text, detail, actions } = describePlanWarning(warning, date)}
 		<div class="plan-warning">
 			<span class="mark" aria-hidden="true" use:icon={'alert-triangle'}></span>
 			<div class="text">
@@ -58,10 +61,16 @@
 				onclick={() => onignore(warning)}
 				use:icon={'x'}
 			></button>
-			{#if action}
-				<button type="button" class="fix" onclick={() => onfix(warning)}
-					>{action}</button
-				>
+			{#if actions.length > 0}
+				<div class="fixes">
+					{#each actions as { label, dayFix } (label)}
+						<button
+							type="button"
+							onclick={() => (dayFix ? onfixday(dayFix) : onfix(warning))}
+							>{label}</button
+						>
+					{/each}
+				</div>
 			{/if}
 		</div>
 	{:else}
@@ -111,9 +120,15 @@
 		height: 14px;
 	}
 
-	.fix {
+	.fixes {
 		grid-column: 1 / -1;
-		justify-self: end;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: end;
+		gap: var(--size-4-2);
+	}
+
+	.fixes button {
 		white-space: nowrap;
 	}
 

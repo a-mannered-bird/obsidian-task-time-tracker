@@ -12,6 +12,12 @@ import {
 	type IgnoredSuggestion,
 } from 'core/plan/ignored'
 import { ownTaskWarnings } from 'core/plan/estimateWarnings'
+import {
+	describeDayFixed,
+	describeNoFix,
+	type DayFix,
+} from 'core/plan/dayFixes'
+import { needsHistory } from 'core/plan/dayShort'
 import { offeredEstimate, typedEstimate } from 'core/plan/estimateField'
 import { writeEstimates, type EstimateEntry } from 'core/plan/planEdits'
 import {
@@ -19,13 +25,16 @@ import {
 	describeSuggestionsAdded,
 	describeUsualSpread,
 } from 'core/plan/planText'
+import type { DailyLog } from 'core/notes/dailyLogs'
 import type { DailyTarget } from 'core/notes/dailyNotes'
 import type { Suggestion } from 'core/plan/suggestions'
 import type { PlanWarning } from 'core/plan/warnings'
+import { plannedEndOf } from 'core/plan/plannedEnds'
 import { planTasks } from 'core/plan/planTasks'
 import { usualTime, type UsualTime } from 'core/plan/usual'
 import type { TaskChoice } from 'core/tracking/toggle'
 import { chooseOwnWarnings } from 'app/goals/GoalWarningsModal'
+import { showNotice } from 'app/kit/notice'
 import { promptText } from 'app/kit/TextPromptModal'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
 import { pickNoteTask } from 'app/vault/notePicker'
@@ -37,6 +46,7 @@ import {
 	wrote,
 } from 'app/vault/target'
 import type TaskTimeTracker from 'main'
+import { dayRoomOf, setPlannedEnd } from './planData'
 
 /**
  * Set a task's estimate in the note, with Undo but no notice: it follows
@@ -57,6 +67,54 @@ export async function setEstimate(
 	if (!wrote(outcome)) return false
 	commitSilently(plugin, edit, describeEstimateSet(name, minutes))
 	return true
+}
+
+/** Make a day too short fit its estimates. False when nothing was written. */
+export async function fixDay(
+	plugin: TaskTimeTracker,
+	log: DailyLog,
+	fix: DayFix
+): Promise<boolean> {
+	if (fix.kind === 'end-later') {
+		await setPlannedEnd(plugin, log, fix.end)
+		showNotice(describeDayFixed(fix))
+		return true
+	}
+	const entries = fix.estimates.map((estimate) => ({
+		...estimate,
+		tags: [],
+		goals: [],
+	}))
+	const edit = plugin.history.begin()
+	const outcome = await rewriteNote(
+		noteIo(plugin, log.file, edit),
+		(content, day) => writeEstimates(content, day, entries)
+	)
+	if (!wrote(outcome)) return false
+	showUndoNotice(plugin, edit, describeDayFixed(fix))
+	return true
+}
+
+/**
+ * The same from a notice, which can be long there: the fix is worked out
+ * from the note and the time as they are when its button is pressed.
+ */
+export async function fixDayNow(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	kind: DayFix['kind']
+): Promise<void> {
+	const { dailyLogs, settings, vaultTasks } = plugin
+	const log = await dailyLogs.loadFile(file)
+	if (!log) return
+	const endOverride = plannedEndOf(settings.plannedDayEnds, log)
+	if (needsHistory({ ...log, now: new Date(), endOverride }))
+		await vaultTasks.ensureBuilt()
+	const room = dayRoomOf(plugin, log, new Date())
+	if (room.ended || room.over <= 0) return
+	const fix = room.fixes.find((other) => other.kind === kind)
+	if (fix) await fixDay(plugin, log, fix)
+	else showNotice(describeNoFix(kind))
 }
 
 /** Choose a task's own estimate warnings and their sound. */

@@ -9,15 +9,23 @@ import {
 	type PeriodShare,
 	type PlanContext,
 } from './estimates'
-import type { PlanFit, PlanTask } from './planTasks'
+import type { DayCapacity } from './capacity'
+import { dayFixes, describeDayFix, type DayFix } from './dayFixes'
+import { planFit, type PlanTask } from './planTasks'
 import { hasTarget, type Suggestion } from './suggestions'
 
 /**
  * Where the plan and the day or the goals disagree. `fix` is the estimate
- * the warning's action writes, `add` that the action adds the task with it.
+ * the warning's action writes; a day over capacity has `fixes` of its own.
  */
 export type PlanWarning =
-	| { kind: 'over'; over: number; need: number; left: number }
+	| {
+			kind: 'over'
+			over: number
+			need: number
+			left: number
+			fixes: DayFix[]
+	  }
 	| {
 			kind: 'daily-short'
 			name: string
@@ -64,16 +72,18 @@ export function planWarnings(
 	context: PlanContext,
 	tasks: readonly Task[],
 	rows: readonly PlanTask[],
-	fit: PlanFit,
+	capacity: Pick<DayCapacity, 'start' | 'gone' | 'left'>,
 	suggestions: readonly Suggestion[]
 ): PlanWarning[] {
 	const warnings: PlanWarning[] = []
+	const fit = planFit(rows, capacity)
 	if (fit.over > 0) {
 		warnings.push({
 			kind: 'over',
 			over: fit.over,
 			need: fit.need,
-			left: fit.need - fit.over,
+			left: capacity.left,
+			fixes: dayFixes(rows, capacity),
 		})
 	}
 	for (const row of rows) {
@@ -145,11 +155,14 @@ export function planWarnings(
 	return warnings
 }
 
-/** A warning as the Plan tab shows it; `action` labels its button. */
+/** `dayFix` is the one the button does, for the warning on the whole day. */
+export type WarningAction = { label: string; dayFix?: DayFix }
+
+/** A warning as the Plan tab shows it, a button per action. */
 export type WarningText = {
 	text: string
 	detail: string
-	action: string | null
+	actions: WarningAction[]
 }
 
 const PERIOD_ADJECTIVE = {
@@ -169,19 +182,22 @@ export function describePlanWarning(
 			return {
 				text: `Over capacity by ${time(warning.over)}`,
 				detail: `${time(warning.need)} left to do, ${time(warning.left)} left in the day`,
-				action: null,
+				actions: warning.fixes.map((dayFix) => ({
+					label: describeDayFix(dayFix),
+					dayFix,
+				})),
 			}
 		case 'daily-short':
 			return {
 				text: `${warning.name}: daily goal of ${time(warning.target)} won’t be reached`,
 				detail: `Estimated ${time(warning.estimate)}`,
-				action: `Top up to ${time(warning.fix)}`,
+				actions: [{ label: `Top up to ${time(warning.fix)}` }],
 			}
 		case 'no-estimate':
 			return {
 				text: `${warning.name}: daily goal with no estimate`,
 				detail: 'Its suggestion was ignored',
-				action: `Add with ${time(warning.fix)}`,
+				actions: [{ label: `Add with ${time(warning.fix)}` }],
 			}
 		case 'metric-short': {
 			const { goal, left, speed, minutes } = warning.need
@@ -189,21 +205,21 @@ export function describePlanWarning(
 			return {
 				text: `${warning.name}: ${goal.target} ${unit} needs about ${time(roundUp(minutes))}`,
 				detail: `${left} ${unit} to go at your usual ${formatSpeed(speed, goal)} on ${moment(day).format('dddd')}s`,
-				action: `Top up to ${time(warning.fix)}`,
+				actions: [{ label: `Top up to ${time(warning.fix)}` }],
 			}
 		}
 		case 'over-limit':
 			return {
 				text: `${warning.name}: estimate over its limit of ${time(warning.cap)}`,
 				detail: `Estimated ${time(warning.estimate)}`,
-				action: `Lower to ${time(warning.fix)}`,
+				actions: [{ label: `Lower to ${time(warning.fix)}` }],
 			}
 		case 'period-behind': {
 			const { share } = warning
 			return {
 				text: `${warning.name}: falling behind its ${PERIOD_ADJECTIVE[share.goal.period]} goal`,
 				detail: `Today’s share is ${time(share.minutes)}, estimated ${time(warning.estimate)}`,
-				action: `Top up to ${time(warning.fix)}`,
+				actions: [{ label: `Top up to ${time(warning.fix)}` }],
 			}
 		}
 	}

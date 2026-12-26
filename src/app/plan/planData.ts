@@ -1,6 +1,7 @@
 import { formatLocalDate } from 'core/model/time'
 import type { DailyLog } from 'core/notes/dailyLogs'
 import { buildDayPlan, type DayPlan } from 'core/plan/dayPlan'
+import { dayRoom, type DayRoom } from 'core/plan/dayShort'
 import { ignoredOn } from 'core/plan/ignored'
 import { plannedEndOf, withPlannedEnd } from 'core/plan/plannedEnds'
 import { periodRules } from 'app/kit/periodNotes'
@@ -29,6 +30,26 @@ export async function setPlannedEnd(
 	)
 	for (const listener of endListeners) listener(note.date)
 	await plugin.saveSettings()
+}
+
+/**
+ * Whether the note's day fits its estimates. The other notes only count once
+ * the index holds them: see needsHistory for when they matter.
+ */
+export function dayRoomOf(
+	{ settings, vaultTasks }: TaskTimeTracker,
+	note: DailyLog,
+	now: Date
+): DayRoom {
+	return dayRoom({
+		day: note.date,
+		now,
+		tasks: note.tasks,
+		dayStart: note.dayStart,
+		dayEnd: note.dayEnd,
+		notes: vaultTasks.isReady ? vaultTasks.notes() : [],
+		endOverride: plannedEndOf(settings.plannedDayEnds, note),
+	})
 }
 
 /**

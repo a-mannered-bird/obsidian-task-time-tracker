@@ -47,7 +47,13 @@ describe('ignored suggestions', () => {
 })
 
 describe('ignored warnings', () => {
-	const over: PlanWarning = { kind: 'over', over: 5, need: 65, left: 60 }
+	const over: PlanWarning = {
+		kind: 'over',
+		over: 5,
+		need: 65,
+		left: 60,
+		fixes: [],
+	}
 	const limit: PlanWarning = {
 		kind: 'over-limit',
 		name: 'Email',

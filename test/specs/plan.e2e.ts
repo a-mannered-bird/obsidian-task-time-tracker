@@ -176,6 +176,48 @@ describe('Plan tab', function () {
 		)
 	})
 
+	it('makes a day over capacity fit from its warning', async function () {
+		const full = [
+			'- [ ] Write report',
+			'      estimate: 4h',
+			'- [ ] Read papers',
+			'      estimate: 2h',
+		]
+		await obsidianPage.write(today.path, [...head(), ...full].join('\n'))
+		const warnings = browser.$('button*=warning')
+		await expect(warnings).toHaveText(expect.stringContaining('1 warning'))
+		await warnings.click()
+		const sheet = browser.$('[role="dialog"][aria-label="Warnings"]')
+		await expect(sheet).toBeDisplayed()
+
+		const later = sheet.$('button*=End day later, at')
+		await expect(later).toBeDisplayed()
+		await later.click()
+		await expect(sheet.$('p')).toHaveText(
+			'The plan fits your day and your goals.'
+		)
+		await expect(browser.$('.plan-left')).toHaveText(
+			expect.stringMatching(/^6h 0[45]m/)
+		)
+		assert.deepStrictEqual(await taskLines(), full)
+
+		// A press outside the sheet closes it.
+		await browser.$('button[aria-label="Reset the end of day"]').click()
+		await expect(warnings).toHaveText(expect.stringContaining('1 warning'))
+		await warnings.click()
+		await expect(sheet).toBeDisplayed()
+		const shorten = sheet.$('button*=Shorten estimates by')
+		await expect(shorten).toBeDisplayed()
+		await shorten.click()
+		await expect(sheet.$('p')).toHaveText(
+			'The plan fits your day and your goals.'
+		)
+		// The minutes depend on when the test runs: up to 5 of them stay free.
+		await expect(browser.$('.plan-left')).toHaveText(
+			expect.stringMatching(/^(3h 00m|2h 5[89]m)/)
+		)
+	})
+
 	it('plans a suggested task with its estimate', async function () {
 		await browser.$('button*=suggestion').click()
 		await expect(

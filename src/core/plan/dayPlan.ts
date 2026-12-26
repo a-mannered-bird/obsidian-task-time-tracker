@@ -119,7 +119,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 		periods: { ...input.rules, date: day, notes },
 	}
 	const suggestions = planSuggestions(context, tasks, rows, input.ignored)
-	const found = planWarnings(context, tasks, rows, fit, suggestions)
+	const found = planWarnings(context, tasks, rows, shown, suggestions)
 	const date = formatLocalDate(day)
 	const warnings = found.filter(
 		(warning) => !isWarningIgnored(input.ignoredWarnings, date, warning)

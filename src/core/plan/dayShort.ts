@@ -2,6 +2,7 @@ import { NOTICE_ICON } from 'core/model/noticeText'
 import { formatHoursMinutes } from 'core/model/time'
 import { dayCapacity, hasDayEnded, sameWeekdayBefore } from './capacity'
 import type { DayPlanInput } from './dayPlan'
+import { dayFixes, type DayFix } from './dayFixes'
 import { planFit, planTasks } from './planTasks'
 
 /** Whether what is left of the estimates fits in what is left of the day. */
@@ -13,6 +14,7 @@ export type DayRoom = {
 	/** Minutes missing; zero or less when the estimates fit. */
 	over: number
 	ended: boolean
+	fixes: DayFix[]
 }
 
 type DayRoomInput = Pick<
@@ -25,12 +27,14 @@ export function dayRoom(input: DayRoomInput): DayRoom {
 	const { day, now } = input
 	const history = sameWeekdayBefore(input.notes, day)
 	const capacity = dayCapacity({ ...input, history })
-	const { need, over } = planFit(planTasks(input.tasks, now), capacity)
+	const tasks = planTasks(input.tasks, now)
+	const { need, over } = planFit(tasks, capacity)
 	return {
 		need,
 		left: capacity.left,
 		over,
 		ended: hasDayEnded(capacity, day, now),
+		fixes: dayFixes(tasks, capacity),
 	}
 }
 

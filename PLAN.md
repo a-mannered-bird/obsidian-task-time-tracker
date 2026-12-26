@@ -643,6 +643,7 @@ Decisions: [Plan warnings](docs/decisions/2026-12-23-plan-warnings.md).
 - [x] Two sand sounds, Falling sand and Pinch of sand. (Levels measured next to the other sounds; still to approve by ear.)
 - [x] The notices, E2E and guide. (2026-12-23: `app/plan/planAlerts.ts`, checked by `goalAlerts.ts`; `app/kit/keptNotice.ts`; `planWarnings.e2e.ts`.)
 - [x] A notice on completing a task, telling how far its estimate was off. (2026-12-26: `core/plan/estimateAccuracy.ts`, shown by `planAlerts.ts`.)
+- [x] Shorten estimates and End day later, in the notice of a day too short and in the Plan tab's warning. (2026-12-26: `core/plan/dayFixes.ts`, `fixDay` in `app/plan/planActions.ts`.)
 
 ## Later
 

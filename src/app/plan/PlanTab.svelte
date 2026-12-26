@@ -24,6 +24,7 @@
 	} from 'core/plan/hourglass'
 	import { describeUsualTime } from 'core/plan/planText'
 	import { sameWeekdayBefore, typedEndOfDay } from 'core/plan/capacity'
+	import type { DayFix } from 'core/plan/dayFixes'
 	import { typedEstimate } from 'core/plan/estimateField'
 	import { usualTime } from 'core/plan/usual'
 	import { NOTICE_ICON } from 'core/model/noticeText'
@@ -48,6 +49,7 @@
 	import {
 		addSuggestions,
 		chooseEstimateWarnings,
+		fixDay,
 		ignoreSuggestionsOn,
 		ignoreWarningOn,
 		planPickedTask,
@@ -355,6 +357,15 @@
 		}
 	}
 
+	async function actOnDay(fix: DayFix) {
+		if (!log?.file) return
+		const names =
+			fix.kind === 'shorten' ? fix.estimates.map(({ name }) => name) : []
+		const before = estimatesOf(names)
+		if ((await fixDay(plugin, log, fix)) && names.length > 0)
+			toReveal = { before, planned: false }
+	}
+
 	/** Pulse the layers the tasks are revealed by, in either bulb. */
 	function pulse(names: readonly string[]) {
 		if (!layout) return
@@ -620,6 +631,7 @@
 						date={log.date}
 						toggles={bar}
 						onfix={(warning) => void act(warning)}
+						onfixday={(fix) => void actOnDay(fix)}
 						onignore={(warning) =>
 							log && void ignoreWarningOn(plugin, log.date, warning)}
 						onreset={() => log && void resetIgnoredWarningsOn(plugin, log.date)}

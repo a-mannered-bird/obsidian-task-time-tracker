@@ -6,12 +6,12 @@ import { typeSoundChain, type SoundChain } from 'core/goals/goalSounds'
 import type { WarningThreshold } from 'core/goals/warningThresholds'
 import {
 	DayShortWatch,
-	dayRoom,
 	describeDayShort,
 	isStillShort,
 	needsHistory,
 	readToldDays,
 } from 'core/plan/dayShort'
+import { DAY_FIX_LABEL } from 'core/plan/dayFixes'
 import { describeAccuracy } from 'core/plan/estimateAccuracy'
 import {
 	describeEstimateWarning,
@@ -32,8 +32,8 @@ import {
 } from 'app/kit/keptNotice'
 import { ACTION_NOTICE_DURATION, showNotice } from 'app/kit/notice'
 import type TaskTimeTracker from 'main'
-import { setEstimate } from './planActions'
-import { onPlannedEnd } from './planData'
+import { fixDayNow, setEstimate } from './planActions'
+import { dayRoomOf, onPlannedEnd } from './planData'
 
 /** Days this device told to be too short (local storage, not synced). */
 const TOLD_DAYS_KEY = 'task-time-tracker-short-days'
@@ -110,10 +110,12 @@ export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
 			showKeptNotice(
 				estimateNoticeId(path, name),
 				describeEstimateWarning(warning),
-				{
-					label: `Raise by ${ESTIMATE_STEP}m`,
-					run: () => void raise(log, name),
-				}
+				[
+					{
+						label: `Raise by ${ESTIMATE_STEP}m`,
+						run: () => void raise(log, name),
+					},
+				]
 			)
 			names.add(name)
 		}
@@ -136,40 +138,34 @@ export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
 			hideKeptNotice(id)
 			return []
 		}
-		const endOf = (note: DailyLog) =>
-			plannedEndOf(plugin.settings.plannedDayEnds, note)
-		const endOverride = endOf(log)
+		const endOverride = plannedEndOf(plugin.settings.plannedDayEnds, log)
 		if (!vaultTasks.isReady && needsHistory({ ...log, now, endOverride })) {
 			void checkDayOnceRead(log)
 			return []
 		}
-		const roomOf = (note: DailyLog) =>
-			dayRoom({
-				day: note.date,
-				now,
-				tasks: note.tasks,
-				dayStart: note.dayStart,
-				dayEnd: note.dayEnd,
-				notes: vaultTasks.isReady ? vaultTasks.notes() : [],
-				endOverride: endOf(note),
-			})
 		// One set on another device comes with the synced settings.
 		const { path } = log.file
 		const endMoved = seenEnds.has(path) && seenEnds.get(path) !== endOverride
 		seenEnds.set(path, endOverride)
-		const room = roomOf(log)
+		const room = dayRoomOf(plugin, log, now)
 		const warns = days.observe(
 			formatLocalDate(log.date),
 			room,
-			before && roomOf(before),
+			before && dayRoomOf(plugin, before, now),
 			quiet || endMoved
 		)
 		if (!isStillShort(room, isSameDay(log.date, now))) hideKeptNotice(id)
 		else if (warns)
-			showKeptNotice(id, describeDayShort(room), {
-				label: 'Open plan',
-				run: () => void plugin.openTodayTab('plan'),
-			})
+			showKeptNotice(id, describeDayShort(room), [
+				{
+					label: 'Open plan',
+					run: () => void plugin.openTodayTab('plan'),
+				},
+				...room.fixes.map(({ kind }) => ({
+					label: DAY_FIX_LABEL[kind],
+					run: () => void fixDayNow(plugin, log.file, kind),
+				})),
+			])
 		else updateKeptNotice(id, describeDayShort(room))
 		return warns ? typeSoundChain('day-short', plugin.settings.typeSounds) : []
 	}

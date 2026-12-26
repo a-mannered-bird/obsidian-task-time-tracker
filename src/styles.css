@@ -1018,6 +1018,7 @@ body.is-phone
 
 .task-time-tracker-notice-buttons {
 	display: flex;
+	flex-wrap: wrap;
 	gap: var(--size-4-2);
 	margin-top: var(--size-4-2);
 }

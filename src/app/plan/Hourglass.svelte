@@ -266,8 +266,9 @@
 		}
 	})
 	const estimateHint: TooltipHint = () => [
-		'The line is each task’s estimate. It moves in when one is exceeded.',
-		'Bright sand is the time spent: short of the line under it, past the line over it.',
+		'The line represents each task’s estimate.',
+		'When a finished task’s bright color stops before it, your estimate was too long.',
+		'When the bright color continues past it, your estimate was too short.',
 	]
 	const sharedHint =
 		({ title, why, partners }: SharedTime): TooltipHint =>

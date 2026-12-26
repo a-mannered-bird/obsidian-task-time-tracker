@@ -226,6 +226,55 @@ describe('plan warnings', function () {
 		await expect(browser.$('.hourglass')).toBeDisplayed()
 	})
 
+	it('shortens the estimates from the notice of a day too short', async function () {
+		await openNote(
+			note(60, [
+				'- [ ] Write report',
+				'      estimate: 40m',
+				'- [ ] Email',
+				'      estimate: 20m',
+			])
+		)
+		await passTime(0, 25)
+		const notice = noticeWith('Your day is 25m too short:')
+		await expect(notice.$('.task-time-tracker-notice-buttons')).toHaveChildren(
+			4
+		)
+		await clickNoticeButton(notice, 'Shorten estimates')
+		// 35m left, 5 of them kept free: half of each estimate.
+		await expect(
+			noticeWith('Shortened 2 estimates by 30m in all.')
+		).toBeDisplayed()
+		await waitForNoNotice('too short:')
+		const lines = (await obsidianPage.read(today.path)).split('\n')
+		assert.deepStrictEqual(lines.slice(-4), [
+			'- [ ] Write report',
+			'      estimate: 20m',
+			'- [ ] Email',
+			'      estimate: 10m',
+		])
+
+		await clickNoticeButton(noticeWith('Shortened 2 estimates'), 'Undo')
+		await browser.waitUntil(
+			async () =>
+				(await obsidianPage.read(today.path)).includes('estimate: 40m'),
+			{ timeoutMsg: 'the estimates were not restored' }
+		)
+	})
+
+	it('ends the day later from the notice of a day too short', async function () {
+		await openNote(note(60, ['- [ ] Write report', '      estimate: 50m']))
+		const written = await obsidianPage.read(today.path)
+		await passTime(0, 20)
+		await clickNoticeButton(noticeWith('too short:'), 'End day later')
+		// 50m to do and 5 spare, from minute 20.
+		await expect(
+			noticeWith(`End of day planned at ${ago(-75)}.`)
+		).toBeDisplayed()
+		await waitForNoNotice('too short:')
+		assert.strictEqual(await obsidianPage.read(today.path), written)
+	})
+
 	it('gives a task estimate warnings of its own', async function () {
 		await openNote(note(180, ['- [ ] Read papers', '      estimate: 2h']))
 		await browser.executeObsidianCommand(

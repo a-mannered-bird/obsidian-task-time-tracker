@@ -52,7 +52,7 @@ The **+** button plans a task with the estimate shown, adding it to the note if 
 
 **Warnings** at the bottom lists where the plan and your day or goals disagree, each with a button that fixes it where it can, the hourglass then moving to the layer it changed:
 
-- the estimates left are more than the time left in the day;
+- the estimates left are more than the time left in the day: **Shorten estimates** or **End day later** (see [below](#when-the-day-is-too-short));
 - a daily time goal is above its task's estimate: **Top up**;
 - a goal of your own would need more time than estimated at your usual speed: **Top up**;
 - an estimate is above the task's limit: **Lower**;
@@ -63,11 +63,18 @@ The **×** at the top right of a warning ignores it for today, on all your devic
 
 A red dot on the Plan tab tells you there is something to look at.
 
+### When the day is too short
+
+Two buttons make the plan fit again, in the warning and in its [notice](#notices-while-you-work). Both leave 5 minutes free:
+
+- **Shorten estimates** takes the same share off what is left of every estimate, in your note: with half the time missing, each task keeps half of what it had left. You can undo it. It is not offered when too little time is left to keep a minute for each task.
+- **End day later** moves the end of day by the time missing, in the plan only, as if you had changed it at the top of the tab. The round arrow beside the field brings back the end you had. An end of day written in your note still ends the day when it comes.
+
 ## Notices while you work
 
 The plan also tells you when it is running short, whichever tab is open:
 
-- **The day gets too short:** once the time left is less than what is left of your estimates, a notice such as "Your day is 10m too short: 1h 30m left to do, 1h 20m left in the day." stays on screen, its figures following the time, with the sound of sand running through the hourglass. **Open plan** takes you to the tab. It closes by itself when your estimates fit again or the day ends. You get it once a day, and again if the plan fitted in between.
+- **The day gets too short:** once the time left is less than what is left of your estimates, a notice such as "Your day is 10m too short: 1h 30m left to do, 1h 20m left in the day." stays on screen, its figures following the time, with the sound of sand running through the hourglass. **Open plan** takes you to the tab, **Shorten estimates** and **End day later** [make the plan fit](#when-the-day-is-too-short). It closes by itself when your estimates fit again or the day ends. You get it once a day, and again if the plan fitted in between.
 - **An estimate runs out:** while a task's clock runs, a notice such as "30m left of your estimate: **Write report** · 2h of 2h30m." comes with a pinch of sand, by default at 80% of the estimate. **Raise by 15m** gives the task more time. The notice closes when the clock stops or the estimate is raised enough. Past the estimate, nothing more is said: it is a guess, not a limit. For a limit, use an "at most" [goal](goals.md#warnings-before-the-limit).
 - **You complete a task that has an estimate:** a notice tells how it turned out, such as "**Write report** took 33% longer than estimated: 2h of 1h30m." You get it wherever you tick the task, in the note too, unless no time was tracked on it.
 
