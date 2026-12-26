@@ -633,6 +633,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] Warnings ignored for the day, with a Reset; estimates in the example templates of the guide. (2026-12-25: `ignoredPlanWarnings`, `core/plan/ignored.ts`; `PlanWarnings.svelte`.)
 - [x] A strand of sand per running task, their layers by the neck marked with a dot. (2026-12-25: `flow` in `core/plan/hourglass.ts` lists the strands; E2E in `plan.e2e.ts`.)
 - [x] Enter adding a suggestion on phones, the loader ending on its last facet, the estimate label off its line. (2026-12-26: the index's scan now tells its last note, `LANDING_MS` shared with the vault-wide runs.)
+- [x] The gap to the estimate striped on both sides of its line, and told in minutes by a tag. (2026-12-26: `estimateGap` and `describeMiss` in `core/plan/hourglass.ts`.)
 
 ## Phase 53: Plan warnings
 

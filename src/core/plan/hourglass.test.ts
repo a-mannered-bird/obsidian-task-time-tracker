@@ -5,8 +5,9 @@ import { buildDayPlan } from './dayPlan'
 import {
 	bulbHeight,
 	dayEnding,
-	describeSpent,
+	describeMiss,
 	estimateForRemaining,
+	estimateGap,
 	hourglassLayout,
 	litPart,
 	maxZoom,
@@ -212,7 +213,9 @@ describe('hourglassLayout', () => {
 			)
 			const litOf = (name: string) =>
 				litPart(bottom.find(({ label }) => label === name)!, estimateLine)
-			return { estimateLine, litOf }
+			const gapOf = (name: string) =>
+				estimateGap(bottom.find(({ label }) => label === name)!, estimateLine)
+			return { estimateLine, litOf, gapOf }
 		}
 
 		it('stands at the edge while no estimate is exceeded', () => {
@@ -236,8 +239,20 @@ describe('hourglassLayout', () => {
 			expect(litOf('Cooking')).toBe(0.5)
 		})
 
+		it('has the time short of it on its left, the time over on its right', () => {
+			const { gapOf } = linesOf('48m', '2h')
+			// The line is at 48 of Email's 60 minutes.
+			expect(gapOf('Email')).toEqual({ from: 0.8, to: 1, over: true })
+			expect(gapOf('Cooking')).toEqual({ from: 0.4, to: 0.8, over: false })
+		})
+
+		it('has no gap for an estimate just met', () => {
+			expect(linesOf('1h', '2h').gapOf('Email')).toBeNull()
+		})
+
 		it('is absent without estimates, the sand lit all over', () => {
-			const { estimateLine, litOf } = linesOf(null)
+			const { estimateLine, litOf, gapOf } = linesOf(null)
+			expect(gapOf('Email')).toBeNull()
 			expect(estimateLine).toBeNull()
 			expect(litOf('Email')).toBe(1)
 		})
@@ -262,24 +277,20 @@ describe('hourglassLayout', () => {
 	})
 })
 
-describe('describeSpent', () => {
-	it('tells how far over the estimate a task went, as soon as it does', () => {
-		expect(describeSpent({ spent: 120, estimate: 90 }, false)).toBe(
-			'2h 00m of 1h30m (+33%)'
-		)
+describe('describeMiss', () => {
+	it('tells the time over the estimate as soon as there is some', () => {
+		expect(describeMiss({ spent: 155, estimate: 90 }, false)).toBe('+1h 05m')
 	})
 
 	it('calls time left a miss only once the task is settled', () => {
 		const task = { spent: 45, estimate: 60 }
-		expect(describeSpent(task, false)).toBe('45m of 1h')
-		expect(describeSpent(task, true)).toBe('45m of 1h (−25%)')
+		expect(describeMiss(task, false)).toBeNull()
+		expect(describeMiss(task, true)).toBe('−15m')
 	})
 
-	it('tells the time alone without an estimate, no miss when met', () => {
-		expect(describeSpent({ spent: 45, estimate: null }, true)).toBe('45m')
-		expect(describeSpent({ spent: 60, estimate: 60 }, true)).toBe(
-			'1h 00m of 1h'
-		)
+	it('has nothing to tell without an estimate, or for one met to the minute', () => {
+		expect(describeMiss({ spent: 60.3, estimate: 60 }, true)).toBeNull()
+		expect(describeMiss({ spent: 45, estimate: null }, true)).toBeNull()
 	})
 })
 

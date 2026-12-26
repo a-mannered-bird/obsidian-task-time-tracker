@@ -730,10 +730,28 @@ describe('Plan tab', function () {
 				`      clock: ${ago(150)} - ${ago(60)}`,
 			].join('\n')
 		)
-		const amount = (text: string) =>
-			browser.$('.hourglass').$(`.amount*=${text}`)
-		await expect(amount('+50%')).toHaveText('1h 30m of 1h (+50%)')
-		await expect(amount('−25%')).toHaveText('1h 30m of 2h (−25%)')
+		const hourglass = browser.$('.hourglass')
+		await expect(hourglass.$('.amount=1h 30m of 1h')).toBeDisplayed()
+		await expect(hourglass.$('span=+30m')).toBeDisplayed()
+		await expect(hourglass.$('.amount=1h 30m of 2h')).toBeDisplayed()
+		await expect(hourglass.$('span=−30m')).toBeDisplayed()
+		// The line is at 1h of the report's 1h 30m, two thirds of the width. The
+		// papers' 1h 30m of 2h reach half of it.
+		const gaps = await browser.execute(() =>
+			Array.from(document.querySelectorAll('.hourglass .gap'))
+				.map((gap) => {
+					const { left, right } = gap.getBoundingClientRect()
+					const glass = gap.closest('.glass')!.getBoundingClientRect()
+					const part = (x: number) =>
+						Math.round(((x - glass.left) / glass.width) * 100)
+					return [part(left), part(right)]
+				})
+				.sort(([a = 0], [b = 0]) => a - b)
+		)
+		assert.deepEqual(gaps, [
+			[50, 67],
+			[67, 100],
+		])
 	})
 
 	it('tells which tasks ran alongside one, and marks the estimates', async function () {
