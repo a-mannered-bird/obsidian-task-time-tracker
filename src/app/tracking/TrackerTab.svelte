@@ -11,6 +11,7 @@
 	import {
 		changeStart,
 		deleteTaskFromNote,
+		endInterruption,
 		migrateClock,
 		moveTask,
 		setDuration,
@@ -18,11 +19,11 @@
 		setClock,
 		setInterruptionStop,
 		setStop,
+		startInterruption,
 		startTask,
 		startTaskAt,
 		stopFromLastEnd,
 		stopTasks,
-		toggleInterruption,
 		type StartMode,
 	} from './trackerActions'
 	import { setTaskTicked } from './tracking'
@@ -176,7 +177,7 @@
 		return [
 			interruptionActive
 				? 'End it: say what interrupted you, its time goes there, and the paused tasks resume'
-				: 'Pause the running tasks and count the time until you say what interrupted you',
+				: 'Say when it started: the running tasks pause there, and the time counts until you say what interrupted you',
 			controlHint(plugin, 'interruption'),
 		]
 	}
@@ -904,14 +905,16 @@
 				<button
 					class="interruption-button"
 					class:is-active={interruptionActive}
-					aria-pressed={interruptionActive}
 					disabled={unavailable.interruption !== null}
 					use:instantTooltip={interruptionHint}
-					onclick={() => void toggleInterruption(plugin)}
+					onclick={() =>
+						void (interruptionActive
+							? endInterruption(plugin)
+							: startInterruption(plugin))}
 				>
 					<span class="button-content">
 						<span class="button-icon" use:icon={'pause'}></span>
-						Interruption
+						{interruptionActive ? 'End interruption' : 'I got interrupted'}
 					</span>
 				</button>
 			{/if}
@@ -992,7 +995,7 @@
 										controlHint(plugin, 'interruption'),
 									]}
 									use:icon={'square'}
-									onclick={() => void toggleInterruption(plugin)}
+									onclick={() => void endInterruption(plugin)}
 								></button>
 								<button
 									class="row-button"

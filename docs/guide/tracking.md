@@ -10,7 +10,7 @@ From top to bottom:
 
 - **The day:** the arrows to the previous and next note, the start and end of day (click either to change it), Undo and Redo, and the ⋯ menu.
 - **The bar:** a text field to type what you are working on, with suggestions from today's note, then from your other notes, then a row to create a new task.
-- **Interruption** and **End day** buttons, next to the bar.
+- **I got interrupted** and **End day** buttons, next to the bar.
 - **Now:** the tasks running at the moment, with the time of the current session.
 - **Plan:** today's tasks not done yet, in the note's order.
 - **Done:** the ticked tasks.
@@ -45,7 +45,7 @@ After a start, a stop or a switch, a notice says what happened (`Stopped "Chores
 
 ### Interruptions
 
-**Interruption** stops whatever runs and starts a task named `Interruption`. Press it again (now **End interruption**) when you are back: the paused tasks start again, and the plugin asks which task the interruption time belonged to (a new one, or one you already had). The Interruption row only shows while it runs.
+**I got interrupted** asks when the interruption started (now, unless you type another time), stops whatever runs at that time and starts a task named `Interruption`. Press it again (now **End interruption**) when you are back: the paused tasks start again, and the plugin asks which task the interruption time belonged to (a new one, or one you already had). The Interruption row only shows while it runs.
 
 ### The row menu
 
@@ -130,7 +130,7 @@ All commands act on the note you are in when it is a tracking note, otherwise on
 | Switch and tick task from… | Same, at a time you type.                                                                                |
 | Switch to previous task(s) | Stop every running clock and restart the task or tasks that ended last.                                  |
 | Log interruption from…     | "I was interrupted at 14:30 by X": switch to X at that time, then back to what was running.              |
-| Toggle interruption        | Start the `Interruption` task; run it again to stop it and pick which task the time belongs to.          |
+| Toggle interruption        | Start the `Interruption` task now; run it again to stop it and pick which task the time belongs to.      |
 | Migrate current task       | Move the running clock to another task (you clocked the wrong one), asking which clock when several run. |
 | Set task duration          | Stop a running task so that its session lasted the number of minutes you type.                           |
 | Plan a task                | Add a task to the note without starting it.                                                              |

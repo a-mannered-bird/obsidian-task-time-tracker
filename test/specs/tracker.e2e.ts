@@ -282,13 +282,24 @@ describe('tracker tab', function () {
 		])
 		await openTracker()
 
-		const interruption = browser.$('button=Interruption')
-		await expect(interruption).toHaveAttribute('aria-pressed', 'false')
+		const interruption = browser.$('button=I got interrupted')
+		await expect(interruption).toBeEnabled()
 		await interruption.click()
+		const modal = await modalTitled('When did the interruption start?')
+		await typeTime(modal, '00:10')
+		await modal.$('button=OK').click()
 		content = await waitForChange(content)
-		assert.deepStrictEqual(states(content, '- [ ] Chores'), ['closed'])
-		assert.deepStrictEqual(states(content, '- [ ] German podcast'), ['closed'])
-		await expect(interruption).toHaveAttribute('aria-pressed', 'true')
+		// Both pause at the time typed, where the interruption starts.
+		const pausedClocks = [{ start: '00:00', end: '00:10' }]
+		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), pausedClocks)
+		assert.deepStrictEqual(
+			clocksOf(content, '- [ ] German podcast'),
+			pausedClocks
+		)
+		assert.deepStrictEqual(clocksOf(content, '- [ ] Interruption'), [
+			{ start: '00:10', end: null },
+		])
+		await expect(browser.$('button=End interruption')).toBeDisplayed()
 		// The paused tasks say so in the plan; the interruption is one row.
 		await expect(browser.$('li*=Chores').$('span=paused')).toBeDisplayed()
 		await expect(
@@ -318,7 +329,7 @@ describe('tracker tab', function () {
 			'running',
 		])
 		assert.deepStrictEqual(states(content, '- [ ] Phone call'), ['closed'])
-		await expect(interruption).toHaveAttribute('aria-pressed', 'false')
+		await expect(interruption).toBeDisplayed()
 	})
 
 	it('lists the bar suggestions in the task switcher order', async function () {
@@ -1261,7 +1272,7 @@ describe('tracker tab', function () {
 			assert.strictEqual(await button(label).isExisting(), false, label)
 		}
 		assert.strictEqual(
-			await browser.$('button*=Interruption').isExisting(),
+			await browser.$('button*=I got interrupted').isExisting(),
 			false
 		)
 		await browser.execute(
@@ -1561,11 +1572,11 @@ describe('tracker tab', function () {
 	it('explains the interruption button in its tooltip', async function () {
 		await writeToday(['- [ ] Chores', '      clock: 00:00 - now'])
 		await openTracker()
-		await expect(browser.$('button=Interruption')).toBeEnabled()
-		await hoverForTooltip(browser.$('button=Interruption'))
+		await expect(browser.$('button=I got interrupted')).toBeEnabled()
+		await hoverForTooltip(browser.$('button=I got interrupted'))
 		await expect(browser.$('.tooltip')).toHaveText(
 			expect.stringMatching(
-				/^Pause the running tasks and count the time until you say what interrupted you\n/
+				/^Say when it started: the running tasks pause there, and the time counts until you say what interrupted you\n/
 			)
 		)
 	})
@@ -1615,10 +1626,10 @@ describe('tracker tab', function () {
 		)
 	})
 
-	it('disables Interruption and End day until there is something to act on', async function () {
+	it('disables I got interrupted and End day until there is something to act on', async function () {
 		await writeToday(['- [ ] Chores'])
 		await openTracker()
-		const interruption = browser.$('button=Interruption')
+		const interruption = browser.$('button=I got interrupted')
 		const endDay = browser.$('button=End day')
 		const tooltip = browser.$('.tooltip')
 
@@ -1670,10 +1681,7 @@ describe('tracker tab', function () {
 			'      clock: 00:05 - now',
 		])
 		await openTracker()
-		await expect(browser.$('button=Interruption')).toHaveAttribute(
-			'aria-pressed',
-			'true'
-		)
+		await expect(browser.$('button=End interruption')).toBeDisplayed()
 
 		// Notices can cover the running rows: press the button through the DOM.
 		const duration = await button(
@@ -1703,10 +1711,7 @@ describe('tracker tab', function () {
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Phone call'), [
 			{ start: '00:05', end: '00:15' },
 		])
-		await expect(browser.$('button=Interruption')).toHaveAttribute(
-			'aria-pressed',
-			'false'
-		)
+		await expect(browser.$('button=I got interrupted')).toBeDisplayed()
 	})
 
 	it('ends an interruption at the time typed on its row', async function () {
@@ -1717,10 +1722,7 @@ describe('tracker tab', function () {
 			'      clock: 00:05 - now',
 		])
 		await openTracker()
-		await expect(browser.$('button=Interruption')).toHaveAttribute(
-			'aria-pressed',
-			'true'
-		)
+		await expect(browser.$('button=End interruption')).toBeDisplayed()
 
 		// Notices can cover the running rows: press the button through the DOM.
 		const endAt = await button('End interruption at…').getElement()
@@ -1745,10 +1747,7 @@ describe('tracker tab', function () {
 		assert.deepStrictEqual(clocksOf(content, '- [ ] Phone call'), [
 			{ start: '00:05', end: '00:15' },
 		])
-		await expect(browser.$('button=Interruption')).toHaveAttribute(
-			'aria-pressed',
-			'false'
-		)
+		await expect(browser.$('button=I got interrupted')).toBeDisplayed()
 	})
 
 	it('shows a set shortcut after a row menu item', async function () {

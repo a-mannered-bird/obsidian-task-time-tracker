@@ -32,8 +32,6 @@ export const config: WebdriverIO.Config = {
 		},
 	],
 	onPrepare: () => writeDemoVault(),
-	// The screenshots set their own settings.
-	beforeSuite: undefined,
 	before: async () => {
 		await setWindowSize({ width: 1280, height: 800 })
 		await ignoreRealPointer()

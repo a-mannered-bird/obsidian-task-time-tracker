@@ -91,8 +91,13 @@ export function stopTasks(
 	])
 }
 
-/** Start the interruption, or end it and say what it was. */
-export function toggleInterruption(plugin: TaskTimeTracker): Promise<void> {
+/** Ask when the interruption started and pause the running tasks there. */
+export function startInterruption(plugin: TaskTimeTracker): Promise<void> {
+	return runFromTab(plugin, [askingTime({ switch: true, interruption: true })])
+}
+
+/** End the interruption now, then say what it was; the paused tasks resume. */
+export function endInterruption(plugin: TaskTimeTracker): Promise<void> {
 	return runFromTab(plugin, [{ switch: true, interruption: true }])
 }
 

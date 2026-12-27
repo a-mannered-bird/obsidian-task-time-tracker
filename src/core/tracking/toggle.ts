@@ -419,7 +419,6 @@ function timeQuestion(
 				}
 			: {
 					title: 'When did the interruption start?',
-					description: started,
 					verb: 'Starts',
 				}
 	}

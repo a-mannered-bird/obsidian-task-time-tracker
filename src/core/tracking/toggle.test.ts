@@ -467,6 +467,26 @@ describe('toggleTasks', () => {
 })
 
 describe('quick interruption on a note without the interruption task', () => {
+	it('starts it at the time typed, stopping the running tasks there', async () => {
+		const note = new TaskNote(
+			['- [ ] Emails', `      clock: ${at(11)} - now`].join('\n'),
+			NOTE_DAY
+		)
+		const { prompts, timeTitles } = scripted({ times: ['11:50'] })
+		await toggleTasks(
+			note,
+			{ interruption: true, switch: true, timeTravel: true },
+			{ prompts, now: () => now }
+		)
+		expect(timeTitles).toEqual(['When did the interruption start?'])
+		expect(note.toString().split('\n')).toEqual([
+			'- [ ] Emails',
+			`      clock: ${at(11)} - ${at(11, 50)}`,
+			'- [ ] Interruption',
+			`      clock: ${at(11, 50)} - now`,
+		])
+	})
+
 	it('adds the interruption task, then starts it', async () => {
 		const note = new TaskNote(
 			['- [ ] Emails', '      clock: 11:00 - now'].join('\n'),

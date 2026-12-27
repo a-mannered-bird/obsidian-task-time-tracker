@@ -2,6 +2,7 @@ import { browser, expect } from '@wdio/globals'
 import { execFileSync } from 'child_process'
 import * as path from 'path'
 import { obsidianPage } from 'wdio-obsidian-service'
+import type { ChainablePromiseElement } from 'webdriverio'
 import { TEST_IDS } from '../../src/app/kit/testIds'
 import { openDailyView, selectDailyViewTab } from '../specs/support/dailyView'
 import { REVIEW_NOTE, demoPlannedNote, demoTodayNote } from './demoVault'
@@ -46,6 +47,16 @@ async function settle() {
 			})
 	)
 	await clearNotices()
+}
+
+async function tap(target: ChainablePromiseElement) {
+	await browser.execute(
+		(el) =>
+			el.dispatchEvent(
+				new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' })
+			),
+		await target.getElement()
+	)
 }
 
 async function setStatusBarShown(shown: boolean) {
@@ -172,11 +183,15 @@ describe('Documentation screenshots', () => {
 		// second line sits.
 		await setStatusBarShown(false)
 		await card.scrollIntoView({ block: 'center' })
-		// Under the mouse, the row shows its speed and controls.
-		await card.$('.title').moveTo()
+		// Tapped, the row shows its speed and controls, as under the mouse. Not
+		// hovered: the real pointer, resting over the window, took the hover back
+		// before the picture (2026-12-27).
+		await tap(card)
 		await settle()
 		await expect(card.$('.speed')).toBeDisplayed()
 		await card.saveScreenshot(shot('period-goal'))
+		// A tap outside the row closes it, for the next pictures.
+		await tap(card.parentElement())
 		await setStatusBarShown(true)
 	})
 

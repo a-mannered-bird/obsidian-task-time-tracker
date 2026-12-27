@@ -38,16 +38,16 @@ A goal of your own can go without a target on some days: you still record its re
 
 Each card's ⋯ menu has two parts: what all the goals of the metric share, then what belongs to this goal alone. On a `distance` goal:
 
-| Entry                                 | What it changes                                                                                       |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **Color of distance goals…**          | Every distance goal, whatever the task                                                                |
-| **Show in goal manager**              | Opens [Manage goals](task-management.md#goals) on that metric                                         |
-| **Goal sound…**                       | This task's distance goal, on every day                                                               |
-| **Leave out of perfect days**         | This task's distance goal, on every day; not on a weekly, monthly or yearly goal, never part of a day |
-| **Hide goal bar in tracker**          | This task's distance goal, on every day; not on a yes/no goal, nor without a target                   |
-| **Add target**                        | The goal of this note gets its latest target back, or the one you type                                |
-| **Remove target**                     | The goal of this note keeps its result, without a target                                              |
-| **Delete goal (this note only)**      | The goal of this note; other days keep theirs                                                         |
+| Entry                            | What it changes                                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Color of distance goals…**     | Every distance goal, whatever the task                                                                |
+| **Show in goal manager**         | Opens [Manage goals](task-management.md#goals) on that metric                                         |
+| **Goal sound…**                  | This task's distance goal, on every day                                                               |
+| **Leave out of perfect days**    | This task's distance goal, on every day; not on a weekly, monthly or yearly goal, never part of a day |
+| **Hide goal bar in tracker**     | This task's distance goal, on every day; not on a yes/no goal, nor without a target                   |
+| **Add target**                   | The goal of this note gets its latest target back, or the one you type                                |
+| **Remove target**                | The goal of this note keeps its result, without a target                                              |
+| **Delete goal (this note only)** | The goal of this note; other days keep theirs                                                         |
 
 On a time or tag goal, **Goal warnings…** follows **Goal sound…**: [its own warnings](#warnings-before-the-limit), on every day. On a tag goal, the first part holds the tag's color.
 
@@ -91,7 +91,7 @@ To add one, pick **New goal…** in **Add goal** or **Set goal…**, set **Type*
 
 A goal can count over a week, a month or a year: "run 30 km a week", "10h of piano a month", "read 20 books a year". You still record a result each day; the goal adds the days up. Weeks start on Monday, or on the day set in **First day of the week** in the settings.
 
-![A weekly distance goal: 10 km recorded today, 32 km this week for a target of 30, its ring full](../assets/period-goal.png)
+![A weekly distance goal: 10 km recorded today, and the week's total past its target of 30](../assets/period-goal.png)
 
 - **Adding one:** in **Add goal**, **Set goal…** and **Set tag goal…**, choose the period in **Per** under the target: Day, Week, Month or Year (for a new yes/no goal, in **How often**). It starts on the period the goal had last time.
 - **The card** shows the period so far, up to the note's day, on two lines. The first, after a calendar icon, is the period's total and its target: `22 / 30 km`; a metric that averages says so, `avg 7.1 / 7`. The second, after a sun, is that day's result, which − / + and typing change. Hover an icon to see what its line counts. On a past note, the card shows the week as it stood that day, never later days.

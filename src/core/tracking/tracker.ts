@@ -28,7 +28,7 @@ export type TrackerLayout = {
 
 /**
  * The interruption task is listed only while it runs: it is not something
- * the user plans or finishes, and the Interruption button stands for it.
+ * the user plans or finishes, and the interruption button stands for it.
  * A clock left running from a day that is over is listed apart as ongoing,
  * to be stopped at a time of day: "now" means nothing for it.
  */
