@@ -56,10 +56,6 @@ export type PlanWarning =
 			fix: number
 	  }
 
-function roundUp(minutes: number): number {
-	return Math.ceil(minutes / 5) * 5
-}
-
 /**
  * The warnings of the plan, the day's capacity first, then each task's in
  * the note's order. A top-up never goes over the task's "at most" limit: a
@@ -123,13 +119,13 @@ export function planWarnings(
 			})
 		}
 		const metric = floors.metric
-		if (metric && topUp(roundUp(metric.minutes)) > estimate) {
+		if (metric && topUp(metric.minutes) > estimate) {
 			warnings.push({
 				kind: 'metric-short',
 				name: row.name,
 				need: metric,
 				estimate,
-				fix: topUp(roundUp(metric.minutes)),
+				fix: topUp(metric.minutes),
 			})
 		}
 		if (cap !== null && estimate > cap) {
@@ -203,7 +199,7 @@ export function describePlanWarning(
 			const { goal, left, speed, minutes } = warning.need
 			const unit = goal.unit || goal.metric
 			return {
-				text: `${warning.name}: ${goal.target} ${unit} needs about ${time(roundUp(minutes))}`,
+				text: `${warning.name}: ${goal.target} ${unit} needs about ${time(minutes)}`,
 				detail: `${left} ${unit} to go at your usual ${formatSpeed(speed, goal)} on ${moment(day).format('dddd')}s`,
 				actions: [{ label: `Top up to ${time(warning.fix)}` }],
 			}

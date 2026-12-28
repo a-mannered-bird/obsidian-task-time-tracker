@@ -73,7 +73,7 @@ export type MetricNeed = {
 	left: number
 	/** Results per hour on the same weekday. */
 	speed: number
-	/** The task's time so far plus what is left at that speed. */
+	/** The task's time so far plus what is left at that speed, in whole minutes. */
 	minutes: number
 }
 
@@ -100,7 +100,7 @@ export function metricNeed(
 		context.now
 	)
 	if (speed === null || speed <= 0) return null
-	return { goal, left, speed, minutes: spent + (left / speed) * 60 }
+	return { goal, left, speed, minutes: Math.ceil(spent + (left / speed) * 60) }
 }
 
 /** What the goals of a task ask of its estimate. */
@@ -162,8 +162,8 @@ export type SuggestedEstimate = {
 
 /**
  * The estimate offered for a task: the largest of its usual time and what
- * its goals ask (see estimateFloors), rounded up to 5 minutes, never over
- * an "at most" limit; NEW_TASK_ESTIMATE without history or goal. A goal
+ * its goals ask (see estimateFloors), to the minute, never over an "at most"
+ * limit; NEW_TASK_ESTIMATE without history or goal. A goal
  * wins a tie with the usual time, as it says why.
  */
 export function suggestEstimate(
@@ -183,8 +183,7 @@ export function suggestEstimate(
 				: top,
 		{ rule: 'new', minutes: 0 }
 	)
-	const minutes =
-		best.rule === 'new' ? NEW_TASK_ESTIMATE : Math.ceil(best.minutes / 5) * 5
+	const minutes = best.rule === 'new' ? NEW_TASK_ESTIMATE : best.minutes
 	const { cap } = floors
 	const capped = cap !== null && minutes > cap
 	return {

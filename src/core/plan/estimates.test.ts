@@ -10,9 +10,9 @@ const NONE: EstimateFloors = {
 const USUAL = { median: 80, low: 50, high: 130, days: 6 }
 
 describe('suggestEstimate', () => {
-	it('takes the usual time, rounded up to 5 minutes', () => {
+	it('takes the usual time, to the minute', () => {
 		expect(suggestEstimate({ ...USUAL, median: 77 }, NONE)).toEqual({
-			minutes: 80,
+			minutes: 77,
 			rule: 'usual',
 			usual: { ...USUAL, median: 77 },
 			capped: false,
@@ -41,10 +41,10 @@ describe('suggestEstimate', () => {
 					},
 					left: 70,
 					speed: 90,
-					minutes: 86.7,
+					minutes: 87,
 				},
 			})
-		).toMatchObject({ minutes: 90, rule: 'metric' })
+		).toMatchObject({ minutes: 87, rule: 'metric' })
 	})
 
 	it('lets a goal win a tie with the usual time', () => {

@@ -109,7 +109,7 @@ function noteSuggestions(
 				estimate: reached
 					? {
 							...estimate,
-							minutes: Math.max(5, Math.ceil(row.spent / 5) * 5),
+							minutes: Math.max(1, Math.ceil(row.spent)),
 							rule: 'usual',
 						}
 					: estimate,
