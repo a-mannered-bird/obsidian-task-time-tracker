@@ -91,7 +91,7 @@ async function setNoteAsking(
 /**
  * After tasks were ticked, open the note of each one set to always ask for
  * it. When ending the day, each offers to stop asking at the end of a day,
- * which also ends this round, as the goal results before it.
+ * which also ends this round, the goal results after it included.
  */
 export async function askTaskNotes(
 	plugin: TaskTimeTracker,
@@ -120,8 +120,8 @@ export async function askTaskNotes(
 }
 
 /**
- * What ticking tasks asks, in order: the results of their goals not
- * reached, then the notes of those set to always ask for one.
+ * What ticking tasks asks, in order: the notes of those set to always ask
+ * for one, then the results of their goals not reached.
  */
 export async function askOnTick(
 	plugin: TaskTimeTracker,
@@ -129,8 +129,8 @@ export async function askOnTick(
 	taskNames: string[],
 	options: { notice: boolean; endingDay?: boolean }
 ): Promise<void> {
-	await askUnmetResults(plugin, file, taskNames, options)
 	await askTaskNotes(plugin, file, taskNames, options)
+	await askUnmetResults(plugin, file, taskNames, options)
 }
 
 /** Edit task note…: pick a task of the note, then edit its note. */

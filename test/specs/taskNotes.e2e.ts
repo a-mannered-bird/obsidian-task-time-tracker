@@ -284,12 +284,13 @@ describe('task notes', function () {
 		assert.match(clock!, /^ {6}clock: \d\d:\d\d - \d\d:\d\d$/)
 	})
 
-	it('asks for the note on ticking a task set to always ask', async function () {
+	it('asks for the note on ticking a task set to always ask, before its goal results', async function () {
 		let content = await writeToday([
 			'---',
 			`day_start: ${today.date}T07:00:00`,
 			'---',
 			'- [ ] Run',
+			'      goal: distance /10 km',
 			'      clock: 07:30 - now',
 		])
 		await openTracker()
@@ -320,9 +321,20 @@ describe('task notes', function () {
 			async () => (await obsidianPage.read(today.path)).includes(' note:'),
 			{ timeoutMsg: 'the note was not written' }
 		)
+
+		// The goal's result is asked only once the note is saved.
+		const result = await modalTitled('Run · distance')
+		await expect(result.$('input')).toBeFocused()
+		await browser.keys([...'10', 'Enter'])
+		await browser.waitUntil(
+			async () =>
+				(await obsidianPage.read(today.path)).includes('distance 10/10 km'),
+			{ timeoutMsg: 'the result was not written' }
+		)
 		content = await obsidianPage.read(today.path)
-		assert.deepStrictEqual(content.split('\n').slice(3, 5), [
+		assert.deepStrictEqual(content.split('\n').slice(3, 6), [
 			'- [x] Run',
+			'      goal: distance 10/10 km',
 			'      note: Asked for',
 		])
 		await setNoteAsking([])
