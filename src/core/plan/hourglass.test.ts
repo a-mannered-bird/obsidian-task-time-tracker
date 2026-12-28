@@ -12,6 +12,8 @@ import {
 	litPart,
 	maxZoom,
 	resizedOffset,
+	restoredOffset,
+	savedOffset,
 	sliceContent,
 	withEstimate,
 } from './hourglass'
@@ -355,6 +357,19 @@ describe('resizedOffset', () => {
 		expect(resizedOffset(66, 100, 200)).toBe(116)
 		expect(resizedOffset(168, 100, 200)).toBe(268)
 		expect(resizedOffset(320, 100, 200)).toBe(520)
+	})
+})
+
+describe('savedOffset', () => {
+	it('comes back to the same point of the hourglass at another size', () => {
+		// Halfway down a top bulb of 100, under its cap of 16.
+		const saved = savedOffset(66, 100)
+		expect(restoredOffset(saved, 100)).toBeCloseTo(66)
+		expect(restoredOffset(saved, 300)).toBeCloseTo(166)
+	})
+
+	it('keeps the top of the hourglass at the top', () => {
+		expect(restoredOffset(savedOffset(0, 100), 300)).toBe(0)
 	})
 })
 

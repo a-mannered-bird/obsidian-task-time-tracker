@@ -91,9 +91,15 @@ async function writeDayEnd(minutes: number) {
 describe('Plan tab', function () {
 	beforeEach(async function () {
 		await resetVault()
-		// A sheet or a zoom left by the previous test stays with the view.
+		// A sheet left by the previous test stays with the view, its zoom and
+		// scroll with the note; closing the view saves them.
 		await browser.executeObsidian(({ app }) => {
 			app.workspace.detachLeavesOfType('task-time-tracker-daily-view')
+		})
+		await browser.executeObsidian(async ({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.planViews = {}
+			await plugin.saveSettings()
 		})
 		await obsidianPage.write(today.path, [...head(), ...tasks()].join('\n'))
 		await obsidianPage.openFile(today.path)
@@ -660,6 +666,83 @@ describe('Plan tab', function () {
 		assert.ok((await hourglass.getSize('height')) > fitted)
 		await browser.$('button[aria-label="Fit the day"]').click()
 		await expect(hourglass).toHaveHeight(fitted)
+	})
+
+	it('remembers the zoom and scroll of each note', async function () {
+		const yesterday = dayNote(-1)
+		await obsidianPage.write(
+			yesterday.path,
+			['- [x] Old task', '      clock: 09:00 - 10:00'].join('\n')
+		)
+		const hourglass = browser.$('.hourglass')
+		const zoomIn = browser.$('button[aria-label="Zoom in"]')
+		const zoomOut = browser.$('button[aria-label="Zoom out"]')
+		const scrollTop = () =>
+			browser.execute(
+				() => document.querySelector('.plan-scroller')?.scrollTop ?? -1
+			)
+		const savedViews = () =>
+			browser.executeObsidian(
+				({ plugins }) => plugins.obsidianTaskTimeTracker.settings.planViews
+			)
+		const expectScroll = async (expected: number) => {
+			await browser
+				.waitUntil(async () => Math.abs((await scrollTop()) - expected) <= 1)
+				.catch(() => undefined)
+			const found = await scrollTop()
+			assert.ok(
+				Math.abs(found - expected) <= 1,
+				`scrolled to ${found}, not ${expected}`
+			)
+		}
+		const fitted = await hourglass.getSize('height')
+
+		// Two steps of 1.25, then a scroll the zoom alone does not lead to.
+		await zoomIn.click()
+		await expect(zoomIn).toBeEnabled()
+		await zoomIn.click()
+		const zoomed = await hourglass.getSize('height')
+		assert.ok(zoomed > fitted)
+		await browser.execute(() => {
+			document.querySelector('.plan-scroller')?.scrollTo(0, 40)
+		})
+		await expectScroll(40)
+
+		// Left before the view is saved on its own: changing the note saves it.
+		await browser.$('button[aria-label="Previous note"]').click()
+		await expect(browser.$('.hourglass')).toHaveText(/Old task/)
+		// A day over has no search nor bottom bar: more room than today, which
+		// its whole hourglass fills without scrolling.
+		await browser.waitUntil(
+			() =>
+				browser.execute(() => {
+					const view = document.querySelector('.plan-scroller')
+					return view !== null && view.scrollHeight <= view.clientHeight
+				}),
+			{ timeoutMsg: 'the day before did not open whole' }
+		)
+		// Opening a note is no choice of a view for it.
+		const views = await savedViews()
+		assert.deepStrictEqual(Object.keys(views), [today.path])
+		assert.strictEqual(views[today.path]?.zoom, 1.25 ** 2)
+
+		await browser.$('button[aria-label="Next note"]').click()
+		await expect(hourglass).toHaveHeight(zoomed)
+		await expectScroll(40)
+
+		// Another tab in between removes the hourglass altogether.
+		await selectDailyViewTab('Tracker')
+		await selectDailyViewTab('Plan')
+		await expect(hourglass).toHaveHeight(zoomed)
+		await expectScroll(40)
+
+		// Fit the day is remembered as well, over the zoom before it.
+		await browser.$('button[aria-label="Fit the day"]').click()
+		await expect(hourglass).toHaveHeight(fitted)
+		await selectDailyViewTab('Tracker')
+		await selectDailyViewTab('Plan')
+		await expect(hourglass).toHaveHeight(fitted)
+		await expect(zoomOut).toBeEnabled()
 	})
 
 	it('zooms with a two-finger pinch, around the fingers', async function () {
