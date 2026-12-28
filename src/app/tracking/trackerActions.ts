@@ -44,7 +44,7 @@ import {
 	retimeClockLine,
 } from 'app/timeline/timelineEdits'
 import { noteIo, readNoteContent } from 'app/vault/target'
-import { runTrackingSteps } from './tracking'
+import { runTrackingSteps, setTaskTicked } from './tracking'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
 
 /**
@@ -91,6 +91,26 @@ export function stopTasks(
 	return runFromTab(plugin, [
 		{ taskNames: names, targetState: 'off', tick: done },
 	])
+}
+
+/**
+ * Complete a task as its Tracker checkbox does: a running clock stops now,
+ * one left running from a day that is over asks when it stopped.
+ */
+export function completeTask(
+	plugin: TaskTimeTracker,
+	log: DailyLog,
+	taskName: string,
+	past: boolean
+): Promise<void> {
+	const start = log.tasks
+		.filter((task) => task.name === taskName)
+		.flatMap((task) => task.clocks)
+		.find((clock) => clock.end === null)?.start
+	if (!start) return setTaskTicked(plugin, taskName, true)
+	return isLeftRunning(start, log.date, past)
+		? setStop(plugin, log, taskName, start, past, true)
+		: stopTasks(plugin, [taskName], true)
 }
 
 /** Ask when the interruption started and pause the running tasks there. */

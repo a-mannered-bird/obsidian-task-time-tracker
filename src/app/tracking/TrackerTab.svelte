@@ -104,6 +104,9 @@
 		now: Date
 		/** Edit a goal (by id) in the Goals tab, from its bar. */
 		oneditgoal: (goalId: string) => void
+		/** A task whose row to bring in sight and highlight, by name. */
+		focusTask: string | null
+		onfocused: () => void
 	}
 
 	const {
@@ -115,6 +118,8 @@
 		issues,
 		now,
 		oneditgoal,
+		focusTask,
+		onfocused,
 	}: Props = $props()
 
 	const motion = rowMotion()
@@ -250,6 +255,29 @@
 		editingTags = null
 		if (name) tagSlots.get(name)?.focus()
 	}
+
+	/** The task shown from another tab, marked until the next press. */
+	let highlighted = $state<string | null>(null)
+	const rowElements = new Map<string, HTMLElement>()
+	function registerRow(node: HTMLElement, name: string) {
+		rowElements.set(name, node)
+		return {
+			destroy() {
+				// Moving to another list, the task's new row is there already.
+				if (rowElements.get(name) === node) rowElements.delete(name)
+			},
+		}
+	}
+
+	$effect(() => {
+		if (focusTask === null) return
+		const row = rowElements.get(focusTask)
+		if (row) {
+			highlighted = focusTask
+			row.scrollIntoView({ block: 'center' })
+		}
+		onfocused()
+	})
 
 	function start(task: Task, mode: StartMode) {
 		void startTask(plugin, taskChoice(task), mode)
@@ -589,7 +617,10 @@
 		}
 	}
 
+	const unhighlight = () => (highlighted = null)
+
 	onMount(() => {
+		window.addEventListener('pointerdown', unhighlight)
 		window.addEventListener('pointermove', onRowPointerMove)
 		window.addEventListener('pointerup', onRowPointerUp)
 		window.addEventListener('pointercancel', endRowPress)
@@ -602,6 +633,7 @@
 		)
 		return () => {
 			stopNotes()
+			window.removeEventListener('pointerdown', unhighlight)
 			window.removeEventListener('pointermove', onRowPointerMove)
 			window.removeEventListener('pointerup', onRowPointerUp)
 			window.removeEventListener('pointercancel', endRowPress)
@@ -963,6 +995,9 @@
 				<li
 					class="row running"
 					class:has-tag-editor={editingTags === task.name}
+					class:is-highlighted={highlighted === task.name}
+					aria-current={highlighted === task.name ? 'true' : undefined}
+					use:registerRow={task.name}
 					class:interruption={task.name === INTERRUPTION_TASK}
 					in:motion.receive|global={{ key: task.name }}
 					out:motion.send|global={{ key: task.name }}
@@ -1045,6 +1080,9 @@
 				<li
 					class="row"
 					class:has-tag-editor={editingTags === task.name}
+					class:is-highlighted={highlighted === task.name}
+					aria-current={highlighted === task.name ? 'true' : undefined}
+					use:registerRow={task.name}
 					in:motion.receive|global={{ key: task.name }}
 					out:motion.send|global={{ key: task.name }}
 					animate:motion.slide
@@ -1094,6 +1132,9 @@
 					<li
 						class="row"
 						class:has-tag-editor={editingTags === task.name}
+						class:is-highlighted={highlighted === task.name}
+						aria-current={highlighted === task.name ? 'true' : undefined}
+						use:registerRow={task.name}
 						class:is-dragged={rowDrag?.name === task.name}
 						class:drop-before={dropSide(task) === 'before'}
 						class:drop-after={dropSide(task) === 'after'}
@@ -1133,6 +1174,9 @@
 					<li
 						class="row is-done"
 						class:has-tag-editor={editingTags === task.name}
+						class:is-highlighted={highlighted === task.name}
+						aria-current={highlighted === task.name ? 'true' : undefined}
+						use:registerRow={task.name}
 						class:is-dragged={rowDrag?.name === task.name}
 						class:drop-before={dropSide(task) === 'before'}
 						class:drop-after={dropSide(task) === 'after'}
@@ -1402,6 +1446,21 @@
 	/* Only while open, so the dragged row's copy keeps its fixed position. */
 	.row.has-tag-editor {
 		position: relative;
+	}
+
+	/* The pulse and the corners of a goal's card. */
+	.row.is-highlighted {
+		border-radius: 8px;
+		animation: task-time-tracker-highlight 1s ease-out 2;
+	}
+
+	/* Nothing else tells which row it is: a still outline instead. */
+	@media (prefers-reduced-motion: reduce) {
+		.row.is-highlighted {
+			animation: none;
+			outline: 2px solid var(--interactive-accent);
+			outline-offset: 2px;
+		}
 	}
 
 	.row.is-dragged {

@@ -112,21 +112,26 @@ describe('Plan tab', function () {
 		)
 		await expect(actions).toBeDisplayed()
 		await actions.click()
-		const group = browser.$('.menu').$('.menu-group')
-		const titles = [
-			'Migrate to…',
-			'Show estimate line',
-			'Show in task manager',
-			'Estimate warnings…',
-			'Remove estimate',
+		const menu = browser.$('.menu')
+		const groups = [
+			['Complete task', 'Show task tracker'],
+			[
+				'Migrate estimate…',
+				'Estimate warnings…',
+				'Show estimate line',
+				'Delete estimate',
+			],
 		]
-		await expect(group).toHaveChildren(titles.length)
-		for (const [index, title] of titles.entries()) {
-			await expect(group.$(`.menu-item:nth-child(${index + 1})`)).toHaveText(
-				title
-			)
+		for (const [at, titles] of groups.entries()) {
+			const group = menu.$$('.menu-group')[at]!
+			await expect(group).toHaveChildren(titles.length)
+			for (const [index, title] of titles.entries()) {
+				await expect(group.$(`.menu-item:nth-child(${index + 1})`)).toHaveText(
+					title
+				)
+			}
 		}
-		await group.$(`.menu-item*=${choice}`).click()
+		await menu.$(`.menu-item*=${choice}`).click()
 	}
 
 	it('goes to the estimate line from its layer’s menu', async function () {
@@ -144,7 +149,7 @@ describe('Plan tab', function () {
 	})
 
 	it('migrates an estimate to another task, then undoes it', async function () {
-		await chooseFromLayerMenu('Migrate to…')
+		await chooseFromLayerMenu('Migrate estimate…')
 		const picker = browser.$('.prompt')
 		await expect(picker).toBeDisplayed()
 		await expect(picker.$('input')).toHaveAttribute(
@@ -176,16 +181,51 @@ describe('Plan tab', function () {
 		await waitForLines(tasks().filter((line) => !line.includes('clock:')))
 	})
 
-	it('shows a task in the task manager from its layer’s menu', async function () {
-		await chooseFromLayerMenu('Show in task manager')
-		const modal = browser.$('.modal')
-		await expect(modal.$('.modal-title')).toHaveText('Manage tracking data')
-		await expect(modal.$('input[aria-label="Filter tasks"]')).toHaveValue(
-			'"Read papers"'
+	it('completes a task from its layer’s menu', async function () {
+		await chooseFromLayerMenu('Complete task')
+		await waitForLines(
+			tasks()
+				.filter((line) => !line.includes('clock:'))
+				.map((line) => line.replace('[ ] Read papers', '[x] Read papers'))
 		)
-		// Left open, the modal covers the view the next test waits on.
-		await browser.keys('Escape')
-		await browser.waitUntil(async () => !(await modal.isExisting()))
+		// Nothing is left of any estimate: the report is over its own.
+		await browser.waitUntil(
+			async () =>
+				!(await browser
+					.$('button[aria-label="Estimate actions for Read papers"]')
+					.isExisting())
+		)
+	})
+
+	it('stops the clock of a running task it completes', async function () {
+		await obsidianPage.write(
+			today.path,
+			[
+				...head(),
+				'- [ ] Read papers',
+				'      estimate: 2h',
+				`      clock: ${ago(30)} - now`,
+			].join('\n')
+		)
+		await expect(
+			browser.$('.hourglass').$('.amount*=1h 30m of')
+		).toBeDisplayed()
+		await chooseFromLayerMenu('Complete task')
+		await waitForLines(['- [x] Read papers', '      estimate: 2h'])
+		assert.doesNotMatch(await obsidianPage.read(today.path), /- now/)
+	})
+
+	it('shows a task’s row in the Tracker from its layer’s menu', async function () {
+		await chooseFromLayerMenu('Show task tracker')
+		await expect(browser.$('[role="tab"][aria-selected="true"]')).toHaveText(
+			'Tracker'
+		)
+		const row = browser.$('[role="tabpanel"] li[aria-current="true"]')
+		await expect(row).toBeDisplayed()
+		await expect(row).toHaveText(expect.stringContaining('Read papers'))
+		// The next press anywhere takes the mark away.
+		await browser.$('#plan-title').click()
+		await browser.waitUntil(async () => !(await row.isExisting()))
 	})
 
 	it('tops up an estimate from a warning', async function () {
@@ -1102,7 +1142,7 @@ describe('Plan tab', function () {
 			.$('.hourglass')
 			.$('div=Read papers')
 			.click({ button: 'right' })
-		const remove = browser.$('.menu-item*=Remove estimate')
+		const remove = browser.$('.menu-item*=Delete estimate')
 		await expect(remove).toBeDisplayed()
 		await remove.click()
 		await waitForLines([
