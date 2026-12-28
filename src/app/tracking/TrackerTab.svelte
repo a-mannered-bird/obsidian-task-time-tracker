@@ -511,7 +511,7 @@
 			group: 'task',
 		},
 		'delete-task': {
-			title: 'Delete task and all clocks',
+			title: 'Delete task',
 			icon: 'trash-2',
 			group: 'task',
 		},

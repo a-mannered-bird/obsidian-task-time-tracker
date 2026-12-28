@@ -10,6 +10,12 @@ import {
 } from 'core/model/note'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import {
+	fieldLineIndexes,
+	linesWithoutTask,
+	parseTaskBlocks,
+	taskBlockEnd,
+} from 'core/model/parser'
+import {
 	addMinutes,
 	formatHoursMinutes,
 	getMinutesBetween,
@@ -500,6 +506,24 @@ function sectionOf(layout: TrackerLayout, name: string): Task[] {
 			section.some((task) => task.name === name)
 		) ?? []
 	)
+}
+
+/**
+ * What to confirm before `removeTaskLine`: the task's lines, and those left
+ * of them. Null when no clock, goal, estimate or note would be lost.
+ */
+export function taskRemovalToConfirm(
+	content: string,
+	name: string
+): { message: string; before: string[]; after: string[] } | null {
+	const lines = content.split('\n')
+	const task = parseTaskBlocks(lines).find((block) => block.name === name)
+	if (!task || fieldLineIndexes(task).length === 0) return null
+	return {
+		message: `"${name}" and what you recorded under it are removed from this note. Other notes keep theirs.`,
+		before: lines.slice(task.lineIndex, taskBlockEnd(task)),
+		after: linesWithoutTask(lines, task),
+	}
 }
 
 /** The note without the task (see TaskNote.removeTask); null when gone. */

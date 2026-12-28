@@ -1151,19 +1151,34 @@ describe('tracker tab', function () {
 		])
 	})
 
-	it('deletes a task and its clocks from this note only', async function () {
+	it('deletes a task from this note only, asking first when it has clocks', async function () {
 		let content = await writeToday([
 			'- [ ] Email',
 			'      clock: 00:00 - 00:20',
 			'- [ ] Run',
+			'- [ ] Call the bank',
 		])
 		await openTracker()
 
-		await chooseFromRowMenu('Email', 'Delete task and all clocks')
+		await chooseFromRowMenu('Email', 'Delete task')
+		const modal = await modalTitled('Delete "Email"')
+		await expect(modal.$('div*=clock: 00:00 - 00:20')).toBeDisplayed()
+		await modal.$('button=Delete').click()
 
 		content = await waitForChange(content)
-		assert.deepStrictEqual(content.trimEnd().split('\n'), ['- [ ] Run'])
-		await expectPlan(['Run'])
+		assert.deepStrictEqual(content.trimEnd().split('\n'), [
+			'- [ ] Run',
+			'- [ ] Call the bank',
+		])
+		await expectPlan(['Run', 'Call the bank'])
+
+		// Nothing recorded under it: deleted at once.
+		await chooseFromRowMenu('Run', 'Delete task')
+		content = await waitForChange(content)
+		assert.deepStrictEqual(content.trimEnd().split('\n'), [
+			'- [ ] Call the bank',
+		])
+		await expectPlan(['Call the bank'])
 	})
 
 	it('moves the start of a running task by minutes ago, then undoes it', async function () {

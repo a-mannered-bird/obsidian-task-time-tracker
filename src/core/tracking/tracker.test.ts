@@ -20,6 +20,7 @@ import {
 	dayButtons,
 	findDuplicateTask,
 	removeTaskLine,
+	taskRemovalToConfirm,
 	rowActions,
 	startActions,
 	isLeftRunning,
@@ -661,6 +662,45 @@ describe('removeTaskLine', () => {
 			'Some notes'
 		)
 		expect(removeTaskLine(content, NOTE_DAY, 'Email')).toBeNull()
+	})
+})
+
+describe('taskRemovalToConfirm', () => {
+	it.each([
+		'clock: 09:00 - 10:00',
+		'clock: nine to ten',
+		'goal: 1h',
+		'estimate: 45m',
+		'note: ask Sam first',
+	])('asks before losing a line such as "%s"', (line) => {
+		const content = ['- [ ] Email', `      ${line}`, '- [ ] Run'].join('\n')
+		expect(taskRemovalToConfirm(content, 'Email')).toMatchObject({
+			before: ['- [ ] Email', `      ${line}`],
+			after: [],
+		})
+	})
+
+	it('shows the lines of the user that stay', () => {
+		const content = [
+			'- [ ] Run',
+			'      clock: 08:00 - 08:30',
+			'    - new shoes',
+		].join('\n')
+		expect(taskRemovalToConfirm(content, 'Run')?.after).toEqual([
+			'- Run',
+			'    - new shoes',
+		])
+	})
+
+	it('does not ask for a task with none, or gone', () => {
+		const content = [
+			'- [ ] Run',
+			'    - new shoes',
+			'- [ ] Email',
+			'      goal: 1h',
+		].join('\n')
+		expect(taskRemovalToConfirm(content, 'Run')).toBeNull()
+		expect(taskRemovalToConfirm(content, 'Call')).toBeNull()
 	})
 })
 

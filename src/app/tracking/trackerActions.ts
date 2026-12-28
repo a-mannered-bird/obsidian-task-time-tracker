@@ -13,6 +13,7 @@ import {
 	describeTaskMove,
 	moveTaskLine,
 	removeTaskLine,
+	taskRemovalToConfirm,
 	isLeftRunning,
 	staleStopDefault,
 	type TaskMove,
@@ -29,6 +30,7 @@ import {
 	parseEndTime,
 	parseStartTime,
 } from 'core/tracking/typedTime'
+import { confirmAction } from 'app/kit/ConfirmActionModal'
 import { promptClock } from './SetClockModal'
 import { showNotice } from 'app/kit/notice'
 import { askOnTick } from './noteFieldActions'
@@ -41,7 +43,7 @@ import {
 	finishClockLine,
 	retimeClockLine,
 } from 'app/timeline/timelineEdits'
-import { noteIo } from 'app/vault/target'
+import { noteIo, readNoteContent } from 'app/vault/target'
 import { runTrackingSteps } from './tracking'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
 
@@ -185,15 +187,28 @@ export async function setTaskTags(
 }
 
 /**
- * Remove the task line and its clocks from this note only, without a
- * confirmation since the notice offers Undo; the vault-wide deletion, which
- * has none, is in Manage tasks.
+ * Remove the task line and the plugin's lines under it from this note only,
+ * asking first when there are any; the vault-wide deletion is in Manage tasks.
  */
 export async function deleteTaskFromNote(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	taskName: string
 ): Promise<void> {
+	const removal = taskRemovalToConfirm(
+		await readNoteContent(plugin, file),
+		taskName
+	)
+	if (removal) {
+		const { message, before, after } = removal
+		const confirmed = await confirmAction(plugin.app, {
+			title: `Delete "${taskName}"`,
+			message: [message],
+			diff: { before, after },
+			confirmText: 'Delete',
+		})
+		if (!confirmed) return
+	}
 	const edit = plugin.history.begin()
 	wrote(
 		await rewriteNote(noteIo(plugin, file, edit), (current, day) =>
