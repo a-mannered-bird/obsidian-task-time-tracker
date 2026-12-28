@@ -28,6 +28,7 @@ import {
 	type TaskOwnWarnings,
 } from 'core/plan/estimateWarnings'
 import type { IgnoredSuggestion, IgnoredWarning } from 'core/plan/ignored'
+import type { MissUnit } from 'core/plan/hourglass'
 import type { PlannedEnd } from 'core/plan/plannedEnds'
 import {
 	DEFAULT_TYPE_SOUNDS,
@@ -146,6 +147,8 @@ export interface TaskTimeTrackerSettings {
 	lastDailyViewTab: DailyViewTab
 	/** The tracker bar's button pressed last (UI state). */
 	trackerBarChoice: BarChoice
+	/** What the Plan tab tells the misses of estimates in (UI state). */
+	planMissUnit: MissUnit
 	/**
 	 * Timeline zoom and scroll per note (UI state); a note without a zoom
 	 * opens fitted to its day.
@@ -194,6 +197,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	deleteGoalTasksOnEndDay: false,
 	lastDailyViewTab: 'tracker',
 	trackerBarChoice: DEFAULT_BAR_CHOICE,
+	planMissUnit: 'minutes',
 	timelineViews: {},
 	seenTips: [],
 	templateHint: NO_HINT_DISMISSAL,

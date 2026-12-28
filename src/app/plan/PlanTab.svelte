@@ -123,6 +123,7 @@
 	const ignoredWarnings = $derived(
 		plugin.liveSettings.current.ignoredPlanWarnings
 	)
+	const missUnit = $derived(plugin.liveSettings.current.planMissUnit)
 	const plannedEnds = $derived(plugin.liveSettings.current.plannedDayEnds)
 
 	const plan = $derived.by(() => {
@@ -479,6 +480,12 @@
 		if (scroller) scroller.scrollTop = next.scrollTop
 	}
 
+	function toggleMissUnit() {
+		plugin.settings.planMissUnit =
+			missUnit === 'percent' ? 'minutes' : 'percent'
+		void plugin.saveSettings()
+	}
+
 	function setZoom(next: number, at = (scroller?.clientHeight ?? 0) / 2) {
 		void zoomKeeping(next, pointAt(at), at)
 	}
@@ -605,13 +612,23 @@
 					<span>left</span>
 				{/if}
 			</div>
-			<ZoomButtons
-				canZoomOut={shownZoom > MIN_ZOOM}
-				canZoomIn={shownZoom < zoomLimit}
-				onzoomout={() => setZoom(shownZoom / ZOOM_STEP)}
-				onzoomin={() => setZoom(shownZoom * ZOOM_STEP)}
-				onfit={() => setZoom(1)}
-			/>
+			<div class="plan-tools">
+				<button
+					class="clickable-icon"
+					aria-label={missUnit === 'percent'
+						? 'Show accuracy in minutes'
+						: 'Show accuracy in percent'}
+					use:icon={missUnit === 'percent' ? 'clock' : 'percent'}
+					onclick={toggleMissUnit}
+				></button>
+				<ZoomButtons
+					canZoomOut={shownZoom > MIN_ZOOM}
+					canZoomIn={shownZoom < zoomLimit}
+					onzoomout={() => setZoom(shownZoom / ZOOM_STEP)}
+					onzoomin={() => setZoom(shownZoom * ZOOM_STEP)}
+					onfit={() => setZoom(1)}
+				/>
+			</div>
 		</header>
 
 		<div class="plan-room" bind:clientHeight={room} bind:clientWidth={width}>
@@ -633,6 +650,7 @@
 						{iconOf}
 						{ended}
 						{past}
+						{missUnit}
 						{pulses}
 						onpreview={drag}
 						oncancel={cancelDrag}
@@ -733,6 +751,17 @@
 		font-size: var(--font-ui-smaller);
 		white-space: nowrap;
 		color: var(--text-muted);
+	}
+
+	.plan-tools {
+		display: flex;
+		flex: none;
+		align-items: center;
+		margin-left: auto;
+	}
+
+	.plan-tools > .clickable-icon {
+		padding: var(--size-2-2);
 	}
 
 	.plan-bounds {

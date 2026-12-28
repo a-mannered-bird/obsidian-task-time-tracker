@@ -279,13 +279,26 @@ describe('hourglassLayout', () => {
 
 describe('describeMiss', () => {
 	it('tells the time over the estimate as soon as there is some', () => {
-		expect(describeMiss({ spent: 155, estimate: 90 }, false)).toBe('+1h 05m')
+		expect(describeMiss({ spent: 155, estimate: 90 }, false)).toEqual({
+			minutes: '+1h 05m',
+			percent: '+72%',
+		})
 	})
 
 	it('calls time left a miss only once the task is settled', () => {
 		const task = { spent: 45, estimate: 60 }
 		expect(describeMiss(task, false)).toBeNull()
-		expect(describeMiss(task, true)).toBe('−15m')
+		expect(describeMiss(task, true)).toEqual({
+			minutes: '−15m',
+			percent: '−25%',
+		})
+	})
+
+	it('never rounds a miss down to 0%', () => {
+		const minuteOver = { spent: 301, estimate: 300 }
+		expect(describeMiss(minuteOver, true)?.percent).toBe('+<1%')
+		const minuteShort = { spent: 299, estimate: 300 }
+		expect(describeMiss(minuteShort, true)?.percent).toBe('−<1%')
 	})
 
 	it('has nothing to tell without an estimate, or for one met to the minute', () => {

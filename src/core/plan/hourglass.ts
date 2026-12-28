@@ -2,7 +2,7 @@ import { formatGoalMinutes } from 'core/model/goals'
 import { formatClockMinutes, formatHoursMinutes } from 'core/model/time'
 import type { DayCapacity } from './capacity'
 import type { DayPlan } from './dayPlan'
-import type { PlanTask } from './planTasks'
+import { missedPercent, type PlanTask } from './planTasks'
 import type { Partner, TaskSpent } from './spent'
 
 /** A slice of the top bulb: what is left of a task's estimate. */
@@ -16,6 +16,16 @@ export type TopSlice = {
 	estimate: string
 }
 
+/** What the tags of the bottom bulb are told in. */
+export type MissUnit = 'minutes' | 'percent'
+
+export function isMissUnit(value: unknown): value is MissUnit {
+	return value === 'minutes' || value === 'percent'
+}
+
+/** How far the time spent is from the estimate: `+30m`, or `+50%` of it. */
+export type Miss = Record<MissUnit, string>
+
 /** A slice of the bottom bulb: the time spent on a task, or on none. */
 export type BottomSlice = {
 	/** Null for untracked time. */
@@ -26,7 +36,7 @@ export type BottomSlice = {
 	/** The time spent, against the estimate if any: `1h 30m of 2h`. */
 	amount: string
 	/** How far from the estimate, for its tag (see describeMiss). */
-	miss: string | null
+	miss: Miss | null
 	/** The task takes no more time: ticked, or its day over. */
 	settled: boolean
 	/** The time spent as a part of the estimate, 1 when equal; null without one. */
@@ -245,18 +255,25 @@ function describeSpent({
 }
 
 /**
- * How far the time spent on a task is from its estimate, `+20m` or `−1h 05m`;
- * null when met. Time still missing is a miss only once the task is settled.
+ * How far the time spent on a task is from its estimate, `+20m` or `−1h 05m`,
+ * and as a percentage of the estimate; null when met. Time still missing is a miss only once the task is settled.
  */
 export function describeMiss(
 	{ spent, estimate }: Pick<PlanTask, 'spent' | 'estimate'>,
 	settled: boolean
-): string | null {
+): Miss | null {
 	if (!estimate) return null
 	// Rounded as the time spent is told, for the figures to add up.
-	const missed = Math.round(spent) - estimate
-	if (missed > 0) return `+${formatHoursMinutes(missed)}`
-	return missed < 0 && settled ? `−${formatHoursMinutes(-missed)}` : null
+	const shown = Math.round(spent)
+	const missed = shown - estimate
+	if (missed === 0 || (missed < 0 && !settled)) return null
+	const sign = missed > 0 ? '+' : '−'
+	const percent = Math.abs(missedPercent(shown, estimate))
+	return {
+		minutes: `${sign}${formatHoursMinutes(Math.abs(missed))}`,
+		// Not "+0%": a minute over a long estimate is still a miss.
+		percent: `${sign}${percent === 0 ? '<1' : percent}%`,
+	}
 }
 
 /** How the hourglass shows a day that is over. */

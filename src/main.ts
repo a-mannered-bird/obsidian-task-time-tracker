@@ -93,6 +93,7 @@ import {
 	readTaskWarnings,
 } from 'core/plan/estimateWarnings'
 import { isIgnoredSuggestion, isIgnoredWarning } from 'core/plan/ignored'
+import { isMissUnit } from 'core/plan/hourglass'
 import { isPlannedEnd } from 'core/plan/plannedEnds'
 import { GONE_NOTICE } from 'core/tracking/trackingRun'
 import { showNotice } from 'app/kit/notice'
@@ -334,6 +335,8 @@ export default class TaskTimeTracker extends Plugin {
 		if (!isDailyViewTab(this.settings.lastDailyViewTab))
 			this.settings.lastDailyViewTab = DEFAULT_SETTINGS.lastDailyViewTab
 		this.settings.trackerBarChoice = readBarChoice(data.trackerBarChoice)
+		if (!isMissUnit(this.settings.planMissUnit))
+			this.settings.planMissUnit = DEFAULT_SETTINGS.planMissUnit
 		if (!isWeekStart(this.settings.firstDayOfWeek))
 			this.settings.firstDayOfWeek = DEFAULT_SETTINGS.firstDayOfWeek
 		if (!isNoteLocation(this.settings.noteLocation))
