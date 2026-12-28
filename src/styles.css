@@ -1442,3 +1442,26 @@ body.is-mobile .task-time-tracker-manager-modal .item-icon {
 .task-time-tracker-note-tag-start.cm-hashtag-begin {
 	padding-inline-end: 0;
 }
+
+/* A solid accent ring that swells out and fades, the row bumping with
+   it: a goal's card or a task's row shown from another tab. */
+@keyframes task-time-tracker-highlight {
+	0% {
+		box-shadow: 0 0 0 0
+			color-mix(in srgb, var(--interactive-accent) 85%, transparent);
+		scale: 1;
+	}
+
+	25% {
+		scale: 1.02;
+	}
+
+	60% {
+		scale: 1;
+	}
+
+	100% {
+		box-shadow: 0 0 0 14px transparent;
+		scale: 1;
+	}
+}

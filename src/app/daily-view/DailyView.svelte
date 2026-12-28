@@ -116,6 +116,14 @@
 		select('goals')
 	}
 
+	/** A task picked in the Plan tab, until the Tracker tab shows its row. */
+	let taskToShow = $state<string | null>(null)
+
+	function showTask(name: string) {
+		taskToShow = name
+		select('tracker')
+	}
+
 	/** A block asked for from elsewhere, until the Timeline tab shows it. */
 	let revealing = $state.raw<TimelineReveal | null>(null)
 
@@ -544,6 +552,8 @@
 				issues={issues.tasks}
 				{now}
 				oneditgoal={editGoal}
+				focusTask={taskToShow}
+				onfocused={() => (taskToShow = null)}
 			/>
 		{:else if active === 'goals'}
 			<GoalsTab
@@ -562,6 +572,7 @@
 				{now}
 				{past}
 				onready={() => notesVersion++}
+				onshowtask={showTask}
 			/>
 		{:else}
 			<TimelineTab
