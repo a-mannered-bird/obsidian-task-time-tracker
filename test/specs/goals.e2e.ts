@@ -885,7 +885,12 @@ describe('goals tab', function () {
 		await expect(target).toHaveValue('<80')
 		await third.$('button[aria-label="Decrease Target (kg)"]').click()
 		await expect(target).toHaveValue('<79.9')
-		await typeInto(target, '<78')
+		// Focusing the field selects its value, so typing replaces it.
+		await target.click()
+		await expect(target).toBeFocused()
+		await browser.keys([...'<78'])
+		await expect(target).toHaveValue('<78')
+		await browser.keys('Enter')
 		const retargeted = await waitForChange(lowered)
 		assert.deepStrictEqual(goalLines(retargeted), [
 			'      goal: weight 79.5/<78 kg',

@@ -6,6 +6,7 @@ import {
 	type App,
 } from 'obsidian'
 import { focusInput } from './focusInput'
+import { selectOnFocus } from './selectOnFocus'
 import { createStepper } from './stepper'
 
 export type PromptCheckbox = {
@@ -34,8 +35,8 @@ export type PromptField = {
 	initialValue?: string
 	placeholder?: string
 	/**
-	 * A number field opens the numeric keyboard; it stays a text input so
-	 * that `+2`, `<` and `,` can be typed.
+	 * A number field opens the numeric keyboard and selects its value on
+	 * focus; it stays a text input so that `+2`, `<` and `,` can be typed.
 	 */
 	inputType?: 'text' | 'number'
 	/**
@@ -188,6 +189,7 @@ class TextPromptModal extends Modal {
 		if (inputType === 'number') {
 			input.type = 'text'
 			input.inputMode = 'decimal'
+			selectOnFocus(input)
 		}
 		input.placeholder = placeholder ?? ''
 		input.value = field.initialValue ?? ''

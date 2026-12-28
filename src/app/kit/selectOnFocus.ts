@@ -1,6 +1,6 @@
 /**
- * Svelte action selecting the whole value when the input gets the focus,
- * so a typed value replaces it.
+ * Select the whole value when the input gets the focus, so a typed value
+ * replaces it. Usable as a Svelte action.
  */
 export function selectOnFocus(input: HTMLInputElement) {
 	let justFocused = false
