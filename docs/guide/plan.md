@@ -30,7 +30,13 @@ Type in **Plan a task…** at the top to find any task of your notes, or to crea
 - **Type a new one** in the layer's label, "1h 05m of 2h30m": click the second time and enter `45m`, `1h30m` (or just `1h30`), or `+15m` to add to it.
 
 - **Drag the top edge of a layer** up or down; its label follows as you drag. On a touch screen, hold the edge for a moment first: a swipe scrolls. With the keyboard, focus the edge and use the arrow keys (Shift for 15 minutes).
-- **The ⋯ button** on a layer of the top bulb, or a right-click on it, offers **Migrate to…**, which moves the estimate to another task you pick or create, added to what that task already has, **Show estimate line**, which opens your note at that line, **Show in task manager**, which opens the task in [Manage tasks](task-management.md), **Estimate warnings…** (see [Notices while you work](#notices-while-you-work)) and **Remove estimate**.
+- **The ⋯ button** on a layer of the top bulb, or a right-click on it, offers:
+  - **Complete task**: tick the task, stopping its clock if it runs;
+  - **Show task tracker**: go to the task's row in the [Tracker tab](tracking.md), which pulses to stand out;
+  - **Migrate estimate…**: move the estimate to another task you pick or create, added to what that task already has;
+  - **Estimate warnings…**: see [Notices while you work](#notices-while-you-work);
+  - **Show estimate line**: open your note at that line;
+  - **Delete estimate**.
 
 A thin layer shows its name and amount on one line, without the controls, and a thinner one shows nothing; **zoom** to make room, until even a 1-minute task has its name: the − and + buttons at the top right, Ctrl or ⌘ with the scroll wheel, or a pinch on a trackpad or a touch screen. **Fit the day** shows the whole hourglass again. Each note remembers its own zoom and scroll; one you never zoomed opens on the whole day. Every change can be undone.
 

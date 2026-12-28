@@ -43,9 +43,9 @@
 	import NotesLoading from 'app/kit/NotesLoading.svelte'
 	import { viewSaver } from 'app/kit/viewSaver'
 	import ZoomButtons from 'app/kit/ZoomButtons.svelte'
-	import { openTaskManager } from 'app/manage/TaskManagerModal'
 	import { openNoteAtLine } from 'app/notes/noteNavigation'
 	import TaskBar from 'app/tracking/TaskBar.svelte'
+	import { completeTask } from 'app/tracking/trackerActions'
 	import type TaskTimeTracker from 'main'
 	import Hourglass from './Hourglass.svelte'
 	import PlanSuggestions from './PlanSuggestions.svelte'
@@ -74,9 +74,12 @@
 		past: boolean
 		/** The vault index this tab waited for is built. */
 		onready: () => void
+		/** Show a task's row in the Tracker tab. */
+		onshowtask: (name: string) => void
 	}
 
-	const { plugin, log, loading, now, past, onready }: Props = $props()
+	const { plugin, log, loading, now, past, onready, onshowtask }: Props =
+		$props()
 
 	// svelte-ignore state_referenced_locally -- the plugin never changes
 	let indexReady = $state(plugin.vaultTasks.isReady)
@@ -320,21 +323,22 @@
 		const menu = new Menu()
 		menu.addItem((item) =>
 			item
-				.setTitle('Migrate to…')
+				.setTitle('Complete task')
+				.setIcon('check')
+				.onClick(() => log && void completeTask(plugin, log, name, past))
+		)
+		menu.addItem((item) =>
+			item
+				.setTitle('Show task tracker')
+				.setIcon('timer')
+				.onClick(() => onshowtask(name))
+		)
+		menu.addSeparator()
+		menu.addItem((item) =>
+			item
+				.setTitle('Migrate estimate…')
 				.setIcon('move')
 				.onClick(() => void migrate(name))
-		)
-		menu.addItem((item) =>
-			item
-				.setTitle('Show estimate line')
-				.setIcon('file-text')
-				.onClick(() => showEstimateLine(name))
-		)
-		menu.addItem((item) =>
-			item
-				.setTitle('Show in task manager')
-				.setIcon('list-todo')
-				.onClick(() => openTaskManager(plugin, name))
 		)
 		menu.addItem((item) =>
 			item
@@ -344,8 +348,15 @@
 		)
 		menu.addItem((item) =>
 			item
-				.setTitle('Remove estimate')
+				.setTitle('Show estimate line')
+				.setIcon('file-text')
+				.onClick(() => showEstimateLine(name))
+		)
+		menu.addItem((item) =>
+			item
+				.setTitle('Delete estimate')
 				.setIcon('trash-2')
+				.setWarning(true)
 				.onClick(() => write(name, null))
 		)
 		menu.showAtMouseEvent(event)

@@ -637,6 +637,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] The gap to the estimate striped on both sides of its line, and told in minutes by a tag. (2026-12-26: `estimateGap` and `describeMiss` in `core/plan/hourglass.ts`.)
 - [x] Migrate to…, in a layer's menu: its estimate moved to another task. (2026-12-28: `moveEstimate` in `core/plan/planEdits.ts`, `migrateEstimate` in `app/plan/planActions.ts`; E2E in `plan.e2e.ts`.)
 - [x] The zoom and scroll of each note remembered, as on the Timeline. (2026-12-28: `core/notes/noteViews.ts` and `app/kit/viewSaver.ts`, shared by both tabs; E2E in `plan.e2e.ts`.)
+- [x] Complete task and Show task tracker in a layer's menu, in two groups, without Show in task manager. (2026-12-28: `completeTask` in `app/tracking/trackerActions.ts`, `focusTask` in `TrackerTab.svelte`; E2E in `plan.e2e.ts`.)
 
 ## Phase 53: Plan warnings
 
