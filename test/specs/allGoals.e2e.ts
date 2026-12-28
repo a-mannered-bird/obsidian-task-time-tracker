@@ -18,6 +18,8 @@ import { resetVault, writeOnDevice } from './support/vault'
  */
 
 const today = dayNote(0)
+const yesterday = dayNote(-1)
+const PLUGIN_ID = 'obsidian-task-time-tracker'
 
 const confetti = () => browser.$(`[data-testid="${TEST_IDS.confetti}"]`)
 const status = () => browser.$('[role="tabpanel"] [role="status"]')
@@ -55,6 +57,23 @@ async function returnToWindow() {
 		Reflect.deleteProperty(document, 'hasFocus')
 		window.dispatchEvent(new Event('focus'))
 	})
+}
+
+/** The first look after a start waits for 5 s of quiet in the vault. */
+const FIRST_LOOK = { wait: 20_000 }
+
+/**
+ * Close the plugin, last awake at 22:30 yesterday, and start it again with
+ * these lines in yesterday's note.
+ */
+async function restartWithYesterday(lines: string[]) {
+	await obsidianPage.disablePlugin(PLUGIN_ID)
+	await obsidianPage.write(yesterday.path, `${lines.join('\n')}\n`)
+	const lastAwake = new Date(`${yesterday.date}T22:30:00`).valueOf()
+	await browser.executeObsidian(({ app }, lastAwake) => {
+		app.saveLocalStorage('task-time-tracker-last-awake', lastAwake)
+	}, lastAwake)
+	await obsidianPage.enablePlugin(PLUGIN_ID)
 }
 
 /** The notices on screen holding `text`. */
@@ -358,6 +377,37 @@ describe('all goals reached', function () {
 		await browser.pause(1500)
 		await returnToWindow()
 		assert.strictEqual(await confetti().isExisting(), false)
+	})
+
+	it("celebrates yesterday's goals completed by its running clock while closed", async function () {
+		await writeToday(['- [ ] Run'])
+		// 1h at 23:00, while the plugin was closed.
+		await restartWithYesterday([
+			'- [ ] Read',
+			'      goal: 1h',
+			'      clock: 22:00 - now',
+		])
+		await expect(noticeWith('Goal of the day reached')).toBeDisplayed(
+			FIRST_LOOK
+		)
+		await expect(noticeWith('Goal of the day reached')).toHaveText(
+			expect.stringContaining('"Read" · 1h.')
+		)
+		await returnToWindow()
+		await expect(confetti()).toExist()
+	})
+
+	it("tells yesterday's limit gone over by its running clock while closed", async function () {
+		await writeToday(['- [ ] Run'])
+		// Over 1h at 23:01, while the plugin was closed.
+		await restartWithYesterday([
+			'- [ ] Games',
+			'      goal: <1h',
+			'      clock: 22:00 - now',
+		])
+		await expect(noticeWith('Over the limit at 23:01')).toBeDisplayed(
+			FIRST_LOOK
+		)
 	})
 
 	it('treats the last goal like any other once turned off', async function () {

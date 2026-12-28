@@ -155,7 +155,7 @@ If you sync your vault, each device only tells you what happens on it: a goal it
 
 When Obsidian starts, or your device wakes up, the sounds and notices wait until your vault stops changing for a few seconds, so they don't come from notes not synced yet, such as a clock still running here that you stopped on your computer. Anything you do in the meantime ends the wait.
 
-Then a notice tells you about each time limit you went over while the device was off or asleep, with the time it happened: "Over the limit at 14:20: **Social media** · 45m for at most 30m." These notices make no sound. A device that was off can tell you about a limit another device already announced. Goals reached in the meantime only show in the Goals tab.
+Then a notice tells you about each time limit you went over while the device was off or asleep, with the time it happened: "Over the limit at 14:20: **Social media** · 45m for at most 30m." These notices make no sound. A device that was off can tell you about a limit another device already announced. Goals reached in the meantime only show in the Goals tab, unless they completed your day: see [All goals reached](#all-goals-reached).
 
 ### All goals reached
 
@@ -177,6 +177,7 @@ What to know about the celebration:
 - "At most" goals only have to be under their limit so far; the banner reminds you to stay there. On a day with nothing but limits, the celebration comes when you end the day under them. Otherwise ending the day does not celebrate again.
 - Add a goal afterwards and reach it, and it is celebrated again.
 - With the Goals tab in view, the celebration waits until you stop clicking there, and there is no notice. Anywhere else, the notice's **See it** button opens the banner.
+- If a clock still running reached your last goal while Obsidian was closed or your device asleep, the celebration comes when you are back, even past midnight. If you stopped that clock on another device, it doesn't.
 - Confetti waits until you are back in Obsidian, and is left out when your system asks for reduced motion.
 
 **Celebrate when all goals are reached**, in [Settings](settings.md#goals), turns it off.

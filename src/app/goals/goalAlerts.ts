@@ -1,11 +1,15 @@
 import type { App } from 'obsidian'
 import type { DailyLog, DailyLogChange } from 'core/notes/dailyLogs'
-import { isPastDay, isSameDay } from 'core/notes/dailyNotes'
-import { countedInAllGoals, goalAlert } from 'core/goals/allGoals'
+import { addDays, isPastDay, isSameDay } from 'core/notes/dailyNotes'
+import {
+	allGoalsState,
+	countedInAllGoals,
+	goalAlert,
+} from 'core/goals/allGoals'
 import { hasPeriodGoals, isDayOver, type GoalCard } from 'core/goals/goalCards'
 import { cardShownIcon } from 'core/goals/goalStyle'
 import { noteGoalCards } from 'core/goals/goalCrossings'
-import { missedCrossings } from 'core/goals/missedCrossings'
+import { missedCrossings, missedPerfectDay } from 'core/goals/missedCrossings'
 import { changeSound, type SoundChain } from 'core/goals/goalSounds'
 import { SyncWait } from 'core/goals/syncWait'
 import {
@@ -53,7 +57,7 @@ export type PlanAlerts = {
 type CheckOptions = {
 	/** A change from outside: the alerts' baseline moves, nothing alerts. */
 	quiet?: boolean
-	/** Tell the time limits gone over since then. */
+	/** Tell the time limits gone over, and the day completed, since then. */
 	missedSince?: Date | null
 }
 
@@ -64,6 +68,8 @@ type CheckOptions = {
  * watched: a bulk edit of past notes must not ring for each of them.
  * Only the time passing and changes made on this device alert, after a
  * wait for sync once Obsidian starts or the device wakes (`SyncWait`).
+ * What a running clock did meanwhile is told then: a time limit gone over,
+ * a day completed.
  */
 export function registerGoalAlerts(
 	plugin: TaskTimeTracker,
@@ -118,12 +124,17 @@ export function registerGoalAlerts(
 	) {
 		const { path } = log.file
 		// Judged from this note alone, a period goal would cross once the
-		// other notes are read: it waits for them, then starts quietly.
+		// other notes are read: it waits for them, then starts quietly, apart
+		// from what was missed while the device was off.
 		if (hasPeriodGoals(log) && !plugin.vaultTasks.isReady) {
 			plugin.sounds.play(planSound)
 			void plugin.vaultTasks
 				.ensureBuilt()
-				.then(() => checkGoals(log, new Date(), null, { quiet: true }, []))
+				.then(() =>
+					missedSince
+						? checkGoals(log, new Date(), before, { missedSince }, [])
+						: checkGoals(log, new Date(), null, { quiet: true }, [])
+				)
 			return
 		}
 		const periods = periodNotes(plugin)
@@ -153,6 +164,15 @@ export function registerGoalAlerts(
 		hideWarningNotices(
 			cards.filter((card) => !card.running).map((card) => card.id)
 		)
+		/** As the note was found: a change ending the wait may stop the clock. */
+		const completedWhileAway = (counted: GoalCard[], since: Date) =>
+			allGoalsState(counted) !== 'open' &&
+			missedPerfectDay(
+				beforeCards ? countedInAllGoals(beforeCards, allGoalsLeftOut) : counted,
+				(before ?? log).tasks,
+				since,
+				now
+			)
 		const { metricSettings, tagMappings } = plugin.settings
 		const iconOf = (card: GoalCard) =>
 			cardShownIcon(card, metricSettings, tagMappings, iconAvailable)
@@ -165,7 +185,7 @@ export function registerGoalAlerts(
 				missedCrossings(cards, log.tasks, missedSince, now),
 				iconOf
 			)
-		const alert = goalAlert(crossings, cards, {
+		const crossed = goalAlert(crossings, cards, {
 			dayEnded: log.dayEnd !== null,
 			released,
 			leftOut: allGoalsLeftOut,
@@ -173,6 +193,14 @@ export function registerGoalAlerts(
 			sounds: typeSounds,
 			goalSounds: plugin.settings.goalSounds,
 		})
+		const alert = {
+			...crossed,
+			celebrates:
+				crossed.celebrates ||
+				(missedSince !== null &&
+					plugin.settings.celebrateAllGoals &&
+					completedWhileAway(day.cards, missedSince)),
+		}
 		if (alert.celebrates) celebration.celebrate(day)
 		else celebration.follow(day)
 		plugin.sounds.play(
@@ -246,8 +274,10 @@ export function registerGoalAlerts(
 	/**
 	 * The first look once the wait is over: what the alerts saw before it is
 	 * forgotten, so goals already crossed are no news, apart from the time
-	 * limits gone over since the device was last awake. `change`, made on this
-	 * device, ended the wait: it alerts as any change would.
+	 * limits gone over and the day completed since the device was last awake.
+	 * After a start no note is watched yet: yesterday's is looked at too, as
+	 * its day may go on past midnight. `change`, made on this device, ended
+	 * the wait: it alerts as any change would.
 	 */
 	async function firstLook(change?: DailyLogChange) {
 		const now = new Date()
@@ -256,6 +286,8 @@ export function registerGoalAlerts(
 		const paths = watch.paths
 		for (const path of paths) forget(path)
 		keepAwake()
+		const yesterday = await dailyLogs.loadByDate(addDays(now, -1))
+		if (yesterday) paths.push(yesterday.file.path)
 		for (const log of await notesToWatch(now, paths)) {
 			if (log.file.path !== change?.path) check(log, now, null, { missedSince })
 		}

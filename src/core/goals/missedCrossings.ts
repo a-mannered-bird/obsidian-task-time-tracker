@@ -4,7 +4,9 @@ import {
 	mergeIntervals,
 	tasksToIntervals,
 } from 'core/model/intervals'
+import { isLimit } from 'core/model/goals'
 import { addMinutes, toEpochMinute } from 'core/model/time'
+import { allGoalsState } from './allGoals'
 import type { GoalCard } from './goalCards'
 import type { GoalCrossing } from './goalCrossings'
 
@@ -30,6 +32,43 @@ export function missedCrossings(
 		const at = crossedAt(goalIntervals(card, tasks, now), minutes)
 		return at && at > since && at <= now ? [{ card, sound: 'over', at }] : []
 	})
+}
+
+/**
+ * Whether a clock still running completed the day between `since` and `now`:
+ * the last time target reached was, by that clock. One stopped since may
+ * have been stopped on another device, which celebrated the day already.
+ * `cards` are those taking part in "All goals reached".
+ */
+export function missedPerfectDay(
+	cards: GoalCard[],
+	tasks: Task[],
+	since: Date,
+	now: Date
+): boolean {
+	if (allGoalsState(cards) === 'open') return false
+	const stopped = tasks.map((task) => ({
+		...task,
+		clocks: task.clocks.filter((clock) => clock.end !== null),
+	}))
+	const reached = cards.flatMap((card) => {
+		if (card.goal.kind !== 'time' || isLimit(card.goal)) return []
+		if (card.target === null) return []
+		const at = crossedAt(goalIntervals(card, tasks, now), card.target)
+		if (!at) return []
+		const stillRuns =
+			crossedAt(goalIntervals(card, stopped, now), card.target) === null
+		return [{ at, stillRuns }]
+	})
+	if (reached.length === 0) return false
+	const completedAt = Math.max(...reached.map(({ at }) => at.valueOf()))
+	return (
+		completedAt > since.valueOf() &&
+		completedAt <= now.valueOf() &&
+		reached.some(
+			({ at, stillRuns }) => stillRuns && at.valueOf() === completedAt
+		)
+	)
 }
 
 /** The clocks counting toward a time goal, in time order. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NO_OTHER_NOTES } from 'test/periods'
 import { describeCrossing, noteGoalCards } from './goalCrossings'
-import { crossedAt, missedCrossings } from './missedCrossings'
+import { crossedAt, missedCrossings, missedPerfectDay } from './missedCrossings'
 import { plainNoticeText } from 'core/model/noticeText'
 import { parseTasks } from 'core/model/parser'
 import { readTagGoals } from 'core/model/tagGoals'
@@ -96,6 +96,98 @@ describe('missedCrossings', () => {
 			'      goal: distance 10/10 km',
 		]
 		expect(missed(lines, at(8), at(12))).toEqual([])
+	})
+})
+
+describe('missedPerfectDay', () => {
+	const nextDay = (hours: number, minutes = 0) =>
+		new Date(2026, 7, 17, hours, minutes, 0)
+
+	function completed(
+		lines: string[],
+		since: Date,
+		now: Date,
+		tagGoals: string[] = []
+	): boolean {
+		const tasks = parseTasks(lines, NOTE_DAY)
+		const cards = noteGoalCards(
+			{ date, dayEnd: null, tasks, tagGoals: readTagGoals(tagGoals) },
+			now,
+			NO_OTHER_NOTES
+		)
+		return missedPerfectDay(cards, tasks, since, now)
+	}
+
+	const running = [
+		'- [ ] Run',
+		'      goal: distance 10/10 km',
+		'- [ ] Read',
+		'      goal: 1h',
+		'      clock: 22:00 - now',
+	]
+
+	it('tells a day completed by a clock still running past midnight', () => {
+		expect(completed(running, at(22, 30), nextDay(0, 20))).toBe(true)
+	})
+
+	it('tells a day completed after midnight', () => {
+		const lines = ['- [ ] Read', '      goal: 3h', '      clock: 22:00 - now']
+		expect(completed(lines, at(22, 30), nextDay(1, 20))).toBe(true)
+	})
+
+	it('tells nothing of a day completed before the device was last awake', () => {
+		expect(completed(running, at(23), nextDay(0, 20))).toBe(false)
+	})
+
+	it('tells nothing while a goal is open', () => {
+		expect(completed(running, at(22, 30), at(22, 50))).toBe(false)
+		expect(
+			completed(
+				[...running, '- [ ] Swim', '      goal: laps 3/20'],
+				at(22, 30),
+				nextDay(0, 20)
+			)
+		).toBe(false)
+	})
+
+	it('tells nothing of a day completed by a clock stopped since', () => {
+		const stopped = [
+			'- [ ] Read',
+			'      goal: 1h',
+			'      clock: 22:00 - 23:10',
+		]
+		expect(completed(stopped, at(22, 30), nextDay(0, 20))).toBe(false)
+		const startedAgain = [...stopped, '      clock: 23:30 - now']
+		expect(completed(startedAgain, at(22, 30), nextDay(0, 20))).toBe(false)
+	})
+
+	it('goes by the last target reached', () => {
+		// Read reaches 1h at 23:00 with its clock running, Write at 23:20 with
+		// one stopped since: another device may have celebrated at 23:20.
+		const lines = [
+			...running,
+			'- [ ] Write',
+			'      goal: 1h',
+			'      clock: 22:20 - 23:25',
+		]
+		expect(completed(lines, at(22, 30), nextDay(0, 20))).toBe(false)
+	})
+
+	it('tells a day completed by a tag goal, unless a limit broke', () => {
+		const lines = ['- [ ] Read #study', '      clock: 22:00 - now']
+		const now = nextDay(0, 20)
+		expect(completed(lines, at(22, 30), now, ['#study 1h'])).toBe(true)
+		const limited = [...lines, '- [ ] Games', '      goal: <2h']
+		expect(
+			completed([...limited, '      clock: 18:00 - 19:00'], at(22, 30), now, [
+				'#study 1h',
+			])
+		).toBe(true)
+		expect(
+			completed([...limited, '      clock: 18:00 - 21:00'], at(22, 30), now, [
+				'#study 1h',
+			])
+		).toBe(false)
 	})
 })
 
