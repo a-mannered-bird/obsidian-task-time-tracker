@@ -13,6 +13,18 @@ export function describeEstimateSet(
 		: `${NOTICE_ICON.edit} Estimated ${noticeTask(name)} at ${formatHoursMinutes(minutes)}.`
 }
 
+/** `total` is the target's estimate afterwards, told when it had one already. */
+export function describeEstimateMoved(
+	source: string,
+	target: string,
+	{ minutes, total }: { minutes: number; total: number }
+): string {
+	const moved = `${NOTICE_ICON.move} Moved the ${formatHoursMinutes(minutes)} estimate of ${noticeTask(source)} to ${noticeTask(target)}`
+	return total === minutes
+		? `${moved}.`
+		: `${moved}, now ${formatHoursMinutes(total)}.`
+}
+
 /** After adding suggestions to the plan, one or several. */
 export function describeSuggestionsAdded(
 	added: readonly { name: string; minutes: number }[]
