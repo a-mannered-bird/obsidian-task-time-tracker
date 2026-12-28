@@ -30,6 +30,7 @@
 	import { buildGoalsTable } from 'core/stats/goalsTable'
 	import { cardColor, metricRuleOf } from 'core/goals/goalStyle'
 	import { icon } from 'app/kit/icon'
+	import NotesLoading from 'app/kit/NotesLoading.svelte'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import KeyValueTable from './KeyValueTable.svelte'
 	import StackedBarChart, {
@@ -222,7 +223,7 @@
 {/snippet}
 
 {#if loading}
-	<p>Loading…</p>
+	<NotesLoading {plugin} withTips={false} />
 {:else if !loaded || !stats}
 	<p>No note found for range "{options.range}".</p>
 {:else}

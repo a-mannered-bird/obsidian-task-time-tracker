@@ -37,13 +37,13 @@
 	import { icon, iconAvailable } from 'app/kit/icon'
 	import { showNotice } from 'app/kit/notice'
 	import { listenToPinch } from 'app/kit/pinch'
+	import NotesLoading from 'app/kit/NotesLoading.svelte'
 	import ZoomButtons from 'app/kit/ZoomButtons.svelte'
 	import { openTaskManager } from 'app/manage/TaskManagerModal'
 	import { openNoteAtLine } from 'app/notes/noteNavigation'
 	import TaskBar from 'app/tracking/TaskBar.svelte'
 	import type TaskTimeTracker from 'main'
 	import Hourglass from './Hourglass.svelte'
-	import PlanLoading from './PlanLoading.svelte'
 	import PlanSuggestions from './PlanSuggestions.svelte'
 	import PlanWarnings from './PlanWarnings.svelte'
 	import {
@@ -541,10 +541,14 @@
 			/>
 		</div>
 	{/if}
-	{#if !log}
+	{#if !log && !loading}
 		<p class="plan-empty">No note for this day.</p>
-	{:else if !plan || !layout || !fit}
-		<PlanLoading {plugin} {...scanned} bind:shown={loaderShown} />
+	{:else if !log || !plan || !layout || !fit}
+		<NotesLoading
+			{plugin}
+			progress={indexReady ? null : scanned}
+			bind:shown={loaderShown}
+		/>
 	{:else}
 		<header class="plan-header">
 			<div class="plan-bounds">

@@ -100,7 +100,6 @@
 		past: boolean
 		/** What the task manager flags, by task. */
 		issues: IssuesByName
-		loading: boolean
 		/** The view's clock, ticking each minute. */
 		now: Date
 		/** Edit a goal (by id) in the Goals tab, from its bar. */
@@ -114,7 +113,6 @@
 		otherDay,
 		past,
 		issues,
-		loading,
 		now,
 		oneditgoal,
 	}: Props = $props()
@@ -830,353 +828,347 @@
 	/>
 {/snippet}
 
-{#if loading}
-	<p class="muted">Loading…</p>
-{:else}
-	{#if overnight}
-		{@const earlier = overnight.log}
-		<section class="overnight" aria-labelledby="overnight-title">
-			<h2 id="overnight-title" class="overnight-title">
-				Still running from {describeDay(earlier.date, now)}
-			</h2>
-			<ul class="overnight-clocks">
-				{#each overnight.clocks as clock (`${clock.taskName} ${clock.start.valueOf()}`)}
-					<li class="overnight-clock">
-						<span class="overnight-what">
-							<span class="overnight-name">{clock.taskName}</span>
-							<span class="muted">since {formatTimeOfDay(clock.start)}</span>
-						</span>
-						<span class="overnight-actions">
-							{#if clock.dayEnd}
-								{@const dayEnd = clock.dayEnd}
-								<button
-									class="mod-cta"
-									onclick={() =>
-										void stopOvernightClock(plugin, earlier, clock, dayEnd)}
-								>
-									Stop at {formatTimeOfDay(dayEnd)}
-								</button>
-							{/if}
-							<button
-								onclick={() => void promptOvernightStop(plugin, earlier, clock)}
-							>
-								Stop at…
-							</button>
-						</span>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
-
-	<div class="doing">
-		<TaskBar
-			{plugin}
-			{tasks}
-			bind:mode={barMode}
-			onchoose={rememberBarChoice}
-			planOnly={past}
-			onplan={past && log
-				? (choice) => void setClock(plugin, log, choice)
-				: undefined}
-			placeholders={otherDay
-				? {
-						start: `Add a task to ${otherDay}`,
-						switch: `Add a task to ${otherDay}`,
-						alongside: `Add a task running alongside to ${otherDay}`,
-						fromLastEnd: `Add a task to ${otherDay}`,
-						// A day that is over is not planned: a task added there
-						// comes with its clock.
-						plan: past
-							? `Add a task to ${otherDay}`
-							: `Plan a task for ${otherDay}`,
-					}
-				: {
-						start: 'Start a task…',
-						switch: 'Switch to…',
-						alongside: 'Start alongside…',
-						fromLastEnd: 'Start from last task end…',
-						plan: 'Plan a task…',
-					}}
-			noteHeading={noteDayHeading(log?.date ?? now, now)}
-		/>
-		<div class="buttons">
-			{#if !past}
-				<button
-					class="interruption-button"
-					class:is-active={interruptionActive}
-					disabled={unavailable.interruption !== null}
-					use:instantTooltip={interruptionHint}
-					onclick={() =>
-						void (interruptionActive
-							? endInterruption(plugin)
-							: startInterruption(plugin))}
-				>
-					<span class="button-content">
-						<span class="button-icon" use:icon={'pause'}></span>
-						{interruptionActive ? 'End interruption' : 'I got interrupted'}
+{#if overnight}
+	{@const earlier = overnight.log}
+	<section class="overnight" aria-labelledby="overnight-title">
+		<h2 id="overnight-title" class="overnight-title">
+			Still running from {describeDay(earlier.date, now)}
+		</h2>
+		<ul class="overnight-clocks">
+			{#each overnight.clocks as clock (`${clock.taskName} ${clock.start.valueOf()}`)}
+				<li class="overnight-clock">
+					<span class="overnight-what">
+						<span class="overnight-name">{clock.taskName}</span>
+						<span class="muted">since {formatTimeOfDay(clock.start)}</span>
 					</span>
-				</button>
-			{/if}
+					<span class="overnight-actions">
+						{#if clock.dayEnd}
+							{@const dayEnd = clock.dayEnd}
+							<button
+								class="mod-cta"
+								onclick={() =>
+									void stopOvernightClock(plugin, earlier, clock, dayEnd)}
+							>
+								Stop at {formatTimeOfDay(dayEnd)}
+							</button>
+						{/if}
+						<button
+							onclick={() => void promptOvernightStop(plugin, earlier, clock)}
+						>
+							Stop at…
+						</button>
+					</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+<div class="doing">
+	<TaskBar
+		{plugin}
+		{tasks}
+		bind:mode={barMode}
+		onchoose={rememberBarChoice}
+		planOnly={past}
+		onplan={past && log
+			? (choice) => void setClock(plugin, log, choice)
+			: undefined}
+		placeholders={otherDay
+			? {
+					start: `Add a task to ${otherDay}`,
+					switch: `Add a task to ${otherDay}`,
+					alongside: `Add a task running alongside to ${otherDay}`,
+					fromLastEnd: `Add a task to ${otherDay}`,
+					// A day that is over is not planned: a task added there
+					// comes with its clock.
+					plan: past
+						? `Add a task to ${otherDay}`
+						: `Plan a task for ${otherDay}`,
+				}
+			: {
+					start: 'Start a task…',
+					switch: 'Switch to…',
+					alongside: 'Start alongside…',
+					fromLastEnd: 'Start from last task end…',
+					plan: 'Plan a task…',
+				}}
+		noteHeading={noteDayHeading(log?.date ?? now, now)}
+	/>
+	<div class="buttons">
+		{#if !past}
 			<button
-				disabled={unavailable.endDay !== null}
-				use:instantTooltip={endDayHint}
-				onclick={() => void endDay(plugin, { fromTab: true })}
+				class="interruption-button"
+				class:is-active={interruptionActive}
+				disabled={unavailable.interruption !== null}
+				use:instantTooltip={interruptionHint}
+				onclick={() =>
+					void (interruptionActive
+						? endInterruption(plugin)
+						: startInterruption(plugin))}
 			>
 				<span class="button-content">
-					<span class="button-icon" use:icon={'sunset'}></span>
-					End day
+					<span class="button-icon" use:icon={'pause'}></span>
+					{interruptionActive ? 'End interruption' : 'I got interrupted'}
 				</span>
 			</button>
-		</div>
+		{/if}
+		<button
+			disabled={unavailable.endDay !== null}
+			use:instantTooltip={endDayHint}
+			onclick={() => void endDay(plugin, { fromTab: true })}
+		>
+			<span class="button-content">
+				<span class="button-icon" use:icon={'sunset'}></span>
+				End day
+			</span>
+		</button>
 	</div>
+</div>
 
-	{#if duplicate}
-		{@const task = duplicate}
-		<div class="duplicate" role="alert">
-			<p>
-				<strong>{task.name}</strong> is listed twice in this note. Merge the two lines
-				or rename one to track it again.
-			</p>
-			<button class="mod-cta" onclick={() => reveal(task)}>Go to task</button>
-		</div>
-	{:else if layout.running.length > 0}
-		{@const several = layout.running.length > 1}
-		<section
-			class="section"
-			aria-labelledby="now-title"
-			transition:motion.section|global
-		>
-			<h2 id="now-title" class="section-title">
-				Now
-				{#if several}
-					<span class="muted">· {layout.running.length} running</span>
-					<button
-						class="link-button"
-						onclick={() =>
-							stop(
-								layout.running.map((task) => task.name),
-								false
-							)}
-					>
-						Stop all
-					</button>
-				{/if}
-			</h2>
-			<ul class="rows">
-				{#each layout.running as task (task.name)}
-					<li
-						class="row running"
-						class:has-tag-editor={editingTags === task.name}
-						class:interruption={task.name === INTERRUPTION_TASK}
-						in:motion.receive|global={{ key: task.name }}
-						out:motion.send|global={{ key: task.name }}
-						animate:motion.slide
-					>
-						{#if task.name === INTERRUPTION_TASK}
-							<span class="row-icon" use:icon={'pause'}></span>
-							<span
-								class="task-name interruption-name"
-								use:instantTooltip={() => [
-									paused.length > 0
-										? `Paused: ${paused.map((task) => task.name).join(', ')}. They resume when you end the interruption.`
-										: null,
-								]}
-							>
-								Interruption
-							</span>
-							{@render issueButton(task)}
-							{@render elapsedTime(task)}
-							<span class="row-actions">
-								<button
-									class="row-button"
-									aria-label="End interruption"
-									use:instantTooltip={() => [
-										controlHint(plugin, 'interruption'),
-									]}
-									use:icon={'square'}
-									onclick={() => void endInterruption(plugin)}
-								></button>
-								<button
-									class="row-button"
-									aria-label="End interruption at…"
-									use:instantTooltip
-									use:icon={STOP_AT_ICON}
-									onclick={() => void setInterruptionStop(plugin)}
-								></button>
-								{@render moreButton(task)}
-							</span>
-						{:else}
-							{@render checkbox(task, 'running')}
-							{@render tags(task)}
-							{@render taskName(task)}
-							{@render issueButton(task)}
-							{@render noteButton(task)}
-							{@render elapsedTime(task)}
-							<span class="row-actions">
-								<button
-									class="row-button"
-									aria-label={`Stop ${task.name}`}
-									use:instantTooltip={() => [controlHint(plugin, 'stop')]}
-									use:icon={'square'}
-									onclick={() => stop([task.name], false)}
-								></button>
-								<button
-									class="row-button"
-									aria-label={`Stop ${task.name} at…`}
-									use:instantTooltip={() => [controlHint(plugin, 'stopAt')]}
-									use:icon={STOP_AT_ICON}
-									onclick={() => stopAt(task)}
-								></button>
-								{@render moreButton(task)}
-							</span>
-							{@render tagEditor(task)}
-							{@render bars(task)}
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
-
-	{#if !duplicate && layout.ongoing.length > 0}
-		<section
-			class="section"
-			aria-labelledby="ongoing-title"
-			transition:motion.section|global
-		>
-			<h2 id="ongoing-title" class="section-title">Still running</h2>
-			<ul class="rows">
-				{#each layout.ongoing as task (task.name)}
-					{@const since = runningClockStart(task)}
-					<li
-						class="row"
-						class:has-tag-editor={editingTags === task.name}
-						in:motion.receive|global={{ key: task.name }}
-						out:motion.send|global={{ key: task.name }}
-						animate:motion.slide
-					>
-						{#if task.name !== INTERRUPTION_TASK}
-							{@render checkbox(task, 'ongoing')}
-						{/if}
+{#if duplicate}
+	{@const task = duplicate}
+	<div class="duplicate" role="alert">
+		<p>
+			<strong>{task.name}</strong> is listed twice in this note. Merge the two lines
+			or rename one to track it again.
+		</p>
+		<button class="mod-cta" onclick={() => reveal(task)}>Go to task</button>
+	</div>
+{:else if layout.running.length > 0}
+	{@const several = layout.running.length > 1}
+	<section
+		class="section"
+		aria-labelledby="now-title"
+		transition:motion.section|global
+	>
+		<h2 id="now-title" class="section-title">
+			Now
+			{#if several}
+				<span class="muted">· {layout.running.length} running</span>
+				<button
+					class="link-button"
+					onclick={() =>
+						stop(
+							layout.running.map((task) => task.name),
+							false
+						)}
+				>
+					Stop all
+				</button>
+			{/if}
+		</h2>
+		<ul class="rows">
+			{#each layout.running as task (task.name)}
+				<li
+					class="row running"
+					class:has-tag-editor={editingTags === task.name}
+					class:interruption={task.name === INTERRUPTION_TASK}
+					in:motion.receive|global={{ key: task.name }}
+					out:motion.send|global={{ key: task.name }}
+					animate:motion.slide
+				>
+					{#if task.name === INTERRUPTION_TASK}
+						<span class="row-icon" use:icon={'pause'}></span>
+						<span
+							class="task-name interruption-name"
+							use:instantTooltip={() => [
+								paused.length > 0
+									? `Paused: ${paused.map((task) => task.name).join(', ')}. They resume when you end the interruption.`
+									: null,
+							]}
+						>
+							Interruption
+						</span>
+						{@render issueButton(task)}
+						{@render elapsedTime(task)}
+						<span class="row-actions">
+							<button
+								class="row-button"
+								aria-label="End interruption"
+								use:instantTooltip={() => [controlHint(plugin, 'interruption')]}
+								use:icon={'square'}
+								onclick={() => void endInterruption(plugin)}
+							></button>
+							<button
+								class="row-button"
+								aria-label="End interruption at…"
+								use:instantTooltip
+								use:icon={STOP_AT_ICON}
+								onclick={() => void setInterruptionStop(plugin)}
+							></button>
+							{@render moreButton(task)}
+						</span>
+					{:else}
+						{@render checkbox(task, 'running')}
 						{@render tags(task)}
 						{@render taskName(task)}
 						{@render issueButton(task)}
 						{@render noteButton(task)}
-						{#if since}
-							<span class="muted total">since {formatTimeOfDay(since)}</span>
-						{/if}
+						{@render elapsedTime(task)}
 						<span class="row-actions">
 							<button
 								class="row-button"
 								aria-label={`Stop ${task.name}`}
-								use:instantTooltip={() => ['Stop it at a time of day']}
+								use:instantTooltip={() => [controlHint(plugin, 'stop')]}
 								use:icon={'square'}
+								onclick={() => stop([task.name], false)}
+							></button>
+							<button
+								class="row-button"
+								aria-label={`Stop ${task.name} at…`}
+								use:instantTooltip={() => [controlHint(plugin, 'stopAt')]}
+								use:icon={STOP_AT_ICON}
 								onclick={() => stopAt(task)}
 							></button>
 							{@render moreButton(task)}
 						</span>
 						{@render tagEditor(task)}
+						{@render bars(task)}
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+{#if !duplicate && layout.ongoing.length > 0}
+	<section
+		class="section"
+		aria-labelledby="ongoing-title"
+		transition:motion.section|global
+	>
+		<h2 id="ongoing-title" class="section-title">Still running</h2>
+		<ul class="rows">
+			{#each layout.ongoing as task (task.name)}
+				{@const since = runningClockStart(task)}
+				<li
+					class="row"
+					class:has-tag-editor={editingTags === task.name}
+					in:motion.receive|global={{ key: task.name }}
+					out:motion.send|global={{ key: task.name }}
+					animate:motion.slide
+				>
+					{#if task.name !== INTERRUPTION_TASK}
+						{@render checkbox(task, 'ongoing')}
+					{/if}
+					{@render tags(task)}
+					{@render taskName(task)}
+					{@render issueButton(task)}
+					{@render noteButton(task)}
+					{#if since}
+						<span class="muted total">since {formatTimeOfDay(since)}</span>
+					{/if}
+					<span class="row-actions">
+						<button
+							class="row-button"
+							aria-label={`Stop ${task.name}`}
+							use:instantTooltip={() => ['Stop it at a time of day']}
+							use:icon={'square'}
+							onclick={() => stopAt(task)}
+						></button>
+						{@render moreButton(task)}
+					</span>
+					{@render tagEditor(task)}
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+{#if duplicate}
+	<!-- The rows are keyed by name: listing a duplicate would crash. -->
+{:else if layout.open.length > 0 || layout.done.length > 0}
+	{#if layout.open.length > 0}
+		<section
+			class="section"
+			aria-labelledby="plan-title"
+			transition:motion.section|global
+		>
+			<h2 id="plan-title" class="section-title">
+				{otherDay ? `Plan for ${otherDay}` : "Today's plan"}
+			</h2>
+			<ul class="rows">
+				{#each layout.open as task (task.name)}
+					{@const minutes = taskMinutes(task, now)}
+					<li
+						class="row"
+						class:has-tag-editor={editingTags === task.name}
+						class:is-dragged={rowDrag?.name === task.name}
+						class:drop-before={dropSide(task) === 'before'}
+						class:drop-after={dropSide(task) === 'after'}
+						in:motion.receive|global={{ key: task.name }}
+						out:motion.send|global={{ key: task.name }}
+						animate:motion.slide
+					>
+						{@render checkbox(task)}
+						{@render tags(task)}
+						{@render taskName(task, layout.open)}
+						{@render issueButton(task)}
+						{@render noteButton(task)}
+						{#if paused.includes(task)}
+							<span class="paused-label">paused</span>
+						{/if}
+						{#if minutes > 0}
+							<span class="muted total">{formatHoursMinutes(minutes)}</span>
+						{/if}
+						{@render idleActions(task)}
+						{@render tagEditor(task)}
+						{@render bars(task)}
 					</li>
 				{/each}
 			</ul>
 		</section>
 	{/if}
-
-	{#if duplicate}
-		<!-- The rows are keyed by name: listing a duplicate would crash. -->
-	{:else if layout.open.length > 0 || layout.done.length > 0}
-		{#if layout.open.length > 0}
-			<section
-				class="section"
-				aria-labelledby="plan-title"
-				transition:motion.section|global
-			>
-				<h2 id="plan-title" class="section-title">
-					{otherDay ? `Plan for ${otherDay}` : "Today's plan"}
-				</h2>
-				<ul class="rows">
-					{#each layout.open as task (task.name)}
-						{@const minutes = taskMinutes(task, now)}
-						<li
-							class="row"
-							class:has-tag-editor={editingTags === task.name}
-							class:is-dragged={rowDrag?.name === task.name}
-							class:drop-before={dropSide(task) === 'before'}
-							class:drop-after={dropSide(task) === 'after'}
-							in:motion.receive|global={{ key: task.name }}
-							out:motion.send|global={{ key: task.name }}
-							animate:motion.slide
-						>
-							{@render checkbox(task)}
-							{@render tags(task)}
-							{@render taskName(task, layout.open)}
-							{@render issueButton(task)}
-							{@render noteButton(task)}
-							{#if paused.includes(task)}
-								<span class="paused-label">paused</span>
-							{/if}
-							{#if minutes > 0}
-								<span class="muted total">{formatHoursMinutes(minutes)}</span>
-							{/if}
-							{@render idleActions(task)}
-							{@render tagEditor(task)}
-							{@render bars(task)}
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-		{#if layout.done.length > 0}
-			<section
-				class="section"
-				aria-labelledby="done-title"
-				transition:motion.section|global
-			>
-				<h2 id="done-title" class="section-title">Done</h2>
-				<ul class="rows">
-					{#each layout.done as task (task.name)}
-						{@const minutes = taskMinutes(task, now)}
-						<li
-							class="row is-done"
-							class:has-tag-editor={editingTags === task.name}
-							class:is-dragged={rowDrag?.name === task.name}
-							class:drop-before={dropSide(task) === 'before'}
-							class:drop-after={dropSide(task) === 'after'}
-							in:motion.receive|global={{ key: task.name }}
-							out:motion.send|global={{ key: task.name }}
-							animate:motion.slide
-						>
-							{@render checkbox(task)}
-							{@render tags(task)}
-							{@render taskName(task, layout.done)}
-							{@render issueButton(task)}
-							{@render noteButton(task)}
-							{#if minutes > 0}
-								<span class="muted total">{formatHoursMinutes(minutes)}</span>
-							{/if}
-							{@render idleActions(task)}
-							{@render tagEditor(task)}
-							{@render bars(task)}
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-	{:else if layout.running.length === 0 && layout.ongoing.length === 0}
-		<div class="empty">
-			<p class="empty-title">Nothing tracked yet</p>
-			<p>
-				{past
-					? 'Add the tasks of that day, then set their clocks.'
-					: "Type what you're working on and press Start."}
-			</p>
-			<p>
-				Tasks are saved as <code>- [ ]</code> lines in the note, so you can also write
-				your plan there.
-			</p>
-		</div>
+	{#if layout.done.length > 0}
+		<section
+			class="section"
+			aria-labelledby="done-title"
+			transition:motion.section|global
+		>
+			<h2 id="done-title" class="section-title">Done</h2>
+			<ul class="rows">
+				{#each layout.done as task (task.name)}
+					{@const minutes = taskMinutes(task, now)}
+					<li
+						class="row is-done"
+						class:has-tag-editor={editingTags === task.name}
+						class:is-dragged={rowDrag?.name === task.name}
+						class:drop-before={dropSide(task) === 'before'}
+						class:drop-after={dropSide(task) === 'after'}
+						in:motion.receive|global={{ key: task.name }}
+						out:motion.send|global={{ key: task.name }}
+						animate:motion.slide
+					>
+						{@render checkbox(task)}
+						{@render tags(task)}
+						{@render taskName(task, layout.done)}
+						{@render issueButton(task)}
+						{@render noteButton(task)}
+						{#if minutes > 0}
+							<span class="muted total">{formatHoursMinutes(minutes)}</span>
+						{/if}
+						{@render idleActions(task)}
+						{@render tagEditor(task)}
+						{@render bars(task)}
+					</li>
+				{/each}
+			</ul>
+		</section>
 	{/if}
+{:else if layout.running.length === 0 && layout.ongoing.length === 0}
+	<div class="empty">
+		<p class="empty-title">Nothing tracked yet</p>
+		<p>
+			{past
+				? 'Add the tasks of that day, then set their clocks.'
+				: "Type what you're working on and press Start."}
+		</p>
+		<p>
+			Tasks are saved as <code>- [ ]</code> lines in the note, so you can also write
+			your plan there.
+		</p>
+	</div>
 {/if}
 
 <style>

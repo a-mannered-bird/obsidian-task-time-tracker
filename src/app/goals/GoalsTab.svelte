@@ -138,7 +138,6 @@
 		log: DailyLog | null
 		/** What the goal manager flags, by metric. */
 		issues: IssuesByName
-		loading: boolean
 		/** The view's clock, ticking each minute. */
 		now: Date
 		/** A goal (by id) to edit as the tab opens, from a tracker bar. */
@@ -150,7 +149,6 @@
 		plugin,
 		log,
 		issues,
-		loading,
 		now,
 		focusGoal = null,
 		onfocused,
@@ -200,7 +198,7 @@
 
 	$effect(() => {
 		const wanted = focusGoal ?? added
-		if (!wanted || loading) return
+		if (!wanted) return
 		if (![...cards, ...tagCards].some((card) => card.id === wanted)) return
 		if (![...shown.cards, ...shown.tagCards].some((c) => c.id === wanted)) {
 			query = ''
@@ -760,12 +758,7 @@
 	const isToday = $derived(log ? isSameDay(log.date, now) : true)
 </script>
 
-<div
-	class="goals-tab"
-	aria-busy={loading}
-	bind:this={tabElement}
-	use:trackTouched
->
+<div class="goals-tab" bind:this={tabElement} use:trackTouched>
 	<!-- Always there, for screen readers to be told when the banner comes. -->
 	<div
 		class="all-goals"

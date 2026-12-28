@@ -102,7 +102,6 @@
 		log: DailyLog | null
 		/** What the task manager flags, by task. */
 		issues: IssuesByName
-		loading: boolean
 		/** The view's clock, ticking each minute. */
 		now: Date
 		/** A block to scroll and zoom to, and to mark. */
@@ -110,8 +109,7 @@
 		onrevealed: () => void
 	}
 
-	const { plugin, log, issues, loading, now, reveal, onrevealed }: Props =
-		$props()
+	const { plugin, log, issues, now, reveal, onrevealed }: Props = $props()
 
 	const HOUR = 60 * 60 * 1000
 	/** Movement before a press becomes a drag, so a click stays a click. */
@@ -1224,9 +1222,7 @@
 	{/if}
 {/snippet}
 
-{#if loading}
-	<p class="muted">Loading…</p>
-{:else if !log || !axis}
+{#if !log || !axis}
 	<p class="muted">No note to show.</p>
 {:else}
 	<div

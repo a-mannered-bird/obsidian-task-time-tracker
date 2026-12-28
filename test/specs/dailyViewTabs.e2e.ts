@@ -2,6 +2,7 @@ import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { openDailyView } from './support/dailyView'
+import { holdNotes, releaseNotes } from './support/heldNotes'
 import { resetVault } from './support/vault'
 
 /** Each tab of the daily view has a command showing it, and teaches its shortcut. */
@@ -50,6 +51,25 @@ describe('daily view tabs', function () {
 			'obsidian-task-time-tracker:open-tracker-tab'
 		)
 		await expect(selectedTab()).toHaveText('Tracker')
+	})
+
+	it('shows the hourglass and tips while it reads the note', async function () {
+		await openDailyView('Tracker')
+		const panel = browser.$('[role="tabpanel"]')
+		await holdNotes()
+		try {
+			await browser.executeObsidian(({ plugins }) =>
+				plugins.obsidianTaskTimeTracker.refreshViews()
+			)
+			const progress = panel.$('[role="progressbar"]')
+			await expect(progress).toBeDisplayed()
+			await expect(progress).toHaveText('Reading your notes…')
+			await expect(panel.$('[aria-label="Tip"]')).toBeDisplayed()
+		} finally {
+			await releaseNotes()
+		}
+		await expect(panel).toHaveAttribute('aria-busy', 'false')
+		await expect(panel.$('span=Task A')).toBeDisplayed()
 	})
 
 	it('opens the daily view on a tab when it is closed', async function () {

@@ -59,6 +59,7 @@
 		NO_VAULT_ISSUES,
 	} from 'core/manage/vaultIssues'
 	import { icon } from 'app/kit/icon'
+	import NotesLoading from 'app/kit/NotesLoading.svelte'
 	import { openPluginSettings } from 'app/kit/settingsTabs'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import {
@@ -529,7 +530,10 @@
 		role="tabpanel"
 		aria-busy={loading}
 	>
-		{#if active === 'tracker'}
+		<!-- The Plan tab has a loader of its own, which goes on while it reads every note. -->
+		{#if loading && active !== 'plan'}
+			<NotesLoading {plugin} />
+		{:else if active === 'tracker'}
 			<TrackerTab
 				bind:this={trackerTab}
 				{plugin}
@@ -538,7 +542,6 @@
 				{otherDay}
 				{past}
 				issues={issues.tasks}
-				{loading}
 				{now}
 				oneditgoal={editGoal}
 			/>
@@ -547,7 +550,6 @@
 				{plugin}
 				{log}
 				issues={issues.metrics}
-				{loading}
 				{now}
 				focusGoal={goalToEdit}
 				onfocused={() => (goalToEdit = null)}
@@ -566,7 +568,6 @@
 				{plugin}
 				{log}
 				issues={issues.tasks}
-				{loading}
 				{now}
 				reveal={revealing}
 				onrevealed={() => (revealing = null)}

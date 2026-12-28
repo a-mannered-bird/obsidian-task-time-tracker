@@ -98,3 +98,11 @@ export function facetPoints({ block, cut }: Facet, way: number): string {
 export function placedFacets(done: number, total: number): number {
 	return total === 0 ? 0 : Math.floor((done / total) * FACETS.length)
 }
+
+/** Steps the whole hourglass stays before a wait of unknown length starts over. */
+const WHOLE_STEPS = 6
+
+/** The facets in place while waiting without knowing for how long: over and over. */
+export function waitingFacets(step: number): number {
+	return Math.min(step % (FACETS.length + WHOLE_STEPS), FACETS.length)
+}

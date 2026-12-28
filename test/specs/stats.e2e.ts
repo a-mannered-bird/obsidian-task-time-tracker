@@ -3,6 +3,7 @@ import { browser, expect } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { expectIcon } from './support/icons'
+import { holdNotes, releaseNotes } from './support/heldNotes'
 import { resetVault } from './support/vault'
 
 /** A note holding a `task-stats` block over the fixture's 2026-08-03. */
@@ -29,6 +30,24 @@ async function expectRow(row: ChainablePromiseElement, cells: string[]) {
 describe('task-stats block', function () {
 	beforeEach(async function () {
 		await resetVault()
+	})
+
+	it('shows the hourglass while it reads the notes', async function () {
+		await obsidianPage.write(
+			STATS_NOTE,
+			statsNote(['range: 2026-08-03..2026-08-03', 'compare: none'])
+		)
+		const block = browser.$('.block-language-task-stats')
+		await holdNotes()
+		try {
+			await obsidianPage.openFile(STATS_NOTE)
+			const progress = block.$('[role="progressbar"]')
+			await expect(progress).toBeDisplayed()
+			await expect(progress).toHaveText('Reading your notes…')
+		} finally {
+			await releaseNotes()
+		}
+		await expect(block.$('table')).toBeDisplayed()
 	})
 
 	it('counts concurrent tasks once in the covered time and shows their overlap', async function () {

@@ -3,6 +3,7 @@ import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { selectDailyViewTab } from './support/dailyView'
 import { dayNote, isoDateTime } from './support/days'
+import { holdNotes, releaseNotes } from './support/heldNotes'
 import { clickNoticeButton, noticeWith } from './support/notices'
 import { resetVault } from './support/vault'
 
@@ -528,24 +529,7 @@ describe('Plan tab', function () {
 	})
 
 	it('shows the hourglass and tips while it reads the notes', async function () {
-		// Every note but today's waits, as in a vault with years of them.
-		await browser.executeObsidian(({ plugins }, path) => {
-			const { dailyLogs } = plugins.obsidianTaskTimeTracker
-			const load = dailyLogs.loadFile.bind(dailyLogs)
-			const held = new Promise<void>((release) => {
-				Object.assign(window, {
-					releaseNotes: () => {
-						dailyLogs.loadFile = load
-						release()
-					},
-				})
-			})
-			dailyLogs.loadFile = async (file) => {
-				if (file.path !== path) await held
-				return load(file)
-			}
-			dailyLogs.clear()
-		}, today.path)
+		await holdNotes(today.path)
 		try {
 			const progress = browser.$('.plan-tab [role="progressbar"]')
 			await expect(progress).toBeDisplayed()
@@ -554,7 +538,7 @@ describe('Plan tab', function () {
 			// The loader's last look: every facet is at its place in the glass.
 			await browser.execute(() => {
 				const frame = () => {
-					const facets = document.querySelectorAll('.plan-loading .facet')
+					const facets = document.querySelectorAll('.notes-loading .facet')
 					if (facets.length === 0) return
 					const last = facets[facets.length - 1]
 					Reflect.set(window, 'lastFacet', last?.getAttribute('points'))
@@ -563,9 +547,7 @@ describe('Plan tab', function () {
 				frame()
 			})
 		} finally {
-			await browser.execute(() =>
-				(window as Window & { releaseNotes?: () => void }).releaseNotes?.()
-			)
+			await releaseNotes()
 		}
 		await expect(browser.$('.hourglass')).toBeDisplayed()
 		assert.strictEqual(
