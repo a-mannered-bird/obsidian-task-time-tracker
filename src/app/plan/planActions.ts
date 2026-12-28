@@ -19,8 +19,14 @@ import {
 } from 'core/plan/dayFixes'
 import { needsHistory } from 'core/plan/dayShort'
 import { offeredEstimate, typedEstimate } from 'core/plan/estimateField'
-import { writeEstimates, type EstimateEntry } from 'core/plan/planEdits'
 import {
+	moveEstimate,
+	writeEstimates,
+	type EstimateEntry,
+	type EstimateMove,
+} from 'core/plan/planEdits'
+import {
+	describeEstimateMoved,
 	describeEstimateSet,
 	describeSuggestionsAdded,
 	describeUsualSpread,
@@ -66,6 +72,47 @@ export async function setEstimate(
 	)
 	if (!wrote(outcome)) return false
 	commitSilently(plugin, edit, describeEstimateSet(name, minutes))
+	return true
+}
+
+/** Ask which other task a task's estimate should move to. */
+export async function pickEstimateTarget(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	name: string
+): Promise<TaskChoice | null> {
+	return pickNoteTask(plugin, file.path, await readTaskNote(plugin, file), {
+		choices: (version) => version.tasks.filter((task) => task.name !== name),
+		placeholder: `Migrate the estimate of ${name} to…`,
+		includeVault: true,
+	})
+}
+
+/** Move a task's estimate to another. False when nothing was written. */
+export async function migrateEstimate(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	name: string,
+	target: TaskChoice
+): Promise<boolean> {
+	const edit = plugin.history.begin()
+	const moves: EstimateMove[] = []
+	const outcome = await rewriteNote(
+		noteIo(plugin, file, edit),
+		(content, day) => {
+			const move = moveEstimate(content, day, name, target)
+			if (move) moves.push(move)
+			return move?.content ?? null
+		}
+	)
+	// The last one is what was written: a note changed meanwhile is redone.
+	const written = moves[moves.length - 1]
+	if (!wrote(outcome) || !written) return false
+	showUndoNotice(
+		plugin,
+		edit,
+		describeEstimateMoved(name, target.name, written)
+	)
 	return true
 }
 

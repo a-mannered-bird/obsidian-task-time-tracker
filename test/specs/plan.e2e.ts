@@ -114,6 +114,7 @@ describe('Plan tab', function () {
 		await actions.click()
 		const group = browser.$('.menu').$('.menu-group')
 		const titles = [
+			'Migrate to…',
 			'Show estimate line',
 			'Show in task manager',
 			'Estimate warnings…',
@@ -140,6 +141,39 @@ describe('Plan tab', function () {
 			{ timeoutMsg: 'the note did not open at the estimate line' }
 		)
 		assert.strictEqual((await cursorLine())?.trim(), 'estimate: 2h')
+	})
+
+	it('migrates an estimate to another task, then undoes it', async function () {
+		await chooseFromLayerMenu('Migrate to…')
+		const picker = browser.$('.prompt')
+		await expect(picker).toBeDisplayed()
+		await expect(picker.$('input')).toHaveAttribute(
+			'placeholder',
+			'Migrate the estimate of Read papers to…'
+		)
+		await browser.keys([...'Write rep'])
+		const row = picker.$('.suggestion-item*=Write report')
+		await expect(row).toBeDisplayed()
+		await row.click()
+
+		// Write report had 2h30m of its own: 2h30m + 2h.
+		const notice = noticeWith(
+			'Moved the 2h 00m estimate of "Read papers" to "Write report", now 4h 30m.'
+		)
+		await expect(notice).toBeDisplayed()
+		await waitForLines([
+			'- [ ] Write report',
+			'      goal: 3h',
+			'      estimate: 4h30m',
+			'- [ ] Read papers',
+			'- [ ] Groceries',
+		])
+		await expect(
+			browser.$('button[aria-label="Estimate actions for Write report"]')
+		).toBeDisplayed()
+
+		await clickNoticeButton(notice, 'Undo')
+		await waitForLines(tasks().filter((line) => !line.includes('clock:')))
 	})
 
 	it('shows a task in the task manager from its layer’s menu', async function () {

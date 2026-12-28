@@ -52,6 +52,8 @@
 		fixDay,
 		ignoreSuggestionsOn,
 		ignoreWarningOn,
+		migrateEstimate,
+		pickEstimateTarget,
 		planPickedTask,
 		resetIgnoredOn,
 		resetIgnoredWarningsOn,
@@ -266,6 +268,16 @@
 		plan: SEARCH,
 	}
 
+	async function migrate(name: string) {
+		if (!log) return
+		const { file } = log
+		const target = await pickEstimateTarget(plugin, file, name)
+		if (!target) return
+		const before = estimatesOf([target.name])
+		if (await migrateEstimate(plugin, file, name, target))
+			toReveal = { before, planned: true }
+	}
+
 	function showEstimateLine(name: string) {
 		if (!log) return
 		// A name may head several lines, the estimate under any of them.
@@ -281,6 +293,12 @@
 		if (!task || task.estimate === null || ended) return
 		event.preventDefault()
 		const menu = new Menu()
+		menu.addItem((item) =>
+			item
+				.setTitle('Migrate to…')
+				.setIcon('move')
+				.onClick(() => void migrate(name))
+		)
 		menu.addItem((item) =>
 			item
 				.setTitle('Show estimate line')
