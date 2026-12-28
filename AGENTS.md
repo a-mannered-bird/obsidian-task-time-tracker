@@ -17,6 +17,7 @@ CI runs every check below; run the ones your change touches, and **always** the 
 - **`npm run docs:graph`** after any change to an import in `src/` (added, removed or moved), even inside one feature: the graphs draw the edges between folders, so removing the last import from one folder to another changes them as much as adding one. Commit the regenerated `ARCHITECTURE.md`. `npm run docs:graph -- --check` is what CI runs.
 - **`npm run docs:links`** after editing any Markdown file.
 - Then `npm run lint`, `npm run lint:deps`, `npm run svelte-check`, `npm test`, `npm run build`, and `npm run test:e2e` when the UI or a bulk operation changed.
+- **In a cloud session** (Claude Code on the web), end each task by opening a pull request, without being asked, then watch it and fix what fails until its CI checks are green. Merging stays with the maintainer.
 
 ## Layout
 
