@@ -111,7 +111,7 @@ Each goal also shows as a thin bar under its task in the [Tracker tab](tracking.
 
 ### Results asked when you tick
 
-When you tick a task from the plugin (its checkbox, Done, a "tick" command, End day), the plugin asks for the result of each of its goals not reached yet, one after another. A weekly, monthly or yearly goal is asked for the day's result while the day has none, its prompt showing where the period stands: `Run · distance (this week 22 / 30 km)`. Dismiss a prompt to skip that goal. Every yes/no goal not answered yet is asked too, goals to avoid included, in case you forgot a slip: its prompt has the same two buttons as the card. End day lists the goals still without a result in its confirmation; a goal to avoid is marked "counts as kept if left".
+When you tick a task from the plugin (its checkbox, Done, a "tick" command, End day), the plugin asks for the result of each of its goals not reached yet, one after another. A weekly, monthly or yearly goal is asked for the day's result while the day has none, its prompt showing where the period stands: `Run · distance (this week 22 / 30 km)`. Dismiss a prompt to skip that goal. Every yes/no goal not answered yet is asked too, goals to avoid included, in case you forgot a slip: its prompt has the same two buttons as the card. If the task is set to [always ask for its note](tracking.md#notes), the note comes first. End day lists the goals still without a result in its confirmation; a goal to avoid is marked "counts as kept if left".
 
 ### Streaks and sounds
 

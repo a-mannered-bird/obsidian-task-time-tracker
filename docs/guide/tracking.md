@@ -79,7 +79,7 @@ As you type a line, matching lines from the same task's notes on other days show
 
 A task with a note shows a feather icon after its name: hover it to read the note, click it to edit. Each day has its own note, so planning the task on another day starts without one.
 
-**Always ask when completing this task**, in the note's window, opens the note every time you tick that task, after any goal results to fill in. Untick it there to stop. **End day** asks the same for the tasks it ticks, unless you turned that off (see [Settings](settings.md#goals)).
+**Always ask when completing this task**, in the note's window, opens the note every time you tick that task, before any goal results to fill in. Untick it there to stop. **End day** asks the same for the tasks it ticks, unless you turned that off (see [Settings](settings.md#goals)).
 
 Merging two tasks that both have a note on the same day keeps both texts in one note. **End day** never removes a task that has a note, even if it was never clocked.
 
