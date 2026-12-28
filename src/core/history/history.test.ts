@@ -3,19 +3,26 @@ import {
 	COALESCE_MS,
 	describeEntry,
 	describeOtherNote,
+	describeRefused,
 	entryPaths,
 	historyTooltip,
 	UndoHistory,
-	type HistoryNotes,
+	type HistoryTargets,
 } from './history'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import type { NoteText } from 'core/notes/noteRewrite'
+import {
+	describePlannedEnd,
+	withPlannedEnd,
+	type PlannedEnd,
+} from 'core/plan/plannedEnds'
 
 /** Notes in memory, by path; `busy` makes every write of a path fail. */
 function memoryNotes(initial: Record<string, string>) {
 	const contents = new Map(Object.entries(initial))
 	const busy = new Set<string>()
-	const notes: HistoryNotes = {
+	const settings: { ends: PlannedEnd[] } = { ends: [] }
+	const notes: HistoryTargets = {
 		io: (path) => {
 			if (!contents.has(path)) return null
 			const io: NoteText = {
@@ -29,8 +36,13 @@ function memoryNotes(initial: Record<string, string>) {
 			}
 			return io
 		},
+		readPlannedEnds: () => settings.ends,
+		writePlannedEnds: (ends) => {
+			settings.ends = ends
+			return Promise.resolve()
+		},
 	}
-	return { notes, contents, busy }
+	return { notes, contents, busy, settings }
 }
 
 /** A clock that only moves when told to. */
@@ -164,7 +176,8 @@ describe('UndoHistory', () => {
 		act(history, notes, 'day', 'a\nb')
 		const io = notes.notes.io('day')
 		let reads = 0
-		const racing: HistoryNotes = {
+		const racing: HistoryTargets = {
+			...notes.notes,
 			io: () =>
 				io && {
 					read: async () => {
@@ -259,6 +272,91 @@ describe('UndoHistory', () => {
 	})
 })
 
+describe('planned ends of day in the history', () => {
+	const day = { date: new Date(2026, 11, 17), dayEnd: null }
+	const NINE_PM = { day: '2026-12-17', minutes: 1260, noteEnd: null }
+	const TEN_PM = { day: '2026-12-17', minutes: 1320, noteEnd: null }
+
+	/** Set the day's end in the Plan tab, or take it back (null). */
+	function plan(
+		history: UndoHistory,
+		{ settings }: ReturnType<typeof memoryNotes>,
+		minutes: number | null,
+		key: string | null = null
+	) {
+		const edit = history.begin(key)
+		const after = withPlannedEnd(settings.ends, day, minutes, day.date)
+		edit.recordPlannedEnd('day', day.date, settings.ends, after)
+		settings.ends = after
+		return history.commit(edit, describePlannedEnd(minutes))
+	}
+
+	it('are undone and redone in the order of the edits around them', async () => {
+		const notes = memoryNotes({ day: 'a' })
+		const history = new UndoHistory()
+		act(history, notes, 'day', 'a\nb')
+		plan(history, notes, 1260)
+		act(history, notes, 'day', 'a\nb\nc')
+		plan(history, notes, 1320)
+		plan(history, notes, null)
+
+		await history.undo(notes.notes)
+		expect(notes.settings.ends).toEqual([TEN_PM])
+		await history.undo(notes.notes)
+		expect(notes.settings.ends).toEqual([NINE_PM])
+		expect(notes.contents.get('day')).toBe('a\nb\nc')
+		await history.undo(notes.notes)
+		expect(notes.contents.get('day')).toBe('a\nb')
+		await history.undo(notes.notes)
+		expect(notes.settings.ends).toEqual([])
+		expect(notes.contents.get('day')).toBe('a\nb')
+
+		await history.redo(notes.notes)
+		expect(notes.settings.ends).toEqual([NINE_PM])
+	})
+
+	it('make one entry of quick changes with the same key', async () => {
+		const notes = memoryNotes({ day: 'a' })
+		const history = new UndoHistory(() => 0)
+		plan(history, notes, 1260, 'end')
+		plan(history, notes, 1320, 'end')
+		await history.undo(notes.notes)
+		expect(notes.settings.ends).toEqual([])
+		await history.redo(notes.notes)
+		expect(notes.settings.ends).toEqual([TEN_PM])
+	})
+
+	it('are refused, and left alone, once changed on another device', async () => {
+		const notes = memoryNotes({ day: 'a' })
+		const history = new UndoHistory()
+		plan(history, notes, 1260)
+		notes.settings.ends = [TEN_PM]
+		const outcome = await history.undo(notes.notes)
+		expect(outcome.kind).toBe('refused')
+		expect(notes.settings.ends).toEqual([TEN_PM])
+		expect(history.nextUndo).toBeNull()
+		if (outcome.kind === 'refused')
+			expect(describeRefused(outcome.entry, 'reverse')).toBe(
+				`${NOTICE_ICON.warning} Couldn't undo: end of day planned at 21:00. The planned end of day was changed since, so it's been removed from the history.`
+			)
+	})
+
+	it('make no entry when the end stays the same', () => {
+		const notes = memoryNotes({ day: 'a' })
+		const history = new UndoHistory()
+		plan(history, notes, 1260)
+		expect(plan(history, notes, 1260)).toBe(false)
+	})
+
+	it('name the note of their day', () => {
+		const notes = memoryNotes({ day: 'a' })
+		const history = new UndoHistory()
+		plan(history, notes, 1260)
+		history.renamed('day', 'moved')
+		expect(history.nextUndo && entryPaths(history.nextUndo)).toEqual(['moved'])
+	})
+})
+
 describe('describeEntry', () => {
 	it('names the action by its notice lines, task names kept', () => {
 		const entry = {
@@ -266,6 +364,7 @@ describe('describeEntry', () => {
 			key: null,
 			at: 0,
 			patches: [],
+			plannedEnds: [],
 		}
 		expect(describeEntry(entry)).toBe(
 			`stopped ${noticeTask('Email')} at 10:42, started ${noticeTask('Chores')} at 10:42, start of day set to 07:05`
@@ -280,6 +379,7 @@ describe('historyTooltip', () => {
 			key: null,
 			at: 0,
 			patches: [],
+			plannedEnds: [],
 		}
 		expect(historyTooltip('Undo', entry)).toEqual([
 			{ text: 'Undo: ' },
@@ -300,6 +400,7 @@ describe('entryPaths', () => {
 			key: null,
 			at: 0,
 			patches: edit.patches,
+			plannedEnds: edit.plannedEnds,
 		}
 		expect(entryPaths(entry)).toEqual(['today', 'yesterday'])
 	})

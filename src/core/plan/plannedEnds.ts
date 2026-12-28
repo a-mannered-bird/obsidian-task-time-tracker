@@ -1,4 +1,9 @@
-import { formatLocalDate, getMinutesBetween } from 'core/model/time'
+import { NOTICE_ICON } from 'core/model/noticeText'
+import {
+	formatClockMinutes,
+	formatLocalDate,
+	getMinutesBetween,
+} from 'core/model/time'
 import { addDays } from 'core/notes/dailyNotes'
 
 /**
@@ -48,6 +53,52 @@ export function withPlannedEnd(
 	return minutes === null
 		? others
 		: [...others, { day, minutes, noteEnd: noteEndOf(note) }]
+}
+
+/** What setting or taking back an end did to the entry of its day. */
+export type PlannedEndChange = {
+	day: string
+	before: PlannedEnd | null
+	after: PlannedEnd | null
+}
+
+const endOn = (ends: readonly PlannedEnd[], day: string) =>
+	ends.find((end) => end.day === day) ?? null
+
+const isSameEnd = (a: PlannedEnd | null, b: PlannedEnd | null) =>
+	a?.minutes === b?.minutes && a?.noteEnd === b?.noteEnd
+
+/** Null when the day's entry is the same in both. */
+export function plannedEndChange(
+	before: readonly PlannedEnd[],
+	after: readonly PlannedEnd[],
+	date: Date
+): PlannedEndChange | null {
+	const day = formatLocalDate(date)
+	const change = { day, before: endOn(before, day), after: endOn(after, day) }
+	return isSameEnd(change.before, change.after) ? null : change
+}
+
+/**
+ * The ends with the change undone or done again; null when its day no longer
+ * has the end the change left there (set on another device since).
+ */
+export function applyPlannedEndChange(
+	ends: readonly PlannedEnd[],
+	{ day, before, after }: PlannedEndChange,
+	direction: 'forward' | 'reverse'
+): PlannedEnd[] | null {
+	const [from, to] = direction === 'forward' ? [before, after] : [after, before]
+	if (!isSameEnd(endOn(ends, day), from)) return null
+	const others = ends.filter((end) => end.day !== day)
+	return to ? [...others, to] : others
+}
+
+/** The notice, and the history's label, of an end set or taken back (null). */
+export function describePlannedEnd(minutes: number | null): string {
+	return minutes === null
+		? `${NOTICE_ICON.dayEnd} Planned end of day reset.`
+		: `${NOTICE_ICON.dayEnd} End of day planned at ${formatClockMinutes(minutes)}.`
 }
 
 export function isPlannedEnd(value: unknown): value is PlannedEnd {

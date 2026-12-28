@@ -1156,6 +1156,49 @@ describe('Plan tab', function () {
 		await expect(left).toHaveText(expect.stringMatching(/^(3h 00m|2h 5[89]m)/))
 	})
 
+	it('undoes and redoes the end of day in the order of the other changes', async function () {
+		const written = await obsidianPage.read(today.path)
+		const left = browser.$('.plan-left')
+		const undo = browser.$('button[aria-label^="Undo"]')
+		const redo = browser.$('button[aria-label^="Redo"]')
+		// Through the DOM: the notice of the undo before covers the buttons.
+		const press = async (button: typeof undo) =>
+			browser.execute((el) => el.click(), await button.getElement())
+		await setEndOfDay(240)
+		await expect(left).toHaveText(expect.stringMatching(/^(4h 00m|3h 59m)/))
+		await expect(undo).toHaveAttribute(
+			'aria-label',
+			expect.stringMatching(/^Undo: end of day planned at \d\d:\d\d$/)
+		)
+		await chooseFromLayerMenu('Delete estimate')
+		await expect(undo).toHaveAttribute(
+			'aria-label',
+			'Undo: estimate removed from "Read papers"'
+		)
+		await browser.$('button[aria-label="Reset the end of day"]').click()
+		await expect(left).toHaveText(expect.stringMatching(/^(3h 00m|2h 5[89]m)/))
+		await expect(undo).toHaveAttribute(
+			'aria-label',
+			'Undo: planned end of day reset'
+		)
+
+		await press(undo)
+		await expect(left).toHaveText(expect.stringMatching(/^(4h 00m|3h 5[89]m)/))
+		await press(undo)
+		await waitForLines(tasks().filter((line) => !line.includes('clock:')))
+		await expect(left).toHaveText(expect.stringMatching(/^(4h 00m|3h 5[89]m)/))
+		await press(undo)
+		await expect(left).toHaveText(expect.stringMatching(/^(3h 00m|2h 5[89]m)/))
+		assert.strictEqual(await obsidianPage.read(today.path), written)
+
+		await expect(redo).toHaveAttribute(
+			'aria-label',
+			expect.stringMatching(/^Redo: end of day planned at \d\d:\d\d$/)
+		)
+		await press(redo)
+		await expect(left).toHaveText(expect.stringMatching(/^(4h 00m|3h 5[89]m)/))
+	})
+
 	it('remembers the end of day set in the tab until the note has one', async function () {
 		const reset = browser.$('button[aria-label="Reset the end of day"]')
 		const left = browser.$('.plan-left')
