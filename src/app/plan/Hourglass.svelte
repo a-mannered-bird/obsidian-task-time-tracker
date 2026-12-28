@@ -796,17 +796,15 @@
 						style:--name-lines={content.nameLines - Number(wraps)}
 					>
 						<div class="text">
-							<div class="head">
-								<div class="name">
-									{@render title(slice.label, slice.task?.name ?? null)}
-								</div>
-								{@render missTag(slice.miss)}
+							<div class="name">
+								{@render title(slice.label, slice.task?.name ?? null)}
 							</div>
 							<div class="time" class:wraps>
 								<span class="amount">{slice.amount}</span>
 								{@render drawnAs(slice.shared)}
 							</div>
 						</div>
+						{@render missTag(slice.miss)}
 					</div>
 				{:else if content.kind === 'small'}
 					{@render line(slice.label, slice.task?.name ?? null, slice.amount)}
@@ -1117,14 +1115,6 @@
 		font-size: var(--font-ui-smaller);
 		white-space: nowrap;
 		z-index: 6;
-	}
-
-	/* The tag beside the name: the time below needs the whole width in a
-	   narrow sidebar. */
-	.head {
-		display: flex;
-		align-items: flex-start;
-		gap: 6px;
 	}
 
 	/* How far from the estimate, at the right end of the layer. */

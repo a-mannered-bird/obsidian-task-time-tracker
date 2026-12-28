@@ -236,7 +236,7 @@ describe('planSuggestions', () => {
 			planTasks(done, NOW),
 			new Set()
 		)
-		expect(spanish!.estimate.minutes).toBe(45)
+		expect(spanish!.estimate.minutes).toBe(42)
 		expect(describeSuggestion(spanish!, 'Thursday').note).toBe(
 			'the time it took'
 		)
@@ -266,7 +266,7 @@ describe('planSuggestions', () => {
 				.map(({ name, estimate }) => [name, estimate.minutes])
 		).toEqual([
 			['Groceries', 30],
-			['Run', 45],
+			['Run', 42],
 		])
 	})
 })
@@ -302,8 +302,8 @@ describe('planWarnings', () => {
 		).toEqual([
 			180,
 			// 40m so far, then 70 cards at 90 cards/h (135 cards in 90m on
-			// earlier Thursdays): 86m 40s, rounded up.
-			90, 60, 45, 15,
+			// earlier Thursdays): 86m 40s, a whole minute up.
+			87, 60, 45, 15,
 		])
 	})
 
@@ -333,7 +333,7 @@ describe('planWarnings', () => {
 			// over its estimate already).
 			'Over capacity by 1h 05m | 2h 05m left to do, 1h 00m left in the day | Shorten estimates by 1h 10m | End day later, at 16:10',
 			'Write report: daily goal of 3h 00m won’t be reached | Estimated 2h 30m | Top up to 3h 00m',
-			'Study cards: 120 cards needs about 1h 30m | 70 cards to go at your usual 90 cards/h on Thursdays | Top up to 1h 30m',
+			'Study cards: 120 cards needs about 1h 27m | 70 cards to go at your usual 90 cards/h on Thursdays | Top up to 1h 27m',
 			'Gym: falling behind its weekly goal | Today’s share is 1h 00m, estimated 45m | Top up to 1h 00m',
 			'Email: estimate over its limit of 45m | Estimated 1h 00m | Lower to 45m',
 			'Stretch: daily goal with no estimate | Its suggestion was ignored | Add with 15m',
