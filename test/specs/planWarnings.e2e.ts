@@ -278,6 +278,48 @@ describe('plan warnings', function () {
 		await expect(noticeWith('Undid: end of day planned at')).toBeDisplayed()
 	})
 
+	it('gives two hours to a day started after its usual end', async function () {
+		// Later than any usual end of the vault, whenever the test runs.
+		start = new Date(start).setHours(23, 10, 0, 0)
+		await setMinute(0)
+		await obsidianPage.write(
+			today.path,
+			[
+				'---',
+				`day_start: ${isoDateTime(from(-10))}`,
+				'---',
+				'- [ ] Write report',
+				'      estimate: 1h',
+			].join('\n')
+		)
+		await obsidianPage.openFile(today.path)
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:open-plan-tab'
+		)
+		const field = browser.$('input[aria-label="End of day"]')
+		await expect(field).toHaveValue('01:00')
+		await expect(browser.$('.hourglass')).toHaveText(
+			expect.stringContaining('1h 50m left')
+		)
+
+		// Leaving the field as it is sets no end of day.
+		await browser.execute(
+			(el) => {
+				const input = el as unknown as HTMLInputElement
+				input.focus()
+				input.blur()
+				// A window without the focus sends no blur of its own.
+				input.dispatchEvent(new FocusEvent('blur'))
+			},
+			await field.getElement()
+		)
+		await expect(field).toHaveValue('01:00')
+		const ends = await browser.executeObsidian(
+			({ plugins }) => plugins.obsidianTaskTimeTracker.settings.plannedDayEnds
+		)
+		assert.deepStrictEqual(ends, [])
+	})
+
 	it('gives a task estimate warnings of its own', async function () {
 		await openNote(note(180, ['- [ ] Read papers', '      estimate: 2h']))
 		await browser.executeObsidianCommand(
