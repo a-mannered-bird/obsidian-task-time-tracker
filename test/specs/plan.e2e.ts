@@ -669,12 +669,14 @@ describe('Plan tab', function () {
 	it('keeps its header on one row in a sidebar of the default width', async function () {
 		const assertOneRow = async () => {
 			const middles = await browser.execute(() =>
-				['.plan-bounds', '.plan-left', '.zoom-buttons'].map((part) => {
-					const rect = document
-						.querySelector(`.plan-header ${part}`)!
-						.getBoundingClientRect()
-					return rect.top + rect.height / 2
-				})
+				['.plan-bounds', '.plan-left', '.plan-tools', '.zoom-buttons'].map(
+					(part) => {
+						const rect = document
+							.querySelector(`.plan-header ${part}`)!
+							.getBoundingClientRect()
+						return rect.top + rect.height / 2
+					}
+				)
 			)
 			assert.ok(
 				Math.max(...middles) - Math.min(...middles) <= 1,
@@ -875,6 +877,16 @@ describe('Plan tab', function () {
 		await expect(hourglass.$('span=+30m')).toBeDisplayed()
 		await expect(hourglass.$('.amount=1h 30m of 2h')).toBeDisplayed()
 		await expect(hourglass.$('span=−30m')).toBeDisplayed()
+		// In percent of the estimates, 1h and 2h; then back to minutes.
+		await browser.$('button[aria-label="Show accuracy in percent"]').click()
+		await expect(hourglass.$('span=+50%')).toBeDisplayed()
+		await expect(hourglass.$('span=−25%')).toBeDisplayed()
+		await browser.$('button[aria-label="Show accuracy in minutes"]').click()
+		await expect(hourglass.$('span=+30m')).toBeDisplayed()
+		await expect(hourglass.$('span=−30m')).toBeDisplayed()
+		await expect(
+			browser.$('button[aria-label="Show accuracy in percent"]')
+		).toBeDisplayed()
 		// The line is at 1h of the report's 1h 30m, two thirds of the width. The
 		// papers' 1h 30m of 2h reach half of it.
 		const gaps = await browser.execute(() =>

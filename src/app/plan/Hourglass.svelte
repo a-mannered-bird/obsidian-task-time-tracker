@@ -13,6 +13,8 @@
 		type BottomSlice,
 		type EstimateGap,
 		type HourglassLayout,
+		type Miss,
+		type MissUnit,
 		type SharedTime,
 		type TopSlice,
 	} from 'core/plan/hourglass'
@@ -41,6 +43,8 @@
 		ended: boolean
 		/** The note is of an earlier day, whose neck closed long ago. */
 		past: boolean
+		/** What the tags of the misses are told in. */
+		missUnit: MissUnit
 		/** How many times each task's layer was told to pulse, by bulb. */
 		pulses: Readonly<Record<'top' | 'bottom', Record<string, number>>>
 		/** A slice dragged to this many minutes, not written yet. */
@@ -67,6 +71,7 @@
 		iconOf,
 		ended,
 		past,
+		missUnit,
 		pulses,
 		onpreview,
 		oncancel,
@@ -488,8 +493,8 @@
 	{/if}
 {/snippet}
 
-{#snippet missTag(miss: string | null)}
-	{#if miss}<span class="miss">{miss}</span>{/if}
+{#snippet missTag(miss: Miss | null)}
+	{#if miss}<span class="miss">{miss[missUnit]}</span>{/if}
 {/snippet}
 
 {#snippet title(label: string, task: string | null)}
