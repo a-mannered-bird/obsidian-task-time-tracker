@@ -153,7 +153,13 @@ describe('ignored warnings', () => {
 		const shown: PlanWarning[] = [
 			limit,
 			{ ...limit, name: 'Gym' },
-			{ kind: 'no-estimate', name: 'Email', period: 'day', fix: 30 },
+			{
+				kind: 'no-estimate',
+				name: 'Email',
+				period: 'day',
+				behind: false,
+				fix: 30,
+			},
 			over,
 		]
 		expect(shown.map((warning) => ignoredOnDay(ignored, warning))).toEqual([

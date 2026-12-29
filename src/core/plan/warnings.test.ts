@@ -183,30 +183,85 @@ describe('a task without an estimate whose suggestion was ignored', () => {
 			notes,
 		})
 
-	it('warns for a period goal asking for time that day', () => {
-		const warned = 'Run: weekly goal with no estimate'
-		expect(ignoredTask('2h @week')).toEqual([expect.stringContaining(warned)])
-		expect(ignoredTask('distance /20 km @week')).toEqual([
-			expect.stringContaining(warned),
+	it('warns for a daily goal, or a period one on pace asking for time', () => {
+		expect(ignoredTask('30m')).toEqual([
+			'Run: daily goal with no estimate | Its suggestion was ignored | Add with 30m',
 		])
-		// Four days left for four to do: none to spare.
-		expect(ignoredTask('done /yes 4x @week')).toEqual([
-			expect.stringContaining(warned),
+		// 1h30m of 2h by Thursday: ahead of an even pace, 30m still to do.
+		const ahead = [note(14, ['- [ ] Run', '      clock: 09:00 - 10:30'])]
+		expect(ignoredTask('2h @week', ahead)).toEqual([
+			expect.stringContaining('Run: weekly goal with no estimate'),
 		])
 	})
 
 	it('says nothing once the period’s goal is reached, or can wait', () => {
 		const done = [note(14, ['- [ ] Run', '      clock: 09:00 - 11:00'])]
 		expect(ignoredTask('2h @week', done)).toEqual([])
-		expect(ignoredTask('done /yes 3x @week')).toEqual([])
+		const twice = [14, 15].map((day) =>
+			note(day, ['- [ ] Run', '      goal: done yes/yes'])
+		)
+		expect(ignoredTask('done /yes 3x @week', twice)).toEqual([])
 		expect(ignoredTask('<2h @week')).toEqual([])
 	})
 
 	it('says nothing once the suggestion is always ignored', () => {
 		expect(ignoredTask('2h', [], 'always')).toEqual([])
+		expect(ignoredTask('2h @week', [], 'always')).toEqual([])
 	})
 
 	it('says nothing until the suggestion is ignored', () => {
-		expect(warningsOf(['- [ ] Run', '      goal: 2h @week'])).toEqual([])
+		expect(warningsOf(['- [ ] Run', '      goal: 30m'])).toEqual([])
+	})
+})
+
+describe('a period goal behind pace without an estimate', () => {
+	const behind = 'Run: weekly goal behind pace'
+	const run = (goal: string, notes?: Day['notes']) =>
+		warningsOf(['- [ ] Run', `      goal: ${goal}`], { notes })
+
+	it('warns whether or not the suggestion was ignored', () => {
+		expect(run('2h @week')).toEqual([
+			`${behind} | No estimate for the day | Add with 2h 00m`,
+		])
+		expect(run('distance /20 km @week')).toEqual([
+			expect.stringContaining(behind),
+		])
+		expect(run('done /yes 4x @week')).toEqual([expect.stringContaining(behind)])
+		expect(
+			warningsOf(['- [ ] Run', '      goal: 2h @week'], {
+				ignored: [['Run', 'day']],
+			})
+		).toEqual([expect.stringContaining(behind)])
+	})
+
+	it('goes by an even pace, the day’s own time included', () => {
+		// Thursday is the fourth day of the week: 4h of 7h expected.
+		const earlier = [note(14, ['- [ ] Run', '      clock: 06:00 - 09:30'])]
+		expect(run('7h @week', earlier)).toEqual([expect.stringContaining(behind)])
+		expect(
+			warningsOf(
+				['- [ ] Run', '      goal: 7h @week', '      clock: 09:00 - 09:30'],
+				{ notes: earlier }
+			)
+		).toEqual([])
+	})
+
+	it('has no pace for a limit, or a value that does not add up', () => {
+		expect(run('<2h @week')).toEqual([])
+		expect(run('pace /5 km/h @week')).toEqual([])
+	})
+
+	it('warns once of a yes/no goal the days left cannot reach', () => {
+		expect(run('done /yes 5x @week')).toEqual([
+			expect.stringContaining('Run: weekly goal won’t be reached'),
+		])
+	})
+
+	it('warns for a task missing from the note, unless always ignored', () => {
+		const notes = [note(14, ['- [ ] Run', '      goal: 2h @week'])]
+		expect(warningsOf([], { notes })).toEqual([
+			`${behind} | No estimate for the day | Add with 2h 00m`,
+		])
+		expect(warningsOf([], { notes, ignored: [['Run', 'always']] })).toEqual([])
 	})
 })

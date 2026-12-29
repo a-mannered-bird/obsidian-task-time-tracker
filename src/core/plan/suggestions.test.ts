@@ -324,6 +324,8 @@ describe('planWarnings', () => {
 			'period-behind',
 			'over-limit',
 			'no-estimate',
+			// Plan week, not in the note.
+			'no-estimate',
 		])
 	})
 
@@ -334,7 +336,7 @@ describe('planWarnings', () => {
 			180,
 			// 40m so far, then 70 cards at 90 cards/h (135 cards in 90m on
 			// earlier Thursdays): 86m 40s, a whole minute up.
-			87, 60, 45, 15,
+			87, 60, 45, 15, 120,
 		])
 	})
 
@@ -376,6 +378,7 @@ describe('planWarnings', () => {
 			'Gym: falling behind its weekly goal | Today’s share is 1h 00m, estimated 45m | Top up to 1h 00m',
 			'Email: estimate over its limit of 45m | Estimated 1h 00m | Lower to 45m',
 			'Stretch: daily goal with no estimate | Its suggestion was ignored | Add with 15m',
+			'Plan week: weekly goal behind pace | No estimate for the day | Add with 2h 00m',
 		])
 	})
 })

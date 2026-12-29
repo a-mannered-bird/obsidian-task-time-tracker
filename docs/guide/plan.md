@@ -65,7 +65,8 @@ The **+** button plans a task with the estimate shown, adding it to the note if 
 - an estimate is above the task's limit: **Lower**;
 - an estimate is below today's share of a weekly, monthly or yearly time goal: **Top up**;
 - a weekly, monthly or yearly yes/no goal has more days to go than days left you usually do the task on, or than days left at all;
-- a task has no estimate, you ignored its suggestion for today, and it has a daily goal, or a longer one that needs time today: **Add**.
+- a task has no estimate and its weekly, monthly or yearly goal is behind pace, even if the task is not in your note: **Add**;
+- a task has no estimate, you ignored its suggestion for today, and it has a daily goal, or a longer one that is on pace but still needs time today: **Add**.
 
 Today's share is what is left of the goal, spread over the days left you usually do the task on (for a tag, one of its tasks). "At most" goals have no share.
 
@@ -80,7 +81,7 @@ The **×** of a suggestion or a warning ignores it for today, on all your device
 - **Undo** brings it back;
 - **Always ignore** keeps it away on the following days too.
 
-Always ignoring a warning covers that kind of warning for that task or tag only: its other warnings still show. A day over capacity can only be ignored for today. Always ignoring a suggestion also spares you the warning about its goal having no estimate.
+Always ignoring a warning covers that kind of warning for that task or tag only: its other warnings still show. A day over capacity can only be ignored for today. Always ignoring a suggestion also spares you the warnings about its goal having no estimate or being behind pace.
 
 **Reset** brings back what you ignored today. What you always ignore is listed under **Always ignored** at the bottom of the suggestions or the warnings: **Show again** brings one back. Renaming or merging tasks or tags keeps them ignored.
 

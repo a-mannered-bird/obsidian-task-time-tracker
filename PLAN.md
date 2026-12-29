@@ -654,6 +654,7 @@ Decisions: [Plan warnings](docs/decisions/2026-12-23-plan-warnings.md).
 - [x] A notice on completing a task, telling how far its estimate was off. (2026-12-26: `core/plan/estimateAccuracy.ts`, shown by `planAlerts.ts`.)
 - [x] Shorten estimates and End day later, in the notice of a day too short and in the Plan tab's warning. (2026-12-26: `core/plan/dayFixes.ts`, `fixDay` in `app/plan/planActions.ts`.)
 - [x] The tab's warnings for tag goals, with Edit estimates searching the tag's tasks, and for number and yes/no goals of a period. (2026-12-29: `tagNeeds.ts`, `checkNeeds.ts` and `metricShare` in `core/plan`, `searchFor` in `TaskBar.svelte`; E2E in `plan.e2e.ts`.)
+- [x] A warning for a period goal behind pace without an estimate, before its suggestion is ignored. (2026-12-29: `periodOffPace` in `core/plan/warnings.ts`; E2E in `plan.e2e.ts`.)
 
 ## Later
 

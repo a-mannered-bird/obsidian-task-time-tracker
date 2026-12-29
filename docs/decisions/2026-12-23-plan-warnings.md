@@ -52,3 +52,9 @@ Changed 2026-12-29: **the Plan tab's warnings cover every goal with something to
 - **Yes/no goals of a period:** the days to go against the usual days left, today included, or every day for a task never tracked. No action: an estimate does not make a day more. It shows without an estimate too, as such tasks often have none.
 - **An ignored suggestion** is warned of for a period's goal when it needs time that day; a yes/no goal, when it can spare no usual day left.
 - **"Behind" is about what the plan can still reach,** not the even pace of the Goals tab: someone late who planned enough today has nothing to change.
+
+Changed 2026-12-29, later: **a period goal behind pace warns without waiting for its suggestion to be ignored,** when the task has no estimate, in the note or not. Falling behind is worth telling even with the suggestion still there.
+
+- **The even pace of the Goals tab** (`isOffPace`), so both tabs agree; averages, lowest and latest values have none. With an estimate, the plan is judged on today's share, as before.
+- **An always ignored suggestion still raises none.** Daily goals, and period goals on pace, still wait for their suggestion to be ignored.
+- **A yes/no goal already warned of** as out of reach of its usual days is not repeated.

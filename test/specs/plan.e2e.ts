@@ -260,6 +260,33 @@ describe('Plan tab', function () {
 		)
 	})
 
+	it('plans a task behind pace from its warning, its suggestion not ignored', async function () {
+		await obsidianPage.write(
+			today.path,
+			[...head(), '- [ ] Run', '      goal: 1h @week'].join('\n')
+		)
+		// The earlier days of the vault have no Run: behind from the first day.
+		const warnings = browser.$('button*=warning')
+		await expect(warnings).toHaveText(expect.stringContaining('1 warning'))
+		await expect(browser.$('button*=suggestion')).toHaveText(
+			expect.stringContaining('1 suggestion')
+		)
+		await warnings.click()
+		const sheet = browser.$('[role="dialog"][aria-label="Warnings"]')
+		await expect(sheet).toHaveText(
+			expect.stringContaining('Run: weekly goal behind pace')
+		)
+		const add = sheet.$('button=Add with 1h 00m')
+		await expect(add).toBeDisplayed()
+		await add.click()
+		await waitForLines([
+			'- [ ] Run',
+			'      goal: 1h @week',
+			'      estimate: 1h',
+		])
+		await expect(warnings).toHaveText(expect.stringContaining('No warnings'))
+	})
+
 	it('looks for a tag’s tasks from the warning on its goal', async function () {
 		await obsidianPage.write(
 			dayNote(-7).path,

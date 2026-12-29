@@ -1,11 +1,14 @@
 import { moment } from 'obsidian'
 import type { Goal, GoalPeriod } from 'core/model/types/goals'
+import type { Task } from 'core/model/types/tasks'
 import { GOAL_PERIODS } from 'core/model/goals'
 import { plural } from 'core/model/plural'
 import { formatHoursMinutes } from 'core/model/time'
 import type { PeriodDay } from 'core/notes/periodGoals'
+import { goalCards } from 'core/goals/goalCards'
 import { formatGoalNumber } from 'core/goals/goalEdits'
 import { formatSpeed, hasSpeed } from 'core/goals/goalSpeed'
+import { isOffPace } from 'core/goals/periodCards'
 import { checkNeed, isCheckBehind, type CheckNeed } from './checkNeeds'
 import {
 	estimateFloors,
@@ -42,7 +45,14 @@ export type PlanWarning =
 			fix: number
 	  }
 	| { kind: 'tag-short'; need: TagNeed }
-	| { kind: 'no-estimate'; name: string; period: GoalPeriod; fix: number }
+	| {
+			kind: 'no-estimate'
+			name: string
+			period: GoalPeriod
+			/** The period's goal is behind an even pace, as on the Goals tab. */
+			behind: boolean
+			fix: number
+	  }
 	| { kind: 'check-behind'; name: string; need: CheckNeed }
 	| {
 			kind: 'metric-short'
@@ -68,12 +78,14 @@ export type PlanWarning =
 
 /**
  * The warnings of the plan, the day's capacity first, then the tag goals,
- * then each task's in the note's order. A top-up never goes over the task's "at most" limit: a
- * goal it cannot reach under it says nothing, the limit's own warning
- * telling of an estimate over it. A ticked task has none. A task without an
- * estimate whose goals ask for time that day is warned of once its
- * suggestion is ignored for the day, otherwise the warning would repeat the
- * suggestion; one always ignored is left alone, or it would come back daily.
+ * then each task's in the note's order, then the tasks missing from the note
+ * whose period goal is behind pace. A top-up never goes over the task's "at
+ * most" limit: a goal it cannot reach under it says nothing, the limit's own
+ * warning telling of an estimate over it. A ticked task has none. A task
+ * without an estimate is warned of when a period goal is behind pace;
+ * otherwise, when its goals ask for time that day, once its suggestion is
+ * ignored for the day, or the warning would repeat the suggestion. One whose
+ * suggestion is always ignored is left alone, or it would come back daily.
  */
 export function planWarnings(
 	context: PlanContext,
@@ -104,19 +116,21 @@ export function planWarnings(
 			warnings.push({ kind: 'check-behind', name: row.name, need: behind })
 		}
 		if (row.estimate === null) {
-			const ignored = suggestions.find(
-				(suggestion) =>
-					suggestion.name === row.name &&
-					suggestion.ignored === 'day' &&
-					suggestion.source.kind === 'note'
-			)
-			const period = ignored && periodAsking(context, row, goals)
-			if (ignored && period) {
+			const suggestion = suggestions.find(({ name }) => name === row.name)
+			if (!suggestion || suggestion.ignored === 'always') continue
+			const offPace = periodOffPace(context, note.tasks, row.name, {
+				checks: behind === null,
+			})
+			const period =
+				offPace ??
+				(suggestion.ignored ? periodAsking(context, row, goals) : null)
+			if (period) {
 				warnings.push({
 					kind: 'no-estimate',
 					name: row.name,
 					period,
-					fix: ignored.estimate.minutes,
+					behind: offPace !== null,
+					fix: suggestion.estimate.minutes,
 				})
 			}
 			continue
@@ -165,7 +179,42 @@ export function planWarnings(
 			})
 		}
 	}
+	for (const { name, source, ignored, estimate } of suggestions) {
+		if (source.kind !== 'period' || ignored === 'always') continue
+		const { goal } = source
+		// An average, a lowest or a latest value has no pace.
+		if (goal.kind === 'metric' && !hasSpeed(goal, context.periods.ruleOf))
+			continue
+		warnings.push({
+			kind: 'no-estimate',
+			name,
+			period: goal.period,
+			behind: true,
+			fix: estimate.minutes,
+		})
+	}
 	return warnings
+}
+
+/**
+ * The shortest period with a goal of the task to reach behind an even pace;
+ * without `checks`, yes/no goals are left out, their own warning shown.
+ */
+function periodOffPace(
+	context: PlanContext,
+	tasks: readonly Task[],
+	name: string,
+	{ checks }: { checks: boolean }
+): GoalPeriod | null {
+	const lines = tasks.filter((task) => task.name === name)
+	const behind = goalCards(lines, context.now, false, context.periods)
+		.filter(({ goal }) => hasTarget(goal) && (checks || goal.kind !== 'check'))
+		.filter(isOffPace)
+	return (
+		GOAL_PERIODS.find((period) =>
+			behind.some(({ goal }) => goal.period === period)
+		) ?? null
+	)
 }
 
 /** The yes/no goal of the task furthest behind, if one is. */
@@ -264,8 +313,10 @@ export function describePlanWarning(
 			}
 		case 'no-estimate':
 			return {
-				text: `${warning.name}: ${PERIOD_ADJECTIVE[warning.period]} goal with no estimate`,
-				detail: 'Its suggestion was ignored',
+				text: `${warning.name}: ${PERIOD_ADJECTIVE[warning.period]} goal ${warning.behind ? 'behind pace' : 'with no estimate'}`,
+				detail: warning.behind
+					? 'No estimate for the day'
+					: 'Its suggestion was ignored',
 				actions: [{ label: `Add with ${time(warning.fix)}` }],
 			}
 		case 'metric-short': {
