@@ -149,6 +149,8 @@ export interface TaskTimeTrackerSettings {
 	trackerBarChoice: BarChoice
 	/** What the Plan tab tells the misses of estimates in (UI state). */
 	planMissUnit: MissUnit
+	/** The Plan tab compresses the time gone, left and free (UI state). */
+	planCompressed: boolean
 	/**
 	 * Timeline zoom and scroll per note (UI state); a note without a zoom
 	 * opens fitted to its day.
@@ -203,6 +205,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	lastDailyViewTab: 'tracker',
 	trackerBarChoice: DEFAULT_BAR_CHOICE,
 	planMissUnit: 'minutes',
+	planCompressed: false,
 	timelineViews: {},
 	planViews: {},
 	seenTips: [],

@@ -49,6 +49,25 @@ async function settle() {
 	await clearNotices()
 }
 
+/**
+ * The sand never stops falling: held at one moment, the picture only changes
+ * when the hourglass does.
+ */
+async function holdFallingSand() {
+	await browser.execute(() => {
+		for (const animation of document.getAnimations()) {
+			const { effect } = animation
+			if (
+				!(effect instanceof KeyframeEffect) ||
+				!effect.target?.closest('.hourglass')
+			)
+				continue
+			animation.pause()
+			animation.currentTime = 900
+		}
+	})
+}
+
 async function tap(target: ChainablePromiseElement) {
 	await browser.execute(
 		(el) =>
@@ -267,22 +286,18 @@ describe('Documentation screenshots', () => {
 		await browser.action('pointer').move({ x: 5, y: 5 }).perform()
 		await browser.$('.tooltip').waitForExist({ reverse: true })
 		await settle()
-		// The sand never stops falling: held at one moment, the picture only
-		// changes when the hourglass does.
-		await browser.execute(() => {
-			for (const animation of document.getAnimations()) {
-				const { effect } = animation
-				if (
-					!(effect instanceof KeyframeEffect) ||
-					!effect.target?.closest('.hourglass')
-				)
-					continue
-				animation.pause()
-				animation.currentTime = 900
-			}
-		})
+		await holdFallingSand()
 		await setStatusBarShown(false)
 		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('plan-tab'))
+		await browser.$('button[aria-label="Compress empty space"]').click()
+		const toScale = browser.$('button[aria-label="Show empty space to scale"]')
+		await expect(toScale).toBeDisplayed()
+		await browser.action('pointer').move({ x: 5, y: 5 }).perform()
+		await browser.$('.tooltip').waitForExist({ reverse: true })
+		await settle()
+		await holdFallingSand()
+		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('plan-tab-compressed'))
+		await toScale.click()
 		await setStatusBarShown(true)
 		await setSidebarWidth(SIDEBAR_WIDTH)
 		await obsidianPage.write(path, note)

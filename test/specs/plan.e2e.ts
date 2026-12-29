@@ -100,6 +100,7 @@ describe('Plan tab', function () {
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker
 			plugin.settings.planViews = {}
+			plugin.settings.planCompressed = false
 			plugin.settings.ignoredPlanSuggestions = []
 			plugin.settings.ignoredPlanWarnings = []
 			await plugin.saveSettings()
@@ -364,7 +365,7 @@ describe('Plan tab', function () {
 		await expect(sheet.$('p')).toHaveText(
 			'The plan fits your day and your goals.'
 		)
-		await expect(browser.$('.plan-left')).toHaveText(
+		await expect(browser.$('.hourglass .time-left')).toHaveText(
 			expect.stringMatching(/^6h 0[45]m/)
 		)
 		assert.deepStrictEqual(await taskLines(), full)
@@ -381,7 +382,7 @@ describe('Plan tab', function () {
 			'The plan fits your day and your goals.'
 		)
 		// The minutes depend on when the test runs: up to 5 of them stay free.
-		await expect(browser.$('.plan-left')).toHaveText(
+		await expect(browser.$('.hourglass .time-left')).toHaveText(
 			expect.stringMatching(/^(3h 00m|2h 5[89]m)/)
 		)
 	})
@@ -511,7 +512,7 @@ describe('Plan tab', function () {
 		await expect(field).toHaveValue('50m')
 
 		// A press outside closes the sheet, and forgets what was typed.
-		await browser.$('.plan-left').click()
+		await browser.$('.hourglass .cap').click()
 		await expect(open).toHaveAttribute('aria-pressed', 'false')
 		await expect(browser.$('.plan-room')).toHaveChildren(1)
 		assert.deepStrictEqual(await taskLines(), before)
@@ -755,14 +756,15 @@ describe('Plan tab', function () {
 	it('keeps its header on one row in a sidebar of the default width', async function () {
 		const assertOneRow = async () => {
 			const middles = await browser.execute(() =>
-				['.plan-bounds', '.plan-left', '.plan-tools', '.zoom-buttons'].map(
-					(part) => {
-						const rect = document
-							.querySelector(`.plan-header ${part}`)!
-							.getBoundingClientRect()
-						return rect.top + rect.height / 2
-					}
-				)
+				// The time tracked shows only once the day is over.
+				Array.from(
+					document.querySelectorAll(
+						'.plan-bounds, .plan-tracked, .plan-tools, .zoom-buttons'
+					)
+				).map((part) => {
+					const rect = part.getBoundingClientRect()
+					return rect.top + rect.height / 2
+				})
 			)
 			assert.ok(
 				Math.max(...middles) - Math.min(...middles) <= 1,
@@ -795,6 +797,46 @@ describe('Plan tab', function () {
 		assert.ok((await hourglass.getSize('height')) > fitted)
 		await browser.$('button[aria-label="Fit the day"]').click()
 		await expect(hourglass).toHaveHeight(fitted)
+	})
+
+	it('compresses the time gone, free and left, for taller layers', async function () {
+		const hourglass = browser.$('.hourglass')
+		const gone = hourglass.$('.gone')
+		const papers = hourglass.$(
+			'.label.left-over:has([aria-label="Estimate of Read papers"])'
+		)
+		const compress = browser.$('button[aria-label="Compress empty space"]')
+		const toScale = browser.$('button[aria-label="Show empty space to scale"]')
+		const height = await hourglass.getSize('height')
+		const before = await papers.getSize('height')
+		await expect(gone).toHaveText(/^5h 0\dm gone$/)
+		await expect(hourglass.$('.time-left')).toHaveText(/^(3h 00m|2h 59m) left$/)
+
+		await compress.click()
+		await expect(toScale).toBeDisplayed()
+		await expect(gone).toHaveHeight(48)
+		await expect(gone).toHaveText(/^5h 0\dm gone$/)
+		await expect(hourglass.$('.time-left')).toHaveText(
+			/^(3h 00m|2h 5[89]m) left$/
+		)
+		await expect(hourglass).toHaveHeight(height)
+		const taller = await papers.getSize('height')
+		await expect(hourglass.$('.free')).toHaveHeight(26)
+		await expect(hourglass.$('.free')).toHaveText(/^(1h 00m|59m|58m) free$/)
+		// Both bulbs held 8 hours: the same height now holds 7 in all, the hour
+		// free left out, less the three rows.
+		assert.ok(
+			taller > 1.5 * before && taller < 2.3 * before + 1,
+			`from ${before} to ${taller} pixels`
+		)
+
+		// The choice is kept with the view closed.
+		await selectDailyViewTab('Tracker')
+		await selectDailyViewTab('Plan')
+		await expect(gone).toHaveHeight(48)
+		await toScale.click()
+		await expect(compress).toBeDisplayed()
+		await expect(hourglass).toHaveHeight(height)
 	})
 
 	it('remembers the zoom and scroll of each note', async function () {
@@ -1467,7 +1509,7 @@ describe('Plan tab', function () {
 
 	it('moves the end of day for the tab only', async function () {
 		const written = await obsidianPage.read(today.path)
-		const left = browser.$('.plan-left')
+		const left = browser.$('.hourglass .time-left')
 		await expect(left).toHaveText(expect.stringMatching(/^(3h 00m|2h 59m)/))
 		await setEndOfDay(240)
 		await expect(left).toHaveText(expect.stringMatching(/^(4h 00m|3h 59m)/))
@@ -1481,7 +1523,7 @@ describe('Plan tab', function () {
 
 	it('undoes and redoes the end of day in the order of the other changes', async function () {
 		const written = await obsidianPage.read(today.path)
-		const left = browser.$('.plan-left')
+		const left = browser.$('.hourglass .time-left')
 		const undo = browser.$('button[aria-label^="Undo"]')
 		const redo = browser.$('button[aria-label^="Redo"]')
 		// Through the DOM: the notice of the undo before covers the buttons.
@@ -1524,7 +1566,7 @@ describe('Plan tab', function () {
 
 	it('remembers the end of day set in the tab until the note has one', async function () {
 		const reset = browser.$('button[aria-label="Reset the end of day"]')
-		const left = browser.$('.plan-left')
+		const left = browser.$('.hourglass .time-left')
 		await setEndOfDay(240)
 		await expect(reset).toBeDisplayed()
 
@@ -1546,7 +1588,7 @@ describe('Plan tab', function () {
 
 	it('keeps time flowing past an estimated end, until the note has one', async function () {
 		await setEndOfDay(-10)
-		await expect(browser.$('.plan-left')).toHaveText(
+		await expect(browser.$('.hourglass .time-left')).toHaveText(
 			expect.stringMatching(/^0m/)
 		)
 		// Five hours since the start of day, ten minutes past its estimated end.
@@ -1591,7 +1633,7 @@ describe('Plan tab', function () {
 			].join('\n')
 		)
 		await obsidianPage.openFile(past.path)
-		await expect(browser.$('.plan-left')).toHaveText(
+		await expect(browser.$('.plan-tracked')).toHaveText(
 			expect.stringMatching(/^2h 00m/)
 		)
 		const hourglass = browser.$('.hourglass')
@@ -1611,7 +1653,7 @@ describe('Plan tab', function () {
 		const content = await obsidianPage.read(past.path)
 		await obsidianPage.write(past.path, content.replace(/^day_end: .*\n/m, ''))
 		await expect(browser.$('.plan-range strong')).toHaveText('11:00')
-		await expect(browser.$('.plan-left')).toHaveText(
+		await expect(browser.$('.plan-tracked')).toHaveText(
 			expect.stringMatching(/^2h 00m/)
 		)
 	})

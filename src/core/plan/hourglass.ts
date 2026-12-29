@@ -354,59 +354,6 @@ export function sliceContent(
 	return { kind: height >= SMALL_SLICE_HEIGHT ? 'small' : 'none' }
 }
 
-/** Pixels of the hourglass that do not grow with the zoom. */
-export const NECK_HEIGHT = 52
-export const CAP_HEIGHT = 16
-
-/** The height of a bulb at zoom 1, the hourglass filling the room it has. */
-export function bulbHeight(room: number): number {
-	return Math.max(120, (room - 2 * NECK_HEIGHT - 2 * CAP_HEIGHT - 24) / 2)
-}
-
-/**
- * Where a point of the hourglass is once its bulbs are resized, from its
- * top: only the bulbs grow, not the caps and the neck between them.
- */
-export function resizedOffset(y: number, from: number, to: number): number {
-	const inTop = Math.min(from, Math.max(0, y - CAP_HEIGHT))
-	const bottom = CAP_HEIGHT + from + 2 * NECK_HEIGHT
-	const inBottom = Math.min(from, Math.max(0, y - bottom))
-	return y + (inTop + inBottom) * (to / from - 1)
-}
-
-/** The height of the bulbs scroll positions are saved for. */
-const SAVED_BULB = 1000
-
-/** A scroll position as saved: whatever the zoom and the view's height. */
-export function savedOffset(scrollTop: number, bulb: number): number {
-	return resizedOffset(scrollTop, bulb, SAVED_BULB)
-}
-
-/** Where a saved scroll position is with bulbs of a height. */
-export function restoredOffset(saved: number, bulb: number): number {
-	return resizedOffset(saved, SAVED_BULB, bulb)
-}
-
-export const MIN_ZOOM = 0.6
-/** How much a press of the zoom buttons zooms by. */
-export const ZOOM_STEP = 1.25
-/** The shortest slice zooming in must be able to name, in minutes. */
-const SHORTEST_NAMED_SLICE = 1
-
-/**
- * How far the hourglass zooms in: until a slice of a minute shows its name,
- * however long the day and short the view, and at least 4 times.
- */
-export function maxZoom(bulb: number, capacity: number): number {
-	// A pixel over, so that rounding never leaves the slice just short.
-	const needed = (SMALL_SLICE_HEIGHT + 1) / SHORTEST_NAMED_SLICE
-	return Math.max(4, (needed * capacity) / bulb)
-}
-
-export function clampZoom(zoom: number, max: number): number {
-	return Math.min(max, Math.max(MIN_ZOOM, zoom))
-}
-
 /** The step an estimate's − and + move it by, in minutes. */
 export const ESTIMATE_STEP = 15
 
