@@ -1056,12 +1056,13 @@
 		padding-top: var(--size-4-2);
 	}
 
-	/* Slim enough for the three of them in a sidebar of the default width. */
+	/* Slim enough for the three of them in a sidebar of the default width, in
+	   wider fonts too: CI's cut the text by a pixel (2026-12-29). */
 	.plan-bar button {
 		flex: 1 1 auto;
 		gap: var(--size-4-1);
 		min-width: 0;
-		padding-inline: var(--size-4-1);
+		padding-inline: var(--size-2-1);
 		overflow: hidden;
 	}
 
