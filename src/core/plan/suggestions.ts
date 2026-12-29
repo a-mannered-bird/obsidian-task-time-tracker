@@ -17,16 +17,18 @@ import {
 	type SuggestedEstimate,
 } from './estimates'
 import type { IgnoredFor } from './ignored'
-import type { PlanTask } from './planTasks'
+import { planTasks, type PlanTask } from './planTasks'
 import { isUsual, trackedCount } from './usual'
 
 /**
  * Why a task is suggested:
+ * - `left`: not done on the day before, with some of its estimate left;
  * - `note`: in the note, without an estimate;
  * - `period`: not in the note, its weekly, monthly or yearly goal behind;
  * - `usual`: not in the note, usual on this weekday.
  */
 export type SuggestionSource =
+	| { kind: 'left'; day: Date; estimate: number }
 	| { kind: 'note'; reached: boolean }
 	| { kind: 'period'; goal: Goal; share: PeriodShare | null }
 	| { kind: 'usual' }
@@ -129,6 +131,36 @@ function compareRanks(a: number[], b: number[]): number {
 		if (a[i] !== b[i]) return a[i]! - b[i]!
 	}
 	return 0
+}
+
+/**
+ * The tasks of the day before that are unticked with some of their estimate
+ * left, offered at what is left, in that note's order.
+ */
+function leftSuggestions(
+	{ now }: PlanContext,
+	before: DayTasks,
+	planned: ReadonlySet<string>,
+	inNote: ReadonlySet<string>
+): Omit<Suggestion, 'ignored'>[] {
+	return planTasks(before.tasks, now).flatMap((row) => {
+		if (row.remaining <= 0 || row.estimate === null || planned.has(row.name))
+			return []
+		const lines = before.tasks.filter((task) => task.name === row.name)
+		const fresh = !inNote.has(row.name)
+		return {
+			name: row.name,
+			source: { kind: 'left', day: before.date, estimate: row.estimate },
+			estimate: {
+				minutes: row.remaining,
+				rule: 'left',
+				usual: null,
+				capped: false,
+			},
+			tags: fresh ? (lines[0]?.tags ?? []) : [],
+			goals: fresh ? goalsOf(lines) : [],
+		}
+	})
 }
 
 /** The task's latest line among the notes, latest first. */
@@ -239,7 +271,8 @@ function usualSuggestions(
 }
 
 /**
- * What the plan suggests for the day, in order: the note's tasks without an
+ * What the plan suggests for the day, in order: what is left of the day
+ * before (`before`, for a day that has not begun), then the note's tasks without an
  * estimate (see goalRank, those whose daily goals are reached last), then
  * tasks behind on a period goal, then tasks usual on the weekday. A task
  * with an estimate, or ticked, is planned already. `ignored` names the
@@ -249,14 +282,24 @@ export function planSuggestions(
 	context: PlanContext,
 	tasks: readonly Task[],
 	rows: readonly PlanTask[],
-	ignored: ReadonlyMap<string, IgnoredFor>
+	ignored: ReadonlyMap<string, IgnoredFor>,
+	before: DayTasks | null = null
 ): Suggestion[] {
 	const inNote = new Set(tasks.map((task) => task.name))
-	const fromNote = noteSuggestions(context, tasks, rows)
-	const behind = periodSuggestions(context, inNote)
-	const taken = new Set([...inNote, ...behind.map(({ name }) => name)])
+	const planned = new Set(
+		rows
+			.filter((row) => row.estimate !== null || row.done)
+			.map(({ name }) => name)
+	)
+	const left = before ? leftSuggestions(context, before, planned, inNote) : []
+	const taken = new Set([...inNote, ...left.map(({ name }) => name)])
+	const fromNote = noteSuggestions(context, tasks, rows).filter(
+		({ name }) => !left.some((other) => other.name === name)
+	)
+	const behind = periodSuggestions(context, taken)
+	for (const { name } of behind) taken.add(name)
 	const usual = usualSuggestions(context, taken)
-	return [...fromNote, ...behind, ...usual].map((suggestion) => ({
+	return [...left, ...fromNote, ...behind, ...usual].map((suggestion) => ({
 		...suggestion,
 		ignored: ignored.get(suggestion.name) ?? null,
 	}))

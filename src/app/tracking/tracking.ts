@@ -14,7 +14,13 @@ import type TaskTimeTracker from 'main'
 import { askOnTick, editTaskNote } from './noteFieldActions'
 import { reportRun } from './handOffNotice'
 import { pickNoteTask } from 'app/vault/notePicker'
-import { currentTarget, noteIo, targetIo, wrote } from 'app/vault/target'
+import {
+	currentTarget,
+	noteIo,
+	targetIo,
+	trackingTarget,
+	wrote,
+} from 'app/vault/target'
 import { commitSilently } from 'app/vault/editHistory'
 import { askPreviousDayEnd } from './frontmatterTime'
 
@@ -171,7 +177,8 @@ export function registerTrackingCommands(plugin: TaskTimeTracker) {
 }
 
 /**
- * Run engine steps on the target daily note; also used by the tracker tab.
+ * Run engine steps on the note clocks go to (see trackingTarget); also used
+ * by the tracker tab.
  * A `choice` answers the steps' task picker without
  * showing it: the task the user already chose in the tab, added to the
  * note when it is new. The run's notices wait for its end, to be told
@@ -184,7 +191,7 @@ export async function runTrackingSteps(
 	options: { choice?: TaskChoice; fromTab?: boolean } = {}
 ) {
 	const { choice, fromTab = false } = options
-	const target = await currentTarget(plugin)
+	const target = await trackingTarget(plugin)
 	if (!target) return
 	const interactive = interactivePrompts(plugin, target.path)
 	const notices: string[] = []

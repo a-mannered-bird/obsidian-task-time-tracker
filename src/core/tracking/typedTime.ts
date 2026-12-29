@@ -2,7 +2,7 @@ import { moment } from 'obsidian'
 import type { Task } from 'core/model/types/tasks'
 import { getLastEndOf } from 'core/model/note'
 import { addDays, isSameDay } from 'core/notes/dailyNotes'
-import { describeDay } from './overnight'
+import { describeDay } from 'core/notes/dayNames'
 import { addMinutes, toEpochMinute } from 'core/model/time'
 import { formatTimeOfDay } from './timeline'
 
@@ -309,8 +309,5 @@ export function atTime(at: Date, reference: Date): string {
 }
 
 function otherDay(at: Date, reference: Date): string | null {
-	if (isSameDay(at, reference)) return null
-	return isSameDay(at, addDays(reference, 1))
-		? 'tomorrow'
-		: describeDay(at, reference)
+	return isSameDay(at, reference) ? null : describeDay(at, reference)
 }

@@ -40,8 +40,8 @@ export type StatsOptions = {
 	filter?: string[]
 	now: Date
 	/**
-	 * The latest daily note up to now, which ends the days before it (see
-	 * isPastNote); without it, a day is over a whole day after it ended.
+	 * The latest daily note up to now whose day began, which ends the days
+	 * before it (see isPastNote); without it, a day is over a whole day after it ended.
 	 */
 	latestNote?: Date | null
 	/** How each metric's goal values add up (see goalStats). */

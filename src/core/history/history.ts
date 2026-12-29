@@ -4,7 +4,7 @@ import {
 	noticeSegments,
 	withoutNoticeIcons,
 } from 'core/model/noticeText'
-import { describeDay } from 'core/tracking/overnight'
+import { describeDay } from 'core/notes/dayNames'
 import type { RichLine } from 'core/model/richText'
 import { applyPatch, makePatch, type Patch, type PatchDirection } from './patch'
 import {

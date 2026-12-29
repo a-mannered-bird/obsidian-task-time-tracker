@@ -9,7 +9,7 @@ Write the template as an ordinary note (a `Templates` folder is a common place),
 - **Daily notes:** in Settings → Daily notes → **Template file location**.
 - **Separate notes:** in Settings → Task Time Tracker → Notes → **Template**.
 
-The plugin uses it whenever it creates a day's note: when you start the first task of the day, open today's note from the daily view, or plan a task.
+The plugin uses it whenever it creates a day's note: when you start the first task of the day, open today's note from the daily view, plan a task, or [plan the next days](plan.md#planning-the-next-days). Such a note is created before its day: a template should fill in the note's day, not the current date, as the examples below do.
 
 ## From the daily view
 
@@ -83,13 +83,13 @@ It also estimates how long each task should take, six hours and twenty minutes i
 - a task needs no goal to have one: cooking takes an hour, and nothing judges it;
 - social media has a limit but no estimate, as you don't plan to spend time on it.
 
-`{{date:dddd D MMMM}}` becomes the note's day, `Monday 14 December`. Templates can use `{{title}}`, `{{date}}` and `{{time}}`, with an optional [Moment format](https://momentjs.com/docs/#/displaying/format/), as with Obsidian's core Templates plugin.
+`{{date:dddd D MMMM}}` becomes the note's day, `Monday 14 December`, even when the note is created ahead of time. Templates can use `{{title}}`, `{{date}}` and `{{time}}`, with an optional [Moment format](https://momentjs.com/docs/#/displaying/format/), as with Obsidian's core Templates plugin. `{{title}}` and `{{date}}` follow the note's day; `{{time}}` is the time the note is created.
 
 ## With Templater
 
 The [Templater](https://github.com/SilentVoid13/Templater) community plugin lets a template run JavaScript: the same template can then plan a weekday and a weekend differently, or add a class on the days it takes place. Task Time Tracker runs its commands in your template each time it creates a note or applies the template, as long as Templater is enabled and its **Trigger Templater on new file creation** setting is on, the setting that lets Templater run the commands of new notes. With that setting off, the template goes in as written and a warning stays until you close it; its **Open settings** button shows you the setting.
 
-Base the day on the note's name, `tp.file.title`, rather than on today's date (`tp.date.now()`): a note created ahead of time, or for a day you missed, then gets that day's plan. Change `"YYYY-MM-DD"` below to your notes' date format.
+Base the day on the note's name, `tp.file.title`, rather than on today's date (`tp.date.now()`, `tp.date.tomorrow()`, `moment()` without a date): a note created ahead of time, by **Plan tomorrow** for example, or for a day you missed, then gets that day's plan. Change `"YYYY-MM-DD"` below to your notes' date format.
 
 <!-- prettier-ignore -->
 ```markdown
@@ -155,6 +155,6 @@ A few things to know:
 
 - **`-%>` at the end of a tag** removes the line break after it. Without it, every `<%* … %>` line would leave a blank line, and a blank line between a task and its goal or estimate lines ends the task. See Templater's [whitespace control](https://silentvoid13.github.io/Templater/commands/whitespace-control.html).
 - **The first tag can come before the frontmatter:** with `-%>`, it leaves nothing, and `---` stays the note's first line.
-- **`moment`** is available in Templater commands, as in the example; `tp.date.now("dddd", 0, tp.file.title, "YYYY-MM-DD")` does the same through Templater's own functions.
+- **`moment`** is available in Templater commands, as in the example; with the note's name given as its reference, `tp.date.now("dddd", 0, tp.file.title, "YYYY-MM-DD")` does the same through Templater's own functions. Without that reference, it gives the current date.
 - **A template error** shows a notice, and the template's commands are not run.
 - **With Templater off**, or its **Trigger Templater on new file creation** setting off, its commands stay in the note as written, and a notice says so.

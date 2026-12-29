@@ -2,11 +2,13 @@ import type { TagGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
 import { getLastEndOf, isRunning } from 'core/model/note'
 import { addMinutes, formatLocalDate } from 'core/model/time'
+import { addDays, isSameDay } from 'core/notes/dailyNotes'
 import type { PeriodRules } from 'core/goals/goalCards'
 import {
 	dayCapacity,
 	hasDayEnded,
-	sameWeekdayBefore,
+	daysBefore,
+	weekdayHistory,
 	type DayCapacity,
 } from './capacity'
 import type { PlanContext } from './estimates'
@@ -93,7 +95,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 	const notes = input.notes.filter(
 		(note) => note.date.valueOf() !== day.valueOf()
 	)
-	const history = sameWeekdayBefore(notes, day)
+	const history = weekdayHistory(notes, day, input.now)
 	// Under review, the time since the day must not count as spent in it: its
 	// capacity is taken from its midnight, then shown as gone.
 	const capacity = dayCapacity({
@@ -128,10 +130,18 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 	const context: PlanContext = {
 		day,
 		now,
-		notes,
+		notes: daysBefore(notes, input.now),
 		periods: { ...input.rules, date: day, notes },
 	}
-	const suggestions = planSuggestions(context, tasks, rows, input.ignored)
+	const hasBegun = now >= addMinutes(day, capacity.start.minutes)
+	const before = notes.find((note) => isSameDay(note.date, addDays(day, -1)))
+	const suggestions = planSuggestions(
+		context,
+		tasks,
+		rows,
+		input.ignored,
+		hasBegun ? null : before
+	)
 	const date = formatLocalDate(day)
 	const foundWarnings = planWarnings(
 		context,

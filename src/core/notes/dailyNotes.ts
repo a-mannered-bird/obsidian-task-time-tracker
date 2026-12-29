@@ -183,8 +183,8 @@ export type DailyTarget = {
  * The daily note the daily view and the tracking commands act on: the
  * active file when it is a daily note, otherwise today's, existing or not.
  * Never an earlier note, tracking written there would land on the wrong
- * day, except `carriedOver` (see carryOverCandidate), which the caller
- * found still tracked in.
+ * day, except `carriedOver`, yesterday's while its day goes on past
+ * midnight (see isDayCarriedOver).
  */
 export function resolveTarget(
 	app: App,
@@ -197,8 +197,15 @@ export function resolveTarget(
 	if (active && activeDate) {
 		return { date: activeDate, path: active.path, file: active }
 	}
-	if (carriedOver) return carriedOver
-	const date = startOfDay(now)
+	return carriedOver ?? targetOf(app, config, startOfDay(now))
+}
+
+/** The note of a day, existing or not. */
+export function targetOf(
+	app: App,
+	config: DailyNotesConfig,
+	date: Date
+): DailyTarget {
 	return {
 		date,
 		path: getDailyNotePath(config, date),
@@ -206,41 +213,9 @@ export function resolveTarget(
 	}
 }
 
-/**
- * Yesterday's note while today's is not created: the day may still go on
- * in it past midnight (see isPastDay). Whether it does, only its content
- * tells: the caller reads it before passing it to resolveTarget.
- */
-export function carryOverCandidate(
-	app: App,
-	config: DailyNotesConfig,
-	now = new Date()
-): DailyTarget | null {
-	const today = startOfDay(now)
-	if (getDailyNoteFile(app, config, today)) return null
-	const date = addDays(today, -1)
-	const file = getDailyNoteFile(app, config, date)
-	return file ? { date, path: file.path, file } : null
-}
-
-/**
- * Whether the note's day is over, so the tracker no longer starts or stops
- * clocks there, only sets them after the fact: a past note followed by a
- * later one, or the latest note once older than yesterday (yesterday's may
- * still hold work going on past midnight).
- */
-export function isPastDay(
-	app: App,
-	config: DailyNotesConfig,
-	target: DailyTarget,
-	now = new Date()
-): boolean {
-	const today = startOfDay(now)
-	if (target.date >= today) return false
-	return (
-		target.date < addDays(today, -1) ||
-		getAdjacentDailyNoteFile(app, config, target.date, 1) !== null
-	)
+/** Whether the day is still to come: its note, made ahead, is for planning. */
+export function isDayAhead(date: Date, now: Date): boolean {
+	return startOfDay(date) > startOfDay(now)
 }
 
 /**
@@ -248,7 +223,8 @@ export function isPastDay(
  * has passed since its own ended. Until then it is where the user still
  * tracks, the next day's note not being created yet, and a clock running
  * past midnight in it is ongoing, not forgotten. `latestNote` is the latest
- * note up to now: one made ahead for a later day ends none.
+ * note up to now whose day began: one made ahead for a later day ends none,
+ * nor does one only planned (isOnlyPlanned).
  */
 export function isPastNote(
 	date: Date,

@@ -17,6 +17,7 @@ The Timeline tab shows the day as a calendar: one block per clock line, from mid
 - A **running clock** grows with the time and has a dashed bottom edge.
 - The **start and end of day** are drawn as lines, with the day between them shaded. Drag them, click them to type a time, or right-click empty space to set one there.
 - The axis stretches past midnight when a clock or the end of day goes there.
+- You can draw clocks later than now, on a day to come too: they stay in that day's note and count as time tracked at once.
 - The **grid** gets finer as you zoom in: hours, then half hours, quarters and 5 minutes. The time of the line above the view stays pinned at the top, so a zoomed-in view always shows where it is in the day.
 - A view with no clock in it says how to add one.
 
@@ -25,7 +26,7 @@ The Timeline tab shows the day as a calendar: one block per clock line, from mid
 | To…                     | Do this                                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------- |
 | Move a clock            | Drag the block. It keeps its duration.                                                            |
-| Copy a clock            | Hold **Alt** (⌥ on macOS) and drag the block: the copy keeps its task.                          |
+| Copy a clock            | Hold **Alt** (⌥ on macOS) and drag the block: the copy keeps its task.                            |
 | Change its start or end | Drag the top or bottom edge.                                                                      |
 | Add a clock             | Drag over empty space to draw it, or click empty space for a 30-minute clock, then pick the task. |
 | Open its menu           | Click the block, right-click it, or use its ⋯ button.                                             |

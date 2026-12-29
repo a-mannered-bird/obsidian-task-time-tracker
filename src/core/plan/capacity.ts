@@ -1,5 +1,6 @@
 import { median } from 'core/model/aggregate'
 import { getMinutesBetween } from 'core/model/time'
+import { startOfDay } from 'core/notes/dailyNotes'
 
 /** Start and end of day when neither the note nor its weekday's history says. */
 export const DEFAULT_DAY_START = 9 * 60
@@ -27,6 +28,29 @@ export function sameWeekdayBefore<T extends { date: Date }>(
 				other.date.valueOf() < day.valueOf()
 		)
 		.sort((a, b) => b.date.valueOf() - a.date.valueOf())
+}
+
+/**
+ * What the days gone by tell of the weekday of `day`: the same, without
+ * today's note nor those planned ahead, whose days are not over. For today or
+ * an earlier day it changes nothing.
+ */
+export function weekdayHistory<T extends { date: Date }>(
+	days: readonly T[],
+	day: Date,
+	now: Date
+): T[] {
+	const over = daysBefore(days, now)
+	return sameWeekdayBefore(over, day)
+}
+
+/** The notes of the days before today. */
+export function daysBefore<T extends { date: Date }>(
+	days: readonly T[],
+	now: Date
+): T[] {
+	const today = startOfDay(now)
+	return days.filter(({ date }) => date < today)
 }
 
 /**

@@ -203,7 +203,7 @@ describe('planSuggestions', () => {
 	it('reads as the tab shows it', () => {
 		expect(
 			suggestions.map((suggestion) => {
-				const { why, note } = describeSuggestion(suggestion, 'Thursday')
+				const { why, note } = describeSuggestion(suggestion, 'Thursday', DAY)
 				return [why.text, note]
 			})
 		).toEqual([
@@ -216,13 +216,13 @@ describe('planSuggestions', () => {
 
 	it('no longer says where the time comes from once another is typed', () => {
 		const note = (typed: number) =>
-			describeSuggestion(suggestions[0]!, 'Thursday', typed).note
+			describeSuggestion(suggestions[0]!, 'Thursday', DAY, typed).note
 		expect(note(20)).toBeNull()
 		expect(note(15)).toBe('its daily goal')
 	})
 
 	it('keeps the usual range beside a typed time', () => {
-		expect(describeSuggestion(suggestions[3]!, 'Thursday', 50).note).toBe(
+		expect(describeSuggestion(suggestions[3]!, 'Thursday', DAY, 50).note).toBe(
 			'20m to 30m'
 		)
 	})
@@ -237,7 +237,7 @@ describe('planSuggestions', () => {
 			new Map()
 		)
 		expect(spanish!.estimate.minutes).toBe(42)
-		expect(describeSuggestion(spanish!, 'Thursday').note).toBe(
+		expect(describeSuggestion(spanish!, 'Thursday', DAY).note).toBe(
 			'the time it took'
 		)
 	})
@@ -380,5 +380,75 @@ describe('planWarnings', () => {
 			'Stretch: daily goal with no estimate | Its suggestion was ignored | Add with 15m',
 			'Plan week: weekly goal behind pace | No estimate for the day | Add with 2h 00m',
 		])
+	})
+})
+
+describe('what is left of the day before', () => {
+	const TOMORROW = new Date(2026, 11, 18)
+	const ahead: PlanContext = {
+		...context,
+		day: TOMORROW,
+		periods: { ...context.periods, date: TOMORROW },
+	}
+	const left = (lines: string[], before = { date: DAY, tasks: today }) => {
+		const tasks = parseTasks(lines, TOMORROW)
+		return planSuggestions(
+			ahead,
+			tasks,
+			planTasks(tasks, NOW),
+			new Map(),
+			before
+		)
+	}
+	const carried = (suggestions: ReturnType<typeof left>) =>
+		suggestions.filter(({ source }) => source.kind === 'left')
+
+	it('comes first, at the time left, with the tags and goals of its lines', () => {
+		const suggestions = left(['- [ ] Email'])
+		// Write report took 2h40 of 2h30 and is not among them.
+		expect(
+			suggestions
+				.slice(0, 3)
+				.map(({ name, source, estimate }) => [
+					name,
+					source.kind,
+					estimate.minutes,
+				])
+		).toEqual([
+			['Study cards', 'left', 20],
+			['Gym', 'left', 45],
+			['Email', 'left', 60],
+		])
+		expect(suggestions[1]!.goals).toMatchObject([{ minutes: 240 }])
+		// In the note already: its own line keeps its tags and goals.
+		expect(suggestions[2]!.goals).toEqual([])
+		expect(suggestions.filter(({ name }) => name === 'Email')).toHaveLength(1)
+	})
+
+	it('leaves out what the day has planned or done', () => {
+		const names = carried(
+			left(['- [ ] Study cards', '      estimate: 2h', '- [x] Gym'])
+		).map(({ name }) => name)
+		expect(names).toEqual(['Email'])
+	})
+
+	it('says which day it comes from, and of how much', () => {
+		const [cards, gym] = left([])
+		const texts = (currentDay: Date) =>
+			[cards!, gym!].map((suggestion) => {
+				const { why, note } = describeSuggestion(
+					suggestion,
+					'Friday',
+					currentDay
+				)
+				return [why.text, note]
+			})
+		expect(texts(DAY)).toEqual([
+			['Not done today', 'left of 1h'],
+			['Not done today', null],
+		])
+		expect(texts(TOMORROW)[0]![0]).toBe('Not done yesterday')
+		// Planned from two days before, the day has yet to come.
+		expect(texts(new Date(2026, 11, 16))[0]![0]).toBe('Planned tomorrow')
 	})
 })

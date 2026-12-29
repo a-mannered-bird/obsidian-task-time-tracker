@@ -18,6 +18,8 @@
 		/** The tasks ignored on every day, suggested now or not. */
 		always: string[]
 		weekday: string
+		/** Which day the reasons call today. */
+		currentDay: Date
 		toggles: HTMLElement | null
 		/** The task's icon and color, given its tags beside the note's. */
 		lookOf: (
@@ -40,6 +42,7 @@
 		suggestions,
 		always,
 		weekday,
+		currentDay,
 		toggles,
 		lookOf,
 		onadd,
@@ -150,6 +153,7 @@
 			{@const { why, note } = describeSuggestion(
 				suggestion,
 				weekday,
+				currentDay,
 				typed[name] ?? null
 			)}
 			{@const estimate = formatGoalMinutes(minutesOf(suggestion))}

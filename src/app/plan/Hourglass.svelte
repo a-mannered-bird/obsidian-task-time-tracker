@@ -43,6 +43,8 @@
 		ended: boolean
 		/** The note is of an earlier day, whose neck closed long ago. */
 		past: boolean
+		/** The day is still to come: there is no now to mark on it. */
+		ahead: boolean
 		/** What the tags of the misses are told in. */
 		missUnit: MissUnit
 		/** How many times each task's layer was told to pulse, by bulb. */
@@ -71,6 +73,7 @@
 		iconOf,
 		ended,
 		past,
+		ahead,
 		missUnit,
 		pulses,
 		onpreview,
@@ -685,9 +688,13 @@
 			></div>
 		{/if}
 		{#if !ended}
-			<div class="now" style:top="{nowY}px"></div>
+			{#if !ahead}
+				<div class="now" style:top="{nowY}px"></div>
+			{/if}
 			<div class="marks" style:top="{marksY}px">
-				<span class="now-mark">Now {formatClockMinutes(nowMinutes)}</span>
+				{#if !ahead}
+					<span class="now-mark">Now {formatClockMinutes(nowMinutes)}</span>
+				{/if}
 				{#if fit.over > 0}
 					<span class="over-mark">{formatHoursMinutes(fit.over)} over</span>
 				{/if}
