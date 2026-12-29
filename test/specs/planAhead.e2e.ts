@@ -135,9 +135,21 @@ describe('planning the days ahead', function () {
 		)
 		await waitForNote(tomorrow.path, fromTemplate(tomorrow.date))
 		// Its whole day, 09:00 to 18:00: no now line, nothing spent.
-		await expect(browser.$('.plan-left strong')).toHaveText('9h 00m')
+		await expect(browser.$('.hourglass .time-left')).toHaveText('9h 00m left')
 		await expect(browser.$('.glass .free')).toHaveText('6h 00m free')
 		await expect(browser.$('.hourglass .marks')).toHaveChildren(0)
+		// Compressed too: the free time is the first row of the glass.
+		await labelled('Compress empty space').click()
+		await expect(browser.$('.glass .free')).toHaveHeight(26)
+		await expect(browser.$('.glass .free')).toHaveText('6h 00m free')
+		assert.strictEqual(
+			await browser
+				.$('.glass .free')
+				.getCSSProperty('top')
+				.then((p) => p.value),
+			'0px'
+		)
+		await labelled('Show empty space to scale').click()
 
 		const second = dayParts(2)
 		await expect(labelled('Next note')).toBeDisabled()
@@ -405,6 +417,10 @@ describe('planning the days ahead', function () {
 
 			await labelled(`Plan ${dayParts(1).weekday}`).click()
 			await expect(headerDate(tomorrow.date)).toBeDisplayed()
+			// The notice of the task added covers the strip.
+			await browser.execute(() => {
+				document.querySelectorAll('.notice').forEach((el) => el.remove())
+			})
 			await strip().$('button=Back to today').click()
 			await expect(headerDate(yesterday.date)).toBeDisplayed()
 		})

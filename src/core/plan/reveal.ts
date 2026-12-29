@@ -1,10 +1,12 @@
 import {
 	CAP_HEIGHT,
-	FULL_SLICE_HEIGHT,
 	NECK_HEIGHT,
 	clampZoom,
-	type HourglassLayout,
-} from './hourglass'
+	glassShape,
+	zoomForScale,
+	type GlassAmounts,
+} from './glassShape'
+import { FULL_SLICE_HEIGHT, type HourglassLayout } from './hourglass'
 
 /** Neighboring layers of a bulb, in minutes of sand up from its floor. */
 export type Stretch = {
@@ -52,8 +54,9 @@ export type HourglassView = { zoom: number; scrollTop: number }
 type Room = {
 	/** The height of a bulb at zoom 1. */
 	bulb: number
-	/** The minutes a bulb holds. */
-	capacity: number
+	amounts: GlassAmounts
+	/** The time gone, free and left take a row each (see glassShape). */
+	compressed: boolean
 	maxZoom: number
 	/** The height in sight, without what a sheet covers at the bottom. */
 	visible: number
@@ -67,14 +70,15 @@ type Room = {
 export function revealStretch(
 	stretch: Stretch,
 	view: HourglassView,
-	{ bulb, capacity, maxZoom, visible }: Room
+	{ bulb, amounts, compressed, maxZoom, visible }: Room
 ): HourglassView {
 	// A bulb clips the sand it has no room for.
-	const to = Math.min(stretch.to, capacity)
+	const whole = glassShape(amounts, bulb, compressed)
+	const to = Math.min(stretch.to, whole[stretch.bulb] / whole.scale)
 	const from = Math.min(stretch.from, to)
 	/** The zoom giving some minutes a height in pixels. */
 	const zoomFor = (minutes: number, height: number) =>
-		(height * capacity) / (bulb * Math.max(1, minutes))
+		zoomForScale(height / Math.max(1, minutes), amounts, bulb, compressed)
 	// A pixel over, so that rounding never leaves the layer just short.
 	const readable = zoomFor(stretch.thinnest, FULL_SLICE_HEIGHT + 1)
 	const fitting = zoomFor(to - from, visible - 2 * MARGIN)
@@ -83,12 +87,13 @@ export function revealStretch(
 		maxZoom
 	)
 
-	const zoomed = bulb * zoom
+	const zoomed = glassShape(amounts, bulb * zoom, compressed)
 	const floor =
 		CAP_HEIGHT +
-		(stretch.bulb === 'top' ? zoomed : 2 * zoomed + 2 * NECK_HEIGHT)
-	const top = floor - (to * zoomed) / capacity
-	const bottom = floor - (from * zoomed) / capacity
+		zoomed.top +
+		(stretch.bulb === 'top' ? 0 : 2 * NECK_HEIGHT + zoomed.bottom)
+	const top = floor - to * zoomed.scale
+	const bottom = floor - from * zoomed.scale
 	const inSight = top >= view.scrollTop && bottom <= view.scrollTop + visible
 	if (zoom === view.zoom && inSight) return view
 	const above = Math.max(MARGIN, (visible - (bottom - top)) / 2)

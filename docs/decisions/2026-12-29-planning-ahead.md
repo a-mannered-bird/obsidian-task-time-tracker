@@ -15,7 +15,7 @@ While still tracking today, prepare the next day in the [Plan tab](2026-12-19-pl
 ## A note of a day to come
 
 - **The strip under the header** says "Planning tomorrow, Wed 30 Dec", with **Back to today**.
-- **The hourglass has the day's whole time:** no now line, nothing falling, an empty bottom half.
+- **The hourglass has the day's whole time:** no now line, nothing falling, an empty bottom half. Compressed, no row for the time gone.
 - **Clocks start in the current day's note,** planning edits stay in the note shown: starting, stopping, switching, interruptions and **End day** go to the current day, from the Tracker's buttons as from the commands. The Tracker's rows offer **Switch to** when something runs there, not in the note on screen. Ticking a task, goals, notes, tags and the start and end of day are edits of the note shown.
 - **Drawing a clock on its Timeline makes a clock,** as on today's past now ([2026-11-27](2026-11-11-timeline-tab.md)). It counts as tracked time at once: what is left of the estimate goes down by it. Left aside: blocking it, or turning it into an estimate; one rule for every clock in the future is easier to learn.
 - **Nothing of it alerts:** goals and plan notices only look at days that began.

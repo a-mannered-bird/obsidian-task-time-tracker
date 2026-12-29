@@ -73,7 +73,13 @@ describe('stretchOf', () => {
 
 describe('revealStretch', () => {
 	// At zoom 1, a minute is a pixel; the top bulb's floor is at 16 + 480.
-	const room = { bulb: 480, capacity: 480, maxZoom: 20, visible: 200 }
+	const room = {
+		bulb: 480,
+		amounts: { gone: 180, left: 300, need: 210, ended: false, ahead: false },
+		compressed: false,
+		maxZoom: 20,
+		visible: 200,
+	}
 	const stretch = (from: number, to: number): Stretch => ({
 		bulb: 'top',
 		from,
@@ -128,5 +134,19 @@ describe('revealStretch', () => {
 				room
 			)
 		).toEqual({ zoom: 1, scrollTop: 950 })
+	})
+
+	it('finds the layers of a compressed hourglass', () => {
+		// The 180 minutes gone and 210 to do share the 960 pixels of the bulbs
+		// less the rows: 48 and 26 in the top one, 32 in the bottom one.
+		const scale = (960 - 106) / 390
+		const { zoom, scrollTop } = revealStretch(
+			stretch(0, 60),
+			{ zoom: 1, scrollTop: 0 },
+			{ ...room, compressed: true }
+		)
+		expect(zoom).toBe(1)
+		const middle = 16 + 48 + 26 + 210 * scale - 30 * scale
+		expect(scrollTop).toBeCloseTo(middle - 100)
 	})
 })

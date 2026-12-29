@@ -3,17 +3,12 @@ import { defaultAggregationRuleOf } from 'core/model/goals'
 import { parseTasks } from 'core/model/parser'
 import { buildDayPlan } from './dayPlan'
 import {
-	bulbHeight,
 	dayEnding,
 	estimateForRemaining,
 	estimateGap,
 	estimateVerdict,
 	hourglassLayout,
 	litPart,
-	maxZoom,
-	resizedOffset,
-	restoredOffset,
-	savedOffset,
 	sliceContent,
 	withEstimate,
 } from './hourglass'
@@ -371,41 +366,6 @@ describe('sliceContent', () => {
 	it('gives a name more lines in a taller slice', () => {
 		expect(sliceContent(30)).toEqual({ kind: 'full', nameLines: 1 })
 		expect(sliceContent(60)).toEqual({ kind: 'full', nameLines: 3 })
-	})
-})
-
-describe('resizedOffset', () => {
-	it('grows the bulbs only, the caps and the neck keeping their size', () => {
-		// Bulbs of 100 doubled: cap 16, bulb to 116, neck to 220, bulb to 320.
-		expect(resizedOffset(66, 100, 200)).toBe(116)
-		expect(resizedOffset(168, 100, 200)).toBe(268)
-		expect(resizedOffset(320, 100, 200)).toBe(520)
-	})
-})
-
-describe('savedOffset', () => {
-	it('comes back to the same point of the hourglass at another size', () => {
-		// Halfway down a top bulb of 100, under its cap of 16.
-		const saved = savedOffset(66, 100)
-		expect(restoredOffset(saved, 100)).toBeCloseTo(66)
-		expect(restoredOffset(saved, 300)).toBeCloseTo(166)
-	})
-
-	it('keeps the top of the hourglass at the top', () => {
-		expect(restoredOffset(savedOffset(0, 100), 300)).toBe(0)
-	})
-})
-
-describe('maxZoom', () => {
-	it('lets a slice of a minute show its name on an 18-hour day', () => {
-		const bulb = bulbHeight(500)
-		const capacity = 18 * 60
-		const zoomed = (bulb * maxZoom(bulb, capacity)) / capacity
-		expect(sliceContent(zoomed).kind).toBe('small')
-	})
-
-	it('zooms at least 4 times on a short day', () => {
-		expect(maxZoom(bulbHeight(900), 30)).toBe(4)
 	})
 })
 

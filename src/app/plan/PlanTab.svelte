@@ -15,12 +15,17 @@
 		ZOOM_STEP,
 		bulbHeight,
 		clampZoom,
-		estimateForRemaining,
-		hourglassLayout,
+		glassShape,
 		maxZoom,
 		resizedOffset,
 		restoredOffset,
 		savedOffset,
+		type GlassAmounts,
+		type GlassShape,
+	} from 'core/plan/glassShape'
+	import {
+		estimateForRemaining,
+		hourglassLayout,
 		snapEstimate,
 		withEstimate,
 	} from 'core/plan/hourglass'
@@ -176,6 +181,7 @@
 		plugin.liveSettings.current.ignoredPlanWarnings
 	)
 	const missUnit = $derived(plugin.liveSettings.current.planMissUnit)
+	const compressed = $derived(plugin.liveSettings.current.planCompressed)
 	const plannedEnds = $derived(plugin.liveSettings.current.plannedDayEnds)
 
 	const plan = $derived.by(() => {
@@ -190,16 +196,32 @@
 	/** The day is over, today's included once the end in its note has come. */
 	const ended = $derived(plan?.ended ?? past)
 
-	const layout = $derived.by(() => {
-		if (!plan) return null
-		const shown = hourglassLayout(plan)
-		return preview ? withEstimate(shown, preview.name, preview.estimate) : shown
-	})
+	/** The day is still to come: its note is there to be planned. */
+	const ahead = $derived(log !== null && isDayAhead(log.date, now))
 
+	const planned = $derived(plan && hourglassLayout(plan))
+	const layout = $derived(
+		planned && preview
+			? withEstimate(planned, preview.name, preview.estimate)
+			: planned
+	)
+
+	/**
+	 * Without the estimate being dragged: the glass would change its scale
+	 * under the pointer.
+	 */
+	const amounts = $derived<GlassAmounts>({
+		gone: plan?.capacity.gone ?? 0,
+		left: plan?.capacity.left ?? 0,
+		need: planned?.top.reduce((sum, slice) => sum + slice.minutes, 0) ?? 0,
+		ended,
+		ahead,
+	})
 	const bulb = $derived(bulbHeight(room))
-	const zoomLimit = $derived(maxZoom(bulb, plan?.capacity.capacity ?? 0))
+	const zoomLimit = $derived(maxZoom(amounts, bulb, compressed))
 	/** Within the limit, which a shorter day or a taller view lowers. */
 	const shownZoom = $derived(clampZoom(zoom, zoomLimit))
+	const shape = $derived(glassShape(amounts, bulb * shownZoom, compressed))
 
 	const fit = $derived.by(() => {
 		if (!plan || !layout) return null
@@ -504,18 +526,18 @@
 		search?.searchFor(`${tag} `)
 	}
 
-	/** A point of the hourglass, in pixels from its top at a zoom. */
-	type ZoomPoint = { offset: number; zoom: number }
+	/** A point of the hourglass, in pixels from its top in a glass so shaped. */
+	type GlassPoint = { offset: number; shape: GlassShape }
 
 	/** The point shown `at` pixels under the top of the view. */
-	function pointAt(at: number): ZoomPoint {
-		return { offset: (scroller?.scrollTop ?? 0) + at, zoom: shownZoom }
+	function pointAt(at: number): GlassPoint {
+		return { offset: (scroller?.scrollTop ?? 0) + at, shape }
 	}
 
 	/** Zoom to `next`, showing the point `at` pixels under the view's top. */
-	async function zoomKeeping(next: number, point: ZoomPoint, at: number) {
+	async function zoomKeeping(next: number, point: GlassPoint, at: number) {
 		zoom = clampZoom(next, zoomLimit)
-		const target = resizedOffset(point.offset, bulb * point.zoom, bulb * zoom)
+		const target = resizedOffset(point.offset, point.shape, shape)
 		await tick()
 		if (scroller) scroller.scrollTop = target - at
 		saveViewSoon()
@@ -525,7 +547,7 @@
 	function saveViewSoon() {
 		if (!log || !scroller || room === 0) return
 		placedAt = null
-		const top = savedOffset(scroller.scrollTop, bulb * shownZoom)
+		const top = savedOffset(scroller.scrollTop, amounts, shape)
 		views.soon(log.file.path, { zoom, top })
 	}
 
@@ -550,7 +572,7 @@
 
 	function restoreScroll() {
 		if (!scroller) return
-		scroller.scrollTop = restoredOffset(savedTop, bulb * shownZoom)
+		scroller.scrollTop = restoredOffset(savedTop, amounts, shape)
 		placedAt = scroller.scrollTop
 	}
 
@@ -599,7 +621,8 @@
 			{ zoom: shownZoom, scrollTop: scroller.scrollTop },
 			{
 				bulb,
-				capacity: plan.capacity.capacity,
+				amounts,
+				compressed,
 				maxZoom: zoomLimit,
 				visible: room - covered,
 			}
@@ -614,6 +637,18 @@
 		plugin.settings.planMissUnit =
 			missUnit === 'percent' ? 'minutes' : 'percent'
 		void plugin.saveSettings()
+	}
+
+	/** Keeps what is in the middle of the view there. */
+	async function toggleCompressed() {
+		const at = (scroller?.clientHeight ?? 0) / 2
+		const point = pointAt(at)
+		plugin.settings.planCompressed = !compressed
+		void plugin.saveSettings()
+		await tick()
+		if (!scroller) return
+		scroller.scrollTop = resizedOffset(point.offset, point.shape, shape) - at
+		if (placedAt !== null) placedAt = scroller.scrollTop
 	}
 
 	function setZoom(next: number, at = (scroller?.clientHeight ?? 0) / 2) {
@@ -638,15 +673,18 @@
 		element.addEventListener('wheel', onWheel, { passive: false })
 		const inView = (clientY: number) =>
 			clientY - element.getBoundingClientRect().top
-		let landing: ZoomPoint = { offset: 0, zoom: 1 }
+		let landing: { zoom: number; point: GlassPoint } | null = null
 		const stopPinch = listenToPinch(element, {
 			onstart: (middle) => {
 				// The first finger may have landed on the edge of a slice.
 				hourglass?.cancelDrag()
-				landing = pointAt(inView(middle))
+				landing = { zoom: shownZoom, point: pointAt(inView(middle)) }
 			},
-			onpinch: (ratio, middle) =>
-				void zoomKeeping(landing.zoom * ratio, landing, inView(middle)),
+			onpinch: (ratio, middle) => {
+				if (!landing) return
+				const { zoom, point } = landing
+				void zoomKeeping(zoom * ratio, point, inView(middle))
+			},
 		})
 		return () => {
 			element.removeEventListener('wheel', onWheel)
@@ -736,16 +774,13 @@
 					></button>
 				{/if}
 			</div>
-			<span class="plan-separator" aria-hidden="true">·</span>
-			<div class="plan-left">
-				{#if ended}
+			{#if ended}
+				<span class="plan-separator" aria-hidden="true">·</span>
+				<div class="plan-tracked">
 					<strong>{formatHoursMinutes(plan.spent.covered)}</strong>
 					<span>tracked</span>
-				{:else}
-					<strong>{formatHoursMinutes(plan.capacity.left)}</strong>
-					<span>left</span>
-				{/if}
-			</div>
+				</div>
+			{/if}
 			<div class="plan-tools">
 				<button
 					class="clickable-icon"
@@ -754,6 +789,14 @@
 						: 'Show accuracy in percent'}
 					use:icon={missUnit === 'percent' ? 'clock' : 'percent'}
 					onclick={toggleMissUnit}
+				></button>
+				<button
+					class="clickable-icon"
+					aria-label={compressed
+						? 'Show empty space to scale'
+						: 'Compress empty space'}
+					use:icon={compressed ? 'ruler' : 'chevrons-down-up'}
+					onclick={() => void toggleCompressed()}
 				></button>
 				<ZoomButtons
 					canZoomOut={shownZoom > MIN_ZOOM}
@@ -779,13 +822,13 @@
 						{layout}
 						capacity={plan.capacity}
 						{fit}
-						bulb={bulb * shownZoom}
+						{shape}
 						{width}
 						{colorOf}
 						{iconOf}
 						{ended}
 						{past}
-						ahead={isDayAhead(log.date, now)}
+						{ahead}
 						{missUnit}
 						{pulses}
 						onpreview={drag}
@@ -984,10 +1027,10 @@
 		padding: var(--size-2-1);
 	}
 
-	/* Without room for its word (a 12-hour end of day, a wide font, a Reset),
-	   the word wraps to a second line, cut off: the time stays, and the zoom
-	   buttons keep to the row. */
-	.plan-left {
+	/* Without room for its word (a 12-hour end of day, a wide font), the
+	   word wraps to a second line, cut off: the time stays, and the zoom buttons
+	   keep to the row. */
+	.plan-tracked {
 		display: flex;
 		flex-wrap: wrap;
 		column-gap: 0.3em;

@@ -3,8 +3,12 @@
 	import type { PlanFit } from 'core/plan/planTasks'
 	import {
 		CAP_HEIGHT as CAP,
-		ESTIMATE_STEP,
 		NECK_HEIGHT as NECK,
+		nowLine,
+		type GlassShape,
+	} from 'core/plan/glassShape'
+	import {
+		ESTIMATE_STEP,
 		SLICE_LINE_HEIGHT,
 		dayEnding,
 		estimateGap,
@@ -31,8 +35,8 @@
 		layout: HourglassLayout
 		capacity: DayCapacity
 		fit: PlanFit
-		/** The height of each bulb, zoom included, in pixels. */
-		bulb: number
+		/** The size of the glass, zoom included. */
+		shape: GlassShape
 		/** Width it may take, in pixels. */
 		width: number
 		/** The task's sand color. */
@@ -67,7 +71,7 @@
 		layout,
 		capacity,
 		fit,
-		bulb,
+		shape,
 		width,
 		colorOf,
 		iconOf,
@@ -94,6 +98,10 @@
 	/** How far the caps reach past the glass, on each side. */
 	const OVERHANG = 24
 	const MARKS_HEIGHT = 22
+	/** Kept between the text over the empty glass and its edges. */
+	const LABEL_MARGIN = 6
+	/** The least height a line of that text shows in, margins included. */
+	const LABEL_ROOM = 24
 	const UNTRACKED =
 		'color-mix(in srgb, var(--text-muted) 40%, var(--background-secondary))'
 
@@ -101,13 +109,17 @@
 		Math.max(200, Math.min(360, width - 2 * OVERHANG - 24))
 	)
 	const outerWidth = $derived(glassWidth + 2 * OVERHANG)
-	const height = $derived(2 * bulb + 2 * NECK)
-	const scale = $derived(bulb / Math.max(1, capacity.capacity))
-	const nowY = $derived(Math.min(bulb, capacity.gone * scale))
+	/** The height of the top bulb, where the neck begins. */
+	const bulb = $derived(shape.top)
+	const height = $derived(shape.top + 2 * NECK + shape.bottom)
+	const scale = $derived(shape.scale)
 	const need = $derived(layout.top.reduce((sum, s) => sum + s.minutes, 0))
+	const nowY = $derived(nowLine(shape, { left: capacity.left, need }))
 	const sandTop = $derived(bulb - need * scale)
 	/** Above both the now line and the sand, clear of the slices' controls. */
-	const marksY = $derived(Math.max(2, Math.min(nowY, sandTop) - MARKS_HEIGHT))
+	const marksY = $derived(
+		Math.max(LABEL_MARGIN, Math.min(nowY, sandTop) - MARKS_HEIGHT)
+	)
 	const ending = $derived(ended ? dayEnding(capacity, need) : null)
 	const pileTop = $derived(height - capacity.gone * scale)
 
@@ -276,6 +288,22 @@
 			top,
 			height: lowest.y + lowest.h - top,
 		}
+	})
+	const LEFT_LABEL_HEIGHT = 16
+	/**
+	 * The time left, in the middle of the free space between the neck, once
+	 * wide enough, and the pile with its Estimate label. Without the room, it
+	 * stays right under the collar rather than over the sand.
+	 */
+	const leftLabelTop = $derived.by(() => {
+		const ceiling = bulb + 1.5 * NECK
+		const floor = Math.min(
+			heapTop ?? pileTop,
+			(estimateLine?.top ?? height) - ESTIMATE_LABEL_HEIGHT - ESTIMATE_LABEL_GAP
+		)
+		const middle = (ceiling + floor - LEFT_LABEL_HEIGHT) / 2
+		const lowest = floor - LEFT_LABEL_HEIGHT - LABEL_MARGIN
+		return Math.max(bulb + NECK + 4, Math.min(middle, lowest))
 	})
 	const estimateHint: TooltipHint = () => [
 		'The line represents each task’s estimate.',
@@ -562,10 +590,10 @@
 		style:height="{height}px"
 		style:clip-path="path('{glassPath}')"
 	>
-		{#if !ended}
+		{#if !ended && !ahead}
 			<div class="gone" style:height="{nowY}px">
-				{#if marksY >= 18}
-					<span style:height="{marksY}px"
+				{#if marksY >= LABEL_ROOM}
+					<span style:height="{marksY}px" style:padding-top="{LABEL_MARGIN}px"
 						>{formatHoursMinutes(capacity.gone)} gone</span
 					>
 				{/if}
@@ -673,9 +701,9 @@
 		<div
 			class="shine"
 			style:top="{bulb + 2 * NECK + 16}px"
-			style:height="{Math.max(0, bulb - 40)}px"
+			style:height="{Math.max(0, shape.bottom - 40)}px"
 		></div>
-		{#if fit.over <= 0 && sandTop - nowY >= 18}
+		{#if fit.over <= 0 && sandTop - nowY >= LABEL_ROOM}
 			<div class="free" style:top="{nowY}px" style:height="{sandTop - nowY}px">
 				<span>{formatHoursMinutes(-fit.over)} free</span>
 			</div>
@@ -851,6 +879,15 @@
 		<path d={glassPath} />
 	</svg>
 	<div class="cap bottom" style:top="{CAP + height}px"></div>
+	{#if !ended}
+		<div
+			class="time-left"
+			style:top="{CAP + leftLabelTop}px"
+			style:line-height="{LEFT_LABEL_HEIGHT}px"
+		>
+			{formatHoursMinutes(capacity.left)} left
+		</div>
+	{/if}
 	{#if estimateLine}
 		{@const left = OVERHANG + estimateLine.left}
 		<div
@@ -1039,9 +1076,30 @@
 	}
 
 	.gone span {
+		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		justify-content: center;
+	}
+
+	/* In front of the glass, which would cut it at the neck. The glass's color
+	   behind it keeps the falling grains off the text. */
+	.time-left {
+		position: absolute;
+		left: 50%;
+		translate: -50%;
+		padding: 0 4px;
+		border-radius: var(--radius-s);
+		background: color-mix(
+			in srgb,
+			var(--obsidian-violet) 6%,
+			var(--background-secondary)
+		);
+		color: var(--text-muted);
+		font-size: var(--font-ui-smaller);
+		white-space: nowrap;
+		pointer-events: none;
+		z-index: 5;
 	}
 
 	.slice {
