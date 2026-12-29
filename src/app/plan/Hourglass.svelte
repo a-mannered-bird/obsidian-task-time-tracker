@@ -794,17 +794,17 @@
 				style:height="{slice.h}px"
 			>
 				{#if content.kind === 'full'}
-					<!-- With room for it, one line less of name lets the time wrap. -->
-					{@const wraps = slice.shared !== null && content.nameLines > 1}
+					<!-- With room for it, a line of the name goes to "drawn as". -->
+					{@const stacked = slice.shared !== null && content.nameLines > 1}
 					<div
 						class="content"
-						style:--name-lines={content.nameLines - Number(wraps)}
+						style:--name-lines={content.nameLines - Number(stacked)}
 					>
 						<div class="text">
 							<div class="name">
 								{@render title(slice.label, slice.task?.name ?? null)}
 							</div>
-							<div class="time" class:wraps>
+							<div class="time" class:stacked>
 								<span class="amount">{slice.amount}</span>
 								{@render drawnAs(slice.shared)}
 							</div>
@@ -1141,14 +1141,16 @@
 		column-gap: 6px;
 	}
 
-	.time.wraps {
-		flex-wrap: wrap;
+	.time.stacked {
+		flex-direction: column;
+		align-items: flex-start;
 	}
 
 	/* The first to give way in a narrow sidebar: the amount says more. */
 	.drawn {
 		flex-shrink: 100000;
 		min-width: 0;
+		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
