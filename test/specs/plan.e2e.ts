@@ -3,6 +3,7 @@ import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
 import { selectDailyViewTab } from './support/dailyView'
 import { dayNote, isoDateTime } from './support/days'
+import { setSidebarWidth } from './support/goalRows'
 import { holdNotes, releaseNotes } from './support/heldNotes'
 import { clickNoticeButton, noticeWith } from './support/notices'
 import { resetVault } from './support/vault'
@@ -922,6 +923,42 @@ describe('Plan tab', function () {
 		await expect(
 			browser.$('.hourglass').$('[aria-label="Estimate"]')
 		).toBeDisplayed()
+	})
+
+	it('tells the time a layer is drawn as below its time once it has room', async function () {
+		await obsidianPage.write(
+			today.path,
+			[
+				...head(),
+				'- [x] Podcast',
+				'      estimate: 2h',
+				`      clock: ${ago(240)} - ${ago(120)}`,
+				'- [x] Write report',
+				`      clock: ${ago(240)} - ${ago(60)}`,
+			].join('\n')
+		)
+		// Wide enough for both times on one line, even where they need not be.
+		const width = await setSidebarWidth(440)
+		try {
+			const hourglass = browser.$('.hourglass')
+			const amount = hourglass.$('.amount=2h 00m of 2h')
+			const drawn = hourglass.$('[aria-label="drawn as 1h 00m"]')
+			await expect(amount).toBeDisplayed()
+			await expect(drawn).toHaveText('drawn as 1h 00m')
+			// Too thin for a line more: both times are side by side.
+			assert.equal(await drawn.getLocation('y'), await amount.getLocation('y'))
+			const zoomIn = browser.$('button[aria-label="Zoom in"]')
+			for (let press = 0; press < 4; press++) await zoomIn.click()
+			await expect(drawn).toHaveText('drawn as 1h 00m')
+			await browser.waitUntil(
+				async () =>
+					(await drawn.getLocation('y')) > (await amount.getLocation('y')),
+				{ timeoutMsg: 'the time drawn as did not go below the time spent' }
+			)
+			assert.equal(await drawn.getLocation('x'), await amount.getLocation('x'))
+		} finally {
+			await setSidebarWidth(width)
+		}
 	})
 
 	it('sets the sand short of the estimate apart on dark colors too', async function () {
