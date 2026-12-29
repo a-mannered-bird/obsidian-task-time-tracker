@@ -28,7 +28,8 @@ export type PeriodTotal = {
 /** A target as a number: minutes, the metric's value, or a count of days. */
 export type PeriodTarget = { target: number; atMost: boolean }
 
-function sameMetricLine(line: Goal, goal: Goal): boolean {
+/** Whether a line records the goal's metric, whatever its period. */
+export function sameMetricLine(line: Goal, goal: Goal): boolean {
 	if (goal.kind === 'time') return line.kind === 'time'
 	return (
 		line.kind === goal.kind &&

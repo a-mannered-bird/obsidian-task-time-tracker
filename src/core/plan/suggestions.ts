@@ -1,6 +1,6 @@
 import type { Goal, GoalPeriod } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
-import { GOAL_PERIODS } from 'core/model/goals'
+import { GOAL_PERIODS, targetOnly } from 'core/model/goals'
 import {
 	taskGoalTotal,
 	taskPeriodTarget,
@@ -173,7 +173,12 @@ function periodSuggestions(
 				)
 				if (!target || (total.achieved ?? 0) >= target.target * pace) continue
 				const latest = latestLine(earlier, task.name)!
-				const { estimate } = estimateFor(context, task.name, latest.goals, 0)
+				const { estimate } = estimateFor(
+					context,
+					task.name,
+					latest.goals.map(targetOnly),
+					0
+				)
 				found.set(task.name, {
 					name: task.name,
 					source: {
@@ -216,7 +221,12 @@ function usualSuggestions(
 		.sort((a, b) => b.count.tracked - a.count.tracked)
 		.map(({ name }) => {
 			const latest = latestLine(history, name)!
-			const { estimate } = estimateFor(context, name, latest.goals, 0)
+			const { estimate } = estimateFor(
+				context,
+				name,
+				latest.goals.map(targetOnly),
+				0
+			)
 			return {
 				name,
 				source: { kind: 'usual' },

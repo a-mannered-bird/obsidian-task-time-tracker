@@ -83,21 +83,32 @@ export function isIgnoredSuggestion(
 export type IgnoredWarning = {
 	day: string
 	kind: PlanWarning['kind']
-	/** The task's name; null for the warning on the whole day. */
+	/** What it is about, see warningSubject; null for the whole day. */
 	name: string | null
 }
 
 const WARNING_KINDS: Record<PlanWarning['kind'], true> = {
 	over: true,
+	'tag-short': true,
 	'daily-short': true,
 	'no-estimate': true,
 	'metric-short': true,
 	'over-limit': true,
 	'period-behind': true,
+	'check-behind': true,
 }
 
-const warningName = (warning: PlanWarning) =>
-	'name' in warning ? warning.name : null
+/**
+ * What a warning is about, one of a kind each: its task's name, or a tag
+ * and its goal's period; null for the whole day.
+ */
+export function warningSubject(warning: PlanWarning): string | null {
+	if (warning.kind === 'tag-short') {
+		const { tag, period } = warning.need.goal
+		return `${tag} ${period}`
+	}
+	return 'name' in warning ? warning.name : null
+}
 
 export function isWarningIgnored(
 	ignored: readonly IgnoredWarning[],
@@ -108,7 +119,7 @@ export function isWarningIgnored(
 		(entry) =>
 			entry.day === day &&
 			entry.kind === warning.kind &&
-			entry.name === warningName(warning)
+			entry.name === warningSubject(warning)
 	)
 }
 
@@ -121,7 +132,10 @@ export function ignoreWarning(
 	const kept = ignored.filter((entry) => entry.day >= today)
 	return isWarningIgnored(kept, today, warning)
 		? kept
-		: [...kept, { day: today, kind: warning.kind, name: warningName(warning) }]
+		: [
+				...kept,
+				{ day: today, kind: warning.kind, name: warningSubject(warning) },
+			]
 }
 
 /** As renameIgnored: once per day and kind. */

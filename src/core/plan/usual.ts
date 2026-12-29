@@ -27,9 +27,21 @@ export type UsualTime = {
 	days: number
 }
 
-function minutesOn(tasks: readonly Task[], name: string, now: Date): number {
+/** Picks the lines of a task, or of a tag's tasks. */
+type LineFilter = (task: Task) => boolean
+
+const named =
+	(name: string): LineFilter =>
+	(task) =>
+		task.name === name
+
+function minutesOn(
+	tasks: readonly Task[],
+	matches: LineFilter,
+	now: Date
+): number {
 	return tasks
-		.filter((task) => task.name === name)
+		.filter(matches)
 		.reduce((sum, task) => sum + taskMinutes(task, now), 0)
 }
 
@@ -67,6 +79,8 @@ export function usualTime(
 	}
 }
 
+type TrackedCount = { tracked: number; notes: number }
+
 /**
  * On how many of the latest notes of `history` (at most WEEKDAY_HISTORY,
  * the same weekday's, latest first) the task has time, out of how many.
@@ -75,16 +89,25 @@ export function trackedCount(
 	history: readonly DayTasks[],
 	name: string,
 	now: Date
-): { tracked: number; notes: number } {
+): TrackedCount {
+	return countTracked(history, named(name), now)
+}
+
+function countTracked(
+	history: readonly DayTasks[],
+	matches: LineFilter,
+	now: Date
+): TrackedCount {
 	const notes = history.slice(0, WEEKDAY_HISTORY)
 	return {
-		tracked: notes.filter((day) => minutesOn(day.tasks, name, now) > 0).length,
+		tracked: notes.filter((day) => minutesOn(day.tasks, matches, now) > 0)
+			.length,
 		notes: notes.length,
 	}
 }
 
 /** Tracked on at least half of the latest notes of its weekday. */
-export function isUsual(count: { tracked: number; notes: number }): boolean {
+export function isUsual(count: TrackedCount): boolean {
 	return count.notes > 0 && count.tracked * 2 >= count.notes
 }
 
@@ -98,13 +121,32 @@ export function usualWeekdays(
 	day: Date,
 	now: Date
 ): Set<number> {
+	return weekdaysTracked(notes, named(name), day, now)
+}
+
+/** The same for a tag: the weekdays one of its tasks is usually tracked on. */
+export function usualTagWeekdays(
+	notes: readonly DayTasks[],
+	tag: string,
+	day: Date,
+	now: Date
+): Set<number> {
+	return weekdaysTracked(notes, (task) => task.tags.includes(tag), day, now)
+}
+
+function weekdaysTracked(
+	notes: readonly DayTasks[],
+	matches: LineFilter,
+	day: Date,
+	now: Date
+): Set<number> {
 	const earlier = notes
 		.filter((note) => note.date.valueOf() < day.valueOf())
 		.sort((a, b) => b.date.valueOf() - a.date.valueOf())
 	const weekdays = new Set<number>()
 	for (let weekday = 0; weekday < 7; weekday++) {
 		const history = earlier.filter((note) => note.date.getDay() === weekday)
-		if (isUsual(trackedCount(history, name, now))) weekdays.add(weekday)
+		if (isUsual(countTracked(history, matches, now))) weekdays.add(weekday)
 	}
 	return weekdays
 }

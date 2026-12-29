@@ -75,12 +75,29 @@ describe('ignored warnings', () => {
 		expect(isWarningIgnored(ignored, '2026-12-18', over)).toBe(false)
 	})
 
+	it('tells the tag goals of a tag apart by their period', () => {
+		const tagShort = (period: 'day' | 'week'): PlanWarning => ({
+			kind: 'tag-short',
+			need: {
+				goal: { tag: '#sport', minutes: 120, atMost: false, period },
+				target: 120,
+				tracked: 0,
+				planned: 60,
+			},
+		})
+		const ignored = ignoreWarning([], '2026-12-17', tagShort('day'))
+		expect(isWarningIgnored(ignored, '2026-12-17', tagShort('day'))).toBe(true)
+		expect(isWarningIgnored(ignored, '2026-12-17', tagShort('week'))).toBe(
+			false
+		)
+	})
+
 	it('leaves the other warnings, of the task and of others', () => {
 		const ignored = ignoreWarning([], '2026-12-17', limit)
 		const shown: PlanWarning[] = [
 			limit,
 			{ ...limit, name: 'Gym' },
-			{ kind: 'no-estimate', name: 'Email', fix: 30 },
+			{ kind: 'no-estimate', name: 'Email', period: 'day', fix: 30 },
 			over,
 		]
 		expect(

@@ -59,11 +59,15 @@ The **+** button plans a task with the estimate shown, adding it to the note if 
 **Warnings** at the bottom lists where the plan and your day or goals disagree, each with a button that fixes it where it can, the hourglass then moving to the layer it changed:
 
 - the estimates left are more than the time left in the day: **Shorten estimates** or **End day later** (see [below](#when-the-day-is-too-short));
+- a [tag goal](goals.md) won't be reached with the time tracked on its tasks and what is left of their estimates; for a weekly, monthly or yearly one, today's share of it: **Edit estimates** puts the tag in **Plan a task…**, which lists its tasks, so you can plan one or change its estimate;
 - a daily time goal is above its task's estimate: **Top up**;
-- a goal of your own would need more time than estimated at your usual speed: **Top up**;
+- a goal of your own, or today's share of a weekly, monthly or yearly one, would need more time than estimated at your usual speed: **Top up**;
 - an estimate is above the task's limit: **Lower**;
-- an estimate is below today's share of a weekly, monthly or yearly goal: **Top up**;
-- a task with a daily goal has no estimate, and you ignored its suggestion: **Add**.
+- an estimate is below today's share of a weekly, monthly or yearly time goal: **Top up**;
+- a weekly, monthly or yearly yes/no goal has more days to go than days left you usually do the task on, or than days left at all;
+- a task has no estimate, you ignored its suggestion, and it has a daily goal, or a longer one that needs time today: **Add**.
+
+Today's share is what is left of the goal, spread over the days left you usually do the task on (for a tag, one of its tasks). "At most" goals have no share.
 
 The **×** at the top right of a warning ignores it for today, on all your devices, even if its figures change. **Reset** brings the ignored ones back. Ignoring one doesn't turn off the [notices](#notices-while-you-work).
 

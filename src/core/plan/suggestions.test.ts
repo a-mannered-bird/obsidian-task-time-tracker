@@ -249,6 +249,31 @@ describe('planSuggestions', () => {
 		])
 	})
 
+	it('does not take an earlier day’s result for the day’s own', () => {
+		// 60 cards/h on Thursdays, and 60 of 300 done on Monday: the 240 left
+		// are the day's, the only usual one of the week left.
+		const lines = [
+			'- [ ] Study cards',
+			'      goal: cards 60/300 @week',
+			'      clock: 09:00 - 10:00',
+		]
+		const earlier = [
+			note(new Date(2026, 11, 14), lines.slice(0, 2)),
+			note(new Date(2026, 11, 10), lines),
+		]
+		const [cards] = planSuggestions(
+			{
+				...context,
+				notes: earlier,
+				periods: { ...context.periods, notes: earlier },
+			},
+			[],
+			[],
+			new Set()
+		)
+		expect(cards!.estimate).toMatchObject({ minutes: 240, rule: 'metric' })
+	})
+
 	it('puts a task whose daily goals are reached last, at the time it took', () => {
 		const done = parseTasks(
 			[
@@ -283,7 +308,13 @@ describe('planWarnings', () => {
 		rows,
 		new Set(['Stretch'])
 	)
-	const warnings = planWarnings(context, today, rows, at(60), suggestions)
+	const warnings = planWarnings(
+		context,
+		{ tasks: today, tagGoals: [] },
+		rows,
+		at(60),
+		suggestions
+	)
 
 	it('warns of the day first, then of each task in the note’s order', () => {
 		expect(warnings.map(({ kind }) => kind)).toEqual([
@@ -318,7 +349,15 @@ describe('planWarnings', () => {
 			DAY
 		)
 		const capRows = planTasks(capped, NOW)
-		expect(planWarnings(context, capped, capRows, at(600), [])).toEqual([])
+		expect(
+			planWarnings(
+				context,
+				{ tasks: capped, tagGoals: [] },
+				capRows,
+				at(600),
+				[]
+			)
+		).toEqual([])
 	})
 
 	it('reads as the tab shows it', () => {

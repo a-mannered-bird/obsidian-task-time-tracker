@@ -1,6 +1,11 @@
 <script lang="ts">
 	import type { DayFix } from 'core/plan/dayFixes'
-	import { describePlanWarning, type PlanWarning } from 'core/plan/warnings'
+	import { warningSubject } from 'core/plan/ignored'
+	import {
+		describePlanWarning,
+		type PlanWarning,
+		type WarningAction,
+	} from 'core/plan/warnings'
 	import { icon } from 'app/kit/icon'
 	import PlanSheet from './PlanSheet.svelte'
 
@@ -12,6 +17,8 @@
 		toggles: HTMLElement | null
 		onfix: (warning: PlanWarning) => void
 		onfixday: (fix: DayFix) => void
+		/** Look for the tag's tasks, to change their estimates. */
+		onsearch: (tag: string) => void
 		onignore: (warning: PlanWarning) => void
 		onreset: () => void
 		onclose: () => void
@@ -26,15 +33,21 @@
 		toggles,
 		onfix,
 		onfixday,
+		onsearch,
 		onignore,
 		onreset,
 		onclose,
 		element = $bindable(null),
 	}: Props = $props()
 
-	/** One of a kind per task. */
 	const keyOf = (warning: PlanWarning) =>
-		'name' in warning ? `${warning.kind} ${warning.name}` : warning.kind
+		`${warning.kind} ${warningSubject(warning) ?? ''}`
+
+	function run(warning: PlanWarning, { dayFix, searchTag }: WarningAction) {
+		if (dayFix) onfixday(dayFix)
+		else if (searchTag) onsearch(searchTag)
+		else onfix(warning)
+	}
 </script>
 
 <PlanSheet
@@ -63,11 +76,9 @@
 			></button>
 			{#if actions.length > 0}
 				<div class="fixes">
-					{#each actions as { label, dayFix } (label)}
-						<button
-							type="button"
-							onclick={() => (dayFix ? onfixday(dayFix) : onfix(warning))}
-							>{label}</button
+					{#each actions as action (action.label)}
+						<button type="button" onclick={() => run(warning, action)}
+							>{action.label}</button
 						>
 					{/each}
 				</div>

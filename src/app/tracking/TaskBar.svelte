@@ -163,6 +163,13 @@
 		input?.blur()
 	}
 
+	/** Open the list on a query, as if typed. */
+	export function searchFor(text: string) {
+		query = text
+		open = true
+		input?.focus()
+	}
+
 	function run(option: Option | null, as: BarAction) {
 		const choice = option ? suggestionChoice(option) : null
 		if (!choice) {

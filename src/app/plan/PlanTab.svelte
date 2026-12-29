@@ -92,6 +92,7 @@
 	let zoom = $state(1)
 	let sheet = $state<'warnings' | 'suggestions' | null>(null)
 	let bar = $state<HTMLElement | null>(null)
+	let search = $state<ReturnType<typeof TaskBar> | null>(null)
 	/** How many times each task's layer was told to pulse, by bulb. */
 	let pulses = $state<Record<'top' | 'bottom', Record<string, number>>>({
 		top: {},
@@ -460,6 +461,12 @@
 		else sheet = kind
 	}
 
+	/** The space lets a name typed next narrow the tag's tasks. */
+	function searchTag(tag: string) {
+		closeSheet()
+		search?.searchFor(`${tag} `)
+	}
+
 	function ignore(name: string) {
 		if (log) void ignoreSuggestionsOn(plugin, log.date, [name])
 	}
@@ -648,6 +655,7 @@
 	{#if !ended}
 		<div class="plan-search">
 			<TaskBar
+				bind:this={search}
 				{plugin}
 				tasks={log?.tasks ?? []}
 				{plannable}
@@ -766,6 +774,7 @@
 						toggles={bar}
 						onfix={(warning) => void act(warning)}
 						onfixday={(fix) => void actOnDay(fix)}
+						onsearch={searchTag}
 						onignore={(warning) =>
 							log && void ignoreWarningOn(plugin, log.date, warning)}
 						onreset={() => log && void resetIgnoredWarningsOn(plugin, log.date)}

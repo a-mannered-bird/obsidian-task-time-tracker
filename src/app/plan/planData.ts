@@ -43,6 +43,7 @@ export function dayPlanOf(
 		day: log.date,
 		now,
 		tasks: log.tasks,
+		tagGoals: log.tagGoals,
 		dayStart: log.dayStart,
 		dayEnd: log.dayEnd,
 		notes: plugin.vaultTasks.notes(),

@@ -258,6 +258,63 @@ describe('Plan tab', function () {
 		)
 	})
 
+	it('looks for a tag’s tasks from the warning on its goal', async function () {
+		await obsidianPage.write(
+			dayNote(-7).path,
+			['- [ ] Swim #sport', '      clock: 09:00 - 09:20'].join('\n')
+		)
+		const [open, ...rest] = head()
+		await obsidianPage.write(
+			today.path,
+			[
+				open,
+				'tag_goals:',
+				"  - '#sport 2h'",
+				...rest,
+				'- [ ] Run #sport',
+				'      estimate: 30m',
+				'- [ ] Read papers',
+				'      estimate: 15m',
+			].join('\n')
+		)
+		const warnings = browser.$('button*=warning')
+		await expect(warnings).toHaveText(expect.stringContaining('1 warning'))
+		await warnings.click()
+		const sheet = browser.$('[role="dialog"][aria-label="Warnings"]')
+		await expect(sheet).toHaveText(
+			expect.stringContaining('#sport: daily goal of 2h 00m won’t be reached')
+		)
+		await sheet.$('button=Edit estimates').click()
+
+		const search = browser.$('input[aria-label="Task to plan"]')
+		await expect(search).toBeFocused()
+		await expect(search).toHaveValue('#sport ', { trim: false })
+		// The note's task, then the other notes': only those with the tag.
+		const list = browser.$('[role="listbox"][aria-label="Suggestions"]')
+		await expect(list.$$('[role="option"]')[0]!).toHaveText(
+			expect.stringMatching(/^Run/)
+		)
+		await expect(list.$('[role="option"]*=Swim')).toBeDisplayed()
+		const names = await list
+			.$$('[role="option"]')
+			.map(async (option) => (await option.getText()).split('\n')[0])
+		assert.ok(!names.some((name) => name?.includes('Read papers')))
+
+		await browser.keys('Enter')
+		await expect(browser.$('.modal-title')).toHaveText('Plan Run')
+		const field = browser.$('.modal input[type="text"]')
+		await expect(field).toHaveValue('30m')
+		await field.setValue('2h')
+		await browser.keys('Enter')
+		await waitForLines([
+			'- [ ] Run #sport',
+			'      estimate: 2h',
+			'- [ ] Read papers',
+			'      estimate: 15m',
+		])
+		await expect(warnings).toHaveText(expect.stringContaining('No warnings'))
+	})
+
 	it('makes a day over capacity fit from its warning', async function () {
 		const full = [
 			'- [ ] Write report',

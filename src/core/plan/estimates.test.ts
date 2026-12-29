@@ -39,7 +39,7 @@ describe('suggestEstimate', () => {
 						decimalComma: false,
 						period: 'day',
 					},
-					left: 70,
+					share: { target: 120, left: 70 },
 					speed: 90,
 					minutes: 87,
 				},

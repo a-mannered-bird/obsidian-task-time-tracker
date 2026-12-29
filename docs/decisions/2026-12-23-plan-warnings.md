@@ -43,3 +43,12 @@ Changed 2026-12-26: **a day too short can be fixed from its notice and from the 
 - **Shorten estimates takes the same share off what is left of each,** not the same minutes, which would empty the short tasks first. The time already spent is not touched. To the minute rather than by steps of 5, to leave the 5 minutes asked for. Each task keeps at least a minute; without the time for it, the action is not offered.
 - **End day later sets the plan's end of day,** never the note's, as the tab's own field does. An end written in the note still ends the day.
 - **The notice's buttons have no figures:** they would go stale while it stays. The change is worked out when one is pressed. The tab's say how much.
+
+Changed 2026-12-29: **the Plan tab's warnings cover every goal with something to reach.** Until then, tag goals had none, and among weekly, monthly and yearly goals only time goals did.
+
+- **Tag goals:** the time tracked on the tag's tasks and what is left of their estimates, against the goal or the day's share of it. The estimates are added up, as nothing tells which tasks will run at once.
+- **Edit estimates rather than Top up:** no task of the tag is the obvious one to give the time to. The button puts the tag in the search, whose rows lead to an estimate.
+- **Number goals of a period:** the day's share at the usual speed, as a daily goal's target. Only for results that add up, and with a known speed. The suggested estimates follow the same rule, or accepting one would raise the warning.
+- **Yes/no goals of a period:** the days to go against the usual days left, today included, or every day for a task never tracked. No action: an estimate does not make a day more. It shows without an estimate too, as such tasks often have none.
+- **An ignored suggestion** is warned of for a period's goal when it needs time that day; a yes/no goal, when it can spare no usual day left.
+- **"Behind" is about what the plan can still reach,** not the even pace of the Goals tab: someone late who planned enough today has nothing to change.

@@ -1,6 +1,17 @@
-import type { Goal, MetricGoal, TimeGoal } from 'core/model/types/goals'
+import { aggregate } from 'core/model/goals'
+import type {
+	Goal,
+	GoalPeriod,
+	MetricGoal,
+	TimeGoal,
+} from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
-import { taskGoalTotal, type DayTasks } from 'core/notes/periodGoals'
+import {
+	sameMetricLine,
+	taskGoalTotal,
+	type DayTasks,
+	type PeriodDay,
+} from 'core/notes/periodGoals'
 import { daysThrough, periodOf } from 'core/notes/periods'
 import { hasSpeed } from 'core/goals/goalSpeed'
 import type { PeriodContext } from 'core/goals/goalCards'
@@ -41,23 +52,11 @@ export function periodShare(
 	name: string,
 	goal: TimeGoal
 ): PeriodShare {
-	const { day, now, periods } = context
-	const span = periodOf(day, goal.period, periods.weekStart)
-	const earlier = daysThrough(periods.notes, span, day).filter(
-		(note) => note.date.valueOf() < day.valueOf()
-	)
+	const { now, periods } = context
+	const { earlier, end } = periodBefore(context, goal.period)
 	const done =
 		taskGoalTotal(earlier, name, goal, periods.ruleOf, now).achieved ?? 0
-	const usual = usualWeekdays(context.notes, name, day, now)
-	let daysLeft = 0
-	for (
-		const date = new Date(day);
-		date.valueOf() <= span.end.valueOf();
-		date.setDate(date.getDate() + 1)
-	) {
-		if (usual.has(date.getDay())) daysLeft++
-	}
-	daysLeft = Math.max(1, daysLeft)
+	const daysLeft = usualDaysLeft(context, name, end)
 	return {
 		goal,
 		done,
@@ -66,11 +65,98 @@ export function periodShare(
 	}
 }
 
-/** The time a metric goal of the day needs at the task's usual speed. */
+/** The notes of the day's period before it, and the period's last day. */
+export function periodBefore(
+	{ day, periods }: PlanContext,
+	period: GoalPeriod
+): { earlier: PeriodDay[]; end: Date } {
+	const span = periodOf(day, period, periods.weekStart)
+	const earlier = daysThrough(periods.notes, span, day).filter(
+		(note) => note.date.valueOf() < day.valueOf()
+	)
+	return { earlier, end: span.end }
+}
+
+/** How many days from `from` through `end` fall on these weekdays. */
+export function countWeekdays(
+	from: Date,
+	end: Date,
+	weekdays: ReadonlySet<number>
+): number {
+	let count = 0
+	for (
+		const date = new Date(from);
+		date.valueOf() <= end.valueOf();
+		date.setDate(date.getDate() + 1)
+	) {
+		if (weekdays.has(date.getDay())) count++
+	}
+	return count
+}
+
+/** The days a period's goal has left, the usual ones of the task: at least one. */
+function usualDaysLeft(
+	{ notes, day, now }: PlanContext,
+	name: string,
+	end: Date
+): number {
+	return Math.max(
+		1,
+		countWeekdays(day, end, usualWeekdays(notes, name, day, now))
+	)
+}
+
+/** What a metric goal asks of the day. */
+export type MetricShare = {
+	/** The day's own target, or its share of a period's. */
+	target: number
+	/** What is left of it after the day's results; zero once reached. */
+	left: number
+}
+
+/**
+ * What a metric goal with a target to reach asks of the day: a period's
+ * target less the results before the day, over its usual days left as in
+ * periodShare. Whole when the target and the results are, else to a tenth.
+ * `goals` are the task's of the day: one line holds the result of them all.
+ */
+export function metricShare(
+	context: PlanContext,
+	name: string,
+	goals: readonly Goal[],
+	goal: MetricGoal
+): MetricShare | null {
+	if (goal.target === null || goal.atMost) return null
+	const { now, periods } = context
+	const today =
+		aggregate(
+			'sum',
+			goals.flatMap((line) =>
+				line.kind === 'metric' &&
+				sameMetricLine(line, goal) &&
+				line.achieved !== null
+					? [line.achieved]
+					: []
+			)
+		) ?? 0
+	let target = goal.target
+	if (goal.period !== 'day') {
+		const { earlier, end } = periodBefore(context, goal.period)
+		const done =
+			taskGoalTotal(earlier, name, goal, periods.ruleOf, now).achieved ?? 0
+		const share = (goal.target - done) / usualDaysLeft(context, name, end)
+		const step =
+			Number.isInteger(goal.target) && Number.isInteger(done) ? 1 : 10
+		target = Math.max(0, Math.ceil(Number((share * step).toFixed(6))) / step)
+	}
+	const left = Math.max(0, aggregate('sum', [target, -today]) ?? 0)
+	return { target, left }
+}
+
+/** The time a metric goal needs that day at the task's usual speed. */
 export type MetricNeed = {
 	goal: MetricGoal
-	/** What is left of the target. */
-	left: number
+	share: MetricShare
 	/** Results per hour on the same weekday. */
 	speed: number
 	/** The task's time so far plus what is left at that speed, in whole minutes. */
@@ -78,19 +164,19 @@ export type MetricNeed = {
 }
 
 /**
- * What a daily metric goal (whose results add up, with a target to reach)
- * needs of the task's time; null without a speed on that weekday or once
- * reached.
+ * What a metric goal (whose results add up, with a target to reach) needs of
+ * the task's time that day; null without a speed on that weekday or once the
+ * day's part is reached.
  */
 export function metricNeed(
 	context: PlanContext,
 	name: string,
+	goals: readonly Goal[],
 	goal: MetricGoal,
 	spent: number
 ): MetricNeed | null {
-	if (goal.target === null || goal.atMost) return null
-	const left = goal.target - (goal.achieved ?? 0)
-	if (left <= 0) return null
+	const share = metricShare(context, name, goals, goal)
+	if (!share || share.left === 0) return null
 	const history = sameWeekdayBefore(context.notes, context.day)
 	const speed = weekdaySpeed(
 		history,
@@ -100,7 +186,12 @@ export function metricNeed(
 		context.now
 	)
 	if (speed === null || speed <= 0) return null
-	return { goal, left, speed, minutes: Math.ceil(spent + (left / speed) * 60) }
+	return {
+		goal,
+		share,
+		speed,
+		minutes: Math.ceil(spent + (share.left / speed) * 60),
+	}
 }
 
 /** What the goals of a task ask of its estimate. */
@@ -109,7 +200,7 @@ export type EstimateFloors = {
 	daily: number | null
 	/** The largest share of a period time goal. */
 	period: PeriodShare | null
-	/** The longest time a daily metric goal needs. */
+	/** The longest time a metric goal needs. */
 	metric: MetricNeed | null
 	/** The lowest "at most" daily time limit. */
 	cap: number | null
@@ -130,8 +221,8 @@ export function estimateFloors(
 		.filter((goal) => goal.period !== 'day' && !goal.atMost)
 		.map((goal) => periodShare(context, name, goal))
 	const needs = goals.flatMap((goal) =>
-		goal.period === 'day' && hasSpeed(goal, context.periods.ruleOf)
-			? (metricNeed(context, name, goal, spent) ?? [])
+		hasSpeed(goal, context.periods.ruleOf)
+			? (metricNeed(context, name, goals, goal, spent) ?? [])
 			: []
 	)
 	return {

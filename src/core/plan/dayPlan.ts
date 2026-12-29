@@ -30,6 +30,7 @@ export type DayPlanInput = {
 	day: Date
 	now: Date
 	tasks: Task[]
+	tagGoals: TagGoal[]
 	dayStart: Date | null
 	dayEnd: Date | null
 	/** The vault's daily notes; the note's own is left out. */
@@ -119,7 +120,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 		periods: { ...input.rules, date: day, notes },
 	}
 	const suggestions = planSuggestions(context, tasks, rows, input.ignored)
-	const found = planWarnings(context, tasks, rows, shown, suggestions)
+	const found = planWarnings(context, input, rows, shown, suggestions)
 	const date = formatLocalDate(day)
 	const warnings = found.filter(
 		(warning) => !isWarningIgnored(input.ignoredWarnings, date, warning)

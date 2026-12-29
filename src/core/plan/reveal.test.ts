@@ -25,6 +25,7 @@ const layout = hourglassLayout(
 			],
 			DAY
 		),
+		tagGoals: [],
 		dayStart: new Date(2026, 11, 17, 9),
 		dayEnd: new Date(2026, 11, 17, 18),
 		notes: [],
