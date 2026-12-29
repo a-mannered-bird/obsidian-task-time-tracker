@@ -31,9 +31,10 @@ import {
 	updateKeptNotice,
 } from 'app/kit/keptNotice'
 import { ACTION_NOTICE_DURATION, showNotice } from 'app/kit/notice'
+import { onPlannedEnd } from 'app/vault/plannedEnds'
 import type TaskTimeTracker from 'main'
 import { fixDayNow, setEstimate } from './planActions'
-import { dayRoomOf, onPlannedEnd } from './planData'
+import { dayRoomOf } from './planData'
 
 /** Days this device told to be too short (local storage, not synced). */
 const TOLD_DAYS_KEY = 'task-time-tracker-short-days'
@@ -186,8 +187,10 @@ export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
 
 	// The tab shows what the new end changes: known without a notice.
 	plugin.register(
-		onPlannedEnd((date) => {
-			void dailyLogs.loadByDate(date).then((log) => {
+		onPlannedEnd((path) => {
+			const file = plugin.app.vault.getFileByPath(path)
+			if (!file) return
+			void dailyLogs.loadFile(file).then((log) => {
 				if (log) checkDay(log, new Date(), null, true)
 			})
 		})

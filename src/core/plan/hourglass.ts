@@ -368,6 +368,19 @@ export function resizedOffset(y: number, from: number, to: number): number {
 	return y + (inTop + inBottom) * (to / from - 1)
 }
 
+/** The height of the bulbs scroll positions are saved for. */
+const SAVED_BULB = 1000
+
+/** A scroll position as saved: whatever the zoom and the view's height. */
+export function savedOffset(scrollTop: number, bulb: number): number {
+	return resizedOffset(scrollTop, bulb, SAVED_BULB)
+}
+
+/** Where a saved scroll position is with bulbs of a height. */
+export function restoredOffset(saved: number, bulb: number): number {
+	return resizedOffset(saved, SAVED_BULB, bulb)
+}
+
 export const MIN_ZOOM = 0.6
 /** How much a press of the zoom buttons zooms by. */
 export const ZOOM_STEP = 1.25

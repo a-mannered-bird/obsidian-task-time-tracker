@@ -6,7 +6,7 @@ import {
 	type WeekStart,
 } from 'core/notes/periods'
 import { App, ButtonComponent, PluginSettingTab, Setting } from 'obsidian'
-import type { NoteViews } from 'core/tracking/timeline'
+import type { NoteViews } from 'core/notes/noteViews'
 import type { DailyViewTab } from 'core/tracking/dailyViewTabs'
 import { DEFAULT_BAR_CHOICE, type BarChoice } from 'core/tracking/tracker'
 import { ISSUE_KINDS, ISSUE_TITLES, type IssueKind } from 'core/index/issues'
@@ -154,6 +154,11 @@ export interface TaskTimeTrackerSettings {
 	 * opens fitted to its day.
 	 */
 	timelineViews: NoteViews
+	/**
+	 * Plan tab zoom and scroll per note (UI state), the scroll as an offset
+	 * in the hourglass at a fixed size (see savedOffset).
+	 */
+	planViews: NoteViews
 	/** Tips shown while vault-wide runs go, the latest last (see nextTip). */
 	seenTips: string[]
 	/** The daily view's hint at setting a note template, dismissed (see isHintHidden). */
@@ -199,6 +204,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	trackerBarChoice: DEFAULT_BAR_CHOICE,
 	planMissUnit: 'minutes',
 	timelineViews: {},
+	planViews: {},
 	seenTips: [],
 	templateHint: NO_HINT_DISMISSAL,
 	tagMappings: [],

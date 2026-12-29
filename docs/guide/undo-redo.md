@@ -1,6 +1,6 @@
 # Undo and redo
 
-Every change the plugin makes to a single note can be undone: starting and stopping clocks, edits in the timeline, goal results, start and end of day, End day, moving or deleting a task from the tracker. You can experiment freely.
+Every change the plugin makes to a single note can be undone: starting and stopping clocks, edits in the timeline, goal results, start and end of day, End day, moving or deleting a task from the tracker. So can the end of day you set in the [Plan tab](plan.md), which is not written in the note. You can experiment freely.
 
 ## How to undo
 
@@ -19,12 +19,12 @@ Undoing a stop makes the clock run again from its original start, as if it had n
 
 ## When an undo is refused
 
-Undo works on the note as it is now, so edits made elsewhere in the note in the meantime are kept. When the very lines an action changed were edited since (by hand, by sync from another device, by another plugin), the plugin cannot undo it safely: it says so, removes that action from the history, and the next undo moves on to the one before.
+Undo works on the note as it is now, so edits made elsewhere in the note in the meantime are kept. When the very lines an action changed were edited since (by hand, by sync from another device, by another plugin), the plugin cannot undo it safely: it says so, removes that action from the history, and the next undo moves on to the one before. The same goes for an end of day of the Plan tab changed on another device since.
 
 ## What cannot be undone
 
 - **Vault-wide operations** of [Task management](task-management.md): rename, merge, retag and delete across notes. They ask for confirmation instead; Obsidian's core File recovery plugin keeps snapshots if you need to go back.
-- **Settings** and moving tracking notes to another folder.
+- **Settings**, and moving tracking notes to another folder.
 - **The history itself** is kept in memory only: it is empty again after Obsidian restarts or the plugin reloads.
 
 Undo restores a note's text, never deletes a note: undoing the action that created today's note leaves the note in place, holding its template.

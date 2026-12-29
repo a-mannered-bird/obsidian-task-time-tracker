@@ -58,7 +58,6 @@
 		magnetsFor,
 		nudgeTimes,
 		outsideDayBlocks,
-		rememberView,
 		clocksEdge,
 		emptySpaceActions,
 		revealPlacement,
@@ -73,7 +72,6 @@
 		type ClockAction,
 		type DragEdge,
 		type MarkBounds,
-		type NoteView,
 		type SnapOptions,
 		type TimelineBlock,
 		type BlockReveal,
@@ -89,10 +87,12 @@
 	import { setTagColors } from 'app/manage/tagActions'
 	import { setTaskColors } from 'app/manage/taskActions'
 	import { openColorMenu } from 'app/kit/colorMenu'
+	import { rememberView, type NoteView } from 'core/notes/noteViews'
 	import { icon, iconAvailable } from 'app/kit/icon'
 	import { LONG_PRESS_MS, SCROLL_SLOP_PX } from 'app/kit/longPress'
 	import { listenToPinch } from 'app/kit/pinch'
 	import { findScroller } from 'app/kit/scroller'
+	import { viewSaver } from 'app/kit/viewSaver'
 	import { TEST_IDS } from 'app/kit/testIds'
 	import ZoomButtons from 'app/kit/ZoomButtons.svelte'
 	import type TaskTimeTracker from 'main'
@@ -121,7 +121,6 @@
 	const MORE_BUTTON_MIN_PX = 24
 	/** Below this, the gap drawn inside a block would cover nearly all of its color. */
 	const SLIVER_MAX_PX = 4
-	const VIEW_SAVE_MS = 500
 
 	/** Set for each note as it opens: its own saved zoom, else fitted to its day. */
 	let zoom = $state(ZOOM_DEFAULT)
@@ -154,7 +153,14 @@
 	let scrolledFor: string | null = null
 	let focusAfterReload: string | null = null
 	/** A zoom or scroll of a note, saved once it settles. */
-	let unsavedView: { path: string; view: NoteView; timer: number } | null = null
+	const views = viewSaver((path, view) => {
+		plugin.settings.timelineViews = rememberView(
+			plugin.settings.timelineViews,
+			path,
+			view
+		)
+		void plugin.saveSettings()
+	})
 	/** The note is being given its zoom and scroll: those are not the user's. */
 	let placing = false
 	/** Counts placements: only the latest one ends `placing`. */
@@ -983,28 +989,7 @@
 	}
 
 	function saveViewSoon(change: NoteView) {
-		if (!log) return
-		const path = log.file.path
-		if (unsavedView && unsavedView.path !== path) saveView()
-		if (unsavedView) window.clearTimeout(unsavedView.timer)
-		unsavedView = {
-			path,
-			view: { ...unsavedView?.view, ...change },
-			timer: window.setTimeout(saveView, VIEW_SAVE_MS),
-		}
-	}
-
-	function saveView() {
-		const unsaved = unsavedView
-		if (!unsaved) return
-		unsavedView = null
-		window.clearTimeout(unsaved.timer)
-		plugin.settings.timelineViews = rememberView(
-			plugin.settings.timelineViews,
-			unsaved.path,
-			unsaved.view
-		)
-		void plugin.saveSettings()
+		if (log) views.soon(log.file.path, change)
 	}
 
 	function onWheel(event: WheelEvent) {
@@ -1045,7 +1030,7 @@
 	 */
 	async function place(path: string, move: () => Promise<void>) {
 		const current = ++placement
-		saveView()
+		views.flush()
 		scrolledFor = path
 		placing = true
 		await tick()
@@ -1155,7 +1140,7 @@
 		window.addEventListener('pointercancel', cancelDrag)
 		window.addEventListener('keyup', onKeyUpWindow)
 		return () => {
-			saveView()
+			views.flush()
 			window.removeEventListener('pointermove', onPointerMove)
 			window.removeEventListener('pointerup', onPointerUp)
 			window.removeEventListener('pointercancel', cancelDrag)

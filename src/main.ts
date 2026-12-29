@@ -42,11 +42,8 @@ import {
 } from 'core/notes/dailyNotes'
 import { readGoalGroupings } from 'core/goals/goalCards'
 import { GoalCrossingWatch } from 'core/goals/goalCrossings'
-import {
-	locateClock,
-	readNoteViews,
-	type ClockPointer,
-} from 'core/tracking/timeline'
+import { locateClock, type ClockPointer } from 'core/tracking/timeline'
+import { readNoteViews } from 'core/notes/noteViews'
 import { readMetricSettings, readTagMappings } from 'core/goals/goalStyle'
 import type { TagReplacement } from 'core/manage/tagOperations'
 import { VaultTaskIndex } from 'core/index/vaultTaskIndex'
@@ -347,6 +344,7 @@ export default class TaskTimeTracker extends Plugin {
 		)
 		this.settings.goalGrouping = readGoalGroupings(this.settings.goalGrouping)
 		this.settings.timelineViews = readNoteViews(this.settings.timelineViews)
+		this.settings.planViews = readNoteViews(this.settings.planViews)
 		this.settings.tagMappings = readTagMappings(data.tagMappings)
 		this.settings.metricSettings = readMetricSettings(data.metricSettings)
 		this.settings.templateHint = readHintDismissal(data.templateHint)

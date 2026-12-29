@@ -3,34 +3,9 @@ import type { DailyLog } from 'core/notes/dailyLogs'
 import { buildDayPlan, type DayPlan } from 'core/plan/dayPlan'
 import { dayRoom, type DayRoom } from 'core/plan/dayShort'
 import { ignoredOn } from 'core/plan/ignored'
-import { plannedEndOf, withPlannedEnd } from 'core/plan/plannedEnds'
+import { plannedEndOf } from 'core/plan/plannedEnds'
 import { periodRules } from 'app/kit/periodNotes'
 import type TaskTimeTracker from 'main'
-
-const endListeners = new Set<(date: Date) => void>()
-
-/** Told when the tab sets or resets a day's end. Returns the unsubscribe. */
-export function onPlannedEnd(listener: (date: Date) => void): () => void {
-	endListeners.add(listener)
-	return () => endListeners.delete(listener)
-}
-
-/** Set the end of the note's day in the tab, or take it back (null). */
-export async function setPlannedEnd(
-	plugin: TaskTimeTracker,
-	note: Pick<DailyLog, 'date' | 'dayEnd'>,
-	minutes: number | null
-): Promise<void> {
-	const { settings } = plugin
-	settings.plannedDayEnds = withPlannedEnd(
-		settings.plannedDayEnds,
-		note,
-		minutes,
-		new Date()
-	)
-	for (const listener of endListeners) listener(note.date)
-	await plugin.saveSettings()
-}
 
 /**
  * Whether the note's day fits its estimates. The other notes only count once
