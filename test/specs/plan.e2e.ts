@@ -906,6 +906,39 @@ describe('Plan tab', function () {
 		])
 	})
 
+	it('gives a badge to an estimate met to the minute, once the task is ticked', async function () {
+		const note = (mark: string) =>
+			[
+				...head(),
+				`- [${mark}] Write report`,
+				'      estimate: 1h30m',
+				`      clock: ${ago(240)} - ${ago(150)}`,
+				'- [x] Read papers',
+				'      estimate: 1h',
+				`      clock: ${ago(150)} - ${ago(60)}`,
+			].join('\n')
+		const hourglass = browser.$('.hourglass')
+		const badge = hourglass.$('[aria-label="Exact estimate"]')
+		await obsidianPage.write(today.path, note(' '))
+		await expect(hourglass.$('.amount=1h 30m of 1h30m')).toBeDisplayed()
+		await expect(hourglass.$('span=+30m')).toBeDisplayed()
+		// Still open, the report could take longer.
+		assert.equal(await badge.isExisting(), false)
+
+		await obsidianPage.write(today.path, note('x'))
+		await expect(badge).toBeDisplayed()
+		await badge.moveTo()
+		await expect(browser.$('.tooltip')).toHaveText(
+			'Exact estimate\nSpot on! The task took as long as you estimated.'
+		)
+		// The unit is that of the misses alone.
+		await browser.$('button[aria-label="Show accuracy in percent"]').click()
+		await expect(hourglass.$('span=+50%')).toBeDisplayed()
+		await expect(badge).toBeDisplayed()
+		await browser.$('button[aria-label="Show accuracy in minutes"]').click()
+		await expect(hourglass.$('span=+30m')).toBeDisplayed()
+	})
+
 	it('tells which tasks ran alongside one, and marks the estimates', async function () {
 		await obsidianPage.write(
 			today.path,

@@ -5,9 +5,9 @@ import { buildDayPlan } from './dayPlan'
 import {
 	bulbHeight,
 	dayEnding,
-	describeMiss,
 	estimateForRemaining,
 	estimateGap,
+	estimateVerdict,
 	hourglassLayout,
 	litPart,
 	maxZoom,
@@ -279,9 +279,9 @@ describe('hourglassLayout', () => {
 	})
 })
 
-describe('describeMiss', () => {
+describe('estimateVerdict', () => {
 	it('tells the time over the estimate as soon as there is some', () => {
-		expect(describeMiss({ spent: 155, estimate: 90 }, false)).toEqual({
+		expect(estimateVerdict({ spent: 155, estimate: 90 }, false)).toEqual({
 			minutes: '+1h 05m',
 			percent: '+72%',
 		})
@@ -289,8 +289,8 @@ describe('describeMiss', () => {
 
 	it('calls time left a miss only once the task is settled', () => {
 		const task = { spent: 45, estimate: 60 }
-		expect(describeMiss(task, false)).toBeNull()
-		expect(describeMiss(task, true)).toEqual({
+		expect(estimateVerdict(task, false)).toBeNull()
+		expect(estimateVerdict(task, true)).toEqual({
 			minutes: '−15m',
 			percent: '−25%',
 		})
@@ -298,14 +298,23 @@ describe('describeMiss', () => {
 
 	it('never rounds a miss down to 0%', () => {
 		const minuteOver = { spent: 301, estimate: 300 }
-		expect(describeMiss(minuteOver, true)?.percent).toBe('+<1%')
+		expect(estimateVerdict(minuteOver, true)).toMatchObject({
+			percent: '+<1%',
+		})
 		const minuteShort = { spent: 299, estimate: 300 }
-		expect(describeMiss(minuteShort, true)?.percent).toBe('−<1%')
+		expect(estimateVerdict(minuteShort, true)).toMatchObject({
+			percent: '−<1%',
+		})
 	})
 
-	it('has nothing to tell without an estimate, or for one met to the minute', () => {
-		expect(describeMiss({ spent: 60.3, estimate: 60 }, true)).toBeNull()
-		expect(describeMiss({ spent: 45, estimate: null }, true)).toBeNull()
+	it('calls an estimate met to the minute exact, once the task is settled', () => {
+		const task = { spent: 60.3, estimate: 60 }
+		expect(estimateVerdict(task, true)).toBe('exact')
+		expect(estimateVerdict(task, false)).toBeNull()
+	})
+
+	it('has nothing to tell without an estimate', () => {
+		expect(estimateVerdict({ spent: 45, estimate: null }, true)).toBeNull()
 	})
 })
 

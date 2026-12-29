@@ -13,10 +13,10 @@
 		type BottomSlice,
 		type EstimateGap,
 		type HourglassLayout,
-		type Miss,
 		type MissUnit,
 		type SharedTime,
 		type TopSlice,
+		type Verdict,
 	} from 'core/plan/hourglass'
 	import { stepTypedEstimate } from 'core/plan/estimateField'
 	import { formatClockMinutes, formatHoursMinutes } from 'core/model/time'
@@ -279,6 +279,9 @@
 		'Stripes on its left are the time missing: once the task is finished, your estimate was too long.',
 		'Stripes on its right are the time over: your estimate was too short.',
 	]
+	const exactHint: TooltipHint = () => [
+		'Spot on! The task took as long as you estimated.',
+	]
 	const sharedHint =
 		({ title, why, partners }: SharedTime): TooltipHint =>
 		() => [title, { aside: why }, ...partners]
@@ -493,8 +496,18 @@
 	{/if}
 {/snippet}
 
-{#snippet missTag(miss: Miss | null)}
-	{#if miss}<span class="miss">{miss[missUnit]}</span>{/if}
+{#snippet verdictTag(verdict: Verdict | null)}
+	{#if verdict === 'exact'}
+		<span
+			class="verdict exact"
+			role="img"
+			aria-label="Exact estimate"
+			use:icon={'check'}
+			use:instantTooltip={exactHint}
+		></span>
+	{:else if verdict}
+		<span class="verdict">{verdict[missUnit]}</span>
+	{/if}
 {/snippet}
 
 {#snippet title(label: string, task: string | null)}
@@ -809,12 +822,12 @@
 								{@render drawnAs(slice.shared)}
 							</div>
 						</div>
-						{@render missTag(slice.miss)}
+						{@render verdictTag(slice.verdict)}
 					</div>
 				{:else if content.kind === 'small'}
 					{@render line(slice.label, slice.task?.name ?? null, slice.amount)}
 					{@render drawnAs(slice.shared)}
-					{@render missTag(slice.miss)}
+					{@render verdictTag(slice.verdict)}
 				{/if}
 			</div>
 		{/each}
@@ -1122,8 +1135,8 @@
 		z-index: 6;
 	}
 
-	/* How far from the estimate, at the right end of the layer. */
-	.miss {
+	/* How the estimate turned out, at the right end of the layer. */
+	.verdict {
 		flex: none;
 		margin-left: auto;
 		padding: 0 5px;
@@ -1134,6 +1147,24 @@
 		line-height: 14px;
 		text-shadow: none;
 		white-space: nowrap;
+	}
+
+	/* A gold medal among the plain tags of the misses. Without a word, which
+	   would push "drawn as" out of a narrow sidebar. */
+	.verdict.exact {
+		--icon-size: 12px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 16px;
+		height: 16px;
+		padding: 0;
+		border-radius: 50%;
+		background: linear-gradient(135deg, #ffe58a, #f5b921);
+		box-shadow:
+			0 0 0 1px rgba(255, 255, 255, 0.7),
+			0 0 8px rgba(255, 205, 60, 0.8);
+		color: #3d2a00;
 	}
 
 	.time {

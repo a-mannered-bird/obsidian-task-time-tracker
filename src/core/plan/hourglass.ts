@@ -26,6 +26,9 @@ export function isMissUnit(value: unknown): value is MissUnit {
 /** How far the time spent is from the estimate: `+30m`, or `+50%` of it. */
 export type Miss = Record<MissUnit, string>
 
+/** How an estimate turned out: missed, or met to the minute. */
+export type Verdict = Miss | 'exact'
+
 /** A slice of the bottom bulb: the time spent on a task, or on none. */
 export type BottomSlice = {
 	/** Null for untracked time. */
@@ -35,8 +38,8 @@ export type BottomSlice = {
 	label: string
 	/** The time spent, against the estimate if any: `1h 30m of 2h`. */
 	amount: string
-	/** How far from the estimate, for its tag (see describeMiss). */
-	miss: Miss | null
+	/** How its estimate turned out, for its tag (see estimateVerdict). */
+	verdict: Verdict | null
 	/** The task takes no more time: ticked, or its day over. */
 	settled: boolean
 	/** The time spent as a part of the estimate, 1 when equal; null without one. */
@@ -124,7 +127,7 @@ export function hourglassLayout(plan: DayPlan): HourglassLayout {
 			minutes: plan.spent.untracked,
 			label: UNTRACKED,
 			amount: formatHoursMinutes(plan.spent.untracked),
-			miss: null,
+			verdict: null,
 			settled: true,
 			used: null,
 			shared: null,
@@ -221,11 +224,11 @@ function bottomSlice(
 function againstEstimate(
 	task: PlanTask,
 	settled: boolean
-): Pick<BottomSlice, 'task' | 'amount' | 'miss' | 'used'> {
+): Pick<BottomSlice, 'task' | 'amount' | 'verdict' | 'used'> {
 	return {
 		task,
 		amount: describeSpent(task),
-		miss: describeMiss(task, settled),
+		verdict: estimateVerdict(task, settled),
 		used: task.estimate ? task.spent / task.estimate : null,
 	}
 }
@@ -256,17 +259,20 @@ function describeSpent({
 
 /**
  * How far the time spent on a task is from its estimate, `+20m` or `−1h 05m`,
- * and as a percentage of the estimate; null when met. Time still missing is a miss only once the task is settled.
+ * and as a percentage of the estimate, or that it met it. Null while there is
+ * nothing to tell: until the task is settled, time missing is no miss yet, and
+ * an estimate just met may still be exceeded.
  */
-export function describeMiss(
+export function estimateVerdict(
 	{ spent, estimate }: Pick<PlanTask, 'spent' | 'estimate'>,
 	settled: boolean
-): Miss | null {
+): Verdict | null {
 	if (!estimate) return null
 	// Rounded as the time spent is told, for the figures to add up.
 	const shown = Math.round(spent)
 	const missed = shown - estimate
-	if (missed === 0 || (missed < 0 && !settled)) return null
+	if (missed <= 0 && !settled) return null
+	if (missed === 0) return 'exact'
 	const sign = missed > 0 ? '+' : '−'
 	const percent = Math.abs(missedPercent(shown, estimate))
 	return {
