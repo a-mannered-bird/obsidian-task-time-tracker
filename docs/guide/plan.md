@@ -52,7 +52,7 @@ The estimate offered is the time you usually spend on the task on that weekday, 
 
 Beside each name is the estimate. The line below says why it is suggested: a checklist for a task of your note, a falling line for a goal behind, a light bulb for a task usual on this weekday. After it comes what the estimate is based on: your shortest and longest usual times, or a goal; nothing when there is neither. Click the estimate to type another, and press Enter (the done key of a phone's keyboard) to add the task with it; it is forgotten if you close the suggestions without adding the task.
 
-The **+** button plans a task with the estimate shown, adding it to the note if it is not there yet, and its layer pulses in the hourglass (in the bottom half when you already spent that time), which scrolls and zooms to show it above the suggestions; the **×** ignores it for today, on all your devices. **Accept all** adds every suggestion, and **Reset** brings the ignored ones back. Press anywhere outside the suggestions or the warnings to close them.
+The **+** button plans a task with the estimate shown, adding it to the note if it is not there yet, and its layer pulses in the hourglass (in the bottom half when you already spent that time), which scrolls and zooms to show it above the suggestions; the **×** [ignores it](#ignoring-suggestions-and-warnings). **Accept all** adds every suggestion. Press anywhere outside the suggestions or the warnings to close them.
 
 ## Warnings
 
@@ -65,13 +65,24 @@ The **+** button plans a task with the estimate shown, adding it to the note if 
 - an estimate is above the task's limit: **Lower**;
 - an estimate is below today's share of a weekly, monthly or yearly time goal: **Top up**;
 - a weekly, monthly or yearly yes/no goal has more days to go than days left you usually do the task on, or than days left at all;
-- a task has no estimate, you ignored its suggestion, and it has a daily goal, or a longer one that needs time today: **Add**.
+- a task has no estimate, you ignored its suggestion for today, and it has a daily goal, or a longer one that needs time today: **Add**.
 
 Today's share is what is left of the goal, spread over the days left you usually do the task on (for a tag, one of its tasks). "At most" goals have no share.
 
-The **×** at the top right of a warning ignores it for today, on all your devices, even if its figures change. **Reset** brings the ignored ones back. Ignoring one doesn't turn off the [notices](#notices-while-you-work).
+The **×** at the top right of a warning [ignores it](#ignoring-suggestions-and-warnings), even if its figures change. Ignoring one doesn't turn off the [notices](#notices-while-you-work).
 
 A red dot on the Plan tab tells you there is something to look at.
+
+### Ignoring suggestions and warnings
+
+The **×** of a suggestion or a warning ignores it for today, on all your devices. A line takes its place until you close the list, with two buttons:
+
+- **Undo** brings it back;
+- **Always ignore** keeps it away on the following days too.
+
+Always ignoring a warning covers that kind of warning for that task or tag only: its other warnings still show. A day over capacity can only be ignored for today. Always ignoring a suggestion also spares you the warning about its goal having no estimate.
+
+**Reset** brings back what you ignored today. What you always ignore is listed under **Always ignored** at the bottom of the suggestions or the warnings: **Show again** brings one back. Renaming or merging tasks or tags keeps them ignored.
 
 ### When the day is too short
 

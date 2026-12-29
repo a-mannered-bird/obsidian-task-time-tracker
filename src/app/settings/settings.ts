@@ -96,9 +96,9 @@ export interface TaskTimeTrackerSettings {
 	allGoalsLeftOut: GoalKey[]
 	/** Goal suggestions dismissed for a day (see pruneDismissals). */
 	dismissedGoalSuggestions: GoalSuggestionDismissal[]
-	/** Plan tab suggestions ignored, today's only (see ignoreSuggestions). */
+	/** Plan tab suggestions ignored, today's or always (see ignoreSuggestion). */
 	ignoredPlanSuggestions: IgnoredSuggestion[]
-	/** Plan tab warnings ignored, today's only (see ignoreWarning). */
+	/** Plan tab warnings ignored, today's or always (see ignoreWarning). */
 	ignoredPlanWarnings: IgnoredWarning[]
 	/** Ends of day set in the Plan tab, for days not done (see withPlannedEnd). */
 	plannedDayEnds: PlannedEnd[]

@@ -3,6 +3,7 @@ import { defaultAggregationRuleOf } from 'core/model/goals'
 import { parseTasks } from 'core/model/parser'
 import { readTagGoals } from 'core/model/tagGoals'
 import { buildDayPlan } from './dayPlan'
+import type { IgnoredFor } from './ignored'
 import { describePlanWarning } from './warnings'
 
 // Thursday 17 December 2026, 14:30; weeks start on Monday 14th.
@@ -23,7 +24,7 @@ const note = (day: number, lines: string[]) => {
 type Day = {
 	tagGoals?: string[]
 	notes?: ReturnType<typeof note>[]
-	ignored?: string[]
+	ignored?: [string, IgnoredFor][]
 }
 
 /** The warnings as the tab shows them, on a day with ample time left. */
@@ -41,7 +42,7 @@ function warningsOf(
 		notes,
 		rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
 		endOverride: null,
-		ignored: new Set(ignored),
+		ignored: new Map(ignored),
 		ignoredWarnings: [],
 		review: false,
 	}).warnings.map((warning) => {
@@ -172,9 +173,13 @@ describe('period goals of a yes or no', () => {
 })
 
 describe('a task without an estimate whose suggestion was ignored', () => {
-	const ignoredTask = (goal: string, notes?: Day['notes']) =>
+	const ignoredTask = (
+		goal: string,
+		notes?: Day['notes'],
+		until: IgnoredFor = 'day'
+	) =>
 		warningsOf(['- [ ] Run', `      goal: ${goal}`], {
-			ignored: ['Run'],
+			ignored: [['Run', until]],
 			notes,
 		})
 
@@ -195,6 +200,10 @@ describe('a task without an estimate whose suggestion was ignored', () => {
 		expect(ignoredTask('2h @week', done)).toEqual([])
 		expect(ignoredTask('done /yes 3x @week')).toEqual([])
 		expect(ignoredTask('<2h @week')).toEqual([])
+	})
+
+	it('says nothing once the suggestion is always ignored', () => {
+		expect(ignoredTask('2h', [], 'always')).toEqual([])
 	})
 
 	it('says nothing until the suggestion is ignored', () => {

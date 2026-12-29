@@ -2,17 +2,21 @@
 	import { formatGoalMinutes } from 'core/model/goals'
 	import { NOTICE_ICON } from 'core/model/noticeText'
 	import { stepTypedEstimate, typedEstimate } from 'core/plan/estimateField'
+	import type { IgnoredFor } from 'core/plan/ignored'
 	import { describeSuggestion } from 'core/plan/planText'
 	import type { Suggestion } from 'core/plan/suggestions'
 	import { icon } from 'app/kit/icon'
 	import { showNotice } from 'app/kit/notice'
 	import { selectOnFocus } from 'app/kit/selectOnFocus'
 	import { arrowStep } from 'app/kit/stepper'
+	import IgnoredLine from './IgnoredLine.svelte'
 	import PlanSheet from './PlanSheet.svelte'
 
 	type Props = {
+		/** The plan's suggestions, ignored ones included. */
 		suggestions: Suggestion[]
-		hasIgnored: boolean
+		/** The tasks ignored on every day, suggested now or not. */
+		always: string[]
 		weekday: string
 		toggles: HTMLElement | null
 		/** The task's icon and color, given its tags beside the note's. */
@@ -24,7 +28,8 @@
 			suggestions: Suggestion[],
 			minutesOf: (suggestion: Suggestion) => number
 		) => void
-		onignore: (name: string) => void
+		onignore: (name: string, until: IgnoredFor) => void
+		onrestore: (name: string) => void
 		onreset: () => void
 		onclose: () => void
 		/** See PlanSheet. */
@@ -33,12 +38,13 @@
 
 	let {
 		suggestions,
-		hasIgnored,
+		always,
 		weekday,
 		toggles,
 		lookOf,
 		onadd,
 		onignore,
+		onrestore,
 		onreset,
 		onclose,
 		element = $bindable(null),
@@ -46,6 +52,26 @@
 
 	/** Estimates typed here, by task: gone with the sheet unless added. */
 	let typed = $state<Record<string, number>>({})
+
+	/** Ignored since the sheet opened: a line stays in place of their card. */
+	let justIgnored = $state<string[]>([])
+
+	const offered = $derived(suggestions.filter(({ ignored }) => !ignored))
+	const rows = $derived(
+		suggestions.filter(
+			({ name, ignored }) => !ignored || justIgnored.includes(name)
+		)
+	)
+
+	function ignore(name: string) {
+		justIgnored = [...justIgnored, name]
+		onignore(name, 'day')
+	}
+
+	function restore(name: string) {
+		justIgnored = justIgnored.filter((other) => other !== name)
+		onrestore(name)
+	}
 
 	const minutesOf = ({ name, estimate }: Suggestion) =>
 		typed[name] ?? estimate.minutes
@@ -94,73 +120,86 @@
 	title="Suggestions"
 	{toggles}
 	{onclose}
-	reset={hasIgnored
+	reset={suggestions.some(({ ignored }) => ignored === 'day')
 		? { label: 'Reset ignored suggestions', onclick: onreset }
 		: null}
+	always={always.map((name) => ({
+		label: name,
+		onrestore: () => restore(name),
+	}))}
 	bind:element
 >
 	{#snippet actions()}
-		{#if suggestions.length > 0}
-			<button type="button" onclick={() => onadd(suggestions, minutesOf)}
+		{#if offered.length > 0}
+			<button type="button" onclick={() => onadd(offered, minutesOf)}
 				>Accept all</button
 			>
 		{/if}
 	{/snippet}
-	{#each suggestions as suggestion (suggestion.name)}
-		{@const { name } = suggestion}
-		{@const look = lookOf(name, suggestion.tags)}
-		{@const { why, note } = describeSuggestion(
-			suggestion,
-			weekday,
-			typed[name] ?? null
-		)}
-		{@const estimate = formatGoalMinutes(minutesOf(suggestion))}
-		<div class="plan-suggestion">
-			<div class="text">
-				<div>
-					<span
-						class="mark task"
-						aria-hidden="true"
-						style:--icon-color={look.color}
-						use:icon={look.icon ?? 'hash'}
-					></span>{name}
-					<!-- Without the hint, Android's key moves to the next suggestion's
-					     field and sends no Enter. -->
-					<input
-						class="estimate"
-						type="text"
-						enterkeyhint="done"
-						aria-label="Estimate of {name}"
-						value={estimate}
-						size={Math.max(3, estimate.length)}
-						use:selectOnFocus
-						onblur={(event) => readField(event.currentTarget, suggestion)}
-						onkeydown={(event) => onFieldKey(event, suggestion)}
-					/>
+	{#each rows as suggestion (suggestion.name)}
+		{@const { name, ignored } = suggestion}
+		{#if ignored}
+			<IgnoredLine
+				label={name}
+				until={ignored}
+				onundo={() => restore(name)}
+				onalways={() => onignore(name, 'always')}
+			/>
+		{:else}
+			{@const look = lookOf(name, suggestion.tags)}
+			{@const { why, note } = describeSuggestion(
+				suggestion,
+				weekday,
+				typed[name] ?? null
+			)}
+			{@const estimate = formatGoalMinutes(minutesOf(suggestion))}
+			<div class="plan-suggestion">
+				<div class="text">
+					<div>
+						<span
+							class="mark task"
+							aria-hidden="true"
+							style:--icon-color={look.color}
+							use:icon={look.icon ?? 'hash'}
+						></span>{name}
+						<!-- Without the hint, Android's key moves to the next suggestion's
+						     field and sends no Enter. -->
+						<input
+							class="estimate"
+							type="text"
+							enterkeyhint="done"
+							aria-label="Estimate of {name}"
+							value={estimate}
+							size={Math.max(3, estimate.length)}
+							use:selectOnFocus
+							onblur={(event) => readField(event.currentTarget, suggestion)}
+							onkeydown={(event) => onFieldKey(event, suggestion)}
+						/>
+					</div>
+					<div class="detail">
+						<span class="mark" aria-hidden="true" use:icon={why.icon}
+						></span>{why.text}{#if note}{' '}<span aria-hidden="true">·</span>
+							<span class="note">{note}</span>{/if}
+					</div>
 				</div>
-				<div class="detail">
-					<span class="mark" aria-hidden="true" use:icon={why.icon}
-					></span>{why.text}{#if note}{' '}<span aria-hidden="true">·</span>
-						<span class="note">{note}</span>{/if}
+				<div class="actions">
+					<button
+						type="button"
+						class="clickable-icon"
+						aria-label="Ignore {name}"
+						onclick={() => ignore(name)}
+						use:icon={'x'}
+					></button>
+					<button
+						type="button"
+						class="clickable-icon add"
+						aria-label="Add {name}"
+						onclick={() => onadd([suggestion], minutesOf)}
+						use:icon={'plus'}
+					></button>
 				</div>
 			</div>
-			<div class="actions">
-				<button
-					type="button"
-					class="clickable-icon"
-					aria-label="Ignore {name}"
-					onclick={() => onignore(name)}
-					use:icon={'x'}
-				></button>
-				<button
-					type="button"
-					class="clickable-icon add"
-					aria-label="Add {name}"
-					onclick={() => onadd([suggestion], minutesOf)}
-					use:icon={'plus'}
-				></button>
-			</div>
-		</div>
+		{/if}
 	{:else}
 		<p class="detail">Nothing left to suggest.</p>
 	{/each}

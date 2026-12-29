@@ -6,10 +6,15 @@ import { ESTIMATE_ICON } from 'core/model/estimate'
 import { TaskNote } from 'core/model/note'
 import { sameWeekdayBefore } from 'core/plan/capacity'
 import {
-	ignoreSuggestions,
+	ignoreSuggestion,
 	ignoreWarning,
 	resetIgnored,
+	restoreSuggestion,
+	restoreWarning,
+	type IgnoredFor,
 	type IgnoredSuggestion,
+	type IgnoredWarning,
+	type WarningKey,
 } from 'core/plan/ignored'
 import { ownTaskWarnings } from 'core/plan/estimateWarnings'
 import {
@@ -34,7 +39,6 @@ import {
 import type { DailyLog } from 'core/notes/dailyLogs'
 import type { DailyTarget } from 'core/notes/dailyNotes'
 import type { Suggestion } from 'core/plan/suggestions'
-import type { PlanWarning } from 'core/plan/warnings'
 import {
 	describePlannedEnd,
 	plannedEndOf,
@@ -362,23 +366,35 @@ async function saveIgnored(
 	await plugin.saveSettings()
 }
 
-/** Set suggestions aside for the note's day, on every device. */
-export function ignoreSuggestionsOn(
+/** Set a suggestion aside for the note's day or always, on every device. */
+export function ignoreSuggestionOn(
 	plugin: TaskTimeTracker,
 	date: Date,
-	names: readonly string[]
+	name: string,
+	until: IgnoredFor
 ): Promise<void> {
+	const { ignoredPlanSuggestions } = plugin.settings
+	const day = formatLocalDate(date)
 	return saveIgnored(
 		plugin,
-		ignoreSuggestions(
-			plugin.settings.ignoredPlanSuggestions,
-			formatLocalDate(date),
-			names
-		)
+		ignoreSuggestion(ignoredPlanSuggestions, day, name, until)
 	)
 }
 
-/** Bring back the suggestions ignored on the note's day. */
+/** Bring back a suggestion ignored on the note's day or always. */
+export function restoreSuggestionOn(
+	plugin: TaskTimeTracker,
+	date: Date,
+	name: string
+): Promise<void> {
+	const { ignoredPlanSuggestions } = plugin.settings
+	return saveIgnored(
+		plugin,
+		restoreSuggestion(ignoredPlanSuggestions, formatLocalDate(date), name)
+	)
+}
+
+/** Bring back the suggestions ignored on the note's day only. */
 export function resetIgnoredOn(
 	plugin: TaskTimeTracker,
 	date: Date
@@ -389,30 +405,48 @@ export function resetIgnoredOn(
 	)
 }
 
-/** Set a warning aside for the note's day, on every device. */
-export async function ignoreWarningOn(
+async function saveIgnoredWarnings(
 	plugin: TaskTimeTracker,
-	date: Date,
-	warning: PlanWarning
+	ignored: IgnoredWarning[]
 ): Promise<void> {
-	const { settings } = plugin
-	settings.ignoredPlanWarnings = ignoreWarning(
-		settings.ignoredPlanWarnings,
-		formatLocalDate(date),
-		warning
-	)
+	plugin.settings.ignoredPlanWarnings = ignored
 	await plugin.saveSettings()
 }
 
-/** Bring back the warnings ignored on the note's day. */
-export async function resetIgnoredWarningsOn(
+/** Set a warning aside for the note's day or always, on every device. */
+export function ignoreWarningOn(
+	plugin: TaskTimeTracker,
+	date: Date,
+	key: WarningKey,
+	until: IgnoredFor
+): Promise<void> {
+	const { ignoredPlanWarnings } = plugin.settings
+	return saveIgnoredWarnings(
+		plugin,
+		ignoreWarning(ignoredPlanWarnings, formatLocalDate(date), key, until)
+	)
+}
+
+/** Bring back a warning ignored on the note's day or always. */
+export function restoreWarningOn(
+	plugin: TaskTimeTracker,
+	date: Date,
+	key: WarningKey
+): Promise<void> {
+	const { ignoredPlanWarnings } = plugin.settings
+	return saveIgnoredWarnings(
+		plugin,
+		restoreWarning(ignoredPlanWarnings, formatLocalDate(date), key)
+	)
+}
+
+/** Bring back the warnings ignored on the note's day only. */
+export function resetIgnoredWarningsOn(
 	plugin: TaskTimeTracker,
 	date: Date
 ): Promise<void> {
-	const { settings } = plugin
-	settings.ignoredPlanWarnings = resetIgnored(
-		settings.ignoredPlanWarnings,
-		formatLocalDate(date)
+	return saveIgnoredWarnings(
+		plugin,
+		resetIgnored(plugin.settings.ignoredPlanWarnings, formatLocalDate(date))
 	)
-	await plugin.saveSettings()
 }

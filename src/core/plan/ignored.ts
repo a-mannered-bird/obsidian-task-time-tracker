@@ -1,47 +1,86 @@
-import type { PlanWarning } from './warnings'
+import { GOAL_PERIODS } from 'core/model/goals'
+import type { GoalPeriod } from 'core/model/types/goals'
+import { PERIOD_ADJECTIVE, type PlanWarning } from './warnings'
+
+/** For the day only, or on every day until brought back. */
+export type IgnoredFor = 'day' | 'always'
 
 /**
- * A Plan tab suggestion set aside for a day (`YYYY-MM-DD`). Saved in the
- * settings, synced, so one ignored on a device is ignored on the others;
- * only the current day's are kept.
+ * A Plan tab suggestion set aside for a day (`YYYY-MM-DD`), or on every day
+ * (null). Saved in the settings, synced, so one ignored on a device is
+ * ignored on the others; of the days, only the current one's are kept.
  */
-export type IgnoredSuggestion = { day: string; name: string }
+export type IgnoredSuggestion = { day: string | null; name: string }
 
-/** The names ignored on the day. */
+type Entry = { day: string | null }
+
+/** Always ignored, or on `today` or later: the rest is over. */
+function withoutPast<T extends Entry>(
+	entries: readonly T[],
+	today: string
+): T[] {
+	return entries.filter(({ day }) => day === null || day >= today)
+}
+
+function appliesOn({ day }: Entry, date: string): boolean {
+	return day === null || day === date
+}
+
+function ignoredFor(entries: readonly Entry[], day: string): IgnoredFor | null {
+	const active = entries.filter((entry) => appliesOn(entry, day))
+	if (active.length === 0) return null
+	return active.some((entry) => entry.day === null) ? 'always' : 'day'
+}
+
+/** The names ignored on the day, and for how long. */
 export function ignoredOn(
 	ignored: readonly IgnoredSuggestion[],
 	day: string
-): Set<string> {
-	return new Set(
-		ignored.filter((entry) => entry.day === day).map(({ name }) => name)
+): Map<string, IgnoredFor> {
+	return new Map(
+		ignored.flatMap(({ name }) => {
+			const until = ignoredFor(
+				ignored.filter((entry) => entry.name === name),
+				day
+			)
+			return until ? [[name, until] as const] : []
+		})
 	)
 }
 
-/** Ignore the suggestions of these names on `today`, older days dropped. */
-export function ignoreSuggestions(
+/** Ignore the suggestion on `today`, or always; older days dropped. */
+export function ignoreSuggestion(
 	ignored: readonly IgnoredSuggestion[],
 	today: string,
-	names: readonly string[]
+	name: string,
+	until: IgnoredFor
 ): IgnoredSuggestion[] {
-	const kept = ignored.filter((entry) => entry.day >= today)
-	const known = ignoredOn(kept, today)
 	return [
-		...kept,
-		...[...new Set(names)]
-			.filter((name) => !known.has(name))
-			.map((name) => ({ day: today, name })),
+		...restoreSuggestion(ignored, today, name),
+		{ day: until === 'always' ? null : today, name },
 	]
+}
+
+/** Bring one suggestion back, ignored on `today` or always. */
+export function restoreSuggestion(
+	ignored: readonly IgnoredSuggestion[],
+	today: string,
+	name: string
+): IgnoredSuggestion[] {
+	return withoutPast(ignored, today).filter(
+		(entry) => entry.name !== name || !appliesOn(entry, today)
+	)
 }
 
 /**
  * Bring back every suggestion, or warning, ignored on `today`, older days
- * dropped.
+ * dropped. Those always ignored stay so.
  */
-export function resetIgnored<T extends { day: string }>(
+export function resetIgnored<T extends Entry>(
 	ignored: readonly T[],
 	today: string
 ): T[] {
-	return ignored.filter((entry) => entry.day > today)
+	return withoutPast(ignored, today).filter(({ day }) => day !== today)
 }
 
 /**
@@ -71,21 +110,27 @@ export function isIgnoredSuggestion(
 		value !== null &&
 		'day' in value &&
 		'name' in value &&
-		typeof value.day === 'string' &&
+		isEntryDay(value.day) &&
 		typeof value.name === 'string'
 	)
 }
 
-/**
- * A Plan tab warning set aside for a day, kept as IgnoredSuggestion is. It
- * stays so when its figures change: they follow the clock and the estimates.
- */
-export type IgnoredWarning = {
-	day: string
+function isEntryDay(day: unknown): day is Entry['day'] {
+	return day === null || typeof day === 'string'
+}
+
+/** What tells a warning from the others, whatever its figures. */
+export type WarningKey = {
 	kind: PlanWarning['kind']
 	/** What it is about, see warningSubject; null for the whole day. */
 	name: string | null
 }
+
+/**
+ * A Plan tab warning set aside, kept as IgnoredSuggestion is. It stays so
+ * when its figures change: they follow the clock and the estimates.
+ */
+export type IgnoredWarning = WarningKey & { day: string | null }
 
 const WARNING_KINDS: Record<PlanWarning['kind'], true> = {
 	over: true,
@@ -110,32 +155,87 @@ export function warningSubject(warning: PlanWarning): string | null {
 	return 'name' in warning ? warning.name : null
 }
 
-export function isWarningIgnored(
+export function warningKey(warning: PlanWarning): WarningKey {
+	return { kind: warning.kind, name: warningSubject(warning) }
+}
+
+/**
+ * The day over capacity can only be ignored for the day: with no task to
+ * tell it apart, always would switch the warning off altogether.
+ */
+export function canAlwaysIgnore({ kind }: WarningKey): boolean {
+	return kind !== 'over'
+}
+
+function isSameWarning(a: WarningKey, b: WarningKey): boolean {
+	return a.kind === b.kind && a.name === b.name
+}
+
+export function warningIgnoredFor(
 	ignored: readonly IgnoredWarning[],
 	day: string,
-	warning: PlanWarning
-): boolean {
-	return ignored.some(
-		(entry) =>
-			entry.day === day &&
-			entry.kind === warning.kind &&
-			entry.name === warningSubject(warning)
+	key: WarningKey
+): IgnoredFor | null {
+	return ignoredFor(
+		ignored.filter((entry) => isSameWarning(entry, key)),
+		day
 	)
 }
 
-/** Ignore the warning on `today`, older days dropped. */
+/** Ignore the warning on `today`, or always; older days dropped. */
 export function ignoreWarning(
 	ignored: readonly IgnoredWarning[],
 	today: string,
-	warning: PlanWarning
+	{ kind, name }: WarningKey,
+	until: IgnoredFor
 ): IgnoredWarning[] {
-	const kept = ignored.filter((entry) => entry.day >= today)
-	return isWarningIgnored(kept, today, warning)
-		? kept
-		: [
-				...kept,
-				{ day: today, kind: warning.kind, name: warningSubject(warning) },
-			]
+	return [
+		...restoreWarning(ignored, today, { kind, name }),
+		{ day: until === 'always' ? null : today, kind, name },
+	]
+}
+
+/** Bring one warning back, ignored on `today` or always. */
+export function restoreWarning(
+	ignored: readonly IgnoredWarning[],
+	today: string,
+	key: WarningKey
+): IgnoredWarning[] {
+	return withoutPast(ignored, today).filter(
+		(entry) => !isSameWarning(entry, key) || !appliesOn(entry, today)
+	)
+}
+
+/** A tag goal's warning from its subject, see warningSubject. */
+function tagSubject(name: string): { tag: string; period: GoalPeriod } | null {
+	const period = GOAL_PERIODS.find((period) => name.endsWith(` ${period}`))
+	return period ? { tag: name.slice(0, -period.length - 1), period } : null
+}
+
+/** An ignored warning without its figures, which no longer matter. */
+export function describeIgnoredWarning({ kind, name }: WarningKey): string {
+	switch (kind) {
+		case 'over':
+			return 'Over capacity'
+		case 'tag-short': {
+			const subject = tagSubject(name ?? '')
+			return subject
+				? `${subject.tag}: ${PERIOD_ADJECTIVE[subject.period]} goal not reached`
+				: `${name}: goal not reached`
+		}
+		case 'daily-short':
+			return `${name}: daily goal not reached`
+		case 'no-estimate':
+			return `${name}: goal with no estimate`
+		case 'metric-short':
+			return `${name}: number goal needing more time`
+		case 'over-limit':
+			return `${name}: estimate over its limit`
+		case 'period-behind':
+			return `${name}: behind on a time goal`
+		case 'check-behind':
+			return `${name}: behind on a yes/no goal`
+	}
 }
 
 /** As renameIgnored: once per day and kind. */
@@ -144,10 +244,43 @@ export function renameIgnoredWarnings(
 	isSource: (name: string) => boolean,
 	targetName: string
 ): IgnoredWarning[] {
+	return remapWarnings(ignored, (entry) =>
+		entry.name !== null && isSource(entry.name) ? targetName : entry.name
+	)
+}
+
+/** The warnings on tag goals after a rename or merge of tags. */
+export function renameIgnoredTags(
+	ignored: readonly IgnoredWarning[],
+	isSource: (tag: string) => boolean,
+	targetTag: string
+): IgnoredWarning[] {
+	return remapWarnings(ignored, ({ kind, name }) => {
+		const subject = kind === 'tag-short' && name ? tagSubject(name) : null
+		return subject && isSource(subject.tag)
+			? `${targetTag} ${subject.period}`
+			: name
+	})
+}
+
+/** The entries without those on the deleted tag's goals. */
+export function forgetIgnoredTag(
+	ignored: readonly IgnoredWarning[],
+	tag: string
+): IgnoredWarning[] {
+	return ignored.filter(
+		({ kind, name }) =>
+			kind !== 'tag-short' || !name || tagSubject(name)?.tag !== tag
+	)
+}
+
+function remapWarnings(
+	ignored: readonly IgnoredWarning[],
+	nameOf: (entry: IgnoredWarning) => string | null
+): IgnoredWarning[] {
 	const seen = new Set<string>()
 	return ignored.flatMap((entry) => {
-		const name =
-			entry.name !== null && isSource(entry.name) ? targetName : entry.name
+		const name = nameOf(entry)
 		const id = JSON.stringify([entry.day, entry.kind, name])
 		if (seen.has(id)) return []
 		seen.add(id)
@@ -162,7 +295,7 @@ export function isIgnoredWarning(value: unknown): value is IgnoredWarning {
 		'day' in value &&
 		'kind' in value &&
 		'name' in value &&
-		typeof value.day === 'string' &&
+		isEntryDay(value.day) &&
 		typeof value.kind === 'string' &&
 		Object.keys(WARNING_KINDS).includes(value.kind) &&
 		(value.name === null || typeof value.name === 'string')

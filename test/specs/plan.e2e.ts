@@ -100,6 +100,8 @@ describe('Plan tab', function () {
 		await browser.executeObsidian(async ({ plugins }) => {
 			const plugin = plugins.obsidianTaskTimeTracker
 			plugin.settings.planViews = {}
+			plugin.settings.ignoredPlanSuggestions = []
+			plugin.settings.ignoredPlanWarnings = []
 			await plugin.saveSettings()
 		})
 		await obsidianPage.write(today.path, [...head(), ...tasks()].join('\n'))
@@ -1299,6 +1301,8 @@ describe('Plan tab', function () {
 		await browser.$('button[aria-label="Ignore Groceries"]').click()
 		const reset = browser.$('button[aria-label="Reset ignored suggestions"]')
 		await expect(reset).toHaveText('Reset')
+		const line = browser.$('[role="group"][aria-label="Groceries"]')
+		await expect(line).toHaveText(expect.stringContaining('ignored for today'))
 		// Every button fits, even in the narrow sidebar.
 		const overflow = await browser.execute(() => {
 			const sheet = document.querySelector('[role="dialog"].plan-sheet')
@@ -1338,13 +1342,83 @@ describe('Plan tab', function () {
 		assert.deepStrictEqual(corners, [true, true, true, true])
 
 		await ignore.click()
-		await expect(sheet.$('p')).toHaveText('No other warnings.')
+		const line = sheet.$('[role="group"]')
+		await expect(line).toHaveText(expect.stringContaining('ignored for today'))
 		await expect(toggle).toHaveText(expect.stringContaining('No warnings'))
 		const reset = sheet.$('button[aria-label="Reset ignored warnings"]')
 		await expect(reset).toHaveText('Reset')
 		await reset.click()
 		await expect(fix).toBeDisplayed()
 		await expect(toggle).toHaveText(expect.stringContaining('1 warning'))
+	})
+
+	it('always ignores a suggestion, until it is shown again', async function () {
+		const toggle = browser.$('button*=suggestion')
+		await toggle.click()
+		const sheet = browser.$('[role="dialog"][aria-label="Suggestions"]')
+		const add = sheet.$('button[aria-label="Add Groceries"]')
+		const ignore = sheet.$('button[aria-label="Ignore Groceries"]')
+		const line = sheet.$('[role="group"][aria-label="Groceries"]')
+		await expect(add).toBeDisplayed()
+		await ignore.click()
+		await expect(line).toHaveText(expect.stringContaining('ignored for today'))
+		await line.$('button=Undo').click()
+		await expect(add).toBeDisplayed()
+
+		await ignore.click()
+		await line.$('button*=Always').click()
+		await expect(line).toHaveText(expect.stringContaining('always ignored'))
+		const list = sheet.$('button*=Always ignored (1)')
+		await expect(list).toHaveAttribute('aria-expanded', 'false')
+
+		// The line goes with the sheet, the list stays to bring it back.
+		await toggle.click()
+		await toggle.click()
+		await expect(list).toBeDisplayed()
+		assert.strictEqual(await line.isExisting(), false)
+		await list.click()
+		await expect(list).toHaveAttribute('aria-expanded', 'true')
+		await sheet.$('button[aria-label="Show again: Groceries"]').click()
+		await expect(add).toBeDisplayed()
+	})
+
+	it('always ignores a warning, until it is shown again', async function () {
+		const toggle = browser.$('button*=warning')
+		await toggle.click()
+		const sheet = browser.$('[role="dialog"][aria-label="Warnings"]')
+		const fix = sheet.$('button=Top up to 3h 00m')
+		await expect(fix).toBeDisplayed()
+		await sheet.$('button[aria-label^="Ignore: Write report"]').click()
+		const label = 'Write report: daily goal not reached'
+		const line = sheet.$(`[role="group"][aria-label="${label}"]`)
+		await expect(line).toHaveText(expect.stringContaining('ignored for today'))
+		await line.$('button*=Always').click()
+		await expect(line).toHaveText(expect.stringContaining('always ignored'))
+		await expect(toggle).toHaveText(expect.stringContaining('No warnings'))
+
+		await toggle.click()
+		await toggle.click()
+		await expect(sheet.$('p')).toHaveText('No other warnings.')
+		const list = sheet.$('button*=Always ignored (1)')
+		await list.click()
+		await expect(list).toHaveAttribute('aria-expanded', 'true')
+		await sheet.$(`button[aria-label="Show again: ${label}"]`).click()
+		await expect(fix).toBeDisplayed()
+		await expect(toggle).toHaveText(expect.stringContaining('1 warning'))
+	})
+
+	it('ignores a day over capacity for the day only', async function () {
+		// 1h left for the 2h of Read papers.
+		await writeDayEnd(60)
+		await browser.$('button*=warning').click()
+		const sheet = browser.$('[role="dialog"][aria-label="Warnings"]')
+		await sheet.$('button[aria-label^="Ignore: Over capacity"]').click()
+		const line = sheet.$('[role="group"][aria-label="Over capacity"]')
+		await expect(line).toHaveText(expect.stringContaining('ignored for today'))
+		assert.deepStrictEqual(
+			await line.$$('button').map((button) => button.getText()),
+			['Undo']
+		)
 	})
 
 	it('removes an estimate from its layer’s menu', async function () {

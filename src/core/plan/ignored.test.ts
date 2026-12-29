@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import {
+	canAlwaysIgnore,
+	describeIgnoredWarning,
 	ignoredOn,
-	ignoreSuggestions,
+	ignoreSuggestion,
 	ignoreWarning,
 	isIgnoredSuggestion,
 	isIgnoredWarning,
-	isWarningIgnored,
 	resetIgnored,
+	restoreSuggestion,
+	restoreWarning,
+	warningIgnoredFor,
+	warningKey,
 	type IgnoredWarning,
 } from './ignored'
 import type { PlanWarning } from './warnings'
+
+const TODAY = '2026-12-17'
+const TOMORROW = '2026-12-18'
 
 const stored = [
 	{ day: '2026-12-16', name: 'Spanish' },
@@ -18,19 +26,39 @@ const stored = [
 
 describe('ignored suggestions', () => {
 	it('adds today’s once and drops earlier days', () => {
-		const ignored = ignoreSuggestions(stored, '2026-12-17', [
-			'Stretch',
-			'Spanish',
-			'Spanish',
-		])
+		const once = ignoreSuggestion(stored, TODAY, 'Spanish', 'day')
+		const ignored = ignoreSuggestion(once, TODAY, 'Spanish', 'day')
 		expect(ignored).toEqual([
-			{ day: '2026-12-17', name: 'Stretch' },
-			{ day: '2026-12-17', name: 'Spanish' },
+			{ day: TODAY, name: 'Stretch' },
+			{ day: TODAY, name: 'Spanish' },
 		])
-		expect(ignoredOn(ignored, '2026-12-17')).toEqual(
-			new Set(['Stretch', 'Spanish'])
+		expect(ignoredOn(ignored, TODAY)).toEqual(
+			new Map([
+				['Stretch', 'day'],
+				['Spanish', 'day'],
+			])
 		)
-		expect(ignoredOn(ignored, '2026-12-18').size).toBe(0)
+		expect(ignoredOn(ignored, TOMORROW).size).toBe(0)
+	})
+
+	it('keeps one always ignored on the next days, through a reset', () => {
+		const always = ignoreSuggestion(stored, TODAY, 'Stretch', 'always')
+		expect(always).toEqual([{ day: null, name: 'Stretch' }])
+		const later = resetIgnored(
+			ignoreSuggestion(always, TOMORROW, 'Spanish', 'day'),
+			TOMORROW
+		)
+		expect(ignoredOn(later, TOMORROW)).toEqual(new Map([['Stretch', 'always']]))
+	})
+
+	it('brings back one, ignored for the day or always', () => {
+		const ignored = ignoreSuggestion(stored, TODAY, 'Spanish', 'always')
+		expect(restoreSuggestion(ignored, TODAY, 'Spanish')).toEqual([
+			{ day: TODAY, name: 'Stretch' },
+		])
+		expect(restoreSuggestion(ignored, TODAY, 'Stretch')).toEqual([
+			{ day: null, name: 'Spanish' },
+		])
 	})
 
 	it('brings back today’s on a reset', () => {
@@ -39,10 +67,14 @@ describe('ignored suggestions', () => {
 
 	it('reads only well-formed entries from the settings', () => {
 		expect(
-			[...stored, { day: 3, name: 'Gym' }, null, 'Gym'].filter(
-				isIgnoredSuggestion
-			)
-		).toEqual(stored)
+			[
+				...stored,
+				{ day: null, name: 'Gym' },
+				{ day: 3, name: 'Gym' },
+				null,
+				'Gym',
+			].filter(isIgnoredSuggestion)
+		).toEqual([...stored, { day: null, name: 'Gym' }])
 	})
 })
 
@@ -65,50 +97,75 @@ describe('ignored warnings', () => {
 		{ day: '2026-12-16', kind: 'over', name: null },
 	]
 
+	const ignore = (
+		ignored: IgnoredWarning[],
+		warning: PlanWarning,
+		until: 'day' | 'always' = 'day'
+	) => ignoreWarning(ignored, TODAY, warningKey(warning), until)
+	const ignoredOnDay = (
+		ignored: IgnoredWarning[],
+		warning: PlanWarning,
+		day = TODAY
+	) => warningIgnoredFor(ignored, day, warningKey(warning))
+
 	it('sets a warning aside for the day, whatever its figures become', () => {
-		const once = ignoreWarning(earlier, '2026-12-17', over)
-		const ignored = ignoreWarning(once, '2026-12-17', { ...over, over: 30 })
-		expect(ignored).toEqual([{ day: '2026-12-17', kind: 'over', name: null }])
-		expect(isWarningIgnored(ignored, '2026-12-17', { ...over, over: 90 })).toBe(
-			true
+		const ignored = ignore(ignore(earlier, over), { ...over, over: 30 })
+		expect(ignored).toEqual([{ day: TODAY, kind: 'over', name: null }])
+		expect(ignoredOnDay(ignored, { ...over, over: 90 })).toBe('day')
+		expect(ignoredOnDay(ignored, over, TOMORROW)).toBeNull()
+	})
+
+	it('sets a warning aside always, until it is brought back', () => {
+		const always = ignore(ignore([], limit), limit, 'always')
+		expect(always).toEqual([{ day: null, kind: 'over-limit', name: 'Email' }])
+		expect(ignoredOnDay(resetIgnored(always, TODAY), limit, TOMORROW)).toBe(
+			'always'
 		)
-		expect(isWarningIgnored(ignored, '2026-12-18', over)).toBe(false)
+		expect(restoreWarning(always, TOMORROW, warningKey(limit))).toEqual([])
+	})
+
+	it('keeps the day over capacity from being always ignored', () => {
+		expect(canAlwaysIgnore(warningKey(over))).toBe(false)
+		expect(canAlwaysIgnore(warningKey(limit))).toBe(true)
+	})
+
+	const tagShort = (period: 'day' | 'week'): PlanWarning => ({
+		kind: 'tag-short',
+		need: {
+			goal: { tag: '#sport', minutes: 120, atMost: false, period },
+			target: 120,
+			tracked: 0,
+			planned: 60,
+		},
 	})
 
 	it('tells the tag goals of a tag apart by their period', () => {
-		const tagShort = (period: 'day' | 'week'): PlanWarning => ({
-			kind: 'tag-short',
-			need: {
-				goal: { tag: '#sport', minutes: 120, atMost: false, period },
-				target: 120,
-				tracked: 0,
-				planned: 60,
-			},
-		})
-		const ignored = ignoreWarning([], '2026-12-17', tagShort('day'))
-		expect(isWarningIgnored(ignored, '2026-12-17', tagShort('day'))).toBe(true)
-		expect(isWarningIgnored(ignored, '2026-12-17', tagShort('week'))).toBe(
-			false
+		const ignored = ignore([], tagShort('day'))
+		expect(ignoredOnDay(ignored, tagShort('day'))).toBe('day')
+		expect(ignoredOnDay(ignored, tagShort('week'))).toBeNull()
+		expect(describeIgnoredWarning(warningKey(tagShort('week')))).toBe(
+			'#sport: weekly goal not reached'
 		)
 	})
 
 	it('leaves the other warnings, of the task and of others', () => {
-		const ignored = ignoreWarning([], '2026-12-17', limit)
+		const ignored = ignore([], limit)
 		const shown: PlanWarning[] = [
 			limit,
 			{ ...limit, name: 'Gym' },
 			{ kind: 'no-estimate', name: 'Email', period: 'day', fix: 30 },
 			over,
 		]
-		expect(
-			shown.map((warning) => isWarningIgnored(ignored, '2026-12-17', warning))
-		).toEqual([true, false, false, false])
+		expect(shown.map((warning) => ignoredOnDay(ignored, warning))).toEqual([
+			'day',
+			null,
+			null,
+			null,
+		])
 	})
 
 	it('brings back today’s on a reset', () => {
-		expect(
-			resetIgnored(ignoreWarning(earlier, '2026-12-17', limit), '2026-12-17')
-		).toEqual([])
+		expect(resetIgnored(ignore(earlier, limit), TODAY)).toEqual([])
 	})
 
 	it('reads only well-formed entries from the settings', () => {

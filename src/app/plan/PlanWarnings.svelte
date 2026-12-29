@@ -1,17 +1,27 @@
 <script lang="ts">
 	import type { DayFix } from 'core/plan/dayFixes'
-	import { warningSubject } from 'core/plan/ignored'
+	import type { FoundWarning } from 'core/plan/dayPlan'
+	import {
+		canAlwaysIgnore,
+		describeIgnoredWarning,
+		warningKey,
+		type IgnoredFor,
+		type WarningKey,
+	} from 'core/plan/ignored'
 	import {
 		describePlanWarning,
 		type PlanWarning,
 		type WarningAction,
 	} from 'core/plan/warnings'
 	import { icon } from 'app/kit/icon'
+	import IgnoredLine from './IgnoredLine.svelte'
 	import PlanSheet from './PlanSheet.svelte'
 
 	type Props = {
-		warnings: PlanWarning[]
-		hasIgnored: boolean
+		/** The plan's warnings, ignored ones included. */
+		found: FoundWarning[]
+		/** Those ignored on every day, the plan's or not. */
+		always: WarningKey[]
 		/** The day planned. */
 		date: Date
 		toggles: HTMLElement | null
@@ -19,7 +29,8 @@
 		onfixday: (fix: DayFix) => void
 		/** Look for the tag's tasks, to change their estimates. */
 		onsearch: (tag: string) => void
-		onignore: (warning: PlanWarning) => void
+		onignore: (key: WarningKey, until: IgnoredFor) => void
+		onrestore: (key: WarningKey) => void
 		onreset: () => void
 		onclose: () => void
 		/** See PlanSheet. */
@@ -27,21 +38,40 @@
 	}
 
 	let {
-		warnings,
-		hasIgnored,
+		found,
+		always,
 		date,
 		toggles,
 		onfix,
 		onfixday,
 		onsearch,
 		onignore,
+		onrestore,
 		onreset,
 		onclose,
 		element = $bindable(null),
 	}: Props = $props()
 
-	const keyOf = (warning: PlanWarning) =>
-		`${warning.kind} ${warningSubject(warning) ?? ''}`
+	const idOf = ({ kind, name }: WarningKey) => `${kind} ${name ?? ''}`
+
+	/** Ignored since the sheet opened: a line stays in place of their card. */
+	let justIgnored = $state<string[]>([])
+
+	const rows = $derived(
+		found
+			.map((entry) => ({ ...entry, key: warningKey(entry.warning) }))
+			.filter(({ ignored, key }) => !ignored || justIgnored.includes(idOf(key)))
+	)
+
+	function ignore(key: WarningKey) {
+		justIgnored = [...justIgnored, idOf(key)]
+		onignore(key, 'day')
+	}
+
+	function restore(key: WarningKey) {
+		justIgnored = justIgnored.filter((id) => id !== idOf(key))
+		onrestore(key)
+	}
 
 	function run(warning: PlanWarning, { dayFix, searchTag }: WarningAction) {
 		if (dayFix) onfixday(dayFix)
@@ -54,39 +84,53 @@
 	title="Warnings"
 	{toggles}
 	{onclose}
-	reset={hasIgnored
+	reset={found.some(({ ignored }) => ignored === 'day')
 		? { label: 'Reset ignored warnings', onclick: onreset }
 		: null}
+	always={always.map((key) => ({
+		label: describeIgnoredWarning(key),
+		onrestore: () => restore(key),
+	}))}
 	bind:element
 >
-	{#each warnings as warning (keyOf(warning))}
-		{@const { text, detail, actions } = describePlanWarning(warning, date)}
-		<div class="plan-warning">
-			<span class="mark" aria-hidden="true" use:icon={'alert-triangle'}></span>
-			<div class="text">
-				<div>{text}</div>
-				<div class="detail">{detail}</div>
-			</div>
-			<button
-				type="button"
-				class="clickable-icon ignore"
-				aria-label="Ignore: {text}"
-				onclick={() => onignore(warning)}
-				use:icon={'x'}
-			></button>
-			{#if actions.length > 0}
-				<div class="fixes">
-					{#each actions as action (action.label)}
-						<button type="button" onclick={() => run(warning, action)}
-							>{action.label}</button
-						>
-					{/each}
+	{#each rows as { warning, ignored, key } (idOf(key))}
+		{#if ignored}
+			<IgnoredLine
+				label={describeIgnoredWarning(key)}
+				until={ignored}
+				onundo={() => restore(key)}
+				onalways={canAlwaysIgnore(key) ? () => onignore(key, 'always') : null}
+			/>
+		{:else}
+			{@const { text, detail, actions } = describePlanWarning(warning, date)}
+			<div class="plan-warning">
+				<span class="mark" aria-hidden="true" use:icon={'alert-triangle'}
+				></span>
+				<div class="text">
+					<div>{text}</div>
+					<div class="detail">{detail}</div>
 				</div>
-			{/if}
-		</div>
+				<button
+					type="button"
+					class="clickable-icon ignore"
+					aria-label="Ignore: {text}"
+					onclick={() => ignore(key)}
+					use:icon={'x'}
+				></button>
+				{#if actions.length > 0}
+					<div class="fixes">
+						{#each actions as action (action.label)}
+							<button type="button" onclick={() => run(warning, action)}
+								>{action.label}</button
+							>
+						{/each}
+					</div>
+				{/if}
+			</div>
+		{/if}
 	{:else}
 		<p class="detail">
-			{hasIgnored
+			{found.length > 0
 				? 'No other warnings.'
 				: 'The plan fits your day and your goals.'}
 		</p>

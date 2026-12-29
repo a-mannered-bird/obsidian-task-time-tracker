@@ -641,6 +641,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] Complete task and Show task tracker in a layer's menu, in two groups, without Show in task manager. (2026-12-28: `completeTask` in `app/tracking/trackerActions.ts`, `focusTask` in `TrackerTab.svelte`; E2E in `plan.e2e.ts`.)
 - [x] The end of day set in the tab in the undo history, in order with the other changes. (2026-12-28: `applyPlannedEndChange` in `core/plan/plannedEnds.ts`, see the dated change in [Undo / redo history](docs/decisions/2026-11-30-undo-redo-history.md).)
 - [x] A golden badge for an estimate met to the minute, once the task is ticked or the day over. (2026-12-29: `estimateVerdict`, formerly `describeMiss`, in `core/plan/hourglass.ts`; E2E in `plan.e2e.ts`.)
+- [x] Suggestions and warnings always ignored, from the line that replaces an ignored card, and brought back from a list. (2026-12-29: `day: null` in `core/plan/ignored.ts`; `IgnoredLine.svelte` and `AlwaysIgnored.svelte` in `app/plan`; E2E in `plan.e2e.ts`.)
 
 ## Phase 53: Plan warnings
 

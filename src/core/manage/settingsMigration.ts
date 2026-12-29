@@ -17,7 +17,9 @@ import {
 } from 'core/index/issues'
 import type { TagMapping } from 'core/model/types/tags'
 import {
+	forgetIgnoredTag,
 	renameIgnored,
+	renameIgnoredTags,
 	renameIgnoredWarnings,
 	type IgnoredSuggestion,
 	type IgnoredWarning,
@@ -52,9 +54,9 @@ export type NameKeyedSettings = GoalKeyedSettings & {
 	hiddenTasks: string[]
 	/** Tasks whose note is asked for whenever they are ticked. */
 	noteAskingTasks: string[]
-	/** Plan tab suggestions ignored for the day; they follow their task. */
+	/** Plan tab suggestions ignored; they follow their task. */
 	ignoredPlanSuggestions: IgnoredSuggestion[]
-	/** Plan tab warnings ignored for the day; they follow their task. */
+	/** Plan tab warnings ignored; they follow their task. */
 	ignoredPlanWarnings: IgnoredWarning[]
 	/** Tasks with estimate warnings of their own. */
 	taskEstimateWarnings: TaskOwnWarnings[]
@@ -65,6 +67,8 @@ export type NameKeyedSettings = GoalKeyedSettings & {
 /** The settings keyed by tag. */
 export type TagKeyedSettings = GoalKeyedSettings & {
 	tagMappings: TagMapping[]
+	/** Plan tab warnings ignored; those on a tag's goals follow it. */
+	ignoredPlanWarnings: IgnoredWarning[]
 }
 
 /**
@@ -74,8 +78,7 @@ export type TagKeyedSettings = GoalKeyedSettings & {
  * Colors: the target's own wins, else the first source with one transfers.
  * Hidden: the target's own flag when it already existed as a task, else
  * hidden only when every source was. Asking for a note: when any of the
- * merged tasks did. Plan suggestions and warnings ignored for a day follow
- * the target.
+ * merged tasks did. Ignored Plan suggestions and warnings follow the target.
  * Estimate warnings and their sound: the target's own, else the first source's.
  * Source entries are dropped. Goal settings follow as moveGoalKeyed says.
  */
@@ -171,6 +174,11 @@ export function migrateTags(
 	const moved = moveGoalKeyed(settings, isSource, targetTag)
 	return {
 		tagMappings: mergeTagMappings(settings.tagMappings, sources, targetTag),
+		ignoredPlanWarnings: renameIgnoredTags(
+			settings.ignoredPlanWarnings,
+			isSource,
+			targetTag
+		),
 		...moved,
 		dismissedIssues: remapIssueKeys(moved.dismissedIssues, (key) =>
 			moveIssueKeyTags(key, (tags) =>
@@ -203,13 +211,14 @@ function mergeTagMappings(
 	})
 }
 
-/** Drop the deleted tag's mapping and its tag goals' settings. */
+/** Drop the deleted tag's mapping, ignored warnings and tag goals' settings. */
 export function forgetTag(
 	settings: TagKeyedSettings,
 	tag: string
 ): TagKeyedSettings {
 	return {
 		tagMappings: settings.tagMappings.filter((mapping) => mapping.tag !== tag),
+		ignoredPlanWarnings: forgetIgnoredTag(settings.ignoredPlanWarnings, tag),
 		...forgetGoalKeyed(settings, tag),
 	}
 }

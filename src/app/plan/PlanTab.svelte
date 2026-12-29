@@ -54,13 +54,15 @@
 		addSuggestions,
 		chooseEstimateWarnings,
 		fixDay,
-		ignoreSuggestionsOn,
+		ignoreSuggestionOn,
 		ignoreWarningOn,
 		migrateEstimate,
 		pickEstimateTarget,
 		planPickedTask,
 		resetIgnoredOn,
 		resetIgnoredWarningsOn,
+		restoreSuggestionOn,
+		restoreWarningOn,
 		setEstimate,
 		setPlannedEnd,
 	} from './planActions'
@@ -188,8 +190,11 @@
 	const shownSuggestions = $derived(
 		plan?.suggestions.filter((suggestion) => !suggestion.ignored) ?? []
 	)
-	const hasIgnored = $derived(
-		plan?.suggestions.some((suggestion) => suggestion.ignored) ?? false
+	const alwaysIgnored = $derived(
+		ignored.filter(({ day }) => day === null).map(({ name }) => name)
+	)
+	const alwaysIgnoredWarnings = $derived(
+		ignoredWarnings.filter(({ day }) => day === null)
 	)
 
 	function tagsOf(name: string): string[] {
@@ -465,10 +470,6 @@
 	function searchTag(tag: string) {
 		closeSheet()
 		search?.searchFor(`${tag} `)
-	}
-
-	function ignore(name: string) {
-		if (log) void ignoreSuggestionsOn(plugin, log.date, [name])
 	}
 
 	/** A point of the hourglass, in pixels from its top at a zoom. */
@@ -768,15 +769,17 @@
 			{#if sheet && !ended}
 				{#if sheet === 'warnings'}
 					<PlanWarnings
-						warnings={plan.warnings}
-						hasIgnored={plan.hasIgnoredWarnings}
+						found={plan.foundWarnings}
+						always={alwaysIgnoredWarnings}
 						date={log.date}
 						toggles={bar}
 						onfix={(warning) => void act(warning)}
 						onfixday={(fix) => void actOnDay(fix)}
 						onsearch={searchTag}
-						onignore={(warning) =>
-							log && void ignoreWarningOn(plugin, log.date, warning)}
+						onignore={(key, until) =>
+							log && void ignoreWarningOn(plugin, log.date, key, until)}
+						onrestore={(key) =>
+							log && void restoreWarningOn(plugin, log.date, key)}
 						onreset={() => log && void resetIgnoredWarningsOn(plugin, log.date)}
 						onclose={closeSheet}
 						bind:element={sheetElement}
@@ -784,14 +787,17 @@
 				{:else}
 					{#key day.valueOf()}
 						<PlanSuggestions
-							suggestions={shownSuggestions}
-							{hasIgnored}
+							suggestions={plan.suggestions}
+							always={alwaysIgnored}
 							{weekday}
 							toggles={bar}
 							{lookOf}
 							onadd={(suggestions, minutesOf) =>
 								void add(suggestions, minutesOf)}
-							onignore={ignore}
+							onignore={(name, until) =>
+								log && void ignoreSuggestionOn(plugin, log.date, name, until)}
+							onrestore={(name) =>
+								log && void restoreSuggestionOn(plugin, log.date, name)}
 							onreset={() => log && void resetIgnoredOn(plugin, log.date)}
 							onclose={closeSheet}
 							bind:element={sheetElement}

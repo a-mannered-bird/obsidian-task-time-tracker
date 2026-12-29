@@ -36,7 +36,7 @@ const planOf = (
 		notes: [],
 		rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
 		endOverride: null,
-		ignored: new Set(),
+		ignored: new Map(),
 		ignoredWarnings: [],
 		review: false,
 	})
@@ -450,7 +450,7 @@ describe('buildDayPlan under review', () => {
 			notes: [],
 			rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
 			endOverride: null,
-			ignored: new Set(),
+			ignored: new Map(),
 			ignoredWarnings: [],
 			review: true,
 		})
@@ -485,7 +485,7 @@ describe('buildDayPlan under review', () => {
 			notes: [],
 			rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
 			endOverride: null,
-			ignored: new Set(),
+			ignored: new Map(),
 			ignoredWarnings: [],
 			review: true,
 		})

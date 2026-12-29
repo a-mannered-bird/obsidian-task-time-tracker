@@ -10,7 +10,12 @@ import {
 	type DayCapacity,
 } from './capacity'
 import type { PlanContext } from './estimates'
-import { isWarningIgnored, type IgnoredWarning } from './ignored'
+import {
+	warningIgnoredFor,
+	warningKey,
+	type IgnoredFor,
+	type IgnoredWarning,
+} from './ignored'
 import { planFit, planTasks, type PlanFit, type PlanTask } from './planTasks'
 import { daySpent, type DaySpent } from './spent'
 import { planSuggestions, type Suggestion } from './suggestions'
@@ -38,11 +43,17 @@ export type DayPlanInput = {
 	rules: PeriodRules
 	/** The end of day set in the tab (see plannedEndOf), minutes after the note's midnight. */
 	endOverride: number | null
-	/** Names of the suggestions ignored on the day. */
-	ignored: ReadonlySet<string>
+	/** The suggestions ignored on the day, by name (see ignoredOn). */
+	ignored: ReadonlyMap<string, IgnoredFor>
 	ignoredWarnings: readonly IgnoredWarning[]
 	/** The note is of an earlier day, over whatever its end of day. */
 	review: boolean
+}
+
+/** A warning of the plan, ignored or not. */
+export type FoundWarning = {
+	warning: PlanWarning
+	ignored: IgnoredFor | null
 }
 
 export type DayPlan = {
@@ -55,7 +66,8 @@ export type DayPlan = {
 	suggestions: Suggestion[]
 	/** Those not ignored on the day. */
 	warnings: PlanWarning[]
-	hasIgnoredWarnings: boolean
+	/** All of them, in the same order. */
+	foundWarnings: FoundWarning[]
 }
 
 /**
@@ -110,7 +122,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 			fit,
 			suggestions: [],
 			warnings: [],
-			hasIgnoredWarnings: false,
+			foundWarnings: [],
 		}
 	}
 	const context: PlanContext = {
@@ -120,11 +132,21 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 		periods: { ...input.rules, date: day, notes },
 	}
 	const suggestions = planSuggestions(context, tasks, rows, input.ignored)
-	const found = planWarnings(context, input, rows, shown, suggestions)
 	const date = formatLocalDate(day)
-	const warnings = found.filter(
-		(warning) => !isWarningIgnored(input.ignoredWarnings, date, warning)
-	)
+	const foundWarnings = planWarnings(
+		context,
+		input,
+		rows,
+		shown,
+		suggestions
+	).map((warning) => ({
+		warning,
+		ignored: warningIgnoredFor(
+			input.ignoredWarnings,
+			date,
+			warningKey(warning)
+		),
+	}))
 	return {
 		ended,
 		capacity: shown,
@@ -132,7 +154,9 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 		tasks: rows,
 		fit,
 		suggestions,
-		warnings,
-		hasIgnoredWarnings: warnings.length < found.length,
+		warnings: foundWarnings
+			.filter(({ ignored }) => !ignored)
+			.map(({ warning }) => warning),
+		foundWarnings,
 	}
 }

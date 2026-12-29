@@ -175,7 +175,7 @@ describe('planSuggestions', () => {
 		context,
 		today,
 		rows,
-		new Set(['Stretch'])
+		new Map([['Stretch', 'day']])
 	)
 
 	it('orders the note’s tasks, then period goals behind, then usual tasks', () => {
@@ -234,7 +234,7 @@ describe('planSuggestions', () => {
 			context,
 			done,
 			planTasks(done, NOW),
-			new Set()
+			new Map()
 		)
 		expect(spanish!.estimate.minutes).toBe(42)
 		expect(describeSuggestion(spanish!, 'Thursday').note).toBe(
@@ -243,7 +243,7 @@ describe('planSuggestions', () => {
 	})
 
 	it('marks what was ignored, and carries the tags and goals of other days', () => {
-		expect(suggestions[0]!.ignored).toBe(true)
+		expect(suggestions[0]!.ignored).toBe('day')
 		expect(suggestions[2]!.goals).toMatchObject([
 			{ kind: 'time', minutes: 120, period: 'week' },
 		])
@@ -269,7 +269,7 @@ describe('planSuggestions', () => {
 			},
 			[],
 			[],
-			new Set()
+			new Map()
 		)
 		expect(cards!.estimate).toMatchObject({ minutes: 240, rule: 'metric' })
 	})
@@ -284,7 +284,7 @@ describe('planSuggestions', () => {
 			],
 			DAY
 		)
-		const list = planSuggestions(context, done, planTasks(done, NOW), new Set())
+		const list = planSuggestions(context, done, planTasks(done, NOW), new Map())
 		expect(
 			list
 				.filter(({ source }) => source.kind === 'note')
@@ -306,7 +306,7 @@ describe('planWarnings', () => {
 		context,
 		today,
 		rows,
-		new Set(['Stretch'])
+		new Map([['Stretch', 'day']])
 	)
 	const warnings = planWarnings(
 		context,

@@ -72,7 +72,8 @@ export type PlanWarning =
  * goal it cannot reach under it says nothing, the limit's own warning
  * telling of an estimate over it. A ticked task has none. A task without an
  * estimate whose goals ask for time that day is warned of once its
- * suggestion is ignored, otherwise the warning would repeat the suggestion.
+ * suggestion is ignored for the day, otherwise the warning would repeat the
+ * suggestion; one always ignored is left alone, or it would come back daily.
  */
 export function planWarnings(
 	context: PlanContext,
@@ -106,7 +107,7 @@ export function planWarnings(
 			const ignored = suggestions.find(
 				(suggestion) =>
 					suggestion.name === row.name &&
-					suggestion.ignored &&
+					suggestion.ignored === 'day' &&
 					suggestion.source.kind === 'note'
 			)
 			const period = ignored && periodAsking(context, row, goals)
@@ -233,7 +234,7 @@ export type WarningText = {
 	actions: WarningAction[]
 }
 
-const PERIOD_ADJECTIVE = {
+export const PERIOD_ADJECTIVE = {
 	day: 'daily',
 	week: 'weekly',
 	month: 'monthly',

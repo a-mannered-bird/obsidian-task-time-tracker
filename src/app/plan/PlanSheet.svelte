@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
 	import { icon } from 'app/kit/icon'
+	import AlwaysIgnored from './AlwaysIgnored.svelte'
 
 	type Props = {
 		title: string
@@ -9,8 +10,10 @@
 		onclose: () => void
 		/** The sheet itself, for what it covers. */
 		element?: HTMLElement | null
-		/** Brings back what was ignored; null when nothing is. */
+		/** Brings back what was ignored for the day; null when nothing is. */
 		reset: { label: string; onclick: () => void } | null
+		/** What is ignored on every day, to bring back one by one. */
+		always: { label: string; onrestore: () => void }[]
 		actions?: Snippet
 		children: Snippet
 	}
@@ -21,6 +24,7 @@
 		onclose,
 		element = $bindable(null),
 		reset,
+		always,
 		actions,
 		children,
 	}: Props = $props()
@@ -74,6 +78,9 @@
 		{@render actions?.()}
 	</div>
 	{@render children()}
+	{#if always.length > 0}
+		<AlwaysIgnored items={always} />
+	{/if}
 </div>
 
 <style>

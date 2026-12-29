@@ -16,6 +16,7 @@ import {
 	type PlanContext,
 	type SuggestedEstimate,
 } from './estimates'
+import type { IgnoredFor } from './ignored'
 import type { PlanTask } from './planTasks'
 import { isUsual, trackedCount } from './usual'
 
@@ -34,7 +35,7 @@ export type Suggestion = {
 	name: string
 	source: SuggestionSource
 	estimate: SuggestedEstimate
-	ignored: boolean
+	ignored: IgnoredFor | null
 	/** The tags and goals of its latest line, for a task not in the note. */
 	tags: string[]
 	goals: Goal[]
@@ -242,13 +243,13 @@ function usualSuggestions(
  * estimate (see goalRank, those whose daily goals are reached last), then
  * tasks behind on a period goal, then tasks usual on the weekday. A task
  * with an estimate, or ticked, is planned already. `ignored` names the
- * suggestions the user set aside for the day; they stay, marked.
+ * suggestions the user set aside; they stay, marked.
  */
 export function planSuggestions(
 	context: PlanContext,
 	tasks: readonly Task[],
 	rows: readonly PlanTask[],
-	ignored: ReadonlySet<string>
+	ignored: ReadonlyMap<string, IgnoredFor>
 ): Suggestion[] {
 	const inNote = new Set(tasks.map((task) => task.name))
 	const fromNote = noteSuggestions(context, tasks, rows)
@@ -257,6 +258,6 @@ export function planSuggestions(
 	const usual = usualSuggestions(context, taken)
 	return [...fromNote, ...behind, ...usual].map((suggestion) => ({
 		...suggestion,
-		ignored: ignored.has(suggestion.name),
+		ignored: ignored.get(suggestion.name) ?? null,
 	}))
 }

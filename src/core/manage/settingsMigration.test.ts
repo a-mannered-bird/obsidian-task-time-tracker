@@ -332,6 +332,11 @@ const tagSettings: TagKeyedSettings = {
 		{ tag: '#sport', icon: 'lucide-volleyball' },
 		{ tag: '#work', icon: 'lucide-briefcase' },
 	],
+	ignoredPlanWarnings: [
+		{ day: null, kind: 'tag-short', name: '#job week' },
+		{ day: null, kind: 'tag-short', name: '#jobs day' },
+		{ day: null, kind: 'over-limit', name: 'Email' },
+	],
 	dismissedIssues: ['["similar-tag","#job","#jobs"]'],
 	dismissedGoalSuggestions: [],
 	goalBarChoices: [],
@@ -349,6 +354,11 @@ describe('migrateTags', () => {
 			tagMappings: [
 				{ tag: '#work', icon: 'lucide-briefcase', color: '#ff0000' },
 				{ tag: '#sport', icon: 'lucide-volleyball' },
+			],
+			ignoredPlanWarnings: [
+				{ day: null, kind: 'tag-short', name: '#work week' },
+				{ day: null, kind: 'tag-short', name: '#jobs day' },
+				{ day: null, kind: 'over-limit', name: 'Email' },
 			],
 			dismissedIssues: ['["similar-tag","#jobs","#work"]'],
 			dismissedGoalSuggestions: [],
@@ -396,6 +406,10 @@ describe('forgetTag', () => {
 			tagMappings: [
 				{ tag: '#sport', icon: 'lucide-volleyball' },
 				{ tag: '#work', icon: 'lucide-briefcase' },
+			],
+			ignoredPlanWarnings: [
+				{ day: null, kind: 'tag-short', name: '#jobs day' },
+				{ day: null, kind: 'over-limit', name: 'Email' },
 			],
 			dismissedIssues: [],
 			dismissedGoalSuggestions: [],
