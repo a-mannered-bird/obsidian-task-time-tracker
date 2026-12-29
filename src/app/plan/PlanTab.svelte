@@ -19,6 +19,8 @@
 		hourglassLayout,
 		maxZoom,
 		resizedOffset,
+		restoredOffset,
+		savedOffset,
 		snapEstimate,
 		withEstimate,
 	} from 'core/plan/hourglass'
@@ -29,6 +31,7 @@
 	import { usualTime } from 'core/plan/usual'
 	import { NOTICE_ICON } from 'core/model/noticeText'
 	import { startOfDay } from 'core/notes/dailyNotes'
+	import { rememberView } from 'core/notes/noteViews'
 	import { noteDayHeading } from 'core/tracking/overnight'
 	import { revealStretch, stretchOf } from 'core/plan/reveal'
 	import type { TaskChoice } from 'core/tracking/toggle'
@@ -38,6 +41,7 @@
 	import { showNotice } from 'app/kit/notice'
 	import { listenToPinch } from 'app/kit/pinch'
 	import NotesLoading from 'app/kit/NotesLoading.svelte'
+	import { viewSaver } from 'app/kit/viewSaver'
 	import ZoomButtons from 'app/kit/ZoomButtons.svelte'
 	import { openNoteAtLine } from 'app/notes/noteNavigation'
 	import TaskBar from 'app/tracking/TaskBar.svelte'
@@ -83,6 +87,7 @@
 	let loaderShown = $state(false)
 	/** Bumped when any note changes: the plan reads the other notes. */
 	let notesVersion = $state(0)
+	/** Set for each note as it opens: its own saved zoom, else the whole day. */
 	let zoom = $state(1)
 	let sheet = $state<'warnings' | 'suggestions' | null>(null)
 	let bar = $state<HTMLElement | null>(null)
@@ -108,6 +113,26 @@
 	let room = $state(0)
 	let width = $state(0)
 	let scroller = $state<HTMLElement | null>(null)
+	/** A zoom or scroll of a note, saved once it settles. */
+	const views = viewSaver((path, view) => {
+		plugin.settings.planViews = rememberView(
+			plugin.settings.planViews,
+			path,
+			view
+		)
+		void plugin.saveSettings()
+	})
+	/** The note given its zoom and scroll, until the hourglass goes away. */
+	let placedFor: string | null = null
+	/** It is being given them: scroll events are not the user's. */
+	let placing = true
+	/**
+	 * Where that left the scroll, until the user moves the view; its scroll
+	 * event is not the user's either.
+	 */
+	let placedAt: number | null = null
+	/** The scroll the note was given, as saved. */
+	let savedTop = 0
 	let hourglass = $state<ReturnType<typeof Hourglass> | null>(null)
 	/** An estimate being dragged, shown before it is written. */
 	let preview = $state<{ name: string; estimate: number } | null>(null)
@@ -451,7 +476,59 @@
 		const target = resizedOffset(point.offset, bulb * point.zoom, bulb * zoom)
 		await tick()
 		if (scroller) scroller.scrollTop = target - at
+		saveViewSoon()
 	}
+
+	/** Remember the view, for the note to open as it was left. */
+	function saveViewSoon() {
+		if (!log || !scroller || room === 0) return
+		placedAt = null
+		const top = savedOffset(scroller.scrollTop, bulb * shownZoom)
+		views.soon(log.file.path, { zoom, top })
+	}
+
+	function onScroll() {
+		if (placing || scroller?.scrollTop === placedAt) return
+		saveViewSoon()
+	}
+
+	/** Open the note as it was last left, else on its whole day. */
+	async function placeAsLeft(path: string) {
+		placedFor = path
+		placing = true
+		views.flush()
+		const saved = plugin.settings.planViews[path]
+		zoom = saved?.zoom ?? 1
+		savedTop = saved?.top ?? 0
+		await tick()
+		if (placedFor !== path) return
+		restoreScroll()
+		placing = false
+	}
+
+	function restoreScroll() {
+		if (!scroller) return
+		scroller.scrollTop = restoredOffset(savedTop, bulb * shownZoom)
+		placedAt = scroller.scrollTop
+	}
+
+	// The room is measured a frame after the note changed, and differs between
+	// a day over, without the search and the bottom bar, and another one.
+	$effect(() => {
+		void bulb
+		untrack(() => {
+			if (!placing && placedAt !== null) void tick().then(restoreScroll)
+		})
+	})
+
+	$effect(() => {
+		const path = log?.file.path
+		// A hidden view has no room: its hourglass goes, and its scroll with it.
+		if (!path || !scroller || room === 0) {
+			placedFor = null
+			placing = true
+		} else if (placedFor !== path) untrack(() => void placeAsLeft(path))
+	})
 
 	$effect(() => {
 		if (!toReveal || !plan) return
@@ -488,6 +565,7 @@
 		zoom = next.zoom
 		await tick()
 		if (scroller) scroller.scrollTop = next.scrollTop
+		saveViewSoon()
 	}
 
 	function setZoom(next: number, at = (scroller?.clientHeight ?? 0) / 2) {
@@ -549,7 +627,10 @@
 			if (indexReady && !plugin.vaultTasks.isReady) void readNotes()
 		})
 		if (!indexReady) void readNotes()
-		return stopNotes
+		return () => {
+			views.flush()
+			stopNotes()
+		}
 	})
 
 	const weekday = $derived(log ? moment(log.date).format('dddd') : '')
@@ -630,6 +711,7 @@
 			<div
 				class="plan-scroller"
 				bind:this={scroller}
+				onscroll={onScroll}
 				style:padding-bottom="{covered}px"
 			>
 				{#if room > 0}

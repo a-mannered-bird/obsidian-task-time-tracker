@@ -38,7 +38,7 @@ Type in **Plan a task…** at the top to find any task of your notes, or to crea
   - **Show estimate line**: open your note at that line;
   - **Delete estimate**.
 
-A thin layer shows its name and amount on one line, without the controls, and a thinner one shows nothing; **zoom** to make room, until even a 1-minute task has its name: the − and + buttons at the top right, Ctrl or ⌘ with the scroll wheel, or a pinch on a trackpad or a touch screen. **Fit the day** shows the whole hourglass again. Every change can be undone.
+A thin layer shows its name and amount on one line, without the controls, and a thinner one shows nothing; **zoom** to make room, until even a 1-minute task has its name: the − and + buttons at the top right, Ctrl or ⌘ with the scroll wheel, or a pinch on a trackpad or a touch screen. **Fit the day** shows the whole hourglass again. Each note remembers its own zoom and scroll; one you never zoomed opens on the whole day. Every change can be undone.
 
 ## Suggestions
 
