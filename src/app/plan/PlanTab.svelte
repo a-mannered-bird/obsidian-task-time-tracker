@@ -29,7 +29,11 @@
 		snapEstimate,
 		withEstimate,
 	} from 'core/plan/hourglass'
-	import { describeUsualTime } from 'core/plan/planText'
+	import {
+		describeNoSuggestions,
+		describeNoWarnings,
+		describeUsualTime,
+	} from 'core/plan/planText'
 	import { sameWeekdayBefore, typedEndOfDay } from 'core/plan/capacity'
 	import type { DayFix } from 'core/plan/dayFixes'
 	import { typedEstimate } from 'core/plan/estimateField'
@@ -812,6 +816,14 @@
 				{#if sheet === 'warnings'}
 					<PlanWarnings
 						found={plan.foundWarnings}
+						emptyText={describeNoWarnings({
+							anyIgnored: plan.foundWarnings.length > 0,
+							tasks: plan.tasks,
+							suggestions: plan.suggestions,
+							hasGoals:
+								log.tagGoals.length > 0 ||
+								log.tasks.some(({ goals }) => goals.length > 0),
+						})}
 						always={alwaysIgnoredWarnings}
 						date={log.date}
 						toggles={bar}
@@ -830,6 +842,7 @@
 					{#key day.valueOf()}
 						<PlanSuggestions
 							suggestions={plan.suggestions}
+							emptyText={describeNoSuggestions(plan.suggestions, plan.tasks)}
 							always={alwaysIgnored}
 							{weekday}
 							toggles={bar}

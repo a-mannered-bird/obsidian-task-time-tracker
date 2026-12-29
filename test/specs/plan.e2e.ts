@@ -362,9 +362,7 @@ describe('Plan tab', function () {
 		const later = sheet.$('button*=End day later, at')
 		await expect(later).toBeDisplayed()
 		await later.click()
-		await expect(sheet.$('p')).toHaveText(
-			'The plan fits your day and your goals.'
-		)
+		await expect(sheet.$('p')).toHaveText('The plan fits your day.')
 		await expect(browser.$('.hourglass .time-left')).toHaveText(
 			expect.stringMatching(/^6h 0[45]m/)
 		)
@@ -378,9 +376,7 @@ describe('Plan tab', function () {
 		const shorten = sheet.$('button*=Shorten estimates by')
 		await expect(shorten).toBeDisplayed()
 		await shorten.click()
-		await expect(sheet.$('p')).toHaveText(
-			'The plan fits your day and your goals.'
-		)
+		await expect(sheet.$('p')).toHaveText('The plan fits your day.')
 		// The minutes depend on when the test runs: up to 5 of them stay free.
 		await expect(browser.$('.hourglass .time-left')).toHaveText(
 			expect.stringMatching(/^(3h 00m|2h 5[89]m)/)
@@ -1474,6 +1470,36 @@ describe('Plan tab', function () {
 		await sheet.$(`button[aria-label="Show again: ${label}"]`).click()
 		await expect(fix).toBeDisplayed()
 		await expect(toggle).toHaveText(expect.stringContaining('1 warning'))
+	})
+
+	it('explains the suggestions and warnings of an empty note', async function () {
+		// The fixture's notes would suggest their own tasks on their weekdays.
+		for (const day of ['01', '02', '03']) {
+			await obsidianPage.delete(`2026-08-${day}.md`)
+		}
+		await obsidianPage.write(today.path, head().join('\n'))
+
+		const suggestions = browser.$('button*=suggestion')
+		await expect(suggestions).toHaveText(
+			expect.stringContaining('No suggestions')
+		)
+		await suggestions.click()
+		const suggestionSheet = browser.$(
+			'[role="dialog"][aria-label="Suggestions"]'
+		)
+		await expect(suggestionSheet.$('p')).toHaveText('Nothing to suggest yet.')
+		await suggestionSheet.$('[role="img"]').moveTo()
+		await expect(browser.$('.tooltip')).toHaveText(
+			'Suggestions are based on your goals, your tracking habits and the day of the week.'
+		)
+
+		await browser.$('button*=warning').click()
+		const warningSheet = browser.$('[role="dialog"][aria-label="Warnings"]')
+		await expect(warningSheet.$('p')).toHaveText('Nothing planned yet.')
+		await warningSheet.$('[role="img"]').moveTo()
+		await expect(
+			browser.$('.tooltip*=Warnings tell you when your plan')
+		).toBeDisplayed()
 	})
 
 	it('ignores a day over capacity for the day only', async function () {
