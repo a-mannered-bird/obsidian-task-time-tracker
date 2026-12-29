@@ -59,7 +59,7 @@ The estimate offered is the time you usually spend on the task on that weekday, 
 
 Beside each name is the estimate. The line below says why it is suggested: a checklist for a task of your note, a falling line for a goal behind, a light bulb for a task usual on this weekday. After it comes what the estimate is based on: your shortest and longest usual times, or a goal; nothing when there is neither. Click the estimate to type another, and press Enter (the done key of a phone's keyboard) to add the task with it; it is forgotten if you close the suggestions without adding the task.
 
-The **+** button plans a task with the estimate shown, adding it to the note if it is not there yet, and its layer pulses in the hourglass (in the bottom half when you already spent that time), which scrolls and zooms to show it above the suggestions; the **×** [ignores it](#ignoring-suggestions-and-warnings). **Accept all** adds every suggestion. Press anywhere outside the suggestions or the warnings to close them.
+The **+** button plans a task with the estimate shown, adding it to the note if it is not there yet, and its layer pulses in the hourglass (in the bottom half when you already spent that time), which scrolls and zooms to show it above the suggestions; the **×** [ignores it](#ignoring-suggestions-and-warnings). **Accept all** adds every suggestion. Press anywhere outside the suggestions or the warnings to close them. The question mark beside either title says what the list is for.
 
 ## Warnings
 

@@ -30,6 +30,8 @@
 		withEstimate,
 	} from 'core/plan/hourglass'
 	import {
+		describeNoSuggestions,
+		describeNoWarnings,
 		describeUsualTime,
 		moveToDayLabel,
 		planDayLabel,
@@ -846,6 +848,14 @@
 				{#if sheet === 'warnings'}
 					<PlanWarnings
 						found={plan.foundWarnings}
+						emptyText={describeNoWarnings({
+							anyIgnored: plan.foundWarnings.length > 0,
+							tasks: plan.tasks,
+							suggestions: plan.suggestions,
+							hasGoals:
+								log.tagGoals.length > 0 ||
+								log.tasks.some(({ goals }) => goals.length > 0),
+						})}
 						always={alwaysIgnoredWarnings}
 						date={log.date}
 						toggles={bar}
@@ -864,6 +874,7 @@
 					{#key day.valueOf()}
 						<PlanSuggestions
 							suggestions={plan.suggestions}
+							emptyText={describeNoSuggestions(plan.suggestions, plan.tasks)}
 							always={alwaysIgnored}
 							{weekday}
 							{currentDay}
