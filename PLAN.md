@@ -642,6 +642,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] The end of day set in the tab in the undo history, in order with the other changes. (2026-12-28: `applyPlannedEndChange` in `core/plan/plannedEnds.ts`, see the dated change in [Undo / redo history](docs/decisions/2026-11-30-undo-redo-history.md).)
 - [x] A golden badge for an estimate met to the minute, once the task is ticked or the day over. (2026-12-29: `estimateVerdict`, formerly `describeMiss`, in `core/plan/hourglass.ts`; E2E in `plan.e2e.ts`.)
 - [x] Suggestions and warnings always ignored, from the line that replaces an ignored card, and brought back from a list. (2026-12-29: `day: null` in `core/plan/ignored.ts`; `IgnoredLine.svelte` and `AlwaysIgnored.svelte` in `app/plan`; E2E in `plan.e2e.ts`.)
+- [x] A question mark beside the Suggestions and Warnings titles saying what each is for, and empty lists telling why they are empty. (2026-12-29: `describeNoSuggestions` and `describeNoWarnings` in `core/plan/planText.ts`; E2E in `plan.e2e.ts`.)
 - [x] The time left told in the bottom bulb, and a button compressing the time gone, free and left to a row each. (2026-12-29: `core/plan/glassShape.ts`, the `planCompressed` setting; E2E in `plan.e2e.ts`.)
 
 ## Phase 53: Plan warnings

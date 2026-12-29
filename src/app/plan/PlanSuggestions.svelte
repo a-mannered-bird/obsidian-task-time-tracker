@@ -3,7 +3,7 @@
 	import { NOTICE_ICON } from 'core/model/noticeText'
 	import { stepTypedEstimate, typedEstimate } from 'core/plan/estimateField'
 	import type { IgnoredFor } from 'core/plan/ignored'
-	import { describeSuggestion } from 'core/plan/planText'
+	import { SUGGESTIONS_HELP, describeSuggestion } from 'core/plan/planText'
 	import type { Suggestion } from 'core/plan/suggestions'
 	import { icon } from 'app/kit/icon'
 	import { showNotice } from 'app/kit/notice'
@@ -15,6 +15,8 @@
 	type Props = {
 		/** The plan's suggestions, ignored ones included. */
 		suggestions: Suggestion[]
+		/** Shown when there is no suggestion to list. */
+		emptyText: string
 		/** The tasks ignored on every day, suggested now or not. */
 		always: string[]
 		weekday: string
@@ -38,6 +40,7 @@
 
 	let {
 		suggestions,
+		emptyText,
 		always,
 		weekday,
 		toggles,
@@ -118,6 +121,7 @@
 
 <PlanSheet
 	title="Suggestions"
+	help={SUGGESTIONS_HELP}
 	{toggles}
 	{onclose}
 	reset={suggestions.some(({ ignored }) => ignored === 'day')
@@ -201,7 +205,7 @@
 			</div>
 		{/if}
 	{:else}
-		<p class="detail">Nothing left to suggest.</p>
+		<p class="detail">{emptyText}</p>
 	{/each}
 </PlanSheet>
 

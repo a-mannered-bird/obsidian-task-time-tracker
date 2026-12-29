@@ -1,10 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
 	import { icon } from 'app/kit/icon'
+	import { instantTooltip } from 'app/kit/tooltip'
 	import AlwaysIgnored from './AlwaysIgnored.svelte'
 
 	type Props = {
 		title: string
+		/** What the sheet is for, in the tooltip beside its title. */
+		help: string
 		/** The buttons opening and closing the sheets, not outside of them. */
 		toggles: HTMLElement | null
 		onclose: () => void
@@ -20,6 +23,7 @@
 
 	let {
 		title,
+		help,
 		toggles,
 		onclose,
 		element = $bindable(null),
@@ -64,7 +68,16 @@
 	use:closeOnOutsidePress
 >
 	<div class="plan-sheet-head">
-		<h3>{title}</h3>
+		<div class="title">
+			<h3>{title}</h3>
+			<span
+				class="help"
+				role="img"
+				aria-label={help}
+				use:icon={'help-circle'}
+				use:instantTooltip
+			></span>
+		</div>
 		{#if reset}
 			<button
 				type="button"
@@ -109,10 +122,30 @@
 		gap: var(--size-4-1);
 	}
 
-	.plan-sheet-head h3 {
-		flex: 1;
+	.title {
+		display: flex;
+		align-items: baseline;
+		gap: var(--size-4-2);
+		margin-right: auto;
+	}
+
+	.title h3 {
 		margin: 0;
 		font-size: var(--font-ui-medium);
+	}
+
+	.help {
+		display: inline-flex;
+		color: var(--text-muted);
+		cursor: help;
+	}
+
+	.help :global(svg) {
+		width: 14px;
+		height: 14px;
+		/* Lucide leaves a unit of its 24 empty under the circle: without this,
+		   the circle floats above the title's baseline. */
+		transform: translateY(calc(100% / 24));
 	}
 
 	.reset {

@@ -1,6 +1,7 @@
 import { formatHoursMinutes } from 'core/model/time'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import type { SuggestedEstimate } from './estimates'
+import type { PlanTask } from './planTasks'
 import type { Suggestion, SuggestionSource } from './suggestions'
 import type { UsualTime } from './usual'
 
@@ -51,6 +52,45 @@ export function describeUsualSpread(
 	const text = `Usually ${formatHoursMinutes(usual.median)} on ${weekday}s`
 	const range = describeRange(usual)
 	return range ? `${text} (${range})` : text
+}
+
+export const SUGGESTIONS_HELP =
+	'Suggestions are based on your goals, your tracking habits and the day of the week.'
+export const WARNINGS_HELP =
+	'Warnings tell you when your plan does not fit your day or your goals.'
+
+/** In place of the suggestions when none shows; `suggestions` has the ignored ones. */
+export function describeNoSuggestions(
+	suggestions: readonly Suggestion[],
+	tasks: readonly PlanTask[]
+): string {
+	if (suggestions.length > 0) return 'No other suggestions.'
+	return tasks.length > 0 ? 'Nothing left to plan.' : 'Nothing to suggest yet.'
+}
+
+/** In place of the warnings when none shows. */
+export function describeNoWarnings({
+	anyIgnored,
+	tasks,
+	suggestions,
+	hasGoals,
+}: {
+	anyIgnored: boolean
+	tasks: readonly PlanTask[]
+	suggestions: readonly Suggestion[]
+	hasGoals: boolean
+}): string {
+	if (anyIgnored) return 'No other warnings.'
+	if (tasks.every(({ estimate }) => estimate === null))
+		return 'Nothing planned yet.'
+	// A goal of a task still to plan is not warned of, only suggested.
+	const unplanned = suggestions.some(
+		({ source, ignored }) => source.kind === 'note' && !ignored
+	)
+	if (unplanned) return 'The plan fits your day so far.'
+	return hasGoals
+		? 'The plan fits your day and your goals.'
+		: 'The plan fits your day.'
 }
 
 const PERIOD_GOAL = {

@@ -8,6 +8,7 @@
 		type IgnoredFor,
 		type WarningKey,
 	} from 'core/plan/ignored'
+	import { WARNINGS_HELP } from 'core/plan/planText'
 	import {
 		describePlanWarning,
 		type PlanWarning,
@@ -20,6 +21,8 @@
 	type Props = {
 		/** The plan's warnings, ignored ones included. */
 		found: FoundWarning[]
+		/** Shown when there is no warning to list. */
+		emptyText: string
 		/** Those ignored on every day, the plan's or not. */
 		always: WarningKey[]
 		/** The day planned. */
@@ -39,6 +42,7 @@
 
 	let {
 		found,
+		emptyText,
 		always,
 		date,
 		toggles,
@@ -82,6 +86,7 @@
 
 <PlanSheet
 	title="Warnings"
+	help={WARNINGS_HELP}
 	{toggles}
 	{onclose}
 	reset={found.some(({ ignored }) => ignored === 'day')
@@ -129,11 +134,7 @@
 			</div>
 		{/if}
 	{:else}
-		<p class="detail">
-			{found.length > 0
-				? 'No other warnings.'
-				: 'The plan fits your day and your goals.'}
-		</p>
+		<p class="detail">{emptyText}</p>
 	{/each}
 </PlanSheet>
 
