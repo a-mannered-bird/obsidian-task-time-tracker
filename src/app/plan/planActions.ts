@@ -35,7 +35,12 @@ import type { DailyLog } from 'core/notes/dailyLogs'
 import type { DailyTarget } from 'core/notes/dailyNotes'
 import type { Suggestion } from 'core/plan/suggestions'
 import type { PlanWarning } from 'core/plan/warnings'
-import { plannedEndOf } from 'core/plan/plannedEnds'
+import {
+	describePlannedEnd,
+	plannedEndOf,
+	withPlannedEnd,
+} from 'core/plan/plannedEnds'
+import type { Edit } from 'core/history/history'
 import { planTasks } from 'core/plan/planTasks'
 import { usualTime, type UsualTime } from 'core/plan/usual'
 import type { TaskChoice } from 'core/tracking/toggle'
@@ -44,6 +49,7 @@ import { showNotice } from 'app/kit/notice'
 import { promptText } from 'app/kit/TextPromptModal'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
 import { pickNoteTask } from 'app/vault/notePicker'
+import { savePlannedEnds } from 'app/vault/plannedEnds'
 import {
 	currentTarget,
 	noteIo,
@@ -52,7 +58,7 @@ import {
 	wrote,
 } from 'app/vault/target'
 import type TaskTimeTracker from 'main'
-import { dayRoomOf, setPlannedEnd } from './planData'
+import { dayRoomOf } from './planData'
 
 /**
  * Set a task's estimate in the note, with Undo but no notice: it follows
@@ -116,6 +122,38 @@ export async function migrateEstimate(
 	return true
 }
 
+/**
+ * Set the end of the note's day in the tab, or take it back (null). Recorded
+ * at once: the caller commits the edit without waiting for the save, so an
+ * undo pressed right after finds it.
+ */
+function writePlannedEnd(
+	plugin: TaskTimeTracker,
+	log: DailyLog,
+	minutes: number | null,
+	edit: Edit
+): Promise<void> {
+	const before = plugin.settings.plannedDayEnds
+	const after = withPlannedEnd(before, log, minutes, new Date())
+	const { path } = log.file
+	edit.recordPlannedEnd(path, log.date, before, after)
+	return savePlannedEnds(plugin, after, [path])
+}
+
+/** The same from the tab's field, with Undo but no notice (see setEstimate). */
+export async function setPlannedEnd(
+	plugin: TaskTimeTracker,
+	log: DailyLog,
+	minutes: number | null
+): Promise<void> {
+	// A phone's picker can give a time for every turn of its wheel.
+	const key = minutes === null ? null : `planned-end ${log.file.path}`
+	const edit = plugin.history.begin(key)
+	const saved = writePlannedEnd(plugin, log, minutes, edit)
+	commitSilently(plugin, edit, describePlannedEnd(minutes))
+	await saved
+}
+
 /** Make a day too short fit its estimates. False when nothing was written. */
 export async function fixDay(
 	plugin: TaskTimeTracker,
@@ -123,8 +161,10 @@ export async function fixDay(
 	fix: DayFix
 ): Promise<boolean> {
 	if (fix.kind === 'end-later') {
-		await setPlannedEnd(plugin, log, fix.end)
-		showNotice(describeDayFixed(fix))
+		const edit = plugin.history.begin()
+		const saved = writePlannedEnd(plugin, log, fix.end, edit)
+		showUndoNotice(plugin, edit, describeDayFixed(fix))
+		await saved
 		return true
 	}
 	const entries = fix.estimates.map((estimate) => ({

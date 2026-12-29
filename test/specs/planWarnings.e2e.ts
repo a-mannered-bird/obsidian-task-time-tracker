@@ -273,6 +273,9 @@ describe('plan warnings', function () {
 		).toBeDisplayed()
 		await waitForNoNotice('too short:')
 		assert.strictEqual(await obsidianPage.read(today.path), written)
+
+		await clickNoticeButton(noticeWith('End of day planned at'), 'Undo')
+		await expect(noticeWith('Undid: end of day planned at')).toBeDisplayed()
 	})
 
 	it('gives a task estimate warnings of its own', async function () {

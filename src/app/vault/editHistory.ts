@@ -13,7 +13,7 @@ import type { Notice } from 'obsidian'
 import { showNotice } from 'app/kit/notice'
 import { showActionNotice, type NoticeAction } from 'app/kit/undoNotice'
 import type TaskTimeTracker from 'main'
-import { historyNotes } from './target'
+import { historyTargets } from './target'
 
 /**
  * Only the latest action's notice keeps its buttons: once another action,
@@ -68,15 +68,15 @@ function hideLatestNotice(): void {
 	latestNotice = null
 }
 
-/** Revert the latest action on the notes. */
+/** Revert the latest action. */
 export async function undoLatest(plugin: TaskTimeTracker): Promise<void> {
-	const outcome = await plugin.history.undo(historyNotes(plugin))
+	const outcome = await plugin.history.undo(historyTargets(plugin))
 	report(outcome, NOTHING_TO_UNDO, 'reverse', describeUndone)
 }
 
 /** Apply the latest undone action again. */
 export async function redoLatest(plugin: TaskTimeTracker): Promise<void> {
-	const outcome = await plugin.history.redo(historyNotes(plugin))
+	const outcome = await plugin.history.redo(historyTargets(plugin))
 	report(outcome, NOTHING_TO_REDO, 'forward', describeRedone)
 }
 

@@ -62,8 +62,9 @@
 		resetIgnoredOn,
 		resetIgnoredWarningsOn,
 		setEstimate,
+		setPlannedEnd,
 	} from './planActions'
-	import { dayPlanOf, setPlannedEnd } from './planData'
+	import { dayPlanOf } from './planData'
 
 	type Props = {
 		plugin: TaskTimeTracker
