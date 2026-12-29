@@ -17,10 +17,11 @@ import {
 import { templateNotFoundNotice } from 'core/notes/noteTemplate'
 import { TaskNote } from 'core/model/note'
 import { parseTasks } from 'core/model/parser'
-import type { Edit, HistoryNotes } from 'core/history/history'
+import type { Edit, HistoryTargets } from 'core/history/history'
 import type { NoteIo, NoteText, RewriteOutcome } from 'core/notes/noteRewrite'
 import { BUSY_NOTICE, GONE_NOTICE } from 'core/tracking/trackingRun'
 import { chooseNoteLocation } from './noteLocationPrompts'
+import { savePlannedEnds } from './plannedEnds'
 import { runTemplaterOnNewNote } from './templater'
 import { NOTICE_DURATION, showNotice } from 'app/kit/notice'
 import { plainNoticeText } from 'core/model/noticeText'
@@ -221,13 +222,15 @@ export function noteIo(
 	}
 }
 
-/** The notes as undo and redo reach them, their writes not recorded again. */
-export function historyNotes(plugin: TaskTimeTracker): HistoryNotes {
+/** What undo and redo write to, their writes not recorded again. */
+export function historyTargets(plugin: TaskTimeTracker): HistoryTargets {
 	return {
 		io: (path) => {
 			const file = plugin.app.vault.getFileByPath(path)
 			return file ? untrackedIo(plugin, file) : null
 		},
+		readPlannedEnds: () => plugin.settings.plannedDayEnds,
+		writePlannedEnds: (ends, paths) => savePlannedEnds(plugin, ends, paths),
 	}
 }
 

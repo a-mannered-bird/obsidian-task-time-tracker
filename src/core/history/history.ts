@@ -7,6 +7,12 @@ import {
 import { describeDay } from 'core/tracking/overnight'
 import type { RichLine } from 'core/model/richText'
 import { applyPatch, makePatch, type Patch, type PatchDirection } from './patch'
+import {
+	applyPlannedEndChange,
+	plannedEndChange,
+	type PlannedEnd,
+	type PlannedEndChange,
+} from 'core/plan/plannedEnds'
 import { rewriteText, type NoteText } from 'core/notes/noteRewrite'
 
 export const HISTORY_LIMIT = 100
@@ -16,6 +22,9 @@ export const COALESCE_MS = 2000
 /** One write of an action, as the lines it changed in one note. */
 type NotePatch = { path: string; patch: Patch }
 
+/** An end of day of the Plan tab, kept in the settings, and its day's note. */
+type PlannedEndWrite = { path: string; change: PlannedEndChange }
+
 /** One action of the user, undone and redone as a whole. */
 export type HistoryEntry = {
 	/** The notice text that told what the action did. */
@@ -24,14 +33,18 @@ export type HistoryEntry = {
 	at: number
 	/** In write order. */
 	patches: NotePatch[]
+	/** In write order. */
+	plannedEnds: PlannedEndWrite[]
 }
 
 /**
  * The writes of one action in progress. Every plugin write to a note is
- * recorded on one: the note io requires it.
+ * recorded on one: the note io requires it. So is an end of day set in the
+ * Plan tab, the one change of the settings that can be undone.
  */
 export class Edit {
 	readonly patches: NotePatch[] = []
+	readonly plannedEnds: PlannedEndWrite[] = []
 
 	constructor(readonly key: string | null) {}
 
@@ -39,10 +52,27 @@ export class Edit {
 		if (before !== after)
 			this.patches.push({ path, patch: makePatch(before, after) })
 	}
+
+	/** `path` is the note of the day, `date`, whose end was set. */
+	recordPlannedEnd(
+		path: string,
+		date: Date,
+		before: readonly PlannedEnd[],
+		after: readonly PlannedEnd[]
+	): void {
+		const change = plannedEndChange(before, after, date)
+		if (change) this.plannedEnds.push({ path, change })
+	}
 }
 
-/** How the history reaches a note again; null once it no longer exists. */
-export type HistoryNotes = { io(path: string): NoteText | null }
+/** How the history reaches again what its entries wrote. */
+export type HistoryTargets = {
+	/** Null once the note no longer exists. */
+	io(path: string): NoteText | null
+	readPlannedEnds(): readonly PlannedEnd[]
+	/** `paths` are the notes of the days whose end changes. */
+	writePlannedEnds(ends: PlannedEnd[], paths: string[]): Promise<void>
+}
 
 export type HistoryOutcome =
 	| { kind: 'empty' }
@@ -55,7 +85,7 @@ export type HistoryOutcome =
 	| { kind: 'running' }
 
 /**
- * The user's actions on the notes, newest last, kept in memory only. Undo
+ * The user's actions, newest last, kept in memory only. Undo
  * and redo apply an entry's patches in reverse or forward to the notes as
  * they are now, so edits made since elsewhere in them stay.
  */
@@ -80,7 +110,7 @@ export class UndoHistory {
 	 * when it wrote nothing. True when it is now the latest entry.
 	 */
 	commit(edit: Edit, message: string): boolean {
-		if (edit.patches.length === 0) return false
+		if (edit.patches.length === 0 && edit.plannedEnds.length === 0) return false
 		const at = this.now()
 		const latest = this.done[this.done.length - 1]
 		if (
@@ -90,10 +120,12 @@ export class UndoHistory {
 			at - latest.at <= COALESCE_MS
 		) {
 			latest.patches.push(...edit.patches)
+			latest.plannedEnds.push(...edit.plannedEnds)
 			latest.message = message
 			latest.at = at
 		} else {
-			this.done.push({ message, key: edit.key, at, patches: edit.patches })
+			const { key, patches, plannedEnds } = edit
+			this.done.push({ message, key, at, patches, plannedEnds })
 			if (this.done.length > this.limit) this.done.shift()
 		}
 		this.undone = []
@@ -111,18 +143,18 @@ export class UndoHistory {
 		return this.undone[this.undone.length - 1] ?? null
 	}
 
-	undo(notes: HistoryNotes): Promise<HistoryOutcome> {
-		return this.move(notes, this.done, this.undone, 'reverse')
+	undo(targets: HistoryTargets): Promise<HistoryOutcome> {
+		return this.move(targets, this.done, this.undone, 'reverse')
 	}
 
-	redo(notes: HistoryNotes): Promise<HistoryOutcome> {
-		return this.move(notes, this.undone, this.done, 'forward')
+	redo(targets: HistoryTargets): Promise<HistoryOutcome> {
+		return this.move(targets, this.undone, this.done, 'forward')
 	}
 
 	/** A note was renamed or moved: its entries follow it. */
 	renamed(oldPath: string, newPath: string): void {
 		for (const entry of [...this.done, ...this.undone]) {
-			for (const write of entry.patches) {
+			for (const write of [...entry.patches, ...entry.plannedEnds]) {
 				if (write.path === oldPath) write.path = newPath
 			}
 		}
@@ -134,7 +166,7 @@ export class UndoHistory {
 	}
 
 	private async move(
-		notes: HistoryNotes,
+		targets: HistoryTargets,
 		from: HistoryEntry[],
 		to: HistoryEntry[],
 		direction: PatchDirection
@@ -146,7 +178,7 @@ export class UndoHistory {
 		if (this.running) return { kind: 'running' }
 		this.running = true
 		try {
-			const outcome = await applyEntry(notes, entry, direction)
+			const outcome = await applyEntry(targets, entry, direction)
 			if (outcome === 'busy') return { kind: 'busy', entry }
 			from.pop()
 			if (outcome === 'written') to.push(entry)
@@ -164,11 +196,12 @@ export class UndoHistory {
 
 /**
  * Apply the entry to every note it wrote, each note's patches in order
- * (reversed for undo). Every note is checked first, so a refusal writes
- * nothing; a note changing between the check and its write is refused then.
+ * (reversed for undo), then to the planned ends. All are checked first, so a
+ * refusal writes nothing; a note changing between the check and its write is
+ * refused then.
  */
 async function applyEntry(
-	notes: HistoryNotes,
+	targets: HistoryTargets,
 	entry: HistoryEntry,
 	direction: PatchDirection
 ): Promise<'written' | 'refused' | 'busy'> {
@@ -185,21 +218,45 @@ async function applyEntry(
 		}
 		return next
 	}
-	const targets: { io: NoteText; apply: (content: string) => string | null }[] =
+	if (movePlannedEnds(targets, entry, direction) === null) return 'refused'
+	const writes: { io: NoteText; apply: (content: string) => string | null }[] =
 		[]
 	for (const [path, patches] of byPath) {
-		const io = notes.io(path)
+		const io = targets.io(path)
 		if (!io) return 'refused'
 		const apply = transform(patches)
 		if (apply(await io.read()) === null) return 'refused'
-		targets.push({ io, apply })
+		writes.push({ io, apply })
 	}
-	for (const { io, apply } of targets) {
+	for (const { io, apply } of writes) {
 		const outcome = await rewriteText(io, apply)
 		if (outcome === 'busy') return 'busy'
 		if (outcome === 'gone') return 'refused'
 	}
+	if (entry.plannedEnds.length > 0) {
+		// Read again: the settings can have changed while the notes were written.
+		const ends = movePlannedEnds(targets, entry, direction)
+		if (ends === null) return 'refused'
+		const paths = entry.plannedEnds.map((write) => write.path)
+		await targets.writePlannedEnds(ends, [...new Set(paths)])
+	}
 	return 'written'
+}
+
+/** The planned ends once the entry's are moved; null when one refuses. */
+function movePlannedEnds(
+	targets: HistoryTargets,
+	{ plannedEnds }: HistoryEntry,
+	direction: PatchDirection
+): PlannedEnd[] | null {
+	const ordered =
+		direction === 'reverse' ? [...plannedEnds].reverse() : plannedEnds
+	let ends: PlannedEnd[] | null = [...targets.readPlannedEnds()]
+	for (const { change } of ordered) {
+		if (ends === null) return null
+		ends = applyPlannedEndChange(ends, change, direction)
+	}
+	return ends
 }
 
 /**
@@ -231,9 +288,10 @@ export function historyTooltip(
 	]
 }
 
-/** The notes the entry wrote, in the order it first wrote them. */
+/** The notes the entry wrote, or whose day it changed, in write order. */
 export function entryPaths(entry: HistoryEntry): string[] {
-	return [...new Set(entry.patches.map((write) => write.path))]
+	const writes = [...entry.patches, ...entry.plannedEnds]
+	return [...new Set(writes.map((write) => write.path))]
 }
 
 /** Where an entry acts when it is not the note on screen: `In yesterday's note`. */
@@ -256,7 +314,11 @@ export function describeRefused(
 	direction: PatchDirection
 ): string {
 	const verb = direction === 'reverse' ? 'undo' : 'redo'
-	return `${NOTICE_ICON.warning} Couldn't ${verb}: ${describeEntry(entry)}. The lines it changed were edited since, so it's been removed from the history.`
+	const reason =
+		entry.patches.length > 0
+			? 'The lines it changed were edited since'
+			: 'The planned end of day was changed since'
+	return `${NOTICE_ICON.warning} Couldn't ${verb}: ${describeEntry(entry)}. ${reason}, so it's been removed from the history.`
 }
 
 export const HISTORY_BUSY_NOTICE = `${NOTICE_ICON.warning} The note kept changing, nothing was undone or redone. Try again.`

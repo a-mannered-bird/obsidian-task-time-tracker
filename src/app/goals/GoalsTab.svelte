@@ -1690,29 +1690,12 @@
 	/* Opened from a tracker bar, added, or reached while away: pulses draw the eye. */
 	.goal-card.is-highlighted,
 	.goal-card.is-returned {
-		animation: goal-card-highlight 1s ease-out 3;
+		animation: task-time-tracker-highlight 1s ease-out 2;
 	}
 
-	/* A solid accent ring that swells out and fades, the row bumping with it. */
-	@keyframes goal-card-highlight {
-		0% {
-			box-shadow: 0 0 0 0
-				color-mix(in srgb, var(--interactive-accent) 85%, transparent);
-			scale: 1;
-		}
-
-		25% {
-			scale: 1.02;
-		}
-
-		60% {
-			scale: 1;
-		}
-
-		100% {
-			box-shadow: 0 0 0 14px transparent;
-			scale: 1;
-		}
+	/* As many as the glow of the all goals banner, which may play with it. */
+	.goal-card.is-returned {
+		animation-iteration-count: 3;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

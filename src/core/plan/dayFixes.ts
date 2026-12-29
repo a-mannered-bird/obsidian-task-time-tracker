@@ -1,6 +1,7 @@
 import { formatClockMinutes, formatHoursMinutes } from 'core/model/time'
 import { NOTICE_ICON } from 'core/model/noticeText'
 import type { DayCapacity } from './capacity'
+import { describePlannedEnd } from './plannedEnds'
 import type { PlanTask } from './planTasks'
 
 /** A way to make a day too short for its estimates fit them again. */
@@ -96,8 +97,7 @@ export function describeDayFix(fix: DayFix): string {
 
 /** The notice once a fix is done. */
 export function describeDayFixed(fix: DayFix): string {
-	if (fix.kind === 'end-later')
-		return `${NOTICE_ICON.dayEnd} End of day planned at ${formatClockMinutes(fix.end)}.`
+	if (fix.kind === 'end-later') return describePlannedEnd(fix.end)
 	const count = fix.estimates.length
 	return `${NOTICE_ICON.edit} Shortened ${count} ${count === 1 ? 'estimate' : 'estimates'} by ${formatHoursMinutes(fix.by)}${count === 1 ? '' : ' in all'}.`
 }

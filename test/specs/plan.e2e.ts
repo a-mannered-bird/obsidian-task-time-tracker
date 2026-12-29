@@ -92,9 +92,15 @@ async function writeDayEnd(minutes: number) {
 describe('Plan tab', function () {
 	beforeEach(async function () {
 		await resetVault()
-		// A sheet or a zoom left by the previous test stays with the view.
+		// A sheet left by the previous test stays with the view, its zoom and
+		// scroll with the note; closing the view saves them.
 		await browser.executeObsidian(({ app }) => {
 			app.workspace.detachLeavesOfType('task-time-tracker-daily-view')
+		})
+		await browser.executeObsidian(async ({ plugins }) => {
+			const plugin = plugins.obsidianTaskTimeTracker
+			plugin.settings.planViews = {}
+			await plugin.saveSettings()
 		})
 		await obsidianPage.write(today.path, [...head(), ...tasks()].join('\n'))
 		await obsidianPage.openFile(today.path)
@@ -113,21 +119,26 @@ describe('Plan tab', function () {
 		)
 		await expect(actions).toBeDisplayed()
 		await actions.click()
-		const group = browser.$('.menu').$('.menu-group')
-		const titles = [
-			'Migrate to…',
-			'Show estimate line',
-			'Show in task manager',
-			'Estimate warnings…',
-			'Remove estimate',
+		const menu = browser.$('.menu')
+		const groups = [
+			['Complete task', 'Show task tracker'],
+			[
+				'Migrate estimate…',
+				'Estimate warnings…',
+				'Show estimate line',
+				'Delete estimate',
+			],
 		]
-		await expect(group).toHaveChildren(titles.length)
-		for (const [index, title] of titles.entries()) {
-			await expect(group.$(`.menu-item:nth-child(${index + 1})`)).toHaveText(
-				title
-			)
+		for (const [at, titles] of groups.entries()) {
+			const group = menu.$$('.menu-group')[at]!
+			await expect(group).toHaveChildren(titles.length)
+			for (const [index, title] of titles.entries()) {
+				await expect(group.$(`.menu-item:nth-child(${index + 1})`)).toHaveText(
+					title
+				)
+			}
 		}
-		await group.$(`.menu-item*=${choice}`).click()
+		await menu.$(`.menu-item*=${choice}`).click()
 	}
 
 	it('goes to the estimate line from its layer’s menu', async function () {
@@ -145,7 +156,7 @@ describe('Plan tab', function () {
 	})
 
 	it('migrates an estimate to another task, then undoes it', async function () {
-		await chooseFromLayerMenu('Migrate to…')
+		await chooseFromLayerMenu('Migrate estimate…')
 		const picker = browser.$('.prompt')
 		await expect(picker).toBeDisplayed()
 		await expect(picker.$('input')).toHaveAttribute(
@@ -177,16 +188,51 @@ describe('Plan tab', function () {
 		await waitForLines(tasks().filter((line) => !line.includes('clock:')))
 	})
 
-	it('shows a task in the task manager from its layer’s menu', async function () {
-		await chooseFromLayerMenu('Show in task manager')
-		const modal = browser.$('.modal')
-		await expect(modal.$('.modal-title')).toHaveText('Manage tracking data')
-		await expect(modal.$('input[aria-label="Filter tasks"]')).toHaveValue(
-			'"Read papers"'
+	it('completes a task from its layer’s menu', async function () {
+		await chooseFromLayerMenu('Complete task')
+		await waitForLines(
+			tasks()
+				.filter((line) => !line.includes('clock:'))
+				.map((line) => line.replace('[ ] Read papers', '[x] Read papers'))
 		)
-		// Left open, the modal covers the view the next test waits on.
-		await browser.keys('Escape')
-		await browser.waitUntil(async () => !(await modal.isExisting()))
+		// Nothing is left of any estimate: the report is over its own.
+		await browser.waitUntil(
+			async () =>
+				!(await browser
+					.$('button[aria-label="Estimate actions for Read papers"]')
+					.isExisting())
+		)
+	})
+
+	it('stops the clock of a running task it completes', async function () {
+		await obsidianPage.write(
+			today.path,
+			[
+				...head(),
+				'- [ ] Read papers',
+				'      estimate: 2h',
+				`      clock: ${ago(30)} - now`,
+			].join('\n')
+		)
+		await expect(
+			browser.$('.hourglass').$('.amount*=1h 30m of')
+		).toBeDisplayed()
+		await chooseFromLayerMenu('Complete task')
+		await waitForLines(['- [x] Read papers', '      estimate: 2h'])
+		assert.doesNotMatch(await obsidianPage.read(today.path), /- now/)
+	})
+
+	it('shows a task’s row in the Tracker from its layer’s menu', async function () {
+		await chooseFromLayerMenu('Show task tracker')
+		await expect(browser.$('[role="tab"][aria-selected="true"]')).toHaveText(
+			'Tracker'
+		)
+		const row = browser.$('[role="tabpanel"] li[aria-current="true"]')
+		await expect(row).toBeDisplayed()
+		await expect(row).toHaveText(expect.stringContaining('Read papers'))
+		// The next press anywhere takes the mark away.
+		await browser.$('#plan-title').click()
+		await browser.waitUntil(async () => !(await row.isExisting()))
 	})
 
 	it('tops up an estimate from a warning', async function () {
@@ -663,6 +709,83 @@ describe('Plan tab', function () {
 		await expect(hourglass).toHaveHeight(fitted)
 	})
 
+	it('remembers the zoom and scroll of each note', async function () {
+		const yesterday = dayNote(-1)
+		await obsidianPage.write(
+			yesterday.path,
+			['- [x] Old task', '      clock: 09:00 - 10:00'].join('\n')
+		)
+		const hourglass = browser.$('.hourglass')
+		const zoomIn = browser.$('button[aria-label="Zoom in"]')
+		const zoomOut = browser.$('button[aria-label="Zoom out"]')
+		const scrollTop = () =>
+			browser.execute(
+				() => document.querySelector('.plan-scroller')?.scrollTop ?? -1
+			)
+		const savedViews = () =>
+			browser.executeObsidian(
+				({ plugins }) => plugins.obsidianTaskTimeTracker.settings.planViews
+			)
+		const expectScroll = async (expected: number) => {
+			await browser
+				.waitUntil(async () => Math.abs((await scrollTop()) - expected) <= 1)
+				.catch(() => undefined)
+			const found = await scrollTop()
+			assert.ok(
+				Math.abs(found - expected) <= 1,
+				`scrolled to ${found}, not ${expected}`
+			)
+		}
+		const fitted = await hourglass.getSize('height')
+
+		// Two steps of 1.25, then a scroll the zoom alone does not lead to.
+		await zoomIn.click()
+		await expect(zoomIn).toBeEnabled()
+		await zoomIn.click()
+		const zoomed = await hourglass.getSize('height')
+		assert.ok(zoomed > fitted)
+		await browser.execute(() => {
+			document.querySelector('.plan-scroller')?.scrollTo(0, 40)
+		})
+		await expectScroll(40)
+
+		// Left before the view is saved on its own: changing the note saves it.
+		await browser.$('button[aria-label="Previous note"]').click()
+		await expect(browser.$('.hourglass')).toHaveText(/Old task/)
+		// A day over has no search nor bottom bar: more room than today, which
+		// its whole hourglass fills without scrolling.
+		await browser.waitUntil(
+			() =>
+				browser.execute(() => {
+					const view = document.querySelector('.plan-scroller')
+					return view !== null && view.scrollHeight <= view.clientHeight
+				}),
+			{ timeoutMsg: 'the day before did not open whole' }
+		)
+		// Opening a note is no choice of a view for it.
+		const views = await savedViews()
+		assert.deepStrictEqual(Object.keys(views), [today.path])
+		assert.strictEqual(views[today.path]?.zoom, 1.25 ** 2)
+
+		await browser.$('button[aria-label="Next note"]').click()
+		await expect(hourglass).toHaveHeight(zoomed)
+		await expectScroll(40)
+
+		// Another tab in between removes the hourglass altogether.
+		await selectDailyViewTab('Tracker')
+		await selectDailyViewTab('Plan')
+		await expect(hourglass).toHaveHeight(zoomed)
+		await expectScroll(40)
+
+		// Fit the day is remembered as well, over the zoom before it.
+		await browser.$('button[aria-label="Fit the day"]').click()
+		await expect(hourglass).toHaveHeight(fitted)
+		await selectDailyViewTab('Tracker')
+		await selectDailyViewTab('Plan')
+		await expect(hourglass).toHaveHeight(fitted)
+		await expect(zoomOut).toBeEnabled()
+	})
+
 	it('zooms with a two-finger pinch, around the fingers', async function () {
 		// A layer of about 22 pixels, whatever the window: one line, its name a
 		// span. The neck and the caps take 136 pixels, the bulbs 8 hours each.
@@ -1127,7 +1250,7 @@ describe('Plan tab', function () {
 			.$('.hourglass')
 			.$('div=Read papers')
 			.click({ button: 'right' })
-		const remove = browser.$('.menu-item*=Remove estimate')
+		const remove = browser.$('.menu-item*=Delete estimate')
 		await expect(remove).toBeDisplayed()
 		await remove.click()
 		await waitForLines([
@@ -1151,6 +1274,49 @@ describe('Plan tab', function () {
 		await expect(reset).toBeDisplayed()
 		await reset.click()
 		await expect(left).toHaveText(expect.stringMatching(/^(3h 00m|2h 5[89]m)/))
+	})
+
+	it('undoes and redoes the end of day in the order of the other changes', async function () {
+		const written = await obsidianPage.read(today.path)
+		const left = browser.$('.plan-left')
+		const undo = browser.$('button[aria-label^="Undo"]')
+		const redo = browser.$('button[aria-label^="Redo"]')
+		// Through the DOM: the notice of the undo before covers the buttons.
+		const press = async (button: typeof undo) =>
+			browser.execute((el) => el.click(), await button.getElement())
+		await setEndOfDay(240)
+		await expect(left).toHaveText(expect.stringMatching(/^(4h 00m|3h 59m)/))
+		await expect(undo).toHaveAttribute(
+			'aria-label',
+			expect.stringMatching(/^Undo: end of day planned at \d\d:\d\d$/)
+		)
+		await chooseFromLayerMenu('Delete estimate')
+		await expect(undo).toHaveAttribute(
+			'aria-label',
+			'Undo: estimate removed from "Read papers"'
+		)
+		await browser.$('button[aria-label="Reset the end of day"]').click()
+		await expect(left).toHaveText(expect.stringMatching(/^(3h 00m|2h 5[89]m)/))
+		await expect(undo).toHaveAttribute(
+			'aria-label',
+			'Undo: planned end of day reset'
+		)
+
+		await press(undo)
+		await expect(left).toHaveText(expect.stringMatching(/^(4h 00m|3h 5[89]m)/))
+		await press(undo)
+		await waitForLines(tasks().filter((line) => !line.includes('clock:')))
+		await expect(left).toHaveText(expect.stringMatching(/^(4h 00m|3h 5[89]m)/))
+		await press(undo)
+		await expect(left).toHaveText(expect.stringMatching(/^(3h 00m|2h 5[89]m)/))
+		assert.strictEqual(await obsidianPage.read(today.path), written)
+
+		await expect(redo).toHaveAttribute(
+			'aria-label',
+			expect.stringMatching(/^Redo: end of day planned at \d\d:\d\d$/)
+		)
+		await press(redo)
+		await expect(left).toHaveText(expect.stringMatching(/^(4h 00m|3h 5[89]m)/))
 	})
 
 	it('remembers the end of day set in the tab until the note has one', async function () {
