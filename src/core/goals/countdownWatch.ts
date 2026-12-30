@@ -13,12 +13,6 @@ export type Countdown = {
 	open: boolean
 }
 
-export type CountdownWarning<T extends Countdown> = {
-	item: T
-	/** Whole minutes left, rounded up: what the notice says. */
-	left: number
-}
-
 /**
  * The warnings given so far, by note and countdown: the minutes left of each
  * threshold passed. A note met for the first time warns at once when a
@@ -46,11 +40,11 @@ export class CountdownWatch {
 		items: readonly T[],
 		before: readonly Countdown[] | null,
 		thresholds: (item: T) => WarningThreshold[]
-	): CountdownWarning<T>[] {
+	): T[] {
 		const known = this.given.get(path)
 		const given = known ?? new Map<string, Set<number>>()
 		this.given.set(path, given)
-		const warnings: CountdownWarning<T>[] = []
+		const warnings: T[] = []
 		for (const item of items) {
 			const { id, left, target } = item
 			if (left === null || target === null) continue
@@ -70,7 +64,7 @@ export class CountdownWatch {
 			const byTime = reached.some(
 				(mark) => leftBefore === null || leftBefore <= mark
 			)
-			if (byTime) warnings.push({ item, left: Math.ceil(left) })
+			if (byTime) warnings.push(item)
 		}
 		return warnings
 	}

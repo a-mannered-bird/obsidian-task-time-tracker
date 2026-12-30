@@ -110,7 +110,7 @@ export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
 			hideKeptNotice(id)
 		}
 		if (quiet) return []
-		for (const { item } of warnings) {
+		for (const item of warnings) {
 			const { name } = item
 			showKeptNotice(
 				estimateNoticeId(path, name),
@@ -126,7 +126,7 @@ export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
 		}
 		const { typeSounds, taskEstimateSounds } = plugin.settings
 		return estimateWarningSound(
-			warnings.map(({ item }) => item.name),
+			warnings.map(({ name }) => name),
 			typeSounds,
 			taskEstimateSounds
 		)

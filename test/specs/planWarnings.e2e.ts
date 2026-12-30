@@ -197,6 +197,18 @@ describe('plan warnings', function () {
 		)
 		await waitForNoNotice('left of your estimate:')
 		await expect(goal).toBeDisplayed()
+
+		// The goal's warning follows the time, until its limit is gone over.
+		await passTime(5, 7)
+		const later = noticeWith('22m of at most 25m.')
+		await expect(later).toHaveText(expect.stringContaining('3m left:'))
+		await expect(later.$('button=Stop clock')).toBeDisplayed()
+		assert.deepStrictEqual(await playedSounds(), ['pinch-of-sand'])
+		await passTime(7, 11)
+		await expect(noticeWith('Over the limit:')).toHaveText(
+			expect.stringContaining('26m for at most 25m.')
+		)
+		await waitForNoNotice('of at most 25m.')
 	})
 
 	it('counts an estimate down in its notice, and past it, until dismissed', async function () {

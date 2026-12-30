@@ -101,12 +101,6 @@ function minutesLeft(card: GoalCard): number | null {
 	return card.target - (card.achieved ?? 0)
 }
 
-export type GoalWarning = {
-	card: GoalCard
-	/** Whole minutes left, rounded up: what the notice says. */
-	left: number
-}
-
 /** A goal as the countdown of its running clocks. */
 type GoalCountdown = Countdown & { card: GoalCard }
 
@@ -131,7 +125,7 @@ export class GoalWarningWatch {
 		cards: GoalCard[],
 		before: GoalCard[] | null,
 		thresholds: (card: GoalCard) => WarningThreshold[]
-	): GoalWarning[] {
+	): GoalCard[] {
 		return this.watch
 			.observe(
 				path,
@@ -139,7 +133,7 @@ export class GoalWarningWatch {
 				before && before.map(goalCountdown),
 				({ card }) => thresholds(card)
 			)
-			.map(({ item, left }) => ({ card: item.card, left }))
+			.map(({ card }) => card)
 	}
 
 	/**
@@ -161,16 +155,25 @@ export class GoalWarningWatch {
 	}
 }
 
+/**
+ * Whether a warning given for the goal still holds: its clock runs, and the
+ * goal is not crossed yet.
+ */
+export function isWarningStanding(card: GoalCard): boolean {
+	return card.running && card.state === 'open' && minutesLeft(card) !== null
+}
+
 /** The notice of a goal coming close to its limit or its target. */
-export function describeWarning({ card, left }: GoalWarning): string {
+export function describeWarning(card: GoalCard): string {
+	const left = formatGoalMinutes(Math.ceil(minutesLeft(card) ?? 0))
 	const owner = card.tag ?? noticeTask(card.key.taskName)
 	const done = formatGoalMinutes(Math.floor(card.achieved ?? 0))
 	const target = formatGoalMinutes(card.target ?? 0)
 	const period = periodPhrase(card.goal.period)
 	const when = period ? ` ${period}` : ''
 	return isLimit(card.goal)
-		? `${NOTICE_ICON.timeLeft} ${formatGoalMinutes(left)} left${when}: ${owner} · ${done} of at most ${target}.`
-		: `${NOTICE_ICON.timeLeft} ${formatGoalMinutes(left)} to go${when}: ${owner} · ${done} of ${target}.`
+		? `${NOTICE_ICON.timeLeft} ${left} left${when}: ${owner} · ${done} of at most ${target}.`
+		: `${NOTICE_ICON.timeLeft} ${left} to go${when}: ${owner} · ${done} of ${target}.`
 }
 
 /**
@@ -196,11 +199,11 @@ export function runningTaskNames(card: GoalCard, tasks: Task[]): string[] {
  * among the goals of that type one with a sound of its own wins.
  */
 export function warningSound(
-	warnings: GoalWarning[],
+	warnings: GoalCard[],
 	sounds: TypeSounds,
 	goalWarningSounds: GoalOwnSound[] = []
 ): SoundChain {
-	const audible = warnings.flatMap(({ card }) => {
+	const audible = warnings.flatMap((card) => {
 		const type = warningSoundTypeOf(card.goal)
 		const own = ownGoalSound(goalWarningSounds, card.key)
 		const choice = own ?? sounds[type]

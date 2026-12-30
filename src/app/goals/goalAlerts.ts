@@ -26,7 +26,7 @@ import type TaskTimeTracker from 'main'
 import { iconAvailable } from 'app/kit/icon'
 import { periodNotes } from 'app/kit/periodNotes'
 import {
-	hideWarningNotices,
+	refreshWarningNotices,
 	showCrossingNotices,
 	showMissedNotices,
 	showWarningNotices,
@@ -95,6 +95,13 @@ export function registerGoalAlerts(
 		planAlerts.forget(path)
 	}
 
+	/** The note is no longer watched: its warnings close. */
+	function leave(path: string) {
+		forget(path)
+		planAlerts.leave(path)
+		refreshWarningNotices(path, [])
+	}
+
 	function isWatched(
 		log: DailyLog,
 		today: DailyLog | null,
@@ -117,8 +124,7 @@ export function registerGoalAlerts(
 			? await dailyLogs.loadByDate(now)
 			: null
 		if (!isWatched(log, today, now)) {
-			forget(path)
-			planAlerts.leave(path)
+			leave(path)
 			return
 		}
 		const planSound = planAlerts.check(log, now, before, options.quiet ?? false)
@@ -171,9 +177,7 @@ export function registerGoalAlerts(
 			cards: countedInAllGoals(cards, allGoalsLeftOut),
 			dayOver: isDayOver(log, now),
 		}
-		hideWarningNotices(
-			cards.filter((card) => !card.running).map((card) => card.id)
-		)
+		refreshWarningNotices(path, cards)
 		/** As the note was found: a change ending the wait may stop the clock. */
 		const completedWhileAway = (counted: GoalCard[], since: Date) =>
 			allGoalsState(counted) !== 'open' &&
@@ -220,7 +224,7 @@ export function registerGoalAlerts(
 				warningSound(warnings, typeSounds, goalWarningSounds)
 			)
 		)
-		showWarningNotices(warnings, ({ card }) => {
+		showWarningNotices(path, warnings, (card) => {
 			void (async () => {
 				// What runs when the button is clicked, not when the notice showed.
 				const latest = await dailyLogs.loadFile(log.file)
@@ -332,8 +336,7 @@ export function registerGoalAlerts(
 		dailyLogs.onChange((change) => {
 			if (!change) return
 			if (!change.log) {
-				forget(change.path)
-				planAlerts.leave(change.path)
+				leave(change.path)
 				if (!wait.isWaiting) void settlePeriodGoals(change.path)
 				return
 			}

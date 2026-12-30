@@ -417,6 +417,7 @@ System notifications:
 
 - [x] Verify against Electron's documentation: the permission request, and mobile. (2026-12-08: see the decision; granted without a prompt in Obsidian on macOS, hidden on mobile.)
 - [x] A system notification for warnings and crossings while the window has no focus, opening Obsidian on click; "Show system notifications" setting, on by default; guide. (2026-12-08: `app/kit/systemNotice.ts`, called for every kept goal notice; the E2E reset turns it off, the hidden test windows having no focus; a spec checks the notification sent with a stand-in for the API.)
+- [x] The figures of a goal's warning following the time. (2026-12-30: `isWarningStanding` in `core/goals/goalWarnings.ts`, `refreshWarningNotices` in `app/goals/goalNotices.ts`; E2E in `planWarnings.e2e.ts`.)
 
 ## Phase 32: Goals left out of all goals reached
 

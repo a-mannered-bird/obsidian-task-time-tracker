@@ -125,7 +125,7 @@ A goal starting its clock with less time left than a warning tells you at once. 
 
 A goal can have warnings of its own: **Goal warnings…** in its card's ⋯ menu. **Default (…)** follows the settings, named as they are now; **No warnings** silences that goal alone; **Custom** gives it its own list, which replaces the settings' rather than adding to them. **Sound** there picks the goal's own warning sound, its kind's by default. Nothing changes until you click **Save**.
 
-The notice stays until you dismiss it, its goal crosses, or its clock stops. On a limit, **Stop clock** stops the clocks counting toward it (for a tag goal, every running task with that tag); undo it like any stop.
+The notice's figures follow the time. It stays until you dismiss it, its goal crosses, or its clock stops. On a limit, **Stop clock** stops the clocks counting toward it (for a tag goal, every running task with that tag); undo it like any stop.
 
 While Obsidian is in the background, warnings, goals reached and goals over their limit also show as your system's notifications, so you see them from another app; click one to come back to Obsidian. Turn **Show system notifications** off in [Settings](settings.md#goals) if you'd rather not. Your system may ask once whether Obsidian can send notifications.
 

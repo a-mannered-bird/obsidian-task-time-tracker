@@ -2,12 +2,16 @@ import { isLimit } from 'core/model/goals'
 import type { GoalCard } from 'core/goals/goalCards'
 import { describeCrossing, type GoalCrossing } from 'core/goals/goalCrossings'
 import type { ShownIcon } from 'core/model/icons'
-import { describeWarning, type GoalWarning } from 'core/goals/goalWarnings'
+import { describeWarning, isWarningStanding } from 'core/goals/goalWarnings'
 import type { MissedCrossing } from 'core/goals/missedCrossings'
-import { hideKeptNotice, showKeptNotice } from 'app/kit/keptNotice'
+import {
+	hideKeptNotice,
+	showKeptNotice,
+	updateKeptNotice,
+} from 'app/kit/keptNotice'
 
-/** The goals whose notice is a warning, closed once their clock stops. */
-const warned = new Set<string>()
+/** The note behind each goal's warning, by card id, while its notice is one. */
+const warned = new Map<string, string>()
 
 const CELEBRATION_ID = 'all-goals'
 
@@ -46,26 +50,34 @@ export function showMissedNotices(
  * goal's offers to stop its clocks.
  */
 export function showWarningNotices(
-	warnings: GoalWarning[],
-	stop: (warning: GoalWarning) => void
+	path: string,
+	warnings: GoalCard[],
+	stop: (card: GoalCard) => void
 ): void {
-	for (const warning of warnings) {
-		const { card } = warning
+	for (const card of warnings) {
 		showKeptNotice(
 			card.id,
-			describeWarning(warning),
-			isLimit(card.goal)
-				? [{ label: 'Stop clock', run: () => stop(warning) }]
-				: []
+			describeWarning(card),
+			isLimit(card.goal) ? [{ label: 'Stop clock', run: () => stop(card) }] : []
 		)
-		warned.add(card.id)
+		warned.set(card.id, path)
 	}
 }
 
-/** Close the warnings of these goals, their clocks stopped. */
-export function hideWarningNotices(cardIds: string[]): void {
-	for (const id of cardIds) {
-		if (warned.delete(id)) hideKeptNotice(id)
+/**
+ * The note's warnings with the figures of its goals as they are now, closed
+ * once they no longer hold; without cards, all of them close.
+ */
+export function refreshWarningNotices(path: string, cards: GoalCard[]): void {
+	for (const [id, warnedPath] of warned) {
+		if (warnedPath !== path) continue
+		const card = cards.find((other) => other.id === id)
+		if (card && isWarningStanding(card)) {
+			updateKeptNotice(id, describeWarning(card))
+			continue
+		}
+		warned.delete(id)
+		hideKeptNotice(id)
 	}
 }
 

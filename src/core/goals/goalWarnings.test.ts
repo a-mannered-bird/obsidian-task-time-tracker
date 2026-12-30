@@ -11,6 +11,7 @@ import {
 	DEFAULT_TYPE_WARNINGS,
 	describeWarning,
 	GoalWarningWatch,
+	isWarningStanding,
 	readGoalWarnings,
 	readTypeWarnings,
 	runningTaskNames,
@@ -70,7 +71,7 @@ function watching(warnings: TypeWarnings = DEFAULT_TYPE_WARNINGS) {
 				before && noteGoalCards(before, now, NO_OTHER_NOTES),
 				(card) => cardThresholds(card, warnings)
 			)
-			.map((warning) => plainNoticeText(describeWarning(warning)))
+			.map((card) => plainNoticeText(describeWarning(card)))
 }
 
 describe('warningMinutes', () => {
@@ -209,7 +210,7 @@ describe('GoalWarningWatch', () => {
 					null,
 					(card) => cardThresholds(card, DEFAULT_TYPE_WARNINGS)
 				)
-				.map((warning) => plainNoticeText(describeWarning(warning)))
+				.map((card) => plainNoticeText(describeWarning(card)))
 		expect(observe(at(9, 29))).toEqual([])
 		expect(observe(at(9, 30))).toEqual([
 			'⏳ 5m left this week: "Social media" · 2h55m of at most 3h.',
@@ -341,6 +342,30 @@ describe('GoalWarningWatch', () => {
 		expect(watching()(leisure, at(9, 56))).toEqual([
 			'⏳ 4m left: #leisure · 56m of at most 1h.',
 		])
+	})
+})
+
+describe('isWarningStanding', () => {
+	const standing = (lines: ReturnType<typeof note>, now: Date) =>
+		noteGoalCards(lines, now, NO_OTHER_NOTES).map(isWarningStanding)
+
+	it('holds up to the limit, not past it', () => {
+		expect(standing(socialRunning, at(9, 30))).toEqual([true])
+		expect(standing(socialRunning, at(9, 31))).toEqual([false])
+	})
+
+	it('ends once a target is reached', () => {
+		expect(standing(writeRunning, at(9, 59))).toEqual([true])
+		expect(standing(writeRunning, at(10))).toEqual([false])
+	})
+
+	it('ends with the clock', () => {
+		const stopped = note([
+			'- [ ] Social media',
+			'      goal: <30m',
+			'      clock: 09:00 - 09:27',
+		])
+		expect(standing(stopped, at(9, 28))).toEqual([false])
 	})
 })
 

@@ -37,7 +37,7 @@ function watching(thresholds: WarningThreshold[] = DEFAULT_ESTIMATE_WARNINGS) {
 				before && items(before),
 				() => thresholds
 			)
-			.map(({ item }) => plainNoticeText(describeEstimateWarning(item)))
+			.map((item) => plainNoticeText(describeEstimateWarning(item)))
 	}
 }
 
