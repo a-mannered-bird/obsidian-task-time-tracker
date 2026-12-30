@@ -47,3 +47,6 @@ function nearDayName(date: Date, today: Date): string | null {
 		? moment(date).format('dddd')
 		: null
 }
+
+/** Why a control of a note made ahead cannot be used yet. */
+export const NOT_BEFORE_ITS_DAY = 'Only once the day has come'

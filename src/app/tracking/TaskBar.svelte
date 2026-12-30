@@ -55,7 +55,7 @@
 		mode?: BarMode
 		/** A button was pressed, not Alt held: the mode to remember. */
 		onchoose?: (choice: BarChoice) => void
-		/** A past day: picking only plans, nothing starts there. */
+		/** A day over or to come: picking only plans, nothing starts there. */
 		planOnly?: boolean
 		/** What planning a picked task does, instead of adding it to the plan. */
 		onplan?: (choice: TaskChoice) => void
@@ -238,7 +238,8 @@
 		} else if (event.key === 'Enter') {
 			event.preventDefault()
 			const modifier = Platform.isMacOS ? event.metaKey : event.ctrlKey
-			if (modifier && actions.secondary) run(current, actions.secondary)
+			if (modifier && actions.secondary && !planOnly)
+				run(current, actions.secondary)
 			else run(current, action)
 		} else if (event.key === 'Escape') {
 			if (open) {

@@ -384,12 +384,13 @@
 		if (!task || task.estimate === null || ended) return
 		event.preventDefault()
 		const menu = new Menu()
-		menu.addItem((item) =>
-			item
-				.setTitle('Complete task')
-				.setIcon('check')
-				.onClick(() => log && void completeTask(plugin, log, name, past))
-		)
+		if (!ahead)
+			menu.addItem((item) =>
+				item
+					.setTitle('Complete task')
+					.setIcon('check')
+					.onClick(() => log && void completeTask(plugin, log, name, past))
+			)
 		menu.addItem((item) =>
 			item
 				.setTitle('Show task tracker')

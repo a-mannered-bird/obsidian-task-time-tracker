@@ -191,6 +191,11 @@ describe('planning the days ahead', function () {
 		const left = browser.$('.hourglass .time-left')
 		await expect(collar).toHaveText('Day will start at 09:00')
 		await expect(left).toHaveText('9h 00m left')
+		// Nothing of that day can be completed yet.
+		await labelled('Estimate actions for Call').click()
+		await expect(browser.$('.menu .menu-item')).toHaveText('Show task tracker')
+		await browser.keys('Escape')
+		await browser.$('.menu').waitForExist({ reverse: true })
 		await setSidebarWidth(300)
 		const start = browser.$('input[aria-label="Start of day"]')
 		await expect(start).toHaveValue('09:00')
@@ -378,7 +383,55 @@ describe('planning the days ahead', function () {
 		await waitForNote(tomorrow.path, '- [ ] Groceries\n      estimate: 2h15m\n')
 	})
 
-	it("starts clocks in today's note while a day ahead is planned", async function () {
+	it('only plans in the Tracker tab of a day ahead', async function () {
+		const planned = '- [ ] Report #work\n      estimate: 2h\n'
+		await obsidianPage.write(
+			today.path,
+			atNoon(today.date, ['- [ ] Email', '      clock: 11:00 - now'])
+		)
+		await obsidianPage.write(tomorrow.path, planned)
+		await obsidianPage.openFile(today.path)
+		await openDailyView('Tracker')
+		await expect(headerDate(today.date)).toBeDisplayed()
+		await expect(browser.$('button*=End day')).toBeDisplayed()
+		await expect(labelled('Plan mode')).toBeDisplayed()
+
+		await obsidianPage.openFile(tomorrow.path)
+		await expect(headerDate(tomorrow.date)).toBeDisplayed()
+		await expect(labelled('Set start of day')).toBeDisabled()
+		await expect(labelled('Set end of day')).toBeDisabled()
+		const done = browser.$('input[aria-label="Mark Report done"]')
+		await expect(done).toBeDisabled()
+		// Every button left in the tab: the row's tags and menu.
+		const buttons = await browser.execute(() =>
+			Array.from(
+				document.querySelectorAll('[role="tabpanel"] button'),
+				(button) => button.getAttribute('aria-label') ?? button.textContent
+			)
+		)
+		assert.strictEqual(buttons.length, 2, buttons.join(', '))
+		assert.strictEqual(buttons[1], 'More actions for Report')
+
+		// Its menu starts nothing either.
+		await labelled('More actions for Report').click()
+		await expect(browser.$('.menu .menu-item')).toHaveText('Add note')
+		await browser.keys('Escape')
+		await browser.$('.menu').waitForExist({ reverse: true })
+
+		const field = browser.$('input[aria-label="Task to plan"]')
+		await expect(field).toHaveAttribute(
+			'placeholder',
+			'Plan a task for tomorrow'
+		)
+		await field.click()
+		await field.setValue('Groceries')
+		await expect(browser.$('.option*=Groceries')).toBeDisplayed()
+		await browser.keys('Enter')
+		await waitForNote(tomorrow.path, `${planned}- [ ] Groceries\n`)
+		await expect(labelled('More actions for Groceries')).toBeDisplayed()
+	})
+
+	it("starts clocks in today's note by command while a day ahead is planned", async function () {
 		const content = atNoon(today.date, [
 			'- [ ] Email',
 			'      clock: 11:00 - now',
@@ -391,7 +444,16 @@ describe('planning the days ahead', function () {
 		await expect(headerDate(tomorrow.date)).toBeDisplayed()
 
 		// Email runs in today's note: starting another one switches from it.
-		await labelled('Switch to Report').click()
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:switch-task'
+		)
+		const prompt = browser.$('.prompt-input')
+		await expect(prompt).toBeDisplayed()
+		await prompt.setValue('Report')
+		await expect(browser.$('.suggestion-item.is-selected')).toHaveText(
+			expect.stringContaining('Report')
+		)
+		await browser.keys('Enter')
 		await expect(noticeWith('Report')).toBeDisplayed()
 		await waitForNote(
 			today.path,

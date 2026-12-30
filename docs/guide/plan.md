@@ -31,7 +31,7 @@ Type in **Plan a task…** at the top to find any task of your notes, or to crea
 
 - **Drag the top edge of a layer** up or down; its label follows as you drag. On a touch screen, hold the edge for a moment first: a swipe scrolls. With the keyboard, focus the edge and use the arrow keys (Shift for 15 minutes).
 - **The ⋯ button** on a layer of the top bulb, or a right-click on it, offers:
-  - **Complete task**: tick the task, stopping its clock if it runs;
+  - **Complete task**: tick the task, stopping its clock if it runs (not on a day to come);
   - **Show task tracker**: go to the task's row in the [Tracker tab](tracking.md), which pulses to stand out;
   - **Migrate estimate…**: move the estimate to another task you pick or create, added to what that task already has;
   - **Move to tomorrow**: move what is left of the estimate to the [next day](#planning-the-next-days);
@@ -113,7 +113,7 @@ A strip says which day you are planning; **Back to today** returns to your curre
 
 **Move to tomorrow**, in a layer's ⋯ menu, takes what is left of the estimate off today and adds it to tomorrow's note, created if needed. Today keeps the time already spent as the estimate. One undo puts both notes back; a note created on the way stays.
 
-**You keep tracking today meanwhile.** While a day ahead is shown, starting, stopping or switching tasks happens in today's note, and so does **End day**; the rest of what you change goes to the day you see. A clock drawn on that day's [Timeline](timeline.md) stays there, and counts as time tracked.
+**You keep tracking today meanwhile.** While a day ahead is shown, the commands and shortcuts that start, stop or switch tasks act on today's note, and so does the **End day** command; the rest of what you change goes to the day you see. Its [Tracker tab](tracking.md#another-day) only plans: go **Back to today** for the tracking buttons. A clock drawn on that day's [Timeline](timeline.md) stays there, and counts as time tracked.
 
 **Past midnight**, yesterday stays your current day while it goes on, even when today's note is ready with its estimates: "tomorrow" is then the day that has just begun. Today takes over with its first clock, or once you set yesterday's end of day.
 

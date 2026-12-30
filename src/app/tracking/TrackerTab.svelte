@@ -29,7 +29,11 @@
 	import { setTaskTicked } from './tracking'
 	import type { DailyLog } from 'core/notes/dailyLogs'
 	import { taskMinutes } from 'core/model/aggregate'
-	import { describeDay, noteDayHeading } from 'core/notes/dayNames'
+	import {
+		describeDay,
+		NOT_BEFORE_ITS_DAY,
+		noteDayHeading,
+	} from 'core/notes/dayNames'
 	import type { OvernightNote } from 'core/tracking/overnight'
 	import { goalCards, hasPeriodGoals, isDayOver } from 'core/goals/goalCards'
 	import { taskIssuesInNote, type IssuesByName } from 'core/manage/vaultIssues'
@@ -37,7 +41,7 @@
 	import type { ViewControl } from 'core/tracking/shortcuts'
 	import { formatTimeOfDay } from 'core/tracking/timeline'
 	import { formatHoursMinutes } from 'core/model/time'
-	import { INTERRUPTION_TASK, isRunning } from 'core/model/note'
+	import { INTERRUPTION_TASK } from 'core/model/note'
 	import { taskChoice } from 'core/tracking/toggle'
 	import {
 		describeClockStart,
@@ -95,11 +99,8 @@
 		otherDay: string | null
 		/** The note's day is over: clocks are set there, never started or stopped. */
 		past: boolean
-		/**
-		 * Set while the note is of a day ahead, there to be planned: the note of
-		 * the day going on, where clocks start and stop.
-		 */
-		tracked: { log: DailyLog | null } | null
+		/** The note's day is still to come: it is only planned. */
+		ahead: boolean
 		/** What the task manager flags, by task. */
 		issues: IssuesByName
 		/** The view's clock, ticking each minute. */
@@ -117,7 +118,7 @@
 		overnight,
 		otherDay,
 		past,
-		tracked,
+		ahead,
 		issues,
 		now,
 		oneditgoal,
@@ -160,14 +161,9 @@
 
 	const tasks = $derived(log?.tasks ?? [])
 	const duplicate = $derived(findDuplicateTask(tasks))
-	const layout = $derived(trackerLayout(tasks, past, log?.date ?? null))
-	const trackedLog = $derived(tracked ? tracked.log : log)
-	const trackedTasks = $derived(trackedLog?.tasks ?? [])
-	const trackedRunning = $derived(
-		tracked ? trackedTasks.filter(isRunning) : layout.running
-	)
-	/** Told where a clock can start from a note it does not go to. */
-	const startsElsewhere = $derived(tracked ? "Runs in today's note" : null)
+	/** No clock starts or stops now in a note of a day over or to come. */
+	const untracked = $derived(past || ahead)
+	const layout = $derived(trackerLayout(tasks, untracked, log?.date ?? null))
 	// svelte-ignore state_referenced_locally -- deliberately only the initial value
 	let barMode = $state<BarMode>({
 		...INITIAL_BAR_MODE,
@@ -178,15 +174,13 @@
 		void plugin.saveSettings()
 	}
 	const rowStarts = $derived(
-		rowStart(barMode, startActions(trackedRunning, lastTaskEnd(trackedTasks)))
+		rowStart(barMode, startActions(layout.running, lastTaskEnd(tasks)))
 	)
 	const paused = $derived(pausedByInterruption(tasks))
 	const interruptionActive = $derived(
-		trackedRunning.some((task) => task.name === INTERRUPTION_TASK)
+		layout.running.some((task) => task.name === INTERRUPTION_TASK)
 	)
-	const unavailable = $derived(
-		dayButtons(trackedTasks, trackedLog?.dayStart ?? null, past)
-	)
+	const unavailable = $derived(dayButtons(tasks, log?.dayStart ?? null, past))
 	function interruptionHint() {
 		if (unavailable.interruption) return [unavailable.interruption]
 		return [
@@ -231,7 +225,8 @@
 
 	function stopAt(task: Task, tick = false) {
 		const start = runningClockStart(task)
-		if (log && start) void setStop(plugin, log, task.name, start, past, tick)
+		if (log && start)
+			void setStop(plugin, log, task.name, start, untracked, tick)
 	}
 
 	/** The task whose tag editor is open, if any: one at a time. */
@@ -560,8 +555,8 @@
 	function openRowMenu(event: MouseEvent, task: Task) {
 		const menu = new Menu()
 		let group: MenuGroup | null = null
-		// Like a past day, a clock left running is only stopped at a time of day.
-		const starts = past || layout.ongoing.includes(task) ? null : rowStarts
+		// A clock left running is only stopped at a time of day.
+		const starts = untracked || layout.ongoing.includes(task) ? null : rowStarts
 		for (const action of rowActions(task, tasks, starts)) {
 			const item = ROW_ITEMS[action]
 			if (group && item.group !== group) menu.addSeparator()
@@ -812,14 +807,10 @@
 					if (log) void setClock(plugin, log, task)
 				}}
 			></button>
-			{@render moreButton(task)}
-		{:else}
+		{:else if !ahead}
 			<button
 				class="row-button"
-				use:instantTooltip={() => [
-					startsElsewhere,
-					controlHint(plugin, rowStarts),
-				]}
+				use:instantTooltip={() => [controlHint(plugin, rowStarts)]}
 				aria-label={START_LABELS[rowStarts](task.name)}
 				use:icon={startIcon(rowStarts)}
 				onclick={() => start(task, rowStarts)}
@@ -827,7 +818,6 @@
 			<button
 				class="row-button"
 				use:instantTooltip={() => [
-					startsElsewhere,
 					controlHint(
 						plugin,
 						rowStartsAt === 'switch' ? 'switchAt' : 'startAt'
@@ -837,8 +827,8 @@
 				use:icon={START_AT_ICON}
 				onclick={() => void startTaskAt(plugin, taskChoice(task), rowStartsAt)}
 			></button>
-			{@render moreButton(task)}
 		{/if}
+		{@render moreButton(task)}
 	</span>
 {/snippet}
 
@@ -853,11 +843,14 @@
 	<input
 		type="checkbox"
 		class="task-list-item-checkbox"
-		use:instantTooltip={stopsNow
-			? () => [controlHint(plugin, 'done')]
-			: kind === 'ongoing' && finishes
-				? () => ['Stop it at a time of day and tick it']
-				: undefined}
+		disabled={ahead}
+		use:instantTooltip={ahead
+			? () => [NOT_BEFORE_ITS_DAY]
+			: stopsNow
+				? () => [controlHint(plugin, 'done')]
+				: kind === 'ongoing' && finishes
+					? () => ['Stop it at a time of day and tick it']
+					: undefined}
 		aria-label={stopsNow
 			? `Done: stop and tick ${task.name}`
 			: finishes
@@ -918,68 +911,62 @@
 		{tasks}
 		bind:mode={barMode}
 		onchoose={rememberBarChoice}
-		planOnly={past}
+		planOnly={untracked}
 		onplan={past && log
 			? (choice) => void setClock(plugin, log, choice)
 			: undefined}
-		placeholders={tracked
+		placeholders={otherDay
 			? {
-					start: 'Start a task today…',
-					switch: 'Switch today to…',
-					alongside: 'Start alongside today…',
-					fromLastEnd: 'Start from last task end today…',
-					plan: `Plan a task for ${otherDay}`,
+					start: `Add a task to ${otherDay}`,
+					switch: `Add a task to ${otherDay}`,
+					alongside: `Add a task running alongside to ${otherDay}`,
+					fromLastEnd: `Add a task to ${otherDay}`,
+					// A day that is over is not planned: a task added there
+					// comes with its clock.
+					plan: past
+						? `Add a task to ${otherDay}`
+						: `Plan a task for ${otherDay}`,
 				}
-			: otherDay
-				? {
-						start: `Add a task to ${otherDay}`,
-						switch: `Add a task to ${otherDay}`,
-						alongside: `Add a task running alongside to ${otherDay}`,
-						fromLastEnd: `Add a task to ${otherDay}`,
-						// A day that is over is not planned: a task added there
-						// comes with its clock.
-						plan: past
-							? `Add a task to ${otherDay}`
-							: `Plan a task for ${otherDay}`,
-					}
-				: {
-						start: 'Start a task…',
-						switch: 'Switch to…',
-						alongside: 'Start alongside…',
-						fromLastEnd: 'Start from last task end…',
-						plan: 'Plan a task…',
-					}}
+			: {
+					start: 'Start a task…',
+					switch: 'Switch to…',
+					alongside: 'Start alongside…',
+					fromLastEnd: 'Start from last task end…',
+					plan: 'Plan a task…',
+				}}
 		noteHeading={noteDayHeading(log?.date ?? now, now)}
 	/>
-	<div class="buttons">
-		{#if !past}
+	{#if !ahead}
+		<div class="buttons">
+			{#if !past}
+				<button
+					class="interruption-button"
+					class:is-active={interruptionActive}
+					disabled={unavailable.interruption !== null}
+					use:instantTooltip={interruptionHint}
+					onclick={() =>
+						void (interruptionActive
+							? endInterruption(plugin)
+							: startInterruption(plugin))}
+				>
+					<span class="button-content">
+						<span class="button-icon" use:icon={'pause'}></span>
+						{interruptionActive ? 'End interruption' : 'I got interrupted'}
+					</span>
+				</button>
+			{/if}
 			<button
-				class="interruption-button"
-				class:is-active={interruptionActive}
-				disabled={unavailable.interruption !== null}
-				use:instantTooltip={interruptionHint}
-				onclick={() =>
-					void (interruptionActive
-						? endInterruption(plugin)
-						: startInterruption(plugin))}
+				disabled={unavailable.endDay !== null}
+				use:instantTooltip={endDayHint}
+				onclick={() => void endDay(plugin, { fromTab: true })}
 			>
 				<span class="button-content">
-					<span class="button-icon" use:icon={'pause'}></span>
-					{interruptionActive ? 'End interruption' : 'I got interrupted'}
+					<span class="button-icon" use:icon={'sunset'}></span>
+					End day
 				</span>
 			</button>
-		{/if}
-		<button
-			disabled={unavailable.endDay !== null}
-			use:instantTooltip={endDayHint}
-			onclick={() => void endDay(plugin, { fromTab: true })}
-		>
-			<span class="button-content">
-				<span class="button-icon" use:icon={'sunset'}></span>
-				End day
-			</span>
-		</button>
-	</div>
+		</div>
+	{/if}
 </div>
 
 {#if duplicate}
@@ -1230,7 +1217,9 @@
 		<p>
 			{past
 				? 'Add the tasks of that day, then set their clocks.'
-				: "Type what you're working on and press Start."}
+				: ahead
+					? 'Add the tasks you plan for that day.'
+					: "Type what you're working on and press Start."}
 		</p>
 		<p>
 			Tasks are saved as <code>- [ ]</code> lines in the note, so you can also write

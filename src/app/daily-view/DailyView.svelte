@@ -47,7 +47,11 @@
 		type HistoryEntry,
 	} from 'core/history/history'
 	import { plainLine } from 'core/model/richText'
-	import { dayWithDate, describeDay } from 'core/notes/dayNames'
+	import {
+		dayWithDate,
+		describeDay,
+		NOT_BEFORE_ITS_DAY,
+	} from 'core/notes/dayNames'
 	import {
 		findOvernightClocks,
 		type OvernightNote,
@@ -104,8 +108,7 @@
 	let todayExists = $state(true)
 	/** The day going on, today or yesterday past midnight (see currentDayTarget). */
 	let currentDay = $state.raw(startOfDay(new Date()))
-	/** Its note, while the one shown is of a day ahead: clocks go there. */
-	let trackedNote = $state.raw<{ log: DailyLog | null } | null>(null)
+	let currentDayExists = $state(false)
 	/** The note of the day after the one shown, which may end it. */
 	let nextDay = $state.raw<DailyLog | null>(null)
 	/** The target is today's note and it is missing or blank. */
@@ -188,7 +191,7 @@
 	/** The note shown is of a day still to come: it is there to be planned. */
 	const ahead = $derived(target !== null && isDayAhead(target.date, now))
 	/** The strip offers to create the note of the day going on. */
-	const backCreates = $derived(!todayExists && (!ahead || !trackedNote?.log))
+	const backCreates = $derived(!todayExists && (!ahead || !currentDayExists))
 	/** Tracking does not go to today's note by itself: it must be opened. */
 	const todayWaits = $derived(
 		backCreates || (!ahead && !isSameDay(currentDay, now))
@@ -227,20 +230,13 @@
 		const nextOvernight = isToday ? await findOvernight(next.date, now) : null
 		const nextDayLog = await plugin.dailyLogs.loadByDate(addDays(next.date, 1))
 		const current = await currentDayTarget(plugin, dailyNotes(), now)
-		const nextTracked = isDayAhead(next.date, now)
-			? {
-					log: current.file
-						? await plugin.dailyLogs.loadFile(current.file)
-						: null,
-				}
-			: null
 		const nextBlank =
 			isToday &&
 			(!next.file || isBlankNote(await app.vault.cachedRead(next.file)))
 		if (reloadId !== latestReload) return
 		todayExists = getDailyNoteFile(app, dailyNotes(), now) !== null
 		currentDay = current.date
-		trackedNote = nextTracked
+		currentDayExists = current.file !== null
 		nextDay = nextDayLog
 		todayBlank = nextBlank
 		overnight = nextOvernight
@@ -475,7 +471,10 @@
 				<button
 					class="day-time"
 					class:is-reminder={!log?.dayStart && !otherDay}
-					use:instantTooltip={() => [controlHint(plugin, 'dayStart')]}
+					disabled={ahead}
+					use:instantTooltip={() => [
+						ahead ? NOT_BEFORE_ITS_DAY : controlHint(plugin, 'dayStart'),
+					]}
 					aria-label={log?.dayStart
 						? `Start of day ${formatTimeOfDay(log.dayStart)}, change`
 						: 'Set start of day'}
@@ -487,7 +486,10 @@
 				<span aria-hidden="true">·</span>
 				<button
 					class="day-time"
-					use:instantTooltip={() => [controlHint(plugin, 'dayEnd')]}
+					disabled={ahead}
+					use:instantTooltip={() => [
+						ahead ? NOT_BEFORE_ITS_DAY : controlHint(plugin, 'dayEnd'),
+					]}
 					aria-label={log?.dayEnd
 						? `End of day ${formatTimeOfDay(log.dayEnd)}, change`
 						: 'Set end of day'}
@@ -598,7 +600,7 @@
 				{overnight}
 				{otherDay}
 				{past}
-				tracked={trackedNote}
+				{ahead}
 				issues={issues.tasks}
 				{now}
 				oneditgoal={editGoal}
@@ -778,7 +780,12 @@
 		overflow: hidden;
 	}
 
-	.day-time:hover {
+	.day-time:disabled {
+		cursor: not-allowed;
+		color: var(--text-faint);
+	}
+
+	.day-time:hover:not(:disabled) {
 		background: var(--background-modifier-hover);
 		color: var(--text-normal);
 	}

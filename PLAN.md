@@ -671,6 +671,7 @@ Decisions: [Planning ahead](docs/decisions/2026-12-29-planning-ahead.md).
 - [x] Ignored suggestions and warnings of today and of days to come side by side. (2026-12-29: `core/plan/ignored.ts`.)
 - [x] E2E (`planAhead.e2e.ts`), guide, templates based on the note's day, screenshots.
 - [x] The start of day of a day to come set in the tab, and its sand held by the closed neck until then. (2026-12-30: `plannedEnds.ts` became `core/plan/plannedBounds.ts`, holding both; `dayOpening` in `core/plan/hourglass.ts`; `DayBoundField.svelte`.)
+- [x] The Tracker tab of a day to come reduced to planning. (2026-12-30: `ahead` in `TrackerTab.svelte`; E2E in `planAhead.e2e.ts`.)
 
 ## Later
 

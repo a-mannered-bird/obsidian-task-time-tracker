@@ -108,7 +108,7 @@ The start and end of day frame your day for the statistics (see [Note format](no
 Use the arrows to go to another day; a strip shows which day you are on, with **Back to today**.
 
 - **Yesterday's note while it is still the latest** works like today, for work past midnight. A note [planned ahead](plan.md#planning-the-next-days) for today does not count until something happens in it.
-- **Days to come** are there to be planned: a task you start from one runs in today's note, and **I got interrupted** and **End day** act on today too.
+- **Days to come** are only planned: the bar adds tasks to that day, and the buttons that start, stop or interrupt a task, or end the day, are not there. Tasks cannot be ticked, nor the start and end of day set, before the day comes. The commands and their shortcuts still work meanwhile, on today's note.
 - **Days that are over** cannot start or stop clocks: each row has an **Add a clock** button instead, asking for its start and end, and the bar only adds tasks (each new task asks for its clock right away). Their start and end of day are asked as a time of day; the end opens where the last clock ended, and never on the start of day (an hour after it instead).
 - **A clock still running from an earlier day** shows on today's Tracker tab as a card, with buttons to stop it at that day's end or at a time of day. In a note whose day is over, it is listed under **Still running**, where its stop button asks for a time of day only, opening on that note's end of day, or 30 minutes after the clock started. Its checkbox asks the same, then ticks the task as it stops it. Once the note's last running clock is stopped and the note has no end of day, you are asked for it.
 
