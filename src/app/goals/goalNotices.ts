@@ -34,7 +34,7 @@ export function showCrossingNotices(
 		)
 }
 
-/** One notice per limit gone over while no alert could tell it. */
+/** One notice per goal crossed while no alert could tell it. */
 export function showMissedNotices(
 	missed: MissedCrossing[],
 	iconOf: (card: GoalCard) => ShownIcon
@@ -42,7 +42,7 @@ export function showMissedNotices(
 	for (const crossing of missed)
 		showCrossing(
 			crossing.card.id,
-			describeCrossing(crossing, crossing.at, iconOf(crossing.card))
+			describeCrossing(crossing, crossing.when, iconOf(crossing.card))
 		)
 }
 

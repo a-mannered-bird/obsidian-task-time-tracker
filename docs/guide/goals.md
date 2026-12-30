@@ -155,7 +155,11 @@ If you sync your vault, each device only tells you what happens on it: a goal it
 
 When Obsidian starts, or your device wakes up, the sounds and notices wait until your vault stops changing for a few seconds, so they don't come from notes not synced yet, such as a clock still running here that you stopped on your computer. Anything you do in the meantime ends the wait.
 
-Then a notice tells you about each time limit you went over while the device was off or asleep, with the time it happened: "Over the limit at 14:20: **Social media** · 45m for at most 30m." These notices make no sound. A device that was off can tell you about a limit another device already announced. Goals reached in the meantime only show in the Goals tab, unless they completed your day: see [All goals reached](#all-goals-reached).
+Then a notice tells you about each time limit you went over while the device was off or asleep, with the time it happened: "Over the limit at 14:20: **Social media** · 45m for at most 30m." A limit over a week, a month or a year counts its other days too, and names the day when it wasn't today: "Over this week's limit yesterday at 14:20".
+
+A time goal reached in the meantime is told the same way if the clock that reached it still runs: "Goal reached at 11:05: **Deep work** · 2h." If that clock was stopped since, the goal only shows in the Goals tab, as the device where you stopped it already told you. When it completed your day, you get the celebration instead: see [All goals reached](#all-goals-reached).
+
+These notices make no sound. A device that was off can tell you about a goal or a limit another device already announced.
 
 ### All goals reached
 

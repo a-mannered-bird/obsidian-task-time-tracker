@@ -7,6 +7,7 @@ import {
 import { addDays, isSameDay } from 'core/notes/dailyNotes'
 import {
 	allGoalsState,
+	besideCelebration,
 	countedInAllGoals,
 	goalAlert,
 } from 'core/goals/allGoals'
@@ -62,7 +63,7 @@ export type PlanAlerts = {
 type CheckOptions = {
 	/** A change from outside: the alerts' baseline moves, nothing alerts. */
 	quiet?: boolean
-	/** Tell the time limits gone over, and the day completed, since then. */
+	/** Tell the time goals crossed, and the day completed, since then. */
 	missedSince?: Date | null
 }
 
@@ -74,8 +75,8 @@ type CheckOptions = {
  * each of them.
  * Only the time passing and changes made on this device alert, after a
  * wait for sync once Obsidian starts or the device wakes (`SyncWait`).
- * What a running clock did meanwhile is told then: a time limit gone over,
- * a day completed.
+ * What the clocks did meanwhile is told then: a time limit gone over, a
+ * goal reached or a day completed by a clock still running.
  */
 export function registerGoalAlerts(
 	plugin: TaskTimeTracker,
@@ -180,11 +181,12 @@ export function registerGoalAlerts(
 		}
 		refreshWarningNotices(path, cards)
 		/** As the note was found: a change ending the wait may stop the clock. */
+		const found = before ?? log
 		const completedWhileAway = (counted: GoalCard[], since: Date) =>
 			allGoalsState(counted) !== 'open' &&
 			missedPerfectDay(
 				beforeCards ? countedInAllGoals(beforeCards, allGoalsLeftOut) : counted,
-				(before ?? log).tasks,
+				found,
 				since,
 				now
 			)
@@ -195,11 +197,6 @@ export function registerGoalAlerts(
 			celebration.follow(day)
 			return
 		}
-		if (missedSince)
-			showMissedNotices(
-				missedCrossings(cards, log.tasks, missedSince, now),
-				iconOf
-			)
 		const crossed = goalAlert(crossings, cards, {
 			dayEnded: log.dayEnd !== null,
 			released,
@@ -215,6 +212,21 @@ export function registerGoalAlerts(
 				(missedSince !== null &&
 					plugin.settings.celebrateAllGoals &&
 					completedWhileAway(day.cards, missedSince)),
+		}
+		if (missedSince) {
+			// What the change ending the wait crossed alerts as any change does.
+			const crossedNow = new Set(crossings.map(({ card }) => card))
+			const missed = missedCrossings(
+				cards.filter((card) => !crossedNow.has(card)),
+				found,
+				missedSince,
+				now,
+				periods
+			)
+			showMissedNotices(
+				besideCelebration(missed, alert.celebrates, allGoalsLeftOut),
+				iconOf
+			)
 		}
 		if (alert.celebrates) celebration.celebrate(day)
 		else celebration.follow(day)
@@ -294,8 +306,8 @@ export function registerGoalAlerts(
 
 	/**
 	 * The first look once the wait is over: what the alerts saw before it is
-	 * forgotten, so goals already crossed are no news, apart from the time
-	 * limits gone over and the day completed since the device was last awake.
+	 * forgotten, so goals already crossed are no news, apart from those that
+	 * crossed since the device was last awake (see missedCrossings).
 	 * After a start no note is watched yet: yesterday's is looked at too, as
 	 * its day may go on past midnight. `change`, made on this device, ended
 	 * the wait: it alerts as any change would.

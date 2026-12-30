@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { NO_OTHER_NOTES } from 'test/periods'
+import type { PeriodNotes } from './goalCards'
 import { describeCrossing, noteGoalCards } from './goalCrossings'
 import { crossedAt, missedCrossings, missedPerfectDay } from './missedCrossings'
 import { plainNoticeText } from 'core/model/noticeText'
@@ -16,16 +17,17 @@ function missed(
 	lines: string[],
 	since: Date,
 	now: Date,
-	tagGoals: string[] = []
+	tagGoals: string[] = [],
+	periods: PeriodNotes = NO_OTHER_NOTES
 ): string[] {
 	const tasks = parseTasks(lines, NOTE_DAY)
 	const cards = noteGoalCards(
 		{ date, dayEnd: null, tasks, tagGoals: readTagGoals(tagGoals) },
 		now,
-		NO_OTHER_NOTES
+		periods
 	)
-	return missedCrossings(cards, tasks, since, now).map((crossing) =>
-		plainNoticeText(describeCrossing(crossing, crossing.at))
+	return missedCrossings(cards, { date, tasks }, since, now, periods).map(
+		(crossing) => plainNoticeText(describeCrossing(crossing, crossing.when))
 	)
 }
 
@@ -50,7 +52,29 @@ describe('missedCrossings', () => {
 		])
 	})
 
-	it('tells nothing of targets reached', () => {
+	it('tells a target reached by a clock still running', () => {
+		const lines = [
+			'- [ ] Deep work #work',
+			'      goal: 1h',
+			'      clock: 09:00 - now',
+		]
+		expect(missed(lines, at(9, 30), at(12), ['#work 2h'])).toEqual([
+			'🎯 Goal reached at 10:00: "Deep work" · 1h.',
+			'🎯 Goal reached at 11:00: #work · 2h.',
+		])
+	})
+
+	it('tells nothing of a target reached before a clock running now', () => {
+		const lines = [
+			'- [ ] Deep work',
+			'      goal: 1h',
+			'      clock: 09:00 - 10:30',
+			'      clock: 11:00 - now',
+		]
+		expect(missed(lines, at(8), at(12))).toEqual([])
+	})
+
+	it('tells nothing of targets reached by a clock stopped since', () => {
 		const lines = [
 			'- [ ] Deep work #work',
 			'      goal: 1h',
@@ -99,6 +123,58 @@ describe('missedCrossings', () => {
 	})
 })
 
+describe('missedCrossings of period goals', () => {
+	/** Friday and Saturday of the week ending on the note's Sunday. */
+	const week = (fridayClock: string, saturdayClock: string): PeriodNotes => ({
+		...NO_OTHER_NOTES,
+		// Newest first: the clocks add up in time order all the same.
+		notes: [
+			{ day: 15, clock: saturdayClock },
+			{ day: 14, clock: fridayClock },
+		].map(({ day, clock }) => {
+			const date = new Date(2026, 7, day)
+			const lines = ['- [ ] Games #fun', `      clock: ${clock}`]
+			return { date, tasks: parseTasks(lines, date), tagGoals: [] }
+		}),
+	})
+	const friday = new Date(2026, 7, 14, 8)
+
+	it("adds the week's other days to the note's clocks", () => {
+		const lines = [
+			'- [ ] Games #fun',
+			'      goal: <10h @week',
+			'      clock: 09:00 - 11:30',
+		]
+		// 9h before today: 10h at 10:00, over at 10:01.
+		const periods = week('09:00 - 14:00', '09:00 - 13:00')
+		expect(missed(lines, at(9), at(12), ['#fun <10h @week'], periods)).toEqual([
+			'⚠️ Over this week\'s limit at 10:01: "Games" · 11h30m for at most 10h.',
+			"⚠️ Over this week's limit at 10:01: #fun · 11h30m for at most 10h.",
+		])
+	})
+
+	it('names the day a limit went over on, when not today', () => {
+		const lines = ['- [ ] Games #fun', '      goal: <6h @week']
+		const periods = week('09:00 - 14:00', '09:00 - 13:00')
+		expect(missed(lines, friday, at(12), [], periods)).toEqual([
+			'⚠️ Over this week\'s limit yesterday at 10:01: "Games" · 9h for at most 6h.',
+		])
+	})
+
+	it("tells the week's target reached by a clock still running", () => {
+		const lines = (end: string) => [
+			'- [ ] Games #fun',
+			'      goal: 10h @week',
+			`      clock: 09:00 - ${end}`,
+		]
+		const periods = week('09:00 - 14:00', '09:00 - 13:00')
+		expect(missed(lines('now'), at(9), at(12), [], periods)).toEqual([
+			'🎯 Goal reached this week at 10:00: "Games" · 10h.',
+		])
+		expect(missed(lines('11:00'), at(9), at(12), [], periods)).toEqual([])
+	})
+})
+
 describe('missedPerfectDay', () => {
 	const nextDay = (hours: number, minutes = 0) =>
 		new Date(2026, 7, 17, hours, minutes, 0)
@@ -115,7 +191,7 @@ describe('missedPerfectDay', () => {
 			now,
 			NO_OTHER_NOTES
 		)
-		return missedPerfectDay(cards, tasks, since, now)
+		return missedPerfectDay(cards, { date, tasks }, since, now)
 	}
 
 	const running = [

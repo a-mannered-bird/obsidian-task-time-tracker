@@ -465,6 +465,7 @@ Decisions: [Goal alerts and sync](docs/decisions/2026-12-09-goal-alerts-and-sync
 - [x] E2E: specs that crossed goals by writing the note from outside now do it on the device; a note written from outside crossing nothing. (2026-12-09: `writeOnDevice` in `test/specs/support/vault.ts` writes as the plugin does; four specs of `goals` and `allGoals` use it for their crossing change.)
 - [x] Guide (goals). (2026-12-09: "On several devices" under Done badges and sounds.)
 - [x] A perfect day completed while away celebrated on return, yesterday's note looked at after a start; unit tests, E2E, guide. (2026-12-28: `missedPerfectDay` in `core/goals/missedCrossings.ts`, `firstLook` in `app/goals/goalAlerts.ts`; E2E in `allGoals.e2e.ts`.)
+- [x] A goal reached while away told when its clock still runs, and the goals over several days timed over all their days; unit tests, E2E, guide. (2026-12-30: `missedCrossings` in `core/goals/missedCrossings.ts`; E2E in `allGoals.e2e.ts`.)
 
 ## Phase 36: Period goals
 
