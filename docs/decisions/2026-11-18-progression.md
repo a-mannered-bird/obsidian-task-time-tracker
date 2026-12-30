@@ -8,3 +8,5 @@ Decided on 2026-11-18. Built in [Phase 13: Progression](../../PLAN.md#phase-13-p
 - **One Trend column** with the delta against usual (`▲ 3h 20m · +18%`); its tooltip gives this period, last period and usual, each with its delta. The summary shows `Covered 31h · ▲ 4h 10m vs usual`, `Start of day 07:10 · 18 min earlier`.
 - **Deltas are neutral** (muted, no color) unless a goal states a direction: an "at least" time goal makes ▲ green, an "at most" one makes ▼ green; if the direction changed within the range, the latest goal wins. No separate "less is better" flag.
 - **What gets a delta:** covered time, each row's time, each goal's achieved value and days met, start and end of day (as a time shift), off time, unlogged. Not Share % or Overlap %. No chart change.
+
+Changed 2026-12-30 ([Statistics blocks](2026-12-30-statistics-blocks.md)): a block compares with one baseline at most, `previous`, `usual` or `last-year`, and `compareWith` goes away, usual always averaging 4 periods. Charts can show the comparison too.

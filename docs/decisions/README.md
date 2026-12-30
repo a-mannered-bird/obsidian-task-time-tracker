@@ -52,3 +52,4 @@ Why the plugin is the way it is: one file per decision, named after the day it w
 - 2026-12-23: [Plan warnings](2026-12-23-plan-warnings.md)
 - 2026-12-29: [Planning ahead](2026-12-29-planning-ahead.md)
 - 2026-12-30: [Fewer notices](2026-12-30-fewer-notices.md)
+- 2026-12-30: [Statistics blocks](2026-12-30-statistics-blocks.md)
