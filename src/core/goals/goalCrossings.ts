@@ -3,7 +3,6 @@ import type { Task } from 'core/model/types/tasks'
 import { formatGoalMinutes, isLimit } from 'core/model/goals'
 import { NOTICE_ICON, noticeIconOf, noticeTask } from 'core/model/noticeText'
 import type { ShownIcon } from 'core/model/icons'
-import { formatClockMinutes } from 'core/model/time'
 import {
 	goalCards,
 	goalLabel,
@@ -137,38 +136,36 @@ export function crossingSound(crossings: GoalCrossing[]): GoalSound | null {
 }
 
 /**
- * The notice naming the goal behind a sound; `at`, for a limit gone over
- * told later, says when it happened. A goal reached starts with `icon`,
- * the goal's own, in place of the generic target.
+ * The notice naming the goal behind a sound; `when`, for a crossing told
+ * later, says when it happened (`at 14:20`). A goal reached starts with
+ * `icon`, the goal's own, in place of the generic target.
  */
 export function describeCrossing(
 	{ card, sound }: GoalCrossing,
-	at: Date | null = null,
+	when: string | null = null,
 	icon: ShownIcon | null = null
 ): string {
 	const owner = card.tag ?? noticeTask(card.key.taskName)
 	const period = periodPhrase(card.goal.period)
+	const whenPart = when ? ` ${when}` : ''
 	if (sound === 'reached') {
 		const reached = period ? `Goal reached ${period}` : 'Goal reached'
-		return `${noticeIconOf('goal', icon)} ${reached}: ${owner} · ${describeCardGoal(card)}.`
+		return `${noticeIconOf('goal', icon)} ${reached}${whenPart}: ${owner} · ${describeCardGoal(card)}.`
 	}
-	const when = at
-		? ` at ${formatClockMinutes(at.getHours() * 60 + at.getMinutes())}`
-		: ''
 	if (card.goal.kind === 'check') {
 		const slipped = period ? `Slipped ${period}` : 'Slipped'
 		const goal =
 			card.goal.period === 'day'
 				? goalLabel(card.goal)
 				: `${card.goal.metric} · ${card.achieved ?? 0} days for at most ${card.target ?? 0}`
-		return `${NOTICE_ICON.warning} ${slipped}${when}: ${owner} · ${goal}.`
+		return `${NOTICE_ICON.warning} ${slipped}${whenPart}: ${owner} · ${goal}.`
 	}
 	const goal =
 		card.goal.kind === 'metric'
 			? describeCardGoal(card)
 			: `${formatGoalMinutes(Math.floor(card.achieved ?? 0))} for at most ${formatGoalMinutes(card.target ?? 0)}`
 	const over = period ? `Over ${period}'s limit` : 'Over the limit'
-	return `${NOTICE_ICON.warning} ${over}${when}: ${owner} · ${goal}.`
+	return `${NOTICE_ICON.warning} ${over}${whenPart}: ${owner} · ${goal}.`
 }
 
 /** Every goal card of a note: its tasks' goals, then its tag goals. */

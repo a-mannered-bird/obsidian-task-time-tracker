@@ -19,6 +19,7 @@ import { resetVault, writeOnDevice } from './support/vault'
 
 const today = dayNote(0)
 const yesterday = dayNote(-1)
+const dayBefore = dayNote(-2)
 const PLUGIN_ID = 'obsidian-task-time-tracker'
 
 const confetti = () => browser.$(`[data-testid="${TEST_IDS.confetti}"]`)
@@ -407,6 +408,47 @@ describe('all goals reached', function () {
 		])
 		await expect(noticeWith('Over the limit at 23:01')).toBeDisplayed(
 			FIRST_LOOK
+		)
+	})
+
+	it('tells a goal reached by its running clock while closed, others still open', async function () {
+		await writeToday(['- [ ] Run'])
+		// 1h at 23:00, while the plugin was closed.
+		await restartWithYesterday([
+			'- [ ] Read',
+			'      goal: 1h',
+			'      clock: 22:00 - now',
+			'- [ ] Swim',
+			'      goal: laps 3/20',
+		])
+		await expect(noticeWith('Goal reached at 23:00')).toBeDisplayed(FIRST_LOOK)
+		await expect(noticeWith('Goal reached at 23:00')).toHaveText(
+			expect.stringContaining('"Read" · 1h.')
+		)
+	})
+
+	it("tells a period's limit gone over while closed, adding its other days", async function () {
+		// Only planned, today's note leaves yesterday's day going on.
+		await writeToday(['- [ ] Run', '      estimate: 1h'])
+		// Both days must be in the period: on 2 January they share only a week.
+		const sameYear = dayBefore.date.slice(0, 4) === yesterday.date.slice(0, 4)
+		const period = sameYear ? 'year' : 'week'
+		await obsidianPage.write(
+			dayBefore.path,
+			'- [ ] Games\n      clock: 10:00 - 12:00\n'
+		)
+		// 2h the day before: over 3h at 23:01, while the plugin was closed.
+		await restartWithYesterday([
+			'- [ ] Games',
+			`      goal: <3h @${period}`,
+			'      clock: 22:00 - 23:30',
+		])
+		const notice = noticeWith('limit yesterday at 23:01')
+		await expect(notice).toBeDisplayed(FIRST_LOOK)
+		await expect(notice).toHaveText(
+			expect.stringContaining(
+				`Over this ${period}'s limit yesterday at 23:01: "Games" · 3h30m for at most 3h.`
+			)
 		)
 	})
 

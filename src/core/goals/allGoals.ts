@@ -130,6 +130,17 @@ export type GoalAlert = {
  * A celebration stands for the notices of the day's goals just reached; the
  * goals taking no part in it (a week's, one left out) keep theirs.
  */
+export function besideCelebration<T extends GoalCrossing>(
+	crossings: T[],
+	celebrates: boolean,
+	leftOut: GoalKey[]
+): T[] {
+	return celebrates
+		? crossings.filter(({ card }) => !countsInAllGoals(card, leftOut))
+		: crossings
+}
+
+/** The sound, notices and celebration of the goals just crossed. */
 export function goalAlert(
 	crossings: GoalCrossing[],
 	cards: GoalCard[],
@@ -168,9 +179,7 @@ export function goalAlert(
 			goalSounds
 		),
 		notices: noticedCrossings(
-			celebrates
-				? crossings.filter((crossing) => !isCounted(crossing))
-				: crossings
+			besideCelebration(crossings, celebrates, leftOut)
 		),
 		celebrates,
 	}
