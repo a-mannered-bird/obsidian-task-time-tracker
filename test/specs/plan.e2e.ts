@@ -1,6 +1,7 @@
 import assert from 'node:assert'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
+import { restoreTimeOfDay, setTimeOfDay } from './support/clock'
 import { selectDailyViewTab } from './support/dailyView'
 import { dayNote, isoDateTime } from './support/days'
 import { setSidebarWidth } from './support/goalRows'
@@ -9,20 +10,30 @@ import { clickNoticeButton, noticeWith } from './support/notices'
 import { resetVault } from './support/vault'
 
 const pad = (n: number) => String(n).padStart(2, '0')
+
+/**
+ * Every test runs at noon, here and in the page. The notes go hours back
+ * from now, which right after midnight is another day: the clocks landed on
+ * the wrong evening (ten tests failed at 00:24, six at 02:25), and one
+ * running since the day before asks when it stopped (2026-12-30).
+ */
+let toNoon = 0
+const fromNow = (minutes: number) =>
+	new Date(Date.now() + toNoon + minutes * 60000)
 /** `HH:MM` some minutes before now. */
 const ago = (minutes: number) => {
-	const at = new Date(Date.now() - minutes * 60000)
+	const at = fromNow(-minutes)
 	return `${pad(at.getHours())}:${pad(at.getMinutes())}`
 }
 
 /** The points of the loader's last facet once placed (core/manage/hourglass.ts). */
 const LAST_FACET = '75,135 120,135 120,105 120,105'
 
-const today = dayNote(0)
+let today = dayNote(0)
 const head = () => [
 	'---',
-	`day_start: ${isoDateTime(new Date(Date.now() - 5 * 3600000))}`,
-	`day_end: ${isoDateTime(new Date(Date.now() + 3 * 3600000))}`,
+	`day_start: ${isoDateTime(fromNow(-5 * 60))}`,
+	`day_end: ${isoDateTime(fromNow(3 * 60))}`,
 	'---',
 ]
 const tasks = () => [
@@ -82,7 +93,7 @@ async function setEndOfDay(minutes: number) {
 /** Write the note's own end of day some minutes from now. */
 async function writeDayEnd(minutes: number) {
 	const content = await obsidianPage.read(today.path)
-	const end = isoDateTime(new Date(Date.now() + minutes * 60000))
+	const end = isoDateTime(fromNow(minutes))
 	await obsidianPage.write(
 		today.path,
 		content.replace(/^day_end: .*$/m, `day_end: ${end}`)
@@ -105,6 +116,9 @@ describe('Plan tab', function () {
 			plugin.settings.ignoredPlanWarnings = []
 			await plugin.saveSettings()
 		})
+		today = dayNote(0)
+		toNoon = new Date().setHours(12, 0) - Date.now()
+		await setTimeOfDay('12:00')
 		await obsidianPage.write(today.path, [...head(), ...tasks()].join('\n'))
 		await obsidianPage.openFile(today.path)
 		await browser.executeObsidianCommand(
@@ -113,6 +127,8 @@ describe('Plan tab', function () {
 		await selectDailyViewTab('Plan')
 		await expect(browser.$('.hourglass')).toBeDisplayed()
 	})
+
+	afterEach(restoreTimeOfDay)
 
 	/** Open the menu of Read papers' layer, check its entries, pick `choice`. */
 	async function chooseFromLayerMenu(choice: string) {
@@ -726,8 +742,8 @@ describe('Plan tab', function () {
 			today.path,
 			[
 				'---',
-				`day_start: ${isoDateTime(new Date(Date.now() - 1 * 3600000))}`,
-				`day_end: ${isoDateTime(new Date(Date.now() + 17 * 3600000))}`,
+				`day_start: ${isoDateTime(fromNow(-60))}`,
+				`day_end: ${isoDateTime(fromNow(17 * 60))}`,
 				'---',
 				'- [ ] Water plants',
 				'      estimate: 1m',
