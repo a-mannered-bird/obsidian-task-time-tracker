@@ -8,8 +8,7 @@ import type {
 } from 'core/model/types/tasks'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import { isRunning, TaskNote } from 'core/model/note'
-import { addDays } from 'core/notes/dailyNotes'
-import { startOfDay } from 'core/stats/ranges'
+import { addDays, startOfDay } from 'core/notes/dailyNotes'
 import { outsideDaySide } from 'core/index/issues'
 import {
 	formatClockMinutes,

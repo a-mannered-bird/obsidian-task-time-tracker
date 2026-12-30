@@ -51,18 +51,6 @@ export function seriesColor(index: number): string {
 	return `color-mix(in srgb, ${base} ${100 - amount}%, ${towards})`
 }
 
-/**
- * Color of a chart series: its own color (see taskColor, tagColor) when it
- * has one, otherwise the rank-based cycle. Own colors may collide with
- * cycled ones; accepted for now.
- */
-export function resolveSeriesColor(
-	color: string | undefined,
-	index: number
-): string {
-	return color ?? seriesColor(index)
-}
-
 /** The tag's color set in its tag mapping, if any. */
 export function tagColor(
 	tag: string,

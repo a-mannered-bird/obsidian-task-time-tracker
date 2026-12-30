@@ -4,8 +4,6 @@ import {
 	colorChoices,
 	describeColorOrigin,
 	mainTag,
-	resolveSeriesColor,
-	seriesColor,
 	tagColor,
 	tagColorTitle,
 	taskColor,
@@ -78,10 +76,5 @@ describe('task and tag colors', () => {
 		expect(mainTag(['#project', '#work', '#sport'], mappings)).toBe('#work')
 		expect(mainTag(['#project', '#unknown'], mappings)).toBe('#project')
 		expect(mainTag([], mappings)).toBeUndefined()
-	})
-
-	it('falls back to the rank cycle for a series without a color', () => {
-		expect(resolveSeriesColor('#ff8800', 3)).toBe('#ff8800')
-		expect(resolveSeriesColor(undefined, 3)).toBe(seriesColor(3))
 	})
 })
