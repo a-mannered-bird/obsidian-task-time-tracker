@@ -29,6 +29,7 @@ import {
 } from 'core/plan/estimateWarnings'
 import type { IgnoredSuggestion, IgnoredWarning } from 'core/plan/ignored'
 import type { MissUnit } from 'core/plan/hourglass'
+import type { ExtendedEnd } from 'core/plan/extendedEnd'
 import type { PlannedBound } from 'core/plan/plannedBounds'
 import {
 	DEFAULT_TYPE_SOUNDS,
@@ -102,6 +103,8 @@ export interface TaskTimeTrackerSettings {
 	ignoredPlanWarnings: IgnoredWarning[]
 	/** Starts and ends of day set in the Plan tab, for days not done (see withPlannedBound). */
 	plannedDayBounds: PlannedBound[]
+	/** The end of the last day the Plan tab found past the default one (see endToExtend). */
+	extendedDayEnd: ExtendedEnd | null
 	/** The master switch of the goal sounds, keeping the choices below. */
 	playSounds: boolean
 	/** The sound of each type, when no goal has its own. */
@@ -179,6 +182,7 @@ export const DEFAULT_SETTINGS: TaskTimeTrackerSettings = {
 	ignoredPlanSuggestions: [],
 	ignoredPlanWarnings: [],
 	plannedDayBounds: [],
+	extendedDayEnd: null,
 	metricSettings: {},
 	skipMissingDaysInStreaks: true,
 	goalBarChoices: [],

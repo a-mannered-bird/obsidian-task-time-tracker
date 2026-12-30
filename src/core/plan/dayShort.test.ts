@@ -32,6 +32,7 @@ const room = (now: Date, dayEnd: Date | null = at(17), note = lines): DayRoom =>
 		notes: [],
 		startOverride: null,
 		endOverride: null,
+		extendedEnd: null,
 	})
 
 /** 1h30m left to do: fits until 15:30. */
@@ -67,6 +68,7 @@ describe('needsHistory', () => {
 		dayEnd: null,
 		startOverride: null,
 		endOverride: null,
+		extendedEnd: null,
 	}
 
 	it('asks for the other notes only for a bound nobody wrote', () => {

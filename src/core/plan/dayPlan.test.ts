@@ -25,6 +25,7 @@ function planOf(shown: PlanNote, now: Date, notes: PlanNote[]) {
 		rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
 		startOverride: null,
 		endOverride: null,
+		extendedEnd: null,
 		ignored: new Map(),
 		ignoredWarnings: [],
 		review: false,

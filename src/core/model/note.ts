@@ -40,6 +40,17 @@ export function getLastEndOf(tasks: readonly Task[]): Date | null {
 	return getLastEnd({ clocks: tasks.flatMap((task) => task.clocks) })
 }
 
+/** Start of the earliest clock of all these tasks, null without any. */
+export function getFirstStartOf(
+	tasks: readonly Pick<Task, 'clocks'>[]
+): Date | null {
+	const starts = tasks.flatMap(({ clocks }) => clocks.map(({ start }) => start))
+	return starts.reduce<Date | null>(
+		(first, start) => (first && first <= start ? first : start),
+		null
+	)
+}
+
 /**
  * The task's clocks sorted by start. A running clock is placed by its start
  * like any other: it normally started last, so it stays at the bottom, and

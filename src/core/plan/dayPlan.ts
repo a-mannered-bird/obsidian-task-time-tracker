@@ -1,6 +1,6 @@
 import type { TagGoal } from 'core/model/types/goals'
 import type { Task } from 'core/model/types/tasks'
-import { getLastEndOf, isRunning } from 'core/model/note'
+import { getFirstStartOf, getLastEndOf, isRunning } from 'core/model/note'
 import { addMinutes, formatLocalDate } from 'core/model/time'
 import { addDays, isSameDay } from 'core/notes/dailyNotes'
 import type { PeriodRules } from 'core/goals/goalCards'
@@ -12,6 +12,7 @@ import {
 	type DayCapacity,
 } from './capacity'
 import { daysBetween } from './daysBetween'
+import { endToExtend } from './extendedEnd'
 import {
 	warningIgnoredFor,
 	warningKey,
@@ -46,6 +47,8 @@ export type DayPlanInput = BoundOverrides & {
 	/** The vault's daily notes; the note's own is left out. */
 	notes: PlanNote[]
 	rules: PeriodRules
+	/** The end kept for a day past the default one (see extendedEndOf). */
+	extendedEnd: number | null
 	/** The suggestions ignored on the day, by name (see ignoredOn). */
 	ignored: ReadonlyMap<string, IgnoredFor>
 	ignoredWarnings: readonly IgnoredWarning[]
@@ -63,6 +66,8 @@ export type DayPlan = {
 	/** The day is over: a review, without suggestions or warnings. */
 	ended: boolean
 	capacity: DayCapacity
+	/** The end to keep from now on for the day (see endToExtend). */
+	endToExtend: number | null
 	spent: DaySpent
 	tasks: PlanTask[]
 	fit: PlanFit
@@ -102,6 +107,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 	const capacity = dayCapacity({
 		...input,
 		history,
+		firstClock: getFirstStartOf(tasks),
 		...(input.review ? { now: day, dayEnd: reviewedEnd(input) } : {}),
 	})
 	const ended = input.review || hasDayEnded(capacity, day, input.now)
@@ -120,6 +126,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 		return {
 			ended,
 			capacity: shown,
+			endToExtend: null,
 			spent,
 			tasks: rows,
 			fit,
@@ -162,6 +169,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 	return {
 		ended,
 		capacity: shown,
+		endToExtend: endToExtend({ ...input, history, capacity }),
 		spent,
 		tasks: rows,
 		fit,

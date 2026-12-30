@@ -646,6 +646,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] A question mark beside the Suggestions and Warnings titles saying what each is for, and empty lists telling why they are empty. (2026-12-29: `describeNoSuggestions` and `describeNoWarnings` in `core/plan/planText.ts`; E2E in `plan.e2e.ts`.)
 - [x] The time left told in the bottom bulb, and a button compressing the time gone, free and left to a row each. (2026-12-29: `core/plan/glassShape.ts`, the `planCompressed` setting; E2E in `plan.e2e.ts`.)
 - [x] Two hours for a day started after its usual end. (2026-12-29: `expectedEnd` in `core/plan/capacity.ts`; E2E in `planWarnings.e2e.ts`, which can move the clock.)
+- [x] Two hours too for a day not begun by its usual end, or found past the default one. (2026-12-30: `core/plan/extendedEnd.ts`, the `extendedDayEnd` setting; E2E in `planWarnings.e2e.ts`.)
 
 ## Phase 53: Plan warnings
 

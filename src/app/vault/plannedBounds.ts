@@ -1,3 +1,5 @@
+import { formatLocalDate } from 'core/model/time'
+import type { DailyLog } from 'core/notes/dailyLogs'
 import type { PlannedBound } from 'core/plan/plannedBounds'
 import type TaskTimeTracker from 'main'
 
@@ -19,8 +21,21 @@ export async function savePlannedBounds(
 	paths: readonly string[]
 ): Promise<void> {
 	plugin.settings.plannedDayBounds = bounds
-	for (const path of paths) {
-		for (const listener of listeners) listener(path)
-	}
+	paths.forEach(tellListeners)
 	await plugin.saveSettings()
+}
+
+/** Not in the history: the tab keeps it by itself (see endToExtend). */
+export async function saveExtendedEnd(
+	plugin: TaskTimeTracker,
+	{ file, date }: DailyLog,
+	minutes: number
+): Promise<void> {
+	plugin.settings.extendedDayEnd = { day: formatLocalDate(date), minutes }
+	tellListeners(file.path)
+	await plugin.saveSettings()
+}
+
+function tellListeners(path: string) {
+	for (const listener of listeners) listener(path)
 }

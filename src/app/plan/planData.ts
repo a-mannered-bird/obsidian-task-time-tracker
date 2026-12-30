@@ -2,6 +2,7 @@ import { formatLocalDate } from 'core/model/time'
 import type { DailyLog } from 'core/notes/dailyLogs'
 import { buildDayPlan, type DayPlan } from 'core/plan/dayPlan'
 import { dayRoom, type DayRoom } from 'core/plan/dayShort'
+import { extendedEndOf } from 'core/plan/extendedEnd'
 import { ignoredOn } from 'core/plan/ignored'
 import { NO_OVERRIDES, plannedBoundsOf } from 'core/plan/plannedBounds'
 import { periodRules } from 'app/kit/periodNotes'
@@ -24,6 +25,7 @@ export function dayRoomOf(
 		dayEnd: note.dayEnd,
 		notes: vaultTasks.isReady ? vaultTasks.notes() : [],
 		...plannedBoundsOf(settings.plannedDayBounds, note),
+		extendedEnd: extendedEndOf(settings.extendedDayEnd, note.date),
 	})
 }
 
@@ -52,6 +54,9 @@ export function dayPlanOf(
 		...(review
 			? NO_OVERRIDES
 			: plannedBoundsOf(settings.plannedDayBounds, log)),
+		extendedEnd: review
+			? null
+			: extendedEndOf(settings.extendedDayEnd, log.date),
 		ignored: ignoredOn(
 			settings.ignoredPlanSuggestions,
 			formatLocalDate(log.date)

@@ -43,6 +43,7 @@ function warningsOf(
 		rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
 		startOverride: null,
 		endOverride: null,
+		extendedEnd: null,
 		ignored: new Map(ignored),
 		ignoredWarnings: [],
 		review: false,
