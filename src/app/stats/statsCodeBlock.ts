@@ -1,44 +1,46 @@
-import { MarkdownRenderChild, parseYaml } from 'obsidian'
+import {
+	MarkdownRenderChild,
+	parseYaml,
+	type MarkdownPostProcessorContext,
+} from 'obsidian'
 import { mount, unmount } from 'svelte'
 import {
-	normalizeStatsOptions,
-	type StatsBlockOptions,
-} from 'core/stats/statsOptions'
+	defaultBlock,
+	readBlock,
+	STATS_LANGUAGE,
+	type ReadBlock,
+} from 'core/stats/blockOptions'
 import { unavailableStatsText } from 'core/notes/noteLocation'
-import StatsView from './StatsView.svelte'
 import type TaskTimeTracker from 'main'
+import {
+	blockActions,
+	copyBlock,
+	registerInsertStatsCommand,
+} from './blockActions'
+import { DrawnBlock } from './blockNote'
+import StatsBlock from './StatsBlock.svelte'
 
-export const STATS_CODE_BLOCK = 'task-stats'
-
-export function registerStatsCodeBlock(plugin: TaskTimeTracker) {
+export function registerStatsBlocks(plugin: TaskTimeTracker) {
 	plugin.registerMarkdownCodeBlockProcessor(
-		STATS_CODE_BLOCK,
+		STATS_LANGUAGE,
 		(source, el, ctx) => {
-			const parsed = parseOptions(source)
-			if (!parsed.ok) {
-				renderErrors(el, parsed.errors)
-				return
-			}
-			const child = new StatsRenderChild(el, plugin, parsed.options)
-			ctx.addChild(child)
+			ctx.addChild(new StatsRenderChild(el, plugin, source, ctx))
 		}
 	)
+	registerInsertStatsCommand(plugin)
 }
 
-function parseOptions(source: string) {
+function parseBlock(source: string): ReadBlock {
 	try {
-		return normalizeStatsOptions(parseYaml(source) as unknown)
+		return readBlock(parseYaml(source) as unknown)
 	} catch (error) {
 		const reason = error instanceof Error ? error.message : String(error)
-		return { ok: false as const, errors: [`Invalid YAML: ${reason}`] }
+		return {
+			status: 'errors',
+			errors: [`Invalid YAML: ${reason}`],
+			options: defaultBlock('column'),
+		}
 	}
-}
-
-function renderErrors(el: HTMLElement, errors: string[]) {
-	const box = el.createDiv({ cls: 'task-time-tracker-block-error' })
-	box.createEl('strong', { text: `${STATS_CODE_BLOCK}: invalid options` })
-	const list = box.createEl('ul')
-	for (const error of errors) list.createEl('li', { text: error })
 }
 
 /** Ties the Svelte component's lifetime to the rendered markdown section. */
@@ -48,23 +50,32 @@ class StatsRenderChild extends MarkdownRenderChild {
 	constructor(
 		containerEl: HTMLElement,
 		private plugin: TaskTimeTracker,
-		private options: StatsBlockOptions
+		private source: string,
+		private ctx: MarkdownPostProcessorContext
 	) {
 		super(containerEl)
 	}
 
 	onload() {
-		const source = this.plugin.getNoteSource()
-		if (source.status !== 'ready') {
-			this.containerEl.createDiv({
+		const { plugin, containerEl, source } = this
+		const notes = plugin.getNoteSource()
+		if (notes.status !== 'ready') {
+			containerEl.createDiv({
 				cls: 'task-time-tracker-block-unavailable',
-				text: unavailableStatsText(source.status),
+				text: unavailableStatsText(notes.status),
 			})
 			return
 		}
-		this.view = mount(StatsView, {
-			target: this.containerEl,
-			props: { plugin: this.plugin, options: this.options },
+		const block = parseBlock(source)
+		const drawn = new DrawnBlock(containerEl, this.ctx, source)
+		this.view = mount(StatsBlock, {
+			target: containerEl,
+			props: {
+				plugin,
+				block,
+				actions: blockActions(plugin, drawn, block),
+				oncopy: () => void copyBlock(source),
+			},
 		})
 	}
 

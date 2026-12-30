@@ -12,6 +12,9 @@ export const DEMO_VAULT = path.resolve('test-results/demo-vault')
 
 export const REVIEW_NOTE = 'Weekly review.md'
 
+/** Days of tracking before today. */
+const PAST_NOTES = 13
+
 const pad = (n: number) => String(n).padStart(2, '0')
 
 function day(date: Date): string {
@@ -205,12 +208,52 @@ const REVIEW = [
 	'# Weekly review',
 	'',
 	'```task-stats',
-	'range: last-7-days',
-	'metrics: [total, per-day]',
-	'top: 6',
+	'chart: number',
+	'range: this-week',
+	'series:',
+	'  - measure: time',
+	'  - measure: time',
+	"    of: '#work'",
+	'  - measure: met',
+	'    of: Reading / pages',
+	'```',
+	'',
+	'```task-stats',
+	'chart: column',
+	'range: last-14-days',
+	'measure: time',
+	'of: each task',
+	'```',
+	'',
+	'```task-stats',
+	'chart: line',
+	'title: How far I run each week',
+	'range: last-8-weeks',
+	'measure: result',
+	'of: Run / distance',
+	'lines: average',
 	'```',
 	'',
 ].join('\n')
+
+/**
+ * The six weeks before the demo's two, for the statistics' pictures alone:
+ * elsewhere they would change streaks and the notes of a vault-wide run.
+ */
+export function demoEarlierNotes(now = new Date()) {
+	const notes: { path: string; content: string }[] = []
+	for (let back = PAST_NOTES + 1; back <= 60; back++) {
+		const date = new Date(now)
+		date.setDate(now.getDate() - back)
+		// Some days off, so that weeks differ.
+		if (back % 9 === 0) continue
+		notes.push({
+			path: `${day(date)}.md`,
+			content: pastNote(date, PAST_DAYS[back % PAST_DAYS.length]!),
+		})
+	}
+	return notes
+}
 
 /** Tomorrow's note, planned ahead. */
 export function demoTomorrowNote(now = new Date()) {
@@ -257,8 +300,7 @@ export function writeDemoVault(now = new Date()) {
 		JSON.stringify({ theme: 'moonstone' }, null, '\t')
 	)
 
-	const pastDays = 13
-	for (let back = pastDays; back >= 1; back--) {
+	for (let back = PAST_NOTES; back >= 1; back--) {
 		const date = new Date(now)
 		date.setDate(now.getDate() - back)
 		write(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sortByMinutes, taskMinutes } from './aggregate'
+import { taskMinutes } from './aggregate'
 import { parseTasks } from './parser'
 
 const NOTE_DAY = new Date(2026, 7, 16)
@@ -48,15 +48,5 @@ describe('taskMinutes', () => {
 			NOTE_DAY
 		)
 		expect(taskMinutes(reversed!, now)).toBe(20)
-	})
-})
-
-describe('sortByMinutes', () => {
-	it('orders entries by descending minutes', () => {
-		expect(sortByMinutes({ a: 5, b: 50, c: 10 })).toEqual([
-			['b', 50],
-			['c', 10],
-			['a', 5],
-		])
 	})
 })

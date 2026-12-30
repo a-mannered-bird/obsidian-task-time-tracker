@@ -1,12 +1,14 @@
 import { browser, expect } from '@wdio/globals'
-import { execFileSync } from 'child_process'
 import * as path from 'path'
 import { obsidianPage } from 'wdio-obsidian-service'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { TEST_IDS } from '../../src/app/kit/testIds'
 import { openDailyView, selectDailyViewTab } from '../specs/support/dailyView'
+import { setWindowSize } from '../specs/support/window'
 import {
+	DEMO_VAULT,
 	REVIEW_NOTE,
+	demoEarlierNotes,
 	demoPlannedNote,
 	demoTodayNote,
 	demoTomorrowNote,
@@ -89,19 +91,6 @@ async function setStatusBarShown(shown: boolean) {
 	}, shown)
 }
 
-async function setZoom(factor: number) {
-	await browser.execute((zoom) => {
-		const electron = (
-			window as unknown as {
-				require(id: 'electron'): {
-					webFrame: { setZoomFactor(factor: number): void }
-				}
-			}
-		).require('electron')
-		electron.webFrame.setZoomFactor(zoom)
-	}, factor)
-}
-
 async function setSidebarWidth(width: number) {
 	// The sidebar's width has no public API: `setSize` is Obsidian's own.
 	await browser.executeObsidian(({ app }, width) => {
@@ -117,64 +106,74 @@ async function setSidebarWidth(width: number) {
 	}, width)
 }
 
+async function parkPointer() {
+	await browser.action('pointer').move({ x: 5, y: 5 }).perform()
+	await browser.$('.tooltip').waitForExist({ reverse: true })
+}
+
+/** The colors and icons of the demo, without sounds nor notifications. */
+async function setUpDemo() {
+	await browser.executeObsidian(async ({ app, plugins }) => {
+		const plugin = plugins.obsidianTaskTimeTracker
+		Object.assign(plugin.settings, {
+			noteLocation: 'daily',
+			playSounds: false,
+			systemNotifications: false,
+			celebrateAllGoals: true,
+			goalGrouping: { desktop: 'period', mobile: 'period' },
+			seenTips: [],
+			tagMappings: [
+				{
+					tag: '#work',
+					icon: 'lucide-briefcase',
+					color: 'var(--color-blue)',
+				},
+				{
+					tag: '#sport',
+					icon: 'lucide-footprints',
+					color: 'var(--color-green)',
+				},
+				{
+					tag: '#leisure',
+					icon: 'lucide-book-open',
+					color: 'var(--color-purple)',
+				},
+				{
+					tag: '#learning',
+					icon: 'lucide-brain',
+					color: 'var(--color-orange)',
+				},
+				{ tag: '#home', icon: 'lucide-house', color: 'var(--color-yellow)' },
+				{ tag: '#admin', icon: 'lucide-mail' },
+			],
+			taskColors: {
+				'Team meeting': 'var(--color-cyan)',
+				Email: 'var(--color-red)',
+			},
+			metricSettings: {
+				distance: { icon: 'lucide-footprints', color: 'var(--color-green)' },
+				pages: { icon: 'lucide-book-open', color: 'var(--color-purple)' },
+				words: {
+					icon: 'lucide-message-circle',
+					color: 'var(--color-orange)',
+				},
+				stretching: {
+					icon: 'lucide-person-standing',
+					color: 'var(--color-green)',
+				},
+				takeaway: { icon: 'lucide-utensils', color: 'var(--color-yellow)' },
+				time: { icon: 'lucide-timer', color: 'var(--color-blue)' },
+			},
+		})
+		await plugin.saveSettings()
+		await plugin.refreshViews()
+		app.workspace.leftSplit.collapse()
+	})
+}
+
 describe('Documentation screenshots', () => {
 	before(async () => {
-		await browser.executeObsidian(async ({ app, plugins }) => {
-			const plugin = plugins.obsidianTaskTimeTracker
-			Object.assign(plugin.settings, {
-				noteLocation: 'daily',
-				playSounds: false,
-				systemNotifications: false,
-				celebrateAllGoals: true,
-				goalGrouping: { desktop: 'period', mobile: 'period' },
-				seenTips: [],
-				tagMappings: [
-					{
-						tag: '#work',
-						icon: 'lucide-briefcase',
-						color: 'var(--color-blue)',
-					},
-					{
-						tag: '#sport',
-						icon: 'lucide-footprints',
-						color: 'var(--color-green)',
-					},
-					{
-						tag: '#leisure',
-						icon: 'lucide-book-open',
-						color: 'var(--color-purple)',
-					},
-					{
-						tag: '#learning',
-						icon: 'lucide-brain',
-						color: 'var(--color-orange)',
-					},
-					{ tag: '#home', icon: 'lucide-house', color: 'var(--color-yellow)' },
-					{ tag: '#admin', icon: 'lucide-mail' },
-				],
-				taskColors: {
-					'Team meeting': 'var(--color-cyan)',
-					Email: 'var(--color-red)',
-				},
-				metricSettings: {
-					distance: { icon: 'lucide-footprints', color: 'var(--color-green)' },
-					pages: { icon: 'lucide-book-open', color: 'var(--color-purple)' },
-					words: {
-						icon: 'lucide-message-circle',
-						color: 'var(--color-orange)',
-					},
-					stretching: {
-						icon: 'lucide-person-standing',
-						color: 'var(--color-green)',
-					},
-					takeaway: { icon: 'lucide-utensils', color: 'var(--color-yellow)' },
-					time: { icon: 'lucide-timer', color: 'var(--color-blue)' },
-				},
-			})
-			await plugin.saveSettings()
-			await plugin.refreshViews()
-			app.workspace.leftSplit.collapse()
-		})
+		await setUpDemo()
 		await obsidianPage.openFile(demoTodayNote())
 		await openDailyView('Tracker')
 		await setSidebarWidth(SIDEBAR_WIDTH)
@@ -374,70 +373,6 @@ describe('Documentation screenshots', () => {
 		await obsidianPage.delete('Templates/Daily.md')
 	})
 
-	it('shows a task-stats block', async () => {
-		await obsidianPage.openFile(REVIEW_NOTE)
-		// Read in the page rather than through a WebDriver handle: Live Preview
-		// renders the block anew as the comparison loads and on zoom, leaving
-		// handles stale.
-		await browser.waitUntil(() =>
-			browser.execute((selector) => {
-				const text = document.querySelector(selector)?.textContent ?? ''
-				return text.includes('Covered') && !text.includes('Comparing…')
-			}, STATS_BLOCK)
-		)
-		// The block is taller than the window and an element screenshot only
-		// sees the window, so the page is zoomed out. WebDriver frames
-		// elements wrongly once zoomed: the window is captured and cropped.
-		await setZoom(0.7)
-		await browser.execute((selector) => {
-			document.querySelector(selector)?.scrollIntoView()
-		}, STATS_BLOCK)
-		// Pointed at, Live Preview outlines the block and shows its edit button;
-		// the pointer may be the real one, the window being in front.
-		await browser.execute(() => {
-			const sheet = new CSSStyleSheet()
-			sheet.replaceSync(`
-				.cm-embed-block:hover { box-shadow: none !important; outline: none !important; }
-				.cm-embed-block .edit-block-button { display: none !important; }`)
-			document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
-		})
-		await settle()
-		// The block with a margin of the page around it, kept within the window;
-		// a thin one on top, where the note's heading is close.
-		const box = await browser.execute(
-			(selector, { above, side }) => {
-				const el = document.querySelector(selector)
-				if (!el) throw new Error(`No ${selector} to frame`)
-				const r = el.getBoundingClientRect()
-				const left = Math.max(0, r.left - side)
-				const top = Math.max(0, r.top - above)
-				const right = Math.min(window.innerWidth, r.right + side)
-				const bottom = Math.min(window.innerHeight, r.bottom + side)
-				const scale = window.devicePixelRatio
-				return [left, top, right - left, bottom - top].map((n) =>
-					Math.round(n * scale)
-				)
-			},
-			STATS_BLOCK,
-			{ above: 10, side: 24 }
-		)
-		await browser.saveScreenshot(shot('stats-block'))
-		await setZoom(1)
-		await browser.execute(() => {
-			document.adoptedStyleSheets = document.adoptedStyleSheets.slice(0, -1)
-		})
-		const [x, y, width, height] = box
-		execFileSync('sips', [
-			'--cropOffset',
-			String(y),
-			String(x),
-			'-c',
-			String(height),
-			String(width),
-			shot('stats-block'),
-		])
-	})
-
 	it('shows the task manager', async () => {
 		await browser.executeObsidianCommand(
 			'obsidian-task-time-tracker:manage-tasks'
@@ -479,5 +414,67 @@ describe('Documentation screenshots', () => {
 		await browser.pause(800)
 		await settle()
 		await screen.$('.modal').saveScreenshot(shot('vault-run'))
+	})
+})
+
+/**
+ * Last, on a vault of its own: they add weeks of notes, which would change
+ * the other pictures.
+ */
+describe('Statistics screenshots', () => {
+	before(async () => {
+		// The vault-wide run left under way holds the window until a reload.
+		await browser.reloadObsidian({ vault: DEMO_VAULT })
+		await setUpDemo()
+		for (const { path, content } of demoEarlierNotes())
+			await obsidianPage.write(path, content)
+		await browser.executeObsidian(({ app }) => {
+			app.workspace.rightSplit.collapse()
+		})
+		await setWindowSize({ width: 900, height: 1180 })
+		await obsidianPage.openFile(REVIEW_NOTE)
+	})
+
+	it('shows statistics blocks in a note', async () => {
+		await browser.waitUntil(
+			() =>
+				browser.execute(
+					(selector) =>
+						Array.from(document.querySelectorAll(selector)).filter((block) =>
+							block.querySelector('svg[role="img"], .change')
+						).length === 3,
+					STATS_BLOCK
+				),
+			{ timeoutMsg: 'the three blocks were not drawn' }
+		)
+		await parkPointer()
+		await settle()
+		await browser
+			.$('.workspace-split.mod-root')
+			.saveScreenshot(shot('stats-blocks'))
+	})
+
+	it('shows the gallery and the editor', async () => {
+		await setWindowSize({ width: 1000, height: 900 })
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:insert-statistics-block'
+		)
+		const modal = browser.$('.modal')
+		await expect(
+			modal.$('button[aria-labelledby$="goal-progress"]')
+		).toBeDisplayed()
+		await browser.pause(500)
+		await parkPointer()
+		await settle()
+		await modal.saveScreenshot(shot('stats-gallery'))
+
+		await modal.$('button[aria-labelledby$="time-per-tag"]').click()
+		await expect(
+			modal.$('[aria-label="Preview"] svg[role="img"]')
+		).toBeDisplayed()
+		await parkPointer()
+		await settle()
+		await modal.saveScreenshot(shot('stats-editor'))
+		await modal.$('button=Cancel').click()
 	})
 })

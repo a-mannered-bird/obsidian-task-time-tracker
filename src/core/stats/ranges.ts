@@ -1,4 +1,5 @@
-import { addDays } from 'core/notes/dailyNotes'
+import { addDays, startOfDay } from 'core/notes/dailyNotes'
+import { plural } from 'core/model/plural'
 import { startOfWeek, type WeekStart } from 'core/notes/periods'
 
 export const RANGE_PRESETS = [
@@ -215,6 +216,47 @@ export function earlierRange(
 	return { start: earlier.start, end: end < earlier.end ? end : earlier.end }
 }
 
+/**
+ * The same dates a year before the range shown. A span of weeks moves by 52
+ * of them, so that it still holds whole weeks and the same weekdays.
+ */
+export function lastYearRange(
+	spec: string,
+	range: { start: Date; end: Date }
+): { start: Date; end: Date } {
+	if (rangePeriod(spec)?.unit === 'week')
+		return { start: addDays(range.start, -364), end: addDays(range.end, -364) }
+	return { start: yearBefore(range.start), end: yearBefore(range.end) }
+}
+
+/** The 29th of February becomes the 28th, not the 1st of March. */
+function yearBefore(date: Date): Date {
+	const before = new Date(
+		date.getFullYear() - 1,
+		date.getMonth(),
+		date.getDate()
+	)
+	return before.getMonth() === date.getMonth() ? before : addDays(before, -1)
+}
+
+/**
+ * `4 weeks`, `2 periods of 3 days`: the periods of a range spec, sized like
+ * the shown one (`days` long when the spec has no unit of its own).
+ */
+export function describePeriods(
+	spec: string,
+	days: number,
+	count: number
+): string {
+	const { unit, count: size } = rangePeriod(spec) ?? {
+		unit: 'day',
+		count: days,
+	}
+	return size === 1
+		? plural(count, unit)
+		: `${plural(count, 'period')} of ${plural(size, unit)}`
+}
+
 /** Whether a calendar range stops before the end of its last week, month or year. */
 function isRunning(
 	spec: string,
@@ -263,10 +305,6 @@ export function countDays(range: { start: Date; end: Date }): number {
 	return Math.round(ms / 86400000) + 1
 }
 
-export function startOfDay(date: Date): Date {
-	return new Date(date.getFullYear(), date.getMonth(), date.getDate())
-}
-
 function startOfMonth(date: Date): Date {
 	return new Date(date.getFullYear(), date.getMonth(), 1)
 }
@@ -287,4 +325,25 @@ function parseDay(text: string): Date | null {
 		date.getMonth() === month - 1 &&
 		date.getDate() === day
 	return valid ? date : null
+}
+
+export const RANGE_LABELS: Record<RangePreset, string> = {
+	today: 'Today',
+	yesterday: 'Yesterday',
+	'this-week': 'This week',
+	'last-week': 'Last week',
+	'this-month': 'This month',
+	'last-month': 'Last month',
+	'this-year': 'This year',
+	'last-year': 'Last year',
+	all: 'All notes',
+}
+
+/** `Last 8 weeks`, `This month`, `2026-08-01 to 2026-08-16`. */
+export function rangeLabel(range: string): string {
+	if (isRangePreset(range)) return RANGE_LABELS[range]
+	const last = rangePeriod(range)
+	return last
+		? `Last ${plural(last.count, last.unit)}`
+		: range.replace('..', ' to ')
 }

@@ -1465,3 +1465,45 @@ body.is-mobile .task-time-tracker-manager-modal .item-icon {
 		scale: 1;
 	}
 }
+
+/*
+ * The window choosing what a statistics block shows. The options scroll
+ * between the preview and the buttons, which stay in view: a preview only
+ * stuck to the top would hide the fields scrolled under it.
+ */
+.modal.task-time-tracker-stats-editor {
+	--dialog-width: 860px;
+	display: flex;
+	flex-direction: column;
+	width: min(860px, 100vw);
+	overflow: hidden;
+}
+
+.task-time-tracker-stats-editor .modal-content {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.task-time-tracker-stats-editor-footer {
+	flex: none;
+	padding-top: var(--size-4-3);
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.task-time-tracker-stats-editor-footer .setting-item {
+	border: none;
+	padding: 0;
+}
+
+.task-time-tracker-stats-editor-footer .setting-item-control {
+	flex-wrap: wrap;
+}
+
+.task-time-tracker-stats-editor-warning {
+	margin: 0 0 var(--size-4-2);
+	color: var(--text-warning);
+	font-size: var(--font-ui-small);
+}

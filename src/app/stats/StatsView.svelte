@@ -1,410 +1,329 @@
 <script lang="ts">
-	import { moment } from 'obsidian'
-	import { onMount } from 'svelte'
-	import {
-		resolveSeriesColor,
-		tagColor,
-		taskColor,
-	} from 'core/model/chartColors'
+	import { onMount, untrack } from 'svelte'
+	import { defaultTitle, type DrawnSeries } from 'core/stats/drawnSeries'
+	import type { BlockOptions, SortOrder } from 'core/stats/blockOptions'
 	import {
 		loadComparison,
-		loadRangeStats,
-		type LoadedRangeStats,
-	} from 'core/stats/loadRangeStats'
-	import {
-		summaryDelta,
-		summaryShift,
+		loadPeriod,
+		statsView,
 		type Comparison,
-		type PeriodValues,
-	} from 'core/stats/progression'
+		type LoadedPeriod,
+		type StatsContext,
+	} from 'core/stats/loadStats'
 	import { shiftRange } from 'core/stats/ranges'
-	import type { StatsBlockOptions } from 'core/stats/statsOptions'
-	import {
-		buildStatsTable,
-		chartDay,
-		OTHER,
-		showsOverlap,
-		daysLeftOutHint,
-	} from 'core/stats/statsTable'
-	import { formatClockMinutes, formatHoursMinutes } from 'core/model/time'
-	import { buildGoalsTable } from 'core/stats/goalsTable'
-	import { cardColor, metricRuleOf } from 'core/goals/goalStyle'
+	import type { SeriesLook } from 'core/stats/seriesLooks'
+	import { metricRuleOf } from 'core/goals/goalStyle'
 	import { icon } from 'app/kit/icon'
 	import NotesLoading from 'app/kit/NotesLoading.svelte'
-	import { instantTooltip } from 'app/kit/tooltip'
-	import KeyValueTable from './KeyValueTable.svelte'
-	import StackedBarChart, {
-		type ChartPoint,
-		type ChartSeries,
-	} from './StackedBarChart.svelte'
+	import NumberTiles from './NumberTiles.svelte'
+	import StatsChart from './StatsChart.svelte'
+	import StatsTable from './StatsTable.svelte'
 	import type TaskTimeTracker from 'main'
+	import type { Snippet } from 'svelte'
 
 	type Props = {
 		plugin: TaskTimeTracker
-		options: StatsBlockOptions
+		options: BlockOptions
+		/** Kept by whoever draws it; without it, the order lasts as the view. */
+		onsort?: (sort: SortOrder) => void
+		/** The buttons of the block, at the end of its header. */
+		actions?: Snippet
+		/** In the gallery: smaller, without its header. */
+		compact?: boolean
+		/** Told of the series drawn, each time they change. */
+		ondrawn?: (series: DrawnSeries[]) => void
 	}
 
-	const { plugin, options }: Props = $props()
+	const {
+		plugin,
+		options,
+		onsort,
+		actions,
+		compact = false,
+		ondrawn,
+	}: Props = $props()
 
-	let loaded = $state<LoadedRangeStats | null>(null)
-	let loading = $state(true)
+	type Shown = {
+		options: BlockOptions
+		offset: number
+		context: StatsContext
+		period: LoadedPeriod | null
+		comparison: Comparison | null
+	}
+
+	/** Kept while a newer one loads, so that nothing blinks. */
+	let shown = $state.raw<Shown | null>(null)
 	/**
-	 * Periods navigated away from the written range (0 = as written, negative
-	 * = past). Component state only: a re-render starts back at the source.
+	 * Periods stepped away from the written range. Not kept in the block: a
+	 * redraw starts back at its range.
 	 */
 	let offset = $state(0)
-	let canGoPrevious = $state(false)
-	let canGoNext = $state(false)
-	/** Null until the earlier periods are loaded, and with `compare: none`. */
-	let comparison = $state<Comparison | null>(null)
-	let comparing = $state(false)
-	/** Bumped by every reload, so a slower earlier one cannot win. */
+	let ownSort = $state.raw<SortOrder | null>(null)
+	let element = $state<HTMLElement>()
+	let inView = $state(false)
+	/** Bumped by every load, so that a slower earlier one cannot win. */
 	let generation = 0
+	/** The colors of the written range, kept while stepping to others. */
+	let writtenLooks: ReadonlyMap<string, SeriesLook> | undefined
 
-	const stats = $derived(loaded?.stats ?? null)
-	const startsLeftOut = $derived(
-		stats ? daysLeftOutHint(stats.daysWithoutStart, 'start') : null
-	)
-	const endsLeftOut = $derived(
-		stats ? daysLeftOutHint(stats.daysWithoutEnd, 'end') : null
-	)
-	const show = (metric: StatsBlockOptions['metrics'][number]) =>
-		options.metrics.includes(metric)
-
-	const ready = $derived(comparison?.status === 'ready' ? comparison : null)
-
-	const weekStart = $derived(plugin.liveSettings.current.firstDayOfWeek)
-	const goalsTable = $derived(
-		stats ? buildGoalsTable(stats, weekStart, ready) : null
-	)
+	// One per field: the settings object stays the same when one changes.
 	const taskColors = $derived(plugin.liveSettings.current.taskColors)
 	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
 	const metricSettings = $derived(plugin.liveSettings.current.metricSettings)
-	/** None for the rows of all goals and perfect days. */
-	function goalSwatch(id: string) {
-		const row = stats?.goals.find((goal) => goal.id === id)
-		return row ? cardColor(row, metricSettings, tagMappings) : undefined
-	}
-
-	const table = $derived(
-		stats ? buildStatsTable(stats, options.groupBy, options.top, ready) : null
+	const weekStart = $derived(plugin.liveSettings.current.firstDayOfWeek)
+	const leftOut = $derived(plugin.liveSettings.current.allGoalsLeftOut)
+	const skipMissing = $derived(
+		plugin.liveSettings.current.skipMissingDaysInStreaks
 	)
-	const keptKeys = $derived(new Set(table?.rows.map((row) => row.key)))
-	const hatched = $derived(stats ? showsOverlap(stats, options.groupBy) : false)
-
-	/** A row's own color: its task's, or its tag's; none for a filter. */
-	function ownColor(key: string): string | undefined {
-		if (options.groupBy === 'tag') return tagColor(key, tagMappings)
-		if (options.groupBy === 'filter') return undefined
-		return taskColor(key, loaded?.taskTags[key] ?? [], taskColors, tagMappings)
-	}
-
-	const series = $derived.by<ChartSeries[]>(() =>
-		(table?.rows ?? []).map(({ key }, index) => ({
-			key,
-			color:
-				key === OTHER
-					? 'var(--text-faint)'
-					: resolveSeriesColor(ownColor(key), index),
-		}))
-	)
-
-	const chartPoints = $derived.by<ChartPoint[]>(() => {
-		if (!stats) return []
-		return stats.perDay.map((point) => ({
-			label: shortDay(point.date),
-			// Full date, in the same format as the note names.
-			tooltipLabel: moment(point.date).format(
-				plugin.getDailyNotesConfig()?.format ?? 'YYYY-MM-DD'
-			),
-			...chartDay(point, keptKeys, hatched),
-		}))
+	const colors = $derived({ taskColors, tagMappings, metricSettings })
+	const rules = $derived({
+		weekStart,
+		ruleOf: metricRuleOf(metricSettings),
+		leftOut,
+		skipMissing,
 	})
 
-	function shortDay(date: Date) {
-		return date.toLocaleDateString(undefined, {
-			day: 'numeric',
-			month: 'numeric',
-		})
-	}
+	const view = $derived.by(() => {
+		if (!shown?.period) return null
+		const { period, comparison, context } = shown
+		const block = ownSort ? { ...shown.options, sort: ownSort } : shown.options
+		return statsView(
+			block,
+			period,
+			comparison?.status === 'ready' ? comparison.baseline : null,
+			{ ...context, colors },
+			shown.offset === 0 ? undefined : writtenLooks
+		)
+	})
 
-	const average = $derived(
-		stats
-			? options.skipEmptyDays
-				? stats.averagePerLoggedDay
-				: stats.averagePerDay
-			: 0
-	)
+	$effect(() => {
+		if (view && shown?.offset === 0)
+			writtenLooks = new Map(
+				view.drawn.series.map(({ id, look }) => [id, look])
+			)
+	})
 
-	function duration(minutes: number | null) {
-		return minutes === null ? 'n/a' : formatHoursMinutes(minutes)
-	}
+	$effect(() => {
+		if (view) ondrawn?.(view.drawn.series)
+	})
 
-	function clock(minutes: number | null) {
-		return minutes === null ? 'n/a' : formatClockMinutes(minutes)
-	}
+	const title = $derived(options.title ?? defaultTitle(options))
+	const canStep = (step: number) =>
+		shiftRange(options.range, offset + step, new Date(), rules.weekStart) !==
+		null
+	const steppable = $derived(canStep(-1) || canStep(1))
 
-	type Pick = (values: PeriodValues) => number | null
-
-	function delta(current: number | null, pick: Pick) {
-		return ready ? summaryDelta(current, pick, ready) : null
-	}
-
-	function shift(current: number | null, pick: Pick) {
-		return ready ? summaryShift(current, pick, ready) : null
-	}
-
-	function formatDay(date: Date) {
-		return date.toLocaleDateString(undefined, {
-			year: 'numeric',
-			month: 'short',
-			day: 'numeric',
-		})
-	}
-
-	async function reload() {
+	async function load(block: BlockOptions, at: number) {
 		const run = ++generation
-		const now = new Date()
-		const settings = {
-			ruleOf: metricRuleOf(plugin.settings.metricSettings),
-			allGoalsLeftOut: plugin.settings.allGoalsLeftOut,
-			weekStart: plugin.settings.firstDayOfWeek,
+		const context: StatsContext = { ...rules, now: new Date(), colors }
+		const period = await loadPeriod(plugin.dailyLogs, block, at, context)
+		if (run !== generation) return
+		// Drawn first, compared after: earlier periods can span years. A redraw
+		// of the same period keeps its comparison meanwhile.
+		const same = shown?.options === block && shown.offset === at
+		shown = {
+			options: block,
+			offset: at,
+			context,
+			period,
+			comparison: same ? (shown?.comparison ?? null) : null,
 		}
-		const main = await loadRangeStats(
+		if (!period) return
+		const comparison = await loadComparison(
 			plugin.dailyLogs,
-			options,
-			offset,
-			now,
-			settings
+			block,
+			at,
+			period.range,
+			context
 		)
-		if (run !== generation) return
-		loaded = main
-		canGoPrevious =
-			shiftRange(options.range, offset - 1, now, settings.weekStart) !== null
-		canGoNext =
-			shiftRange(options.range, offset + 1, now, settings.weekStart) !== null
-		loading = false
-		if (!main || options.compare === 'none') return
-
-		// Drawn first, compared after: earlier periods can span years.
-		comparing = true
-		const result = await loadComparison(
-			plugin.dailyLogs,
-			options,
-			offset,
-			now,
-			settings
-		)
-		if (run !== generation) return
-		comparison = result
-		comparing = false
+		if (run === generation) shown = { ...shown, comparison }
 	}
 
-	function navigate(step: number) {
-		offset += step
-		// The comparison of the range left behind must not show meanwhile.
-		comparison = null
-		void reload()
-	}
+	$effect(() => {
+		// Read here, not in load: it reruns for these alone.
+		void rules
+		if (!inView) return
+		const block = options
+		const at = offset
+		untrack(() => void load(block, at))
+	})
 
 	onMount(() => {
-		const unsubscribe = plugin.dailyLogs.viewUpdates.onChange(
-			() => void reload()
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) {
+					inView = true
+					observer.disconnect()
+				}
+			},
+			{ rootMargin: '200px' }
 		)
-		void reload()
-		return unsubscribe
+		if (element) observer.observe(element)
+		const unsubscribe = plugin.dailyLogs.viewUpdates.onChange(() => {
+			if (inView) void load(options, offset)
+		})
+		return () => {
+			observer.disconnect()
+			unsubscribe()
+			generation++
+		}
+	})
+
+	function sortBy(sort: SortOrder) {
+		if (onsort) onsort(sort)
+		else ownSort = sort
+	}
+
+	const day = (date: Date, withYear = true) =>
+		date.toLocaleDateString(undefined, {
+			month: 'short',
+			day: 'numeric',
+			...(withYear ? { year: 'numeric' } : {}),
+		})
+	const rangeText = $derived.by(() => {
+		if (!view) return ''
+		const { start, end } = view.range
+		return start.valueOf() === end.valueOf()
+			? day(start)
+			: `${day(start, start.getFullYear() !== end.getFullYear())} – ${day(end)}`
 	})
 </script>
 
-{#snippet change(text: string | null)}
-	{#if text}
-		<span class="muted">· {text}</span>
-	{/if}
-{/snippet}
-
-{#if loading}
-	<NotesLoading {plugin} withTips={false} />
-{:else if !loaded || !stats}
-	<p>No note found for range "{options.range}".</p>
-{:else}
-	<div class="stats-header">
-		<span class="range-nav">
-			{#if canGoPrevious || canGoNext}
-				<button
-					class="icon-button"
-					aria-label="Previous range"
-					use:icon={'chevron-left'}
-					disabled={!canGoPrevious}
-					onclick={() => navigate(-1)}
-				></button>
-			{/if}
-			<strong
-				>{formatDay(loaded.range.start)} → {formatDay(loaded.range.end)}</strong
-			>
-			{#if canGoPrevious || canGoNext}
-				<button
-					class="icon-button"
-					aria-label="Next range"
-					use:icon={'chevron-right'}
-					disabled={!canGoNext}
-					onclick={() => navigate(1)}
-				></button>
-			{/if}
-		</span>
-		<span class="muted">
-			{stats.loggedDays} of {stats.days} days logged
-			{#if comparing && !comparison}
-				· Comparing…
-			{:else if comparison?.status === 'unavailable'}
-				· {comparison.message}
-			{/if}
-		</span>
-	</div>
-
-	{#if show('total') || show('average')}
-		<div class="stats-summary">
-			{#if show('total')}
-				<div>
-					<b>{@render lead('timer')}Covered</b>
-					<span>{duration(stats.coveredMinutes)}</span>
-					{#if stats.concurrentMinutes > 0}
-						<span class="muted"
-							>· +{duration(stats.concurrentMinutes)} concurrent</span
-						>
+<div class="stats" class:compact bind:this={element}>
+	{#if !compact}
+		<div class="header">
+			<span class="title">{title}</span>
+			{#if view}
+				<span class="range">
+					{#if steppable}
+						<button
+							class="step"
+							aria-label="Previous period"
+							use:icon={'lucide-chevron-left'}
+							disabled={!canStep(-1)}
+							onclick={() => offset--}
+						></button>
 					{/if}
-					{@render change(delta(stats.coveredMinutes, (v) => v.covered))}
-				</div>
+					<span>{rangeText}</span>
+					{#if steppable}
+						<button
+							class="step"
+							aria-label="Next period"
+							use:icon={'lucide-chevron-right'}
+							disabled={!canStep(1)}
+							onclick={() => offset++}
+						></button>
+					{/if}
+				</span>
 			{/if}
-			{#if show('average')}
-				<div>
-					<b
-						>{@render lead('chart-column')}Average per {options.skipEmptyDays
-							? 'logged day'
-							: 'day'}</b
-					>
-					<span>{duration(average)}</span>
-				</div>
-			{/if}
+			{@render actions?.()}
 		</div>
 	{/if}
 
-	{#if show('total') && table && table.rows.length}
-		<KeyValueTable
-			columns={table.columns}
-			rows={table.rows.map((row, i) => ({
-				cells: row.cells,
-				swatch: series[i]?.color,
-			}))}
-			footer={table.footer}
-		/>
-	{/if}
-
-	{#if show('goals') && goalsTable?.rows.length}
-		<h4 class="goals-title">{@render lead('target')}Goals</h4>
-		<KeyValueTable
-			columns={goalsTable.columns}
-			rows={goalsTable.rows.map((row) => ({
-				cells: row.cells,
-				swatch: goalSwatch(row.key),
-				emphasis: row.emphasis,
-			}))}
-		/>
-	{/if}
-	{#if show('time-of-day')}
-		<div class="stats-summary">
-			<div>
-				<b>{@render lead('pause')}Off time</b>
-				<span>{duration(stats.timeOfDay.offTime)}</span>
-				{@render change(delta(stats.timeOfDay.offTime, (v) => v.offTime))}
-			</div>
-			<div>
-				<b>{@render lead('leaf')}Unlogged</b>
-				<span>{duration(stats.timeOfDay.unlogged)}</span>
-				{@render change(delta(stats.timeOfDay.unlogged, (v) => v.unlogged))}
-			</div>
-			<div>
-				<b>{@render lead('sunrise')}Start of day</b>
-				{@render leftOut(clock(stats.timeOfDay.dayStart), startsLeftOut)}
-				{@render change(shift(stats.timeOfDay.dayStart, (v) => v.dayStart))}
-			</div>
-			<div>
-				<b>{@render lead('sunset')}End of day</b>
-				{@render leftOut(clock(stats.timeOfDay.dayEnd), endsLeftOut)}
-				{@render change(shift(stats.timeOfDay.dayEnd, (v) => v.dayEnd))}
-			</div>
-		</div>
-	{/if}
-
-	{#if show('per-day')}
-		<StackedBarChart points={chartPoints} {series} {hatched} />
-	{/if}
-{/if}
-
-{#snippet leftOut(text: string, hint: string | null)}
-	{#if hint}
-		<span
-			class="task-time-tracker-has-tooltip"
-			use:instantTooltip={() => [hint]}>{text}</span
-		>
+	{#if !shown}
+		<div class="loading"><NotesLoading {plugin} withTips={false} /></div>
+	{:else if !view}
+		<p class="message">No note in this period.</p>
 	{:else}
-		<span>{text}</span>
+		{#if view.empty}
+			<p class="message">
+				{view.missing.length
+					? `No data for ${view.missing.join(', ')} in this period.`
+					: 'Nothing tracked in this period.'}
+			</p>
+		{:else if view.content.kind === 'number'}
+			<NumberTiles tiles={view.content.tiles} />
+		{:else if view.content.kind === 'table'}
+			<StatsTable table={view.content.table} onsort={sortBy} />
+		{:else}
+			<StatsChart
+				model={view.content.chart}
+				kind={shown.options.chart === 'line' ? 'line' : 'column'}
+				smooth={shown.options.style === 'smooth'}
+				panels={shown.options.panels}
+				{title}
+				hidden={view.drawn.hidden}
+				{compact}
+			/>
+			{#each view.content.chart.problems as problem (problem)}
+				<p class="message is-problem">{problem}</p>
+			{/each}
+		{/if}
+		{#if !view.empty && view.missing.length}
+			<p class="message">
+				No data for {view.missing.join(', ')} in this period.
+			</p>
+		{/if}
+		{#if !compact && shown.comparison?.status === 'unavailable'}
+			<p class="message">{shown.comparison.reason}</p>
+		{/if}
 	{/if}
-{/snippet}
-
-{#snippet lead(name: string)}
-	<span class="task-time-tracker-inline-icon" aria-hidden="true" use:icon={name}
-	></span>
-{/snippet}
+</div>
 
 <style>
-	.goals-title {
-		margin: 1em 0 0.25em;
-		font-size: var(--font-ui-small);
+	.stats {
+		/* What it shows while loading, so that the note below moves less. */
+		min-height: 60px;
+		margin: var(--size-4-2) 0;
+	}
+
+	.stats.compact {
+		margin: 0;
+	}
+
+	.header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 var(--size-4-3);
+		margin-bottom: var(--size-4-2);
+	}
+
+	.title {
 		font-weight: var(--font-semibold);
 	}
 
-	.stats-header {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		margin-bottom: 0.5em;
-	}
-
-	.range-nav {
+	.range {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.3em;
+		gap: var(--size-2-1);
+		color: var(--text-muted);
+		font-size: var(--font-ui-small);
 	}
 
-	.icon-button {
+	.step {
 		all: unset;
 		cursor: pointer;
 		display: inline-flex;
-		color: var(--text-muted);
+		padding: var(--size-2-1);
 	}
 
-	.icon-button:hover:enabled {
+	.step :global(svg) {
+		width: 16px;
+		height: 16px;
+	}
+
+	.step:hover:enabled {
 		color: var(--text-normal);
 	}
 
-	.icon-button:disabled {
+	.step:disabled {
 		color: var(--text-faint);
 		cursor: default;
 	}
 
-	.icon-button:focus-visible {
+	.step:focus-visible {
 		outline: 2px solid var(--interactive-accent);
-		outline-offset: 2px;
 	}
 
-	.stats-summary {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5em 1.5em;
-		margin: 0.5em 0;
-	}
-
-	.muted {
+	.stats .message {
+		margin: var(--size-4-1) 0 0;
+		padding: 0;
 		color: var(--text-muted);
+		font-size: var(--font-ui-small);
+	}
+
+	.stats .is-problem {
+		color: var(--text-error);
 	}
 </style>

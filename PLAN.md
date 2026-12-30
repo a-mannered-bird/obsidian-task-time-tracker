@@ -684,15 +684,15 @@ Decisions: [Statistics blocks](docs/decisions/2026-12-30-statistics-blocks.md).
 
 One pull request, so the first try goes through the gallery and the editor, as a new user's would.
 
-- [ ] Core: each day worked out once and kept with its note, shared by the charts; measures, `when` and `show`, computed only when asked for. Unit tests. Measured again on five years of notes, goals included.
-- [ ] Core: the block's grammar (short form and `series`, `by` and its automatic step, `scale`, `compare`, `top`), read and written back in its shortest form, errors naming what is accepted. Unit tests.
-- [ ] Core: the colors of the series: patterns, shades, Other. Unit tests.
-- [ ] Charts: `column`, `line`, `number` and `table`, with scales per series, small graphs stacked, comparisons, level lines, and sorting kept in the block.
-- [ ] Loading: charts computed once in view, the hourglass after a third of a second.
-- [ ] Writing a block back in its note, undoable: Live Preview, Reading view, lists, embedded notes and callouts; read-only in a canvas text card.
-- [ ] The editor window with its live preview, the gallery drawn with the user's data, the command **Insert statistics block…**, and Edit, Copy block, Duplicate below and Delete block on the block.
-- [ ] The old block's code deleted; an old block says so and offers Edit.
-- [ ] E2E, guide (`stats.md` rewritten, goals), tips, README and screenshots.
+- [x] Core: each day worked out once and kept with its note, shared by the charts; measures, `when` and `show`, computed only when asked for. Unit tests. Measured again on five years of notes, goals included. (2026-12-30: `dayFacts.ts`, `goalRecords.ts` and `evaluate.ts` in `core/stats`; under 1 s where the old code took 13 s.)
+- [x] Core: the block's grammar (short form and `series`, `by` and its automatic step, `scale`, `compare`, `top`), read and written back in its shortest form, errors naming what is accepted. Unit tests. (2026-12-30: `blockOptions.ts`.)
+- [x] Core: the colors of the series: patterns, shades, Other. Unit tests. (2026-12-30: `seriesLooks.ts`, `drawnSeries.ts`.)
+- [x] Charts: `column`, `line`, `number` and `table`, with scales per series, small graphs stacked, comparisons, level lines, and sorting kept in the block.
+- [x] Loading: charts computed once in view, the hourglass after a third of a second.
+- [x] Writing a block back in its note, undoable: Live Preview, Reading view, lists, embedded notes and callouts; read-only in a canvas text card. (2026-12-30: `core/stats/blockLines.ts`, `app/stats/blockNote.ts`; E2E in `stats.e2e.ts`.)
+- [x] The editor window with its live preview, the gallery drawn with the user's data, the command **Insert statistics block…**, and Edit, Copy block, Duplicate below and Delete block on the block. (2026-12-30: `StatsEditorModal.ts`, `core/stats/editor.ts` and `gallery.ts`.)
+- [x] The old block's code deleted; an old block says so and offers Edit.
+- [x] E2E, guide (`stats.md` rewritten, goals), tips, README and screenshots.
 
 ## Phase 56: Statistics blocks, goals and totals
 

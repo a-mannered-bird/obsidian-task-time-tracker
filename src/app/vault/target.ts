@@ -278,9 +278,20 @@ export function noteIo(
 	file: TFile,
 	edit: Edit
 ): NoteIo {
-	const io = untrackedIo(plugin, file)
 	return {
 		day: trackingDay(plugin, file.path),
+		...noteTextIo(plugin, file, edit),
+	}
+}
+
+/** noteIo for any note, tracking or not: a statistics block's, say. */
+export function noteTextIo(
+	plugin: TaskTimeTracker,
+	file: TFile,
+	edit: Edit
+): NoteText {
+	const io = untrackedIo(plugin, file)
+	return {
 		read: () => io.read(),
 		replace: async (expected, next) => {
 			const replaced = await io.replace(expected, next)
@@ -311,7 +322,9 @@ function untrackedIo(plugin: TaskTimeTracker, file: TFile): NoteText {
 			let replaced = false
 			await plugin.app.vault.process(file, (current) => {
 				replaced = current === expected
-				if (replaced) plugin.dailyLogs.expectWrite(file.path, next)
+				// Only tracking notes are told of again, and so forgotten.
+				if (replaced && noteDay(plugin, file.path))
+					plugin.dailyLogs.expectWrite(file.path, next)
 				return replaced ? next : current
 			})
 			return replaced

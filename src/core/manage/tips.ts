@@ -82,6 +82,12 @@ export const TIPS: readonly Tip[] = [
 		text: 'In the manager, Shift-click a checkbox to select every row in between.',
 		desktopOnly: true,
 	},
+	commandTip(
+		'statistics-gallery',
+		'Insert statistics block…',
+		(command) =>
+			`${command} opens a gallery of charts drawn from your own notes. Pick one, and it goes in the note you are writing.`
+	),
 ]
 
 export type TipDevice = { isMobile: boolean; isMacOS: boolean }

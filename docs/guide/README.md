@@ -51,7 +51,7 @@ The top row also holds the start and end of day, [Undo and Redo](undo-redo.md), 
 - [Note format](note-format.md): what the plugin writes in your notes, for reference.
 - [Tracking](tracking.md): the Tracker tab and every tracking command.
 - [Timeline](timeline.md): editing clocks on a calendar.
-- [Statistics](stats.md): the `task-stats` block for weekly and monthly reviews.
+- [Statistics](stats.md): charts, figures and tables in your notes, for reviews and dashboards.
 - [Goals](goals.md): goals per task, per tag, and how they show in stats.
 - [Plan](plan.md): estimate the day's tasks, see what fits and what your goals need.
 - [Task management](task-management.md): rename, merge, retag and delete across every note; warnings.
