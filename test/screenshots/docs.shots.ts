@@ -126,6 +126,7 @@ describe('Documentation screenshots', () => {
 				playSounds: false,
 				systemNotifications: false,
 				celebrateAllGoals: true,
+				goalGrouping: { desktop: 'period', mobile: 'period' },
 				seenTips: [],
 				tagMappings: [
 					{
