@@ -66,9 +66,11 @@ describe('dayCapacity', () => {
 		day: DAY,
 		dayStart: null,
 		dayEnd: null,
+		firstClock: null,
 		history: thursdays,
 		startOverride: null,
 		endOverride: null,
+		extendedEnd: null,
 		now: at(17, 14, 30),
 	}
 
@@ -109,6 +111,41 @@ describe('dayCapacity', () => {
 		// Past midnight, the end counts after 24h.
 		const night = dayCapacity({ ...late, dayStart: at(17, 23) })
 		expect(night.end.minutes).toBe(25 * 60)
+	})
+
+	it('gives two hours from now to a day not begun by its usual end', () => {
+		// 18:00 either way: the default, then the Thursdays' median.
+		for (const history of [[], thursdays]) {
+			const late = { ...base, history, now: at(17, 20) }
+			expect(dayCapacity(late)).toMatchObject({
+				end: { minutes: 22 * 60, source: 'usual' },
+				left: 120,
+			})
+			// Once a clock runs, the end no longer follows the time.
+			const begun = { ...late, firstClock: at(17, 20), now: at(17, 21) }
+			expect(dayCapacity(begun)).toMatchObject({
+				end: { minutes: 22 * 60 },
+				left: 60,
+			})
+			// One begun before its usual end keeps it.
+			const early = { ...late, firstClock: at(17, 17) }
+			expect(dayCapacity(early).end.minutes).toBe(18 * 60)
+		}
+	})
+
+	it('ends at the end kept for the day instead of the default one', () => {
+		const kept = {
+			...base,
+			dayStart: at(17, 9),
+			now: at(17, 20, 30),
+			extendedEnd: 22 * 60,
+		}
+		expect(dayCapacity({ ...kept, history: [] })).toMatchObject({
+			end: { minutes: 22 * 60, source: 'usual' },
+			left: 90,
+		})
+		// History came since: the usual end holds.
+		expect(dayCapacity(kept).end.minutes).toBe(18 * 60)
 	})
 
 	it('lets an override of the end replace the note’s', () => {

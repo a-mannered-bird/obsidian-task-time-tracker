@@ -106,7 +106,7 @@ describe('Plan tab', function () {
 			await plugin.saveSettings()
 		})
 		today = dayNote(0)
-		toNoon = new Date().setHours(12, 0) - Date.now()
+		toNoon = new Date().setHours(12, 0, 0, 0) - Date.now()
 		await setTimeOfDay('12:00')
 		await obsidianPage.write(today.path, [...head(), ...tasks()].join('\n'))
 		await obsidianPage.openFile(today.path)

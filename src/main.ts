@@ -92,6 +92,7 @@ import {
 } from 'core/plan/estimateWarnings'
 import { isIgnoredSuggestion, isIgnoredWarning } from 'core/plan/ignored'
 import { isMissUnit } from 'core/plan/hourglass'
+import { isExtendedEnd } from 'core/plan/extendedEnd'
 import { isPlannedBound } from 'core/plan/plannedBounds'
 import { GONE_NOTICE } from 'core/tracking/trackingRun'
 import { showNotice } from 'app/kit/notice'
@@ -332,6 +333,9 @@ export default class TaskTimeTracker extends Plugin {
 		this.settings.plannedDayBounds = Array.isArray(data.plannedDayBounds)
 			? data.plannedDayBounds.filter(isPlannedBound)
 			: []
+		this.settings.extendedDayEnd = isExtendedEnd(data.extendedDayEnd)
+			? data.extendedDayEnd
+			: null
 		// The stats tab was dropped; a view last left on it opens the tracker.
 		if (!isDailyViewTab(this.settings.lastDailyViewTab))
 			this.settings.lastDailyViewTab = DEFAULT_SETTINGS.lastDailyViewTab

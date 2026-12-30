@@ -64,6 +64,7 @@
 	import { openNoteAtLine } from 'app/notes/noteNavigation'
 	import TaskBar from 'app/tracking/TaskBar.svelte'
 	import { completeTask } from 'app/tracking/trackerActions'
+	import { saveExtendedEnd } from 'app/vault/plannedBounds'
 	import type TaskTimeTracker from 'main'
 	import DayBoundField from './DayBoundField.svelte'
 	import Hourglass from './Hourglass.svelte'
@@ -191,14 +192,23 @@
 	const missUnit = $derived(plugin.liveSettings.current.planMissUnit)
 	const compressed = $derived(plugin.liveSettings.current.planCompressed)
 	const plannedBounds = $derived(plugin.liveSettings.current.plannedDayBounds)
+	const extendedEnd = $derived(plugin.liveSettings.current.extendedDayEnd)
 
 	const plan = $derived.by(() => {
 		void notesVersion
 		void ignored
 		void ignoredWarnings
 		void plannedBounds
+		void extendedEnd
 		if (!log || !indexReady) return null
 		return dayPlanOf(plugin, log, now, past)
+	})
+
+	$effect(() => {
+		const minutes = plan?.endToExtend ?? null
+		if (!log || minutes === null) return
+		const extended = log
+		untrack(() => void saveExtendedEnd(plugin, extended, minutes))
 	})
 
 	/** The day is over, today's included once the end in its note has come. */

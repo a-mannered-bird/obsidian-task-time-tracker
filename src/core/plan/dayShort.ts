@@ -1,4 +1,5 @@
 import { NOTICE_ICON } from 'core/model/noticeText'
+import { getFirstStartOf } from 'core/model/note'
 import { formatHoursMinutes } from 'core/model/time'
 import { dayCapacity, hasDayEnded, sameWeekdayBefore } from './capacity'
 import type { DayPlanInput } from './dayPlan'
@@ -27,13 +28,18 @@ type DayRoomInput = Pick<
 	| 'notes'
 	| 'startOverride'
 	| 'endOverride'
+	| 'extendedEnd'
 >
 
 /** The same figures as the Plan tab's, without its suggestions and goals. */
 export function dayRoom(input: DayRoomInput): DayRoom {
 	const { day, now } = input
 	const history = sameWeekdayBefore(input.notes, day)
-	const capacity = dayCapacity({ ...input, history })
+	const capacity = dayCapacity({
+		...input,
+		history,
+		firstClock: getFirstStartOf(input.tasks),
+	})
 	const tasks = planTasks(input.tasks, now)
 	const { need, over } = planFit(tasks, capacity)
 	return {
@@ -56,7 +62,7 @@ export function needsHistory({
 	dayEnd,
 	startOverride,
 	endOverride,
-}: Omit<DayRoomInput, 'day' | 'notes'>): boolean {
+}: Omit<DayRoomInput, 'day' | 'notes' | 'extendedEnd'>): boolean {
 	const startKnown = dayStart !== null || startOverride !== null
 	const endKnown = dayEnd !== null || endOverride !== null
 	return (

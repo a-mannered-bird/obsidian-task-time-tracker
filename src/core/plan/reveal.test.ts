@@ -32,6 +32,7 @@ const layout = hourglassLayout(
 		rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
 		startOverride: null,
 		endOverride: null,
+		extendedEnd: null,
 		ignored: new Map(),
 		ignoredWarnings: [],
 		review: false,

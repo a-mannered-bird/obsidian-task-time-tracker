@@ -6,8 +6,8 @@ import { startOfDay } from 'core/notes/dailyNotes'
 export const DEFAULT_DAY_START = 9 * 60
 export const DEFAULT_DAY_END = 18 * 60
 
-/** The length of a day started after its usual end. */
-const LATE_DAY_LENGTH = 2 * 60
+/** What a day begun after its usual end, or found past the default one, gets. */
+export const LATE_DAY_LENGTH = 2 * 60
 
 /** How many earlier notes of the same weekday the plan learns from. */
 export const WEEKDAY_HISTORY = 8
@@ -79,7 +79,7 @@ export function usualBound(
  * A start or end of day, in minutes after the note's midnight:
  * - `note`: written in the note;
  * - `usual`: the weekday's median (see usualBound), or the default without
- *   history; an end not after the start of day is moved past it (see
+ *   history; an end the day begins after is moved past it (see
  *   expectedEnd);
  * - `override`: set in the Plan tab for this day only, never written in the
  *   note (see plannedBounds).
@@ -102,11 +102,17 @@ export type DayCapacity = {
 
 /**
  * The end of day when the note has none: the usual one, or two hours after
- * the start for a day started later than that, which would have no time.
+ * the day begins (`from`) when that is later, or it would have no time.
+ * Without history, an end kept for the day (see endToExtend) replaces the
+ * default one.
  */
-function expectedEnd(history: readonly BoundsDay[], start: number): number {
-	const usual = usualBound(history, 'end') ?? DEFAULT_DAY_END
-	return usual > start ? usual : start + LATE_DAY_LENGTH
+function expectedEnd(
+	history: readonly BoundsDay[],
+	extendedEnd: number | null,
+	from: number
+): number {
+	const usual = usualBound(history, 'end') ?? extendedEnd ?? DEFAULT_DAY_END
+	return usual > from ? usual : from + LATE_DAY_LENGTH
 }
 
 /**
@@ -120,9 +126,13 @@ export function dayCapacity(input: {
 	day: Date
 	dayStart: Date | null
 	dayEnd: Date | null
+	/** The start of the day's first clock: it has begun, start written or not. */
+	firstClock: Date | null
 	history: readonly BoundsDay[]
 	startOverride: number | null
 	endOverride: number | null
+	/** See extendedEndOf. */
+	extendedEnd: number | null
 	now: Date
 }): DayCapacity {
 	const { day, history, now } = input
@@ -139,10 +149,16 @@ export function dayCapacity(input: {
 		input.startOverride !== null && !begun
 			? { minutes: input.startOverride, source: 'override' }
 			: writtenStart
+	// A start only guessed says nothing of when the day begins: with its first
+	// clock, or not before now.
+	const from =
+		writtenStart.source === 'note'
+			? start.minutes
+			: Math.max(start.minutes, getMinutesBetween(day, input.firstClock ?? now))
 	const written: DayBound = input.dayEnd
 		? { minutes: getMinutesBetween(day, input.dayEnd), source: 'note' }
 		: {
-				minutes: expectedEnd(history, start.minutes),
+				minutes: expectedEnd(history, input.extendedEnd, from),
 				source: 'usual',
 			}
 	const ended = hasDayEnded({ end: written }, day, now)

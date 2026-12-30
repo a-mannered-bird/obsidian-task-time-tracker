@@ -363,6 +363,40 @@ describe('plan warnings', function () {
 		assert.deepStrictEqual(ends, [])
 	})
 
+	it('gives two hours to a day not begun, or found past the default end', async function () {
+		// No note of the vault has an end of day: it is 18:00.
+		start = new Date(start).setHours(20, 0, 0, 0)
+		await setMinute(0)
+		const lines = ['- [ ] Write report', '      estimate: 1h']
+		await obsidianPage.write(today.path, lines.join('\n'))
+		await obsidianPage.openFile(today.path)
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:open-plan-tab'
+		)
+		const field = browser.$('input[aria-label="End of day"]')
+		const hourglass = browser.$('.hourglass')
+		await expect(field).toHaveValue('22:00')
+		await expect(hourglass).toHaveText(expect.stringContaining('2h 00m left'))
+
+		// Begun at 14:00, it is past its end too: found so at 20:30.
+		await setMinute(30)
+		await obsidianPage.write(
+			today.path,
+			['---', `day_start: ${isoDateTime(from(-360))}`, '---', ...lines].join(
+				'\n'
+			)
+		)
+		await expect(browser.$('.plan-bounds')).toHaveText(
+			expect.stringContaining('14:00')
+		)
+		await expect(field).toHaveValue('22:30')
+
+		// Kept: it does not follow the time.
+		await setMinute(60)
+		await expect(hourglass).toHaveText(expect.stringContaining('1h 30m left'))
+		await expect(field).toHaveValue('22:30')
+	})
+
 	it('gives a task estimate warnings of its own', async function () {
 		await openNote(note(180, ['- [ ] Read papers', '      estimate: 2h']))
 		await browser.executeObsidianCommand(
