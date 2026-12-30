@@ -8,11 +8,13 @@ import { describeDay } from 'core/notes/dayNames'
 import type { RichLine } from 'core/model/richText'
 import { applyPatch, makePatch, type Patch, type PatchDirection } from './patch'
 import {
-	applyPlannedEndChange,
-	plannedEndChange,
-	type PlannedEnd,
-	type PlannedEndChange,
-} from 'core/plan/plannedEnds'
+	applyPlannedBoundChange,
+	boundName,
+	plannedBoundChange,
+	type BoundMark,
+	type PlannedBound,
+	type PlannedBoundChange,
+} from 'core/plan/plannedBounds'
 import { rewriteText, type NoteText } from 'core/notes/noteRewrite'
 
 export const HISTORY_LIMIT = 100
@@ -22,8 +24,8 @@ export const COALESCE_MS = 2000
 /** One write of an action, as the lines it changed in one note. */
 type NotePatch = { path: string; patch: Patch }
 
-/** An end of day of the Plan tab, kept in the settings, and its day's note. */
-type PlannedEndWrite = { path: string; change: PlannedEndChange }
+/** A start or end of day of the Plan tab, kept in the settings, and its day's note. */
+type PlannedBoundWrite = { path: string; change: PlannedBoundChange }
 
 /** One action of the user, undone and redone as a whole. */
 export type HistoryEntry = {
@@ -34,17 +36,17 @@ export type HistoryEntry = {
 	/** In write order. */
 	patches: NotePatch[]
 	/** In write order. */
-	plannedEnds: PlannedEndWrite[]
+	plannedBounds: PlannedBoundWrite[]
 }
 
 /**
  * The writes of one action in progress. Every plugin write to a note is
- * recorded on one: the note io requires it. So is an end of day set in the
- * Plan tab, the one change of the settings that can be undone.
+ * recorded on one: the note io requires it. So is a start or end of day set
+ * in the Plan tab, the one change of the settings that can be undone.
  */
 export class Edit {
 	readonly patches: NotePatch[] = []
-	readonly plannedEnds: PlannedEndWrite[] = []
+	readonly plannedBounds: PlannedBoundWrite[] = []
 
 	constructor(readonly key: string | null) {}
 
@@ -53,15 +55,16 @@ export class Edit {
 			this.patches.push({ path, patch: makePatch(before, after) })
 	}
 
-	/** `path` is the note of the day, `date`, whose end was set. */
-	recordPlannedEnd(
+	/** `path` is the note of the day, `date`, whose start or end was set. */
+	recordPlannedBound(
 		path: string,
 		date: Date,
-		before: readonly PlannedEnd[],
-		after: readonly PlannedEnd[]
+		mark: BoundMark,
+		before: readonly PlannedBound[],
+		after: readonly PlannedBound[]
 	): void {
-		const change = plannedEndChange(before, after, date)
-		if (change) this.plannedEnds.push({ path, change })
+		const change = plannedBoundChange(before, after, date, mark)
+		if (change) this.plannedBounds.push({ path, change })
 	}
 }
 
@@ -69,9 +72,9 @@ export class Edit {
 export type HistoryTargets = {
 	/** Null once the note no longer exists. */
 	io(path: string): NoteText | null
-	readPlannedEnds(): readonly PlannedEnd[]
-	/** `paths` are the notes of the days whose end changes. */
-	writePlannedEnds(ends: PlannedEnd[], paths: string[]): Promise<void>
+	readPlannedBounds(): readonly PlannedBound[]
+	/** `paths` are the notes of the days whose start or end changes. */
+	writePlannedBounds(bounds: PlannedBound[], paths: string[]): Promise<void>
 }
 
 export type HistoryOutcome =
@@ -110,7 +113,8 @@ export class UndoHistory {
 	 * when it wrote nothing. True when it is now the latest entry.
 	 */
 	commit(edit: Edit, message: string): boolean {
-		if (edit.patches.length === 0 && edit.plannedEnds.length === 0) return false
+		if (edit.patches.length === 0 && edit.plannedBounds.length === 0)
+			return false
 		const at = this.now()
 		const latest = this.done[this.done.length - 1]
 		if (
@@ -120,12 +124,12 @@ export class UndoHistory {
 			at - latest.at <= COALESCE_MS
 		) {
 			latest.patches.push(...edit.patches)
-			latest.plannedEnds.push(...edit.plannedEnds)
+			latest.plannedBounds.push(...edit.plannedBounds)
 			latest.message = message
 			latest.at = at
 		} else {
-			const { key, patches, plannedEnds } = edit
-			this.done.push({ message, key, at, patches, plannedEnds })
+			const { key, patches, plannedBounds } = edit
+			this.done.push({ message, key, at, patches, plannedBounds })
 			if (this.done.length > this.limit) this.done.shift()
 		}
 		this.undone = []
@@ -154,7 +158,7 @@ export class UndoHistory {
 	/** A note was renamed or moved: its entries follow it. */
 	renamed(oldPath: string, newPath: string): void {
 		for (const entry of [...this.done, ...this.undone]) {
-			for (const write of [...entry.patches, ...entry.plannedEnds]) {
+			for (const write of [...entry.patches, ...entry.plannedBounds]) {
 				if (write.path === oldPath) write.path = newPath
 			}
 		}
@@ -196,7 +200,7 @@ export class UndoHistory {
 
 /**
  * Apply the entry to every note it wrote, each note's patches in order
- * (reversed for undo), then to the planned ends. All are checked first, so a
+ * (reversed for undo), then to the planned bounds. All are checked first, so a
  * refusal writes nothing; a note changing between the check and its write is
  * refused then.
  */
@@ -218,7 +222,7 @@ async function applyEntry(
 		}
 		return next
 	}
-	if (movePlannedEnds(targets, entry, direction) === null) return 'refused'
+	if (movePlannedBounds(targets, entry, direction) === null) return 'refused'
 	const writes: { io: NoteText; apply: (content: string) => string | null }[] =
 		[]
 	for (const [path, patches] of byPath) {
@@ -233,30 +237,30 @@ async function applyEntry(
 		if (outcome === 'busy') return 'busy'
 		if (outcome === 'gone') return 'refused'
 	}
-	if (entry.plannedEnds.length > 0) {
+	if (entry.plannedBounds.length > 0) {
 		// Read again: the settings can have changed while the notes were written.
-		const ends = movePlannedEnds(targets, entry, direction)
-		if (ends === null) return 'refused'
-		const paths = entry.plannedEnds.map((write) => write.path)
-		await targets.writePlannedEnds(ends, [...new Set(paths)])
+		const bounds = movePlannedBounds(targets, entry, direction)
+		if (bounds === null) return 'refused'
+		const paths = entry.plannedBounds.map((write) => write.path)
+		await targets.writePlannedBounds(bounds, [...new Set(paths)])
 	}
 	return 'written'
 }
 
-/** The planned ends once the entry's are moved; null when one refuses. */
-function movePlannedEnds(
+/** The planned bounds once the entry's are moved; null when one refuses. */
+function movePlannedBounds(
 	targets: HistoryTargets,
-	{ plannedEnds }: HistoryEntry,
+	{ plannedBounds }: HistoryEntry,
 	direction: PatchDirection
-): PlannedEnd[] | null {
+): PlannedBound[] | null {
 	const ordered =
-		direction === 'reverse' ? [...plannedEnds].reverse() : plannedEnds
-	let ends: PlannedEnd[] | null = [...targets.readPlannedEnds()]
+		direction === 'reverse' ? [...plannedBounds].reverse() : plannedBounds
+	let bounds: PlannedBound[] | null = [...targets.readPlannedBounds()]
 	for (const { change } of ordered) {
-		if (ends === null) return null
-		ends = applyPlannedEndChange(ends, change, direction)
+		if (bounds === null) return null
+		bounds = applyPlannedBoundChange(bounds, change, direction)
 	}
-	return ends
+	return bounds
 }
 
 /**
@@ -290,7 +294,7 @@ export function historyTooltip(
 
 /** The notes the entry wrote, or whose day it changed, in write order. */
 export function entryPaths(entry: HistoryEntry): string[] {
-	const writes = [...entry.patches, ...entry.plannedEnds]
+	const writes = [...entry.patches, ...entry.plannedBounds]
 	return [...new Set(writes.map((write) => write.path))]
 }
 
@@ -314,10 +318,11 @@ export function describeRefused(
 	direction: PatchDirection
 ): string {
 	const verb = direction === 'reverse' ? 'undo' : 'redo'
+	const [planned] = entry.plannedBounds
 	const reason =
-		entry.patches.length > 0
+		entry.patches.length > 0 || !planned
 			? 'The lines it changed were edited since'
-			: 'The planned end of day was changed since'
+			: `The planned ${boundName(planned.change.mark)} was changed since`
 	return `${NOTICE_ICON.warning} Couldn't ${verb}: ${describeEntry(entry)}. ${reason}, so it's been removed from the history.`
 }
 

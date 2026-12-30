@@ -1,5 +1,5 @@
 import { median } from 'core/model/aggregate'
-import { getMinutesBetween } from 'core/model/time'
+import { formatClockMinutes, getMinutesBetween } from 'core/model/time'
 import { startOfDay } from 'core/notes/dailyNotes'
 
 /** Start and end of day when neither the note nor its weekday's history says. */
@@ -82,7 +82,7 @@ export function usualBound(
  *   history; an end not after the start of day is moved past it (see
  *   expectedEnd);
  * - `override`: set in the Plan tab for this day only, never written in the
- *   note (see plannedEnds).
+ *   note (see plannedBounds).
  */
 export type DayBound = {
 	minutes: number
@@ -113,23 +113,32 @@ function expectedEnd(history: readonly BoundsDay[], start: number): number {
  * The time the day has, from its start and end, and how much of it is gone
  * at `now`. An end of day set in the tab replaces the note's or the usual
  * one, until the note's has come: that one ends the day for good. Any other
- * is only an estimate, and time goes on past it.
+ * is only an estimate, and time goes on past it. A start set in the tab does
+ * the same, until the note's has come.
  */
 export function dayCapacity(input: {
 	day: Date
 	dayStart: Date | null
 	dayEnd: Date | null
 	history: readonly BoundsDay[]
+	startOverride: number | null
 	endOverride: number | null
 	now: Date
 }): DayCapacity {
 	const { day, history, now } = input
-	const start: DayBound = input.dayStart
+	const writtenStart: DayBound = input.dayStart
 		? { minutes: getMinutesBetween(day, input.dayStart), source: 'note' }
 		: {
 				minutes: usualBound(history, 'start') ?? DEFAULT_DAY_START,
 				source: 'usual',
 			}
+	const begun =
+		writtenStart.source === 'note' &&
+		getMinutesBetween(day, now) >= writtenStart.minutes
+	const start: DayBound =
+		input.startOverride !== null && !begun
+			? { minutes: input.startOverride, source: 'override' }
+			: writtenStart
 	const written: DayBound = input.dayEnd
 		? { minutes: getMinutesBetween(day, input.dayEnd), source: 'note' }
 		: {
@@ -154,10 +163,33 @@ export function dayCapacity(input: {
  * Null when it cannot be read.
  */
 export function typedEndOfDay(text: string, start: number): number | null {
-	const match = /^(\d{1,2}):(\d{2})$/.exec(text.trim())
-	if (!match) return null
-	const minutes = Number(match[1]) * 60 + Number(match[2])
+	const minutes = typedTimeOfDay(text)
+	if (minutes === null) return null
 	return minutes > start ? minutes : minutes + 24 * 60
+}
+
+/**
+ * The start of day typed the same way, or why it cannot be: a day starts
+ * before its end. A usual end does not hold it back, moving past a late start
+ * (see expectedEnd). Null when it cannot be read.
+ */
+export function typedStartOfDay(
+	text: string,
+	end: DayBound
+): { minutes: number } | { error: string } | null {
+	const minutes = typedTimeOfDay(text)
+	if (minutes === null) return null
+	if (end.source !== 'usual' && minutes >= end.minutes)
+		return {
+			error: `The day can't start after its end, ${formatClockMinutes(end.minutes)}`,
+		}
+	return { minutes }
+}
+
+/** A time of day (`HH:mm`), in minutes. */
+function typedTimeOfDay(text: string): number | null {
+	const match = /^(\d{1,2}):(\d{2})$/.exec(text.trim())
+	return match && Number(match[1]) * 60 + Number(match[2])
 }
 
 /**

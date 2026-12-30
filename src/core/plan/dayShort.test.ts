@@ -30,6 +30,7 @@ const room = (now: Date, dayEnd: Date | null = at(17), note = lines): DayRoom =>
 		dayStart: at(9),
 		dayEnd,
 		notes: [],
+		startOverride: null,
 		endOverride: null,
 	})
 
@@ -64,6 +65,7 @@ describe('needsHistory', () => {
 		now: at(12),
 		dayStart: at(9),
 		dayEnd: null,
+		startOverride: null,
 		endOverride: null,
 	}
 

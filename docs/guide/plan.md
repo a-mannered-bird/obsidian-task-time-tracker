@@ -105,7 +105,9 @@ You can plan tomorrow while today is still going. Press **Plan tomorrow**, the c
 
 ![Tomorrow's plan: a strip saying which day is being planned, and the hourglass of a day that has not begun](../assets/plan-tomorrow.png)
 
-A strip says which day you are planning; **Back to today** returns to your current day. The hourglass has the whole day free, without the line for now, and everything works as on today's plan. The share of a weekly, monthly or yearly goal counts the time you have tracked so far, not what you planned on the days in between.
+A strip says which day you are planning; **Back to today** returns to your current day. Everything works as on today's plan, except that nothing falls yet: the hourglass has the whole day free, without the line for now, and once you have planned a task, its neck is closed on the sand, marked **Day will start at** with the time. The share of a weekly, monthly or yearly goal counts the time you have tracked so far, not what you planned on the days in between.
+
+**The start of day has a field too**, beside the end of day in the top row, filled in with your usual start on that weekday. Change it to plan with another one: the time you have and the time on the neck follow. Like the end of day, it stays in the tab, never in your note, the round arrow beside it brings back the usual one, and you can undo both. It cannot be after an end of day you set. When the day comes, the tab counts from it until the day really starts.
 
 **What is left of the day before** comes first in the suggestions: the tasks not ticked there with some of their estimate left, at the time left, marked **Not done today** (or **Planned tomorrow** when you plan further ahead). Adding one does not change the earlier note. A task that already has an estimate on the new day is not suggested. The group is there until the day begins, so you also find yesterday's early in the morning.
 

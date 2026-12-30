@@ -204,7 +204,7 @@
 		void notesVersion
 		void plugin.liveSettings.current.ignoredPlanSuggestions
 		void plugin.liveSettings.current.ignoredPlanWarnings
-		void plugin.liveSettings.current.plannedDayEnds
+		void plugin.liveSettings.current.plannedDayBounds
 		if (!log || past) return 0
 		return dayPlanOf(plugin, log, now, false)?.warnings.length ?? 0
 	})

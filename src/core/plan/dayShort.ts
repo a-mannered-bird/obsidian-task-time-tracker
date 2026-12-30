@@ -19,7 +19,14 @@ export type DayRoom = {
 
 type DayRoomInput = Pick<
 	DayPlanInput,
-	'day' | 'now' | 'tasks' | 'dayStart' | 'dayEnd' | 'notes' | 'endOverride'
+	| 'day'
+	| 'now'
+	| 'tasks'
+	| 'dayStart'
+	| 'dayEnd'
+	| 'notes'
+	| 'startOverride'
+	| 'endOverride'
 >
 
 /** The same figures as the Plan tab's, without its suggestions and goals. */
@@ -47,9 +54,10 @@ export function needsHistory({
 	now,
 	dayStart,
 	dayEnd,
+	startOverride,
 	endOverride,
 }: Omit<DayRoomInput, 'day' | 'notes'>): boolean {
-	const startKnown = dayStart !== null
+	const startKnown = dayStart !== null || startOverride !== null
 	const endKnown = dayEnd !== null || endOverride !== null
 	return (
 		!(startKnown && endKnown) &&

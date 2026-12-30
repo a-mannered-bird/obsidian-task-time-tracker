@@ -4,6 +4,7 @@ import {
 	hasDayEnded,
 	sameWeekdayBefore,
 	typedEndOfDay,
+	typedStartOfDay,
 	usualBound,
 } from './capacity'
 
@@ -66,6 +67,7 @@ describe('dayCapacity', () => {
 		dayStart: null,
 		dayEnd: null,
 		history: thursdays,
+		startOverride: null,
 		endOverride: null,
 		now: at(17, 14, 30),
 	}
@@ -118,6 +120,24 @@ describe('dayCapacity', () => {
 		})
 		expect(result.end).toEqual({ minutes: 1140, source: 'override' })
 		expect(result.left).toBe(270)
+	})
+
+	it('starts when set in the tab, until the note’s start has come', () => {
+		const planned = {
+			...base,
+			dayStart: at(17, 9),
+			startOverride: 10 * 60,
+			endOverride: 18 * 60,
+		}
+		expect(dayCapacity({ ...planned, now: at(16, 14) })).toMatchObject({
+			start: { minutes: 600, source: 'override' },
+			capacity: 480,
+			left: 480,
+		})
+		expect(dayCapacity({ ...planned, now: at(17, 9, 30) })).toMatchObject({
+			start: { minutes: 540, source: 'note' },
+			gone: 30,
+		})
 	})
 
 	it('ends at the note’s end, whatever was set in the tab', () => {
@@ -185,5 +205,28 @@ describe('hasDayEnded', () => {
 	it('lets a day outlast its usual end, or one set in the tab', () => {
 		expect(endedAt(at(17, 20), 'usual')).toBe(false)
 		expect(endedAt(at(17, 20), 'override')).toBe(false)
+	})
+})
+
+describe('typedStartOfDay', () => {
+	const end = (minutes: number, source: 'note' | 'usual' | 'override') => ({
+		minutes,
+		source,
+	})
+
+	it('reads a time before the end of day', () => {
+		expect(typedStartOfDay('08:30', end(1080, 'note'))).toEqual({
+			minutes: 510,
+		})
+		expect(typedStartOfDay('', end(1080, 'note'))).toBeNull()
+	})
+
+	it('refuses one from the end on, unless that end is only usual', () => {
+		expect(typedStartOfDay('18:00', end(1080, 'override'))).toEqual({
+			error: "The day can't start after its end, 18:00",
+		})
+		expect(typedStartOfDay('19:00', end(1080, 'usual'))).toEqual({
+			minutes: 1140,
+		})
 	})
 })

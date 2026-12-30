@@ -306,6 +306,21 @@ export function dayEnding(
 	}
 }
 
+/**
+ * What the closed neck of a day to come says, over the sand it holds until
+ * then. Null, the neck staying open, without sand, or with a clock already
+ * running.
+ */
+export function dayOpening(
+	{ start }: Pick<DayCapacity, 'start'>,
+	need: number,
+	flow: readonly Strand[]
+): string | null {
+	return need > 0 && flow.length === 0
+		? `Day will start at ${formatClockMinutes(start.minutes)}`
+		: null
+}
+
 /** The layout with a task's estimate changed, before it is written. */
 export function withEstimate(
 	layout: HourglassLayout,

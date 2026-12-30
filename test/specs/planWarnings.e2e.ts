@@ -315,7 +315,7 @@ describe('plan warnings', function () {
 		)
 		await expect(field).toHaveValue('01:00')
 		const ends = await browser.executeObsidian(
-			({ plugins }) => plugins.obsidianTaskTimeTracker.settings.plannedDayEnds
+			({ plugins }) => plugins.obsidianTaskTimeTracker.settings.plannedDayBounds
 		)
 		assert.deepStrictEqual(ends, [])
 	})

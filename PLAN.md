@@ -624,7 +624,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] Suggestions easier to scan: the task's icon in its color, an icon each for the reason and the estimate, a plain Add button, a small ignore button, no Ignore all. (2026-12-23: `describeSuggestion` in `core/plan/planText.ts`.)
 - [x] Suggested estimates editable before adding, added layers pulsing, sheets closed by a press outside. (2026-12-23: `PlanSheet.svelte`, `PlanSuggestions.svelte` and `pulse.ts` in `app/plan`.)
 - [x] Shorter context menus in the Tracker, Timeline, Goals and Plan tabs. (2026-12-23: see the dated changes in [Tracker tab redesign](docs/decisions/2026-11-12-tracker-tab-redesign.md), [Timeline tab](docs/decisions/2026-11-11-timeline-tab.md), [Goals](docs/decisions/2026-11-18-goals.md) and [Plan tab](docs/decisions/2026-12-19-plan-tab.md).)
-- [x] The end of day set in the tab kept across restarts, until the day is done. (2026-12-24: `core/plan/plannedEnds.ts`.)
+- [x] The end of day set in the tab kept across restarts, until the day is done. (2026-12-24: `core/plan/plannedEnds.ts`, since 2026-12-30 `plannedBounds.ts`.)
 - [x] A command, Estimate a task: any task, added to the note if missing, its estimate filled in as in the tab's search. (2026-12-24: `estimateTask` in `app/plan/planActions.ts`.)
 - [x] Time flowing past an estimated end of day; only the end written in the note ends the day. (2026-12-24: `dayCapacity` in `core/plan/capacity.ts`.)
 - [x] The layers with an estimate together in the bottom bulb, the estimate line at its edge, moving in only for an exceeded one. (2026-12-25: `estimateLine` in `core/plan/hourglass.ts`.)
@@ -639,7 +639,7 @@ Decisions: [The Plan tab](docs/decisions/2026-12-19-plan-tab.md).
 - [x] The gap's tag in minutes or in percent, switched by a button beside the zoom buttons. (2026-12-28: `describeMiss` in `core/plan/hourglass.ts`, the `planMissUnit` setting; E2E in `plan.e2e.ts`.)
 - [x] The zoom and scroll of each note remembered, as on the Timeline. (2026-12-28: `core/notes/noteViews.ts` and `app/kit/viewSaver.ts`, shared by both tabs; E2E in `plan.e2e.ts`.)
 - [x] Complete task and Show task tracker in a layer's menu, in two groups, without Show in task manager. (2026-12-28: `completeTask` in `app/tracking/trackerActions.ts`, `focusTask` in `TrackerTab.svelte`; E2E in `plan.e2e.ts`.)
-- [x] The end of day set in the tab in the undo history, in order with the other changes. (2026-12-28: `applyPlannedEndChange` in `core/plan/plannedEnds.ts`, see the dated change in [Undo / redo history](docs/decisions/2026-11-30-undo-redo-history.md).)
+- [x] The end of day set in the tab in the undo history, in order with the other changes. (2026-12-28: `applyPlannedEndChange` in `core/plan/plannedEnds.ts`, now `applyPlannedBoundChange` in `plannedBounds.ts`, see the dated change in [Undo / redo history](docs/decisions/2026-11-30-undo-redo-history.md).)
 - [x] A golden badge for an estimate met to the minute, once the task is ticked or the day over. (2026-12-29: `estimateVerdict`, formerly `describeMiss`, in `core/plan/hourglass.ts`; E2E in `plan.e2e.ts`.)
 - [x] Suggestions and warnings always ignored, from the line that replaces an ignored card, and brought back from a list. (2026-12-29: `day: null` in `core/plan/ignored.ts`; `IgnoredLine.svelte` and `AlwaysIgnored.svelte` in `app/plan`; E2E in `plan.e2e.ts`.)
 - [x] A question mark beside the Suggestions and Warnings titles saying what each is for, and empty lists telling why they are empty. (2026-12-29: `describeNoSuggestions` and `describeNoWarnings` in `core/plan/planText.ts`; E2E in `plan.e2e.ts`.)
@@ -670,6 +670,7 @@ Decisions: [Planning ahead](docs/decisions/2026-12-29-planning-ahead.md).
 - [x] Clocks started in the current day's note while a day to come is shown. (2026-12-29: `trackingTarget` in `app/vault/target.ts`.)
 - [x] Ignored suggestions and warnings of today and of days to come side by side. (2026-12-29: `core/plan/ignored.ts`.)
 - [x] E2E (`planAhead.e2e.ts`), guide, templates based on the note's day, screenshots.
+- [x] The start of day of a day to come set in the tab, and its sand held by the closed neck until then. (2026-12-30: `plannedEnds.ts` became `core/plan/plannedBounds.ts`, holding both; `dayOpening` in `core/plan/hourglass.ts`; `DayBoundField.svelte`.)
 
 ## Later
 

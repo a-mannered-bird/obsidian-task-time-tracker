@@ -30,6 +30,7 @@ const layout = hourglassLayout(
 		dayEnd: new Date(2026, 11, 17, 18),
 		notes: [],
 		rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
+		startOverride: null,
 		endOverride: null,
 		ignored: new Map(),
 		ignoredWarnings: [],

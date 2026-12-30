@@ -41,6 +41,7 @@ function warningsOf(
 		dayEnd: new Date(2026, 11, 17, 23, 59),
 		notes,
 		rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
+		startOverride: null,
 		endOverride: null,
 		ignored: new Map(ignored),
 		ignoredWarnings: [],

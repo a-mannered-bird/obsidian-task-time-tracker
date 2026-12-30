@@ -40,10 +40,11 @@ import type { DailyLog } from 'core/notes/dailyLogs'
 import type { DailyTarget } from 'core/notes/dailyNotes'
 import type { Suggestion } from 'core/plan/suggestions'
 import {
-	describePlannedEnd,
-	plannedEndOf,
-	withPlannedEnd,
-} from 'core/plan/plannedEnds'
+	describePlannedBound,
+	plannedBoundsOf,
+	withPlannedBound,
+	type BoundMark,
+} from 'core/plan/plannedBounds'
 import type { Edit } from 'core/history/history'
 import { planTasks } from 'core/plan/planTasks'
 import { usualTime, type UsualTime } from 'core/plan/usual'
@@ -53,7 +54,7 @@ import { showNotice } from 'app/kit/notice'
 import { promptText } from 'app/kit/TextPromptModal'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
 import { pickNoteTask } from 'app/vault/notePicker'
-import { savePlannedEnds } from 'app/vault/plannedEnds'
+import { savePlannedBounds } from 'app/vault/plannedBounds'
 import {
 	currentTarget,
 	noteIo,
@@ -127,34 +128,36 @@ export async function migrateEstimate(
 }
 
 /**
- * Set the end of the note's day in the tab, or take it back (null). Recorded
+ * Set the start or end of the note's day in the tab, or take it back (null). Recorded
  * at once: the caller commits the edit without waiting for the save, so an
  * undo pressed right after finds it.
  */
-function writePlannedEnd(
+function writePlannedBound(
 	plugin: TaskTimeTracker,
 	log: DailyLog,
+	mark: BoundMark,
 	minutes: number | null,
 	edit: Edit
 ): Promise<void> {
-	const before = plugin.settings.plannedDayEnds
-	const after = withPlannedEnd(before, log, minutes, new Date())
+	const before = plugin.settings.plannedDayBounds
+	const after = withPlannedBound(before, log, mark, minutes, new Date())
 	const { path } = log.file
-	edit.recordPlannedEnd(path, log.date, before, after)
-	return savePlannedEnds(plugin, after, [path])
+	edit.recordPlannedBound(path, log.date, mark, before, after)
+	return savePlannedBounds(plugin, after, [path])
 }
 
-/** The same from the tab's field, with Undo but no notice (see setEstimate). */
-export async function setPlannedEnd(
+/** The same from the tab's fields, with Undo but no notice (see setEstimate). */
+export async function setPlannedBound(
 	plugin: TaskTimeTracker,
 	log: DailyLog,
+	mark: BoundMark,
 	minutes: number | null
 ): Promise<void> {
 	// A phone's picker can give a time for every turn of its wheel.
-	const key = minutes === null ? null : `planned-end ${log.file.path}`
+	const key = minutes === null ? null : `planned-${mark} ${log.file.path}`
 	const edit = plugin.history.begin(key)
-	const saved = writePlannedEnd(plugin, log, minutes, edit)
-	commitSilently(plugin, edit, describePlannedEnd(minutes))
+	const saved = writePlannedBound(plugin, log, mark, minutes, edit)
+	commitSilently(plugin, edit, describePlannedBound(mark, minutes))
 	await saved
 }
 
@@ -166,7 +169,7 @@ export async function fixDay(
 ): Promise<boolean> {
 	if (fix.kind === 'end-later') {
 		const edit = plugin.history.begin()
-		const saved = writePlannedEnd(plugin, log, fix.end, edit)
+		const saved = writePlannedBound(plugin, log, 'end', fix.end, edit)
 		showUndoNotice(plugin, edit, describeDayFixed(fix))
 		await saved
 		return true
@@ -198,8 +201,8 @@ export async function fixDayNow(
 	const { dailyLogs, settings, vaultTasks } = plugin
 	const log = await dailyLogs.loadFile(file)
 	if (!log) return
-	const endOverride = plannedEndOf(settings.plannedDayEnds, log)
-	if (needsHistory({ ...log, now: new Date(), endOverride }))
+	const overrides = plannedBoundsOf(settings.plannedDayBounds, log)
+	if (needsHistory({ ...log, now: new Date(), ...overrides }))
 		await vaultTasks.ensureBuilt()
 	const room = dayRoomOf(plugin, log, new Date())
 	if (room.ended || room.over <= 0) return

@@ -25,7 +25,7 @@ import type { Edit, HistoryTargets } from 'core/history/history'
 import type { NoteIo, NoteText, RewriteOutcome } from 'core/notes/noteRewrite'
 import { BUSY_NOTICE, GONE_NOTICE } from 'core/tracking/trackingRun'
 import { chooseNoteLocation } from './noteLocationPrompts'
-import { savePlannedEnds } from './plannedEnds'
+import { savePlannedBounds } from './plannedBounds'
 import { runTemplaterOnNewNote } from './templater'
 import { NOTICE_DURATION, showNotice } from 'app/kit/notice'
 import { plainNoticeText } from 'core/model/noticeText'
@@ -297,8 +297,9 @@ export function historyTargets(plugin: TaskTimeTracker): HistoryTargets {
 			const file = plugin.app.vault.getFileByPath(path)
 			return file ? untrackedIo(plugin, file) : null
 		},
-		readPlannedEnds: () => plugin.settings.plannedDayEnds,
-		writePlannedEnds: (ends, paths) => savePlannedEnds(plugin, ends, paths),
+		readPlannedBounds: () => plugin.settings.plannedDayBounds,
+		writePlannedBounds: (bounds, paths) =>
+			savePlannedBounds(plugin, bounds, paths),
 	}
 }
 

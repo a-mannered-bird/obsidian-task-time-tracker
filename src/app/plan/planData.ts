@@ -3,7 +3,7 @@ import type { DailyLog } from 'core/notes/dailyLogs'
 import { buildDayPlan, type DayPlan } from 'core/plan/dayPlan'
 import { dayRoom, type DayRoom } from 'core/plan/dayShort'
 import { ignoredOn } from 'core/plan/ignored'
-import { plannedEndOf } from 'core/plan/plannedEnds'
+import { NO_OVERRIDES, plannedBoundsOf } from 'core/plan/plannedBounds'
 import { periodRules } from 'app/kit/periodNotes'
 import type TaskTimeTracker from 'main'
 
@@ -23,7 +23,7 @@ export function dayRoomOf(
 		dayStart: note.dayStart,
 		dayEnd: note.dayEnd,
 		notes: vaultTasks.isReady ? vaultTasks.notes() : [],
-		endOverride: plannedEndOf(settings.plannedDayEnds, note),
+		...plannedBoundsOf(settings.plannedDayBounds, note),
 	})
 }
 
@@ -48,8 +48,10 @@ export function dayPlanOf(
 		dayEnd: log.dayEnd,
 		notes: plugin.vaultTasks.notes(),
 		rules: periodRules(settings),
-		// A day done is reviewed with the end it had, not the one expected.
-		endOverride: review ? null : plannedEndOf(settings.plannedDayEnds, log),
+		// A day done is reviewed with the bounds it had, not those expected.
+		...(review
+			? NO_OVERRIDES
+			: plannedBoundsOf(settings.plannedDayBounds, log)),
 		ignored: ignoredOn(
 			settings.ignoredPlanSuggestions,
 			formatLocalDate(log.date)

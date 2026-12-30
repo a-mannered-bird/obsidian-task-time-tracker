@@ -92,7 +92,7 @@ import {
 } from 'core/plan/estimateWarnings'
 import { isIgnoredSuggestion, isIgnoredWarning } from 'core/plan/ignored'
 import { isMissUnit } from 'core/plan/hourglass'
-import { isPlannedEnd } from 'core/plan/plannedEnds'
+import { isPlannedBound } from 'core/plan/plannedBounds'
 import { GONE_NOTICE } from 'core/tracking/trackingRun'
 import { showNotice } from 'app/kit/notice'
 import { closeSettings } from 'app/kit/settingsTabs'
@@ -284,6 +284,8 @@ export default class TaskTimeTracker extends Plugin {
 		delete data.timelineZoom
 		// Dropped setting; joining overlapping clocks always shows its preview.
 		delete data.skipOverlapJoinNotice
+		// Dropped setting, now with the planned starts of day; it held a day or two.
+		delete data.plannedDayEnds
 		// Dropped settings; a reached goal shows its streak, no badge to choose.
 		delete data.doneBadge
 		delete data.goalBadges
@@ -327,8 +329,8 @@ export default class TaskTimeTracker extends Plugin {
 		this.settings.ignoredPlanWarnings = Array.isArray(data.ignoredPlanWarnings)
 			? data.ignoredPlanWarnings.filter(isIgnoredWarning)
 			: []
-		this.settings.plannedDayEnds = Array.isArray(data.plannedDayEnds)
-			? data.plannedDayEnds.filter(isPlannedEnd)
+		this.settings.plannedDayBounds = Array.isArray(data.plannedDayBounds)
+			? data.plannedDayBounds.filter(isPlannedBound)
 			: []
 		// The stats tab was dropped; a view last left on it opens the tracker.
 		if (!isDailyViewTab(this.settings.lastDailyViewTab))

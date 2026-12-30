@@ -6,6 +6,7 @@ import { dayNote, isoDateTime } from './support/days'
 import { setSidebarWidth } from './support/goalRows'
 import { holdNotes, releaseNotes } from './support/heldNotes'
 import { clickNoticeButton, noticeWith } from './support/notices'
+import { setTimeField } from './support/timeField'
 import { resetVault } from './support/vault'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -56,26 +57,14 @@ async function waitForLines(expected: string[]) {
 	assert.deepStrictEqual(await taskLines(), expected)
 }
 
-/**
- * Set the tab's end of day some minutes from now. Through the DOM: which
- * keys a time field takes depends on the machine's locale (12 or 24 hours).
- */
+const endOfDayField = () => browser.$('input[aria-label="End of day"]')
+
+/** Set the tab's end of day some minutes from now. */
 async function setEndOfDay(minutes: number) {
-	const field = browser.$('input[aria-label="End of day"]')
+	const field = endOfDayField()
 	await expect(field).toBeDisplayed()
 	const time = ago(-minutes)
-	await browser.execute(
-		(el, time) => {
-			const input = el as unknown as HTMLInputElement
-			input.focus()
-			input.value = time
-			input.blur()
-			// A window without the focus sends no blur of its own.
-			input.dispatchEvent(new FocusEvent('blur'))
-		},
-		await field.getElement(),
-		time
-	)
+	await setTimeField(field, time)
 	await expect(field).toHaveValue(time)
 }
 
@@ -734,7 +723,7 @@ describe('Plan tab', function () {
 			].join('\n')
 		)
 		const zoomIn = browser.$('button[aria-label="Zoom in"]')
-		await expect(browser.$('.plan-range')).toBeDisplayed()
+		await expect(browser.$('.plan-bounds')).toBeDisplayed()
 		for (let press = 0; press < 40 && (await zoomIn.isEnabled()); press++) {
 			await zoomIn.click()
 		}
@@ -775,11 +764,11 @@ describe('Plan tab', function () {
 		await expect(reset).toBeDisplayed()
 		await assertOneRow()
 		await reset.click()
-		// The Reset is gone: only the start and end of day are left.
-		await expect(browser.$('.plan-bounds')).toHaveChildren(1)
+		// The Reset is gone: the field is alone again.
+		await expect(endOfDayField().parentElement()).toHaveChildren(1)
 		await assertOneRow()
 		await writeDayEnd(-10)
-		await expect(browser.$('.hourglass .day-ended')).toHaveText(
+		await expect(browser.$('.hourglass .day-mark')).toHaveText(
 			expect.stringMatching(/^Day ended \d\d:\d\d$/)
 		)
 		await assertOneRow()
@@ -1610,7 +1599,7 @@ describe('Plan tab', function () {
 		await writeDayEnd(120)
 		await expect(left).toHaveText(expect.stringMatching(/^(2h 00m|1h 59m)/))
 		// The start and end of day, without the Reset.
-		await expect(browser.$('.plan-bounds')).toHaveChildren(1)
+		await expect(endOfDayField().parentElement()).toHaveChildren(1)
 	})
 
 	it('keeps time flowing past an estimated end, until the note has one', async function () {
@@ -1626,7 +1615,7 @@ describe('Plan tab', function () {
 		await expect(browser.$('button*=suggestion')).toBeDisplayed()
 
 		await writeDayEnd(-5)
-		await expect(browser.$('.hourglass .day-ended')).toHaveText(
+		await expect(browser.$('.hourglass .day-mark')).toHaveText(
 			expect.stringMatching(/^Day ended \d\d:\d\d$/)
 		)
 		// The header, the hourglass and the button planning the next day: no
@@ -1634,8 +1623,9 @@ describe('Plan tab', function () {
 		await expect(browser.$('.plan-tab')).toHaveChildren(3)
 		await expect(browser.$('.plan-bar')).toHaveText('Plan tomorrow')
 		// Ended for good: the times alone, no field nor Reset to move the end.
-		await expect(browser.$('.plan-range')).toHaveChildren(1)
-		await expect(browser.$('.plan-range strong')).toHaveText(ago(5))
+		// The start, the dash and the end, no longer a field.
+		await expect(browser.$('.plan-bounds')).toHaveChildren(3)
+		await expect(browser.$('.plan-bounds strong')).toHaveText(ago(5))
 	})
 
 	it('lets untracked time flow while no clock runs', async function () {
@@ -1668,7 +1658,7 @@ describe('Plan tab', function () {
 		const hourglass = browser.$('.hourglass')
 		await expect(hourglass.$('div=Write report')).toBeDisplayed()
 		// Everything planned is done: the neck stays open, the label above it.
-		await expect(hourglass.$('.run-out .day-ended')).toHaveText(
+		await expect(hourglass.$('.run-out .day-mark')).toHaveText(
 			'Day ended 12:00'
 		)
 		// The sand keeps its heap, though nothing falls any more.
@@ -1681,7 +1671,7 @@ describe('Plan tab', function () {
 		// Without an end in the note, the day runs until its last clock.
 		const content = await obsidianPage.read(past.path)
 		await obsidianPage.write(past.path, content.replace(/^day_end: .*\n/m, ''))
-		await expect(browser.$('.plan-range strong')).toHaveText('11:00')
+		await expect(browser.$('.plan-bounds strong')).toHaveText('11:00')
 		await expect(browser.$('.plan-tracked')).toHaveText(
 			expect.stringMatching(/^2h 00m/)
 		)
@@ -1705,16 +1695,14 @@ describe('Plan tab', function () {
 		)
 		await obsidianPage.openFile(past.path)
 		const hourglass = browser.$('.hourglass')
-		await expect(hourglass.$('.collar .day-ended')).toHaveText(
-			'Day ended 17:00'
-		)
+		await expect(hourglass.$('.collar .day-mark')).toHaveText('Day ended 17:00')
 		// 2h left of the report's 4h, and the hour of papers never started.
 		await expect(hourglass.$('span=3h 00m not done')).toBeDisplayed()
 
 		// Ticked, the tasks have nothing left to do: the neck opens.
 		const content = await obsidianPage.read(past.path)
 		await obsidianPage.write(past.path, content.replace(/- \[ \]/g, '- [x]'))
-		await expect(hourglass.$('.run-out .day-ended')).toHaveText(
+		await expect(hourglass.$('.run-out .day-mark')).toHaveText(
 			'Day ended 17:00'
 		)
 	})

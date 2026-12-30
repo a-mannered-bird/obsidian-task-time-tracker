@@ -4,6 +4,7 @@ import { parseTasks } from 'core/model/parser'
 import { buildDayPlan } from './dayPlan'
 import {
 	dayEnding,
+	dayOpening,
 	estimateForRemaining,
 	estimateGap,
 	estimateVerdict,
@@ -30,6 +31,7 @@ const planOf = (
 		dayEnd,
 		notes: [],
 		rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
+		startOverride: null,
 		endOverride: null,
 		ignored: new Map(),
 		ignoredWarnings: [],
@@ -409,6 +411,7 @@ describe('buildDayPlan under review', () => {
 			dayEnd: null,
 			notes: [],
 			rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
+			startOverride: null,
 			endOverride: null,
 			ignored: new Map(),
 			ignoredWarnings: [],
@@ -444,6 +447,7 @@ describe('buildDayPlan under review', () => {
 			dayEnd: new Date(2026, 11, 17, 17),
 			notes: [],
 			rules: { weekStart: 'monday', ruleOf: defaultAggregationRuleOf },
+			startOverride: null,
 			endOverride: null,
 			ignored: new Map(),
 			ignoredWarnings: [],
@@ -452,5 +456,20 @@ describe('buildDayPlan under review', () => {
 		expect([review.capacity.gone, review.capacity.left]).toEqual([480, 0])
 		expect(review.spent.untracked).toBe(480)
 		expect([review.suggestions, review.warnings]).toEqual([[], []])
+	})
+})
+
+describe('dayOpening', () => {
+	const start = { minutes: 510, source: 'usual' as const }
+
+	it('tells when the sand planned will start to fall', () => {
+		expect(dayOpening({ start }, 60, [])).toBe('Day will start at 08:30')
+	})
+
+	it('leaves the neck open without sand, or once a clock runs', () => {
+		expect(dayOpening({ start }, 0, [])).toBeNull()
+		expect(
+			dayOpening({ start }, 60, [{ task: 'Email', neckLabel: null }])
+		).toBeNull()
 	})
 })

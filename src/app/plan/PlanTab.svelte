@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Menu, Platform, moment } from 'obsidian'
+	import { Menu, moment } from 'obsidian'
 	import { onMount, tick, untrack } from 'svelte'
 	import { LANDING_MS } from 'core/manage/vaultRun'
 	import { seriesColor, taskColor } from 'core/model/chartColors'
@@ -36,8 +36,13 @@
 		moveToDayLabel,
 		planDayLabel,
 	} from 'core/plan/planText'
-	import { typedEndOfDay, weekdayHistory } from 'core/plan/capacity'
+	import {
+		typedEndOfDay,
+		typedStartOfDay,
+		weekdayHistory,
+	} from 'core/plan/capacity'
 	import type { DayFix } from 'core/plan/dayFixes'
+	import type { BoundMark } from 'core/plan/plannedBounds'
 	import { typedEstimate } from 'core/plan/estimateField'
 	import { usualTime } from 'core/plan/usual'
 	import { NOTICE_ICON } from 'core/model/noticeText'
@@ -60,6 +65,7 @@
 	import TaskBar from 'app/tracking/TaskBar.svelte'
 	import { completeTask } from 'app/tracking/trackerActions'
 	import type TaskTimeTracker from 'main'
+	import DayBoundField from './DayBoundField.svelte'
 	import Hourglass from './Hourglass.svelte'
 	import PlanSuggestions from './PlanSuggestions.svelte'
 	import PlanWarnings from './PlanWarnings.svelte'
@@ -77,7 +83,7 @@
 		restoreSuggestionOn,
 		restoreWarningOn,
 		setEstimate,
-		setPlannedEnd,
+		setPlannedBound,
 	} from './planActions'
 	import { moveToDay } from './planAhead'
 	import { dayPlanOf } from './planData'
@@ -184,13 +190,13 @@
 	)
 	const missUnit = $derived(plugin.liveSettings.current.planMissUnit)
 	const compressed = $derived(plugin.liveSettings.current.planCompressed)
-	const plannedEnds = $derived(plugin.liveSettings.current.plannedDayEnds)
+	const plannedBounds = $derived(plugin.liveSettings.current.plannedDayBounds)
 
 	const plan = $derived.by(() => {
 		void notesVersion
 		void ignored
 		void ignoredWarnings
-		void plannedEnds
+		void plannedBounds
 		if (!log || !indexReady) return null
 		return dayPlanOf(plugin, log, now, past)
 	})
@@ -426,38 +432,28 @@
 		menu.showAtMouseEvent(event)
 	}
 
-	type EndFieldEvent<E> = E & { currentTarget: HTMLInputElement }
-
-	function setEnd(field: HTMLInputElement) {
-		if (!log || !plan) return
-		const { start, end } = plan.capacity
-		// Left as it was: an end before the start (a start of day moved since)
-		// would be read again as the next day's.
-		if (field.value === formatClockMinutes(end.minutes)) return
-		const typed = typedEndOfDay(field.value, start.minutes)
-		if (typed === null) field.value = formatClockMinutes(end.minutes)
-		else void setPlannedEnd(plugin, log, typed)
+	function setStart(text: string): boolean {
+		if (!log || !plan) return false
+		const typed = typedStartOfDay(text, plan.capacity.end)
+		if (typed === null) return false
+		if ('error' in typed) {
+			showNotice(`${NOTICE_ICON.warning} ${typed.error}.`)
+			return false
+		}
+		void setPlannedBound(plugin, log, 'start', typed.minutes)
+		return true
 	}
 
-	/**
-	 * A phone's picker gives whole times, and may leave the field focused.
-	 * Typed on a keyboard, a time changes with every digit: it counts once
-	 * the field is left, or on Enter.
-	 */
-	function onEndChange(event: EndFieldEvent<Event>) {
-		if (Platform.isMobile && event.currentTarget.value)
-			setEnd(event.currentTarget)
+	function setEnd(text: string): boolean {
+		if (!log || !plan) return false
+		const typed = typedEndOfDay(text, plan.capacity.start.minutes)
+		if (typed === null) return false
+		void setPlannedBound(plugin, log, 'end', typed)
+		return true
 	}
 
-	function onEndKey(event: EndFieldEvent<KeyboardEvent>) {
-		const field = event.currentTarget
-		if (event.key === 'Escape' && plan)
-			field.value = formatClockMinutes(plan.capacity.end.minutes)
-		if (event.key === 'Enter' || event.key === 'Escape') field.blur()
-	}
-
-	function resetEnd() {
-		if (log) void setPlannedEnd(plugin, log, null)
+	function resetBound(mark: BoundMark) {
+		if (log) void setPlannedBound(plugin, log, mark, null)
 	}
 
 	const estimatesOf = (names: readonly string[]) =>
@@ -752,31 +748,28 @@
 			bind:shown={loaderShown}
 		/>
 	{:else}
-		<header class="plan-header">
+		<header class="plan-header" class:wraps={ahead}>
 			<div class="plan-bounds">
-				<span class="plan-range"
-					>{formatClockMinutes(plan.capacity.start.minutes)} –
-					{#if ended}
-						<strong>{formatClockMinutes(plan.capacity.end.minutes)}</strong>
-					{:else}
-						<input
-							class="plan-end"
-							type="time"
-							aria-label="End of day"
-							value={formatClockMinutes(plan.capacity.end.minutes)}
-							onblur={(event) => setEnd(event.currentTarget)}
-							onchange={onEndChange}
-							onkeydown={onEndKey}
-						/>
-					{/if}</span
-				>
-				{#if plan.capacity.end.source === 'override'}
-					<button
-						class="clickable-icon plan-reset"
-						aria-label="Reset the end of day"
-						use:icon={'rotate-ccw'}
-						onclick={resetEnd}
-					></button>
+				{#if ahead}
+					<DayBoundField
+						mark="start"
+						bound={plan.capacity.start}
+						onset={setStart}
+						onreset={() => resetBound('start')}
+					/>
+				{:else}
+					<span>{formatClockMinutes(plan.capacity.start.minutes)}</span>
+				{/if}
+				<span>–</span>
+				{#if ended}
+					<strong>{formatClockMinutes(plan.capacity.end.minutes)}</strong>
+				{:else}
+					<DayBoundField
+						mark="end"
+						bound={plan.capacity.end}
+						onset={setEnd}
+						onreset={() => resetBound('end')}
+					/>
 				{/if}
 			</div>
 			{#if ended}
@@ -970,6 +963,11 @@
 		color: var(--text-muted);
 	}
 
+	/* Two fields, each with its reset, may not fit on the row of the buttons. */
+	.plan-header.wraps {
+		flex-wrap: wrap;
+	}
+
 	.plan-tools {
 		display: flex;
 		flex: none;
@@ -985,41 +983,14 @@
 		display: flex;
 		flex: none;
 		align-items: center;
-		gap: 2px;
+		gap: 0.4em;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.plan-header strong {
 		color: var(--text-normal);
 		font-weight: var(--font-semibold);
 		font-variant-numeric: tabular-nums;
-	}
-
-	.plan-range {
-		display: flex;
-		align-items: center;
-		gap: 0.4em;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.plan-end {
-		width: auto;
-		height: 22px;
-		min-height: 0;
-		padding: 0 var(--size-2-2);
-		border: var(--input-border-width) solid var(--background-modifier-border);
-		border-radius: var(--radius-s);
-		background: var(--background-modifier-form-field);
-		color: var(--text-normal);
-		font-family: inherit;
-		font-size: inherit;
-		font-weight: var(--font-semibold);
-		font-variant-numeric: inherit;
-	}
-
-	/* The header has no room for it in a narrow sidebar; a phone opens its
-	   picker from the field itself. */
-	.plan-end::-webkit-calendar-picker-indicator {
-		display: none;
 	}
 
 	.plan-room {
@@ -1035,10 +1006,6 @@
 		overflow-x: hidden;
 		/* Pinches reach the zoom instead of the browser's page zoom. */
 		touch-action: pan-y;
-	}
-
-	.plan-header .plan-reset {
-		padding: var(--size-2-1);
 	}
 
 	/* Without room for its word (a 12-hour end of day, a wide font), the

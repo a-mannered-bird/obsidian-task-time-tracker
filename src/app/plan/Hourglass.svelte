@@ -11,6 +11,7 @@
 		ESTIMATE_STEP,
 		SLICE_LINE_HEIGHT,
 		dayEnding,
+		dayOpening,
 		estimateGap,
 		litPart,
 		sliceContent,
@@ -47,7 +48,7 @@
 		ended: boolean
 		/** The note is of an earlier day, whose neck closed long ago. */
 		past: boolean
-		/** The day is still to come: there is no now to mark on it. */
+		/** The day is still to come: no now to mark, and the neck holds its sand. */
 		ahead: boolean
 		/** What the tags of the misses are told in. */
 		missUnit: MissUnit
@@ -121,6 +122,12 @@
 		Math.max(LABEL_MARGIN, Math.min(nowY, sandTop) - MARKS_HEIGHT)
 	)
 	const ending = $derived(ended ? dayEnding(capacity, need) : null)
+	/** What the closed neck says, over the sand it holds. */
+	const gate = $derived.by(() => {
+		if (ending) return ending.notDone && { label: ending.label, icon: 'moon' }
+		const label = ahead ? dayOpening(capacity, need, layout.flow) : null
+		return label && { label, icon: 'sunrise' }
+	})
 	const pileTop = $derived(height - capacity.gone * scale)
 
 	const flow = $derived(layout.flow)
@@ -290,6 +297,8 @@
 		}
 	})
 	const LEFT_LABEL_HEIGHT = 16
+	/** Half the height of the closed neck. */
+	const GATE_HALF = 13
 	/**
 	 * The time left, in the middle of the free space between the neck, once
 	 * wide enough, and the pile with its Estimate label. Without the room, it
@@ -303,7 +312,8 @@
 		)
 		const middle = (ceiling + floor - LEFT_LABEL_HEIGHT) / 2
 		const lowest = floor - LEFT_LABEL_HEIGHT - LABEL_MARGIN
-		return Math.max(bulb + NECK + 4, Math.min(middle, lowest))
+		const collar = gate ? GATE_HALF : 0
+		return Math.max(bulb + NECK + collar + 4, Math.min(middle, lowest))
 	})
 	const estimateHint: TooltipHint = () => [
 		'The line represents each task’s estimate.',
@@ -547,9 +557,9 @@
 		></span>{/if}{label}
 {/snippet}
 
-{#snippet dayEnded(label: string)}
-	<span class="day-ended"
-		><span class="task-icon" aria-hidden="true" use:icon={'moon'}
+{#snippet dayMark(label: string, id: string)}
+	<span class="day-mark"
+		><span class="task-icon" aria-hidden="true" use:icon={id}
 		></span>{label}</span
 	>
 {/snippet}
@@ -571,13 +581,14 @@
 	<div class="cap" style:top="0"></div>
 	<div
 		class="collar"
-		class:shut={ending?.notDone}
+		class:shut={gate}
+		class:opens={!ended}
 		class:slides={!past}
 		style:top="{CAP + bulb + NECK}px"
 		style:--opening="{2 * neckHalf}px"
 	>
-		{#if ending?.notDone}
-			{@render dayEnded(ending.label)}
+		{#if gate}
+			{@render dayMark(gate.label, gate.icon)}
 		{/if}
 	</div>
 	<div class="post left" style:top="{CAP}px" style:height="{height}px"></div>
@@ -613,7 +624,7 @@
 		{#each topSlices as slice, index (slice.task.name)}
 			{@render sand(
 				slice.y,
-				ended && index === 0 ? slice.h + NECK : Math.max(1, slice.h),
+				gate && index === 0 ? slice.h + NECK : Math.max(1, slice.h),
 				colorOf(slice.task.name),
 				index < topSlices.length - 1,
 				index > 0,
@@ -734,7 +745,7 @@
 			</div>
 		{:else if ending}
 			<div class="run-out" style:height="{bulb}px">
-				{@render dayEnded(ending.label)}
+				{@render dayMark(ending.label, 'moon')}
 			</div>
 		{/if}
 		{#each topSlices as slice (slice.task.name)}
@@ -985,6 +996,10 @@
 		font-weight: var(--font-semibold);
 	}
 
+	.collar.shut.opens {
+		width: 15em;
+	}
+
 	@media (prefers-reduced-motion: no-preference) {
 		.collar.shut.slides {
 			transition:
@@ -993,7 +1008,7 @@
 		}
 	}
 
-	.day-ended {
+	.day-mark {
 		flex: none;
 		white-space: nowrap;
 	}

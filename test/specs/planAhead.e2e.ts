@@ -6,6 +6,7 @@ import { openDailyView, selectDailyViewTab } from './support/dailyView'
 import { dayNote } from './support/days'
 import { setSidebarWidth } from './support/goalRows'
 import { clickNoticeButton, noticeWith } from './support/notices'
+import { setTimeField } from './support/timeField'
 import { hoverForTooltip } from './support/tooltip'
 import { resetVault } from './support/vault'
 
@@ -78,9 +79,10 @@ async function noteText(path: string): Promise<string | null> {
 }
 
 async function waitForNote(path: string, expected: string) {
-	await browser.waitUntil(async () => (await noteText(path)) === expected, {
-		timeoutMsg: `${path} never held ${JSON.stringify(expected)}`,
-	})
+	await browser
+		.waitUntil(async () => (await noteText(path)) === expected)
+		// The assertion then says what the note held instead.
+		.catch(() => undefined)
 	assert.strictEqual(await noteText(path), expected)
 }
 
@@ -179,6 +181,46 @@ describe('planning the days ahead', function () {
 		await expect(headerDate(today.date)).toBeDisplayed()
 		await expect(labelled('Plan tomorrow')).toBeDisplayed()
 		assert.strictEqual(await noteText(today.path), content)
+	})
+
+	it('holds the sand of a day to come until the start of day set for it', async function () {
+		await obsidianPage.write(today.path, atNoon(today.date, ['- [ ] Email']))
+		await obsidianPage.write(tomorrow.path, '- [ ] Call\n      estimate: 3h\n')
+		await openPlan(tomorrow.path)
+		const collar = browser.$('.hourglass .collar .day-mark')
+		const left = browser.$('.hourglass .time-left')
+		await expect(collar).toHaveText('Day will start at 09:00')
+		await expect(left).toHaveText('9h 00m left')
+		await setSidebarWidth(300)
+		const start = browser.$('input[aria-label="Start of day"]')
+		await expect(start).toHaveValue('09:00')
+
+		await setTimeField(start, '10:30')
+		await expect(start).toHaveValue('10:30')
+		await expect(collar).toHaveText('Day will start at 10:30')
+		await expect(left).toHaveText('7h 30m left')
+		// In the tab only.
+		assert.strictEqual(
+			await noteText(tomorrow.path),
+			'- [ ] Call\n      estimate: 3h\n'
+		)
+		const end = browser.$('input[aria-label="End of day"]')
+		await setTimeField(end, '17:00')
+		await expect(left).toHaveText('6h 30m left')
+		await expect(labelled('Reset the end of day')).toBeDisplayed()
+		// Not from its end on.
+		await setTimeField(start, '17:30')
+		await expect(noticeWith('start after its end, 17:00.')).toBeDisplayed()
+		await expect(start).toHaveValue('10:30')
+
+		await labelled('Reset the start of day').click()
+		await expect(start).toHaveValue('09:00')
+		await expect(collar).toHaveText('Day will start at 09:00')
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:undo-tracking-change'
+		)
+		await expect(start).toHaveValue('10:30')
+		await expect(left).toHaveText('6h 30m left')
 	})
 
 	it('opens the next day by command as it is, from any tab', async function () {

@@ -18,6 +18,7 @@ import {
 	type IgnoredFor,
 	type IgnoredWarning,
 } from './ignored'
+import type { BoundOverrides } from './plannedBounds'
 import { planFit, planTasks, type PlanFit, type PlanTask } from './planTasks'
 import { daySpent, type DaySpent } from './spent'
 import { planSuggestions, type Suggestion } from './suggestions'
@@ -32,7 +33,8 @@ export type PlanNote = {
 	dayEnd: Date | null
 }
 
-export type DayPlanInput = {
+/** With the start and end of day set in the tab (see plannedBoundsOf). */
+export type DayPlanInput = BoundOverrides & {
 	/** The note's day, at midnight. */
 	day: Date
 	now: Date
@@ -43,8 +45,6 @@ export type DayPlanInput = {
 	/** The vault's daily notes; the note's own is left out. */
 	notes: PlanNote[]
 	rules: PeriodRules
-	/** The end of day set in the tab (see plannedEndOf), minutes after the note's midnight. */
-	endOverride: number | null
 	/** The suggestions ignored on the day, by name (see ignoredOn). */
 	ignored: ReadonlyMap<string, IgnoredFor>
 	ignoredWarnings: readonly IgnoredWarning[]
