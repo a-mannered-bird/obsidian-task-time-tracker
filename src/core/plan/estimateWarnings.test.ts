@@ -37,7 +37,7 @@ function watching(thresholds: WarningThreshold[] = DEFAULT_ESTIMATE_WARNINGS) {
 				before && items(before),
 				() => thresholds
 			)
-			.map((warning) => plainNoticeText(describeEstimateWarning(warning)))
+			.map(({ item }) => plainNoticeText(describeEstimateWarning(item)))
 	}
 }
 
@@ -80,6 +80,25 @@ describe('estimates running out', () => {
 		const lines = [...report('30m', '08:00 - 08:30'), ...report('30m')]
 		expect(watching()(lines, at(9, 20))).toEqual([
 			'⏳ 10m left of your estimate: "Write report" · 50m of 1h.',
+		])
+	})
+})
+
+describe('describeEstimateWarning', () => {
+	const textsAt = (now: Date) =>
+		estimateCountdowns(parseTasks(report('1h30m'), date), now).map((item) =>
+			plainNoticeText(describeEstimateWarning(item))
+		)
+
+	it('counts down, then tells the estimate is reached', () => {
+		expect(textsAt(at(10, 29))).toEqual([
+			'⏳ 1m left of your estimate: "Write report" · 1h29m of 1h30m.',
+		])
+		expect(textsAt(at(10, 30))).toEqual([
+			'⏳ Estimate reached: "Write report" · 1h30m of 1h30m.',
+		])
+		expect(textsAt(at(10, 35))).toEqual([
+			'⏳ Estimate reached: "Write report" · 1h35m of 1h30m.',
 		])
 	})
 })

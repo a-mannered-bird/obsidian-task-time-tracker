@@ -199,6 +199,37 @@ describe('plan warnings', function () {
 		await expect(goal).toBeDisplayed()
 	})
 
+	it('counts an estimate down in its notice, and past it, until dismissed', async function () {
+		await browser.executeObsidian(({ plugins }) => {
+			plugins.obsidianTaskTimeTracker.settings.warnDayShort = false
+		})
+		await openNote(
+			note(null, [
+				'- [ ] Write report',
+				'      estimate: 25m',
+				`      clock: ${ago(15)} - now`,
+			])
+		)
+		await passTime(0, 5)
+		await expect(noticeWith('5m left of your estimate:')).toHaveText(
+			expect.stringContaining('20m of 25m.')
+		)
+		await passTime(5, 7)
+		await expect(noticeWith('3m left of your estimate:')).toHaveText(
+			expect.stringContaining('22m of 25m.')
+		)
+		await passTime(7, 11)
+		const reached = noticeWith('Estimate reached:')
+		await expect(reached).toHaveText(expect.stringContaining('26m of 25m.'))
+		await expect(reached.$('button=Raise by 15m')).toBeDisplayed()
+		assert.deepStrictEqual(await playedSounds(), ['pinch-of-sand'])
+
+		await clickNoticeButton(reached, 'Dismiss')
+		await waitForNoNotice('Estimate reached:')
+		await passTime(11, 12)
+		await waitForNoNotice('Estimate reached:')
+	})
+
 	it('keeps a notice while the day is too short, until the plan fits', async function () {
 		await openNote(note(60, ['- [ ] Write report', '      estimate: 50m']))
 		await passTime(0, 20)

@@ -1,7 +1,7 @@
 import { formatGoalMinutes } from 'core/model/goals'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
 import type { Task } from 'core/model/types/tasks'
-import type { Countdown, CountdownWarning } from 'core/goals/countdownWatch'
+import type { Countdown } from 'core/goals/countdownWatch'
 import {
 	ownTaskSound,
 	soundChain,
@@ -99,12 +99,18 @@ export function isEstimateNear(
 	)
 }
 
-/** The notice of an estimate running out. */
+/** The notice of an estimate running out, and once it is reached. */
 export function describeEstimateWarning({
-	item,
+	name,
+	target,
 	left,
-}: CountdownWarning<EstimateCountdown>): string {
-	return `${NOTICE_ICON.timeLeft} ${formatGoalMinutes(left)} left of your estimate: ${noticeTask(item.name)} · ${formatGoalMinutes(item.spent)} of ${formatGoalMinutes(item.target)}.`
+	spent,
+}: EstimateCountdown): string {
+	const state =
+		left > 0
+			? `${formatGoalMinutes(left)} left of your estimate`
+			: 'Estimate reached'
+	return `${NOTICE_ICON.timeLeft} ${state}: ${noticeTask(name)} · ${formatGoalMinutes(spent)} of ${formatGoalMinutes(target)}.`
 }
 
 /**

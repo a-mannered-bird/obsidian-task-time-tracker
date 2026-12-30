@@ -101,16 +101,20 @@ export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
 		warned.set(path, names)
 		for (const name of names) {
 			const item = items.find((other) => other.name === name)
-			if (item && isEstimateNear(item, thresholdsOf(item))) continue
+			const id = estimateNoticeId(path, name)
+			if (item && isEstimateNear(item, thresholdsOf(item))) {
+				updateKeptNotice(id, describeEstimateWarning(item))
+				continue
+			}
 			names.delete(name)
-			hideKeptNotice(estimateNoticeId(path, name))
+			hideKeptNotice(id)
 		}
 		if (quiet) return []
-		for (const warning of warnings) {
-			const { name } = warning.item
+		for (const { item } of warnings) {
+			const { name } = item
 			showKeptNotice(
 				estimateNoticeId(path, name),
-				describeEstimateWarning(warning),
+				describeEstimateWarning(item),
 				[
 					{
 						label: `Raise by ${ESTIMATE_STEP}m`,

@@ -58,3 +58,8 @@ Changed 2026-12-29, later: **a period goal behind pace warns without waiting for
 - **The even pace of the Goals tab** (`isOffPace`), so both tabs agree; averages, lowest and latest values have none. With an estimate, the plan is judged on today's share, as before.
 - **An always ignored suggestion still raises none.** Daily goals, and period goals on pace, still wait for their suggestion to be ignored.
 - **A yes/no goal already warned of** as out of reach of its usual days is not repeated.
+
+Changed 2026-12-30: **the notice of an estimate running out follows the time,** as the day's does: a kept "5m left" was soon wrong.
+
+- **Once the estimate is used up it reads "Estimate reached",** with the time spent still counting, rather than closing: Raise by 15m is most useful then. Neutral words, and no new notice or sound, so an estimate is still not judged.
+- **A dismissed notice stays dismissed,** and the system's notification keeps the figures it was sent with.
