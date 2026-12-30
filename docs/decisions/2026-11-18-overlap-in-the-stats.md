@@ -12,3 +12,5 @@ Grilled on 2026-11-18; mockups and the reasoning behind each choice are on the d
 - No block option: the Overlap column and the hatching appear only when some task overlapped.
 - **Restyled tables:** the block's tables (`KeyValueTable`) get a swatch per row matching its chart color, right-aligned tabular numbers, small muted headers, horizontal rules only, a muted footer, and a dotted underline on cells with a tooltip, all from Obsidian's CSS variables. Tooltip style: task names bold, `·` between a label and its amount.
 - The plugin is unpublished, so the changed totals need no migration or announcement.
+
+Changed 2026-12-30 ([Statistics blocks](2026-12-30-statistics-blocks.md)): Share and Overlap become columns to pick in a table, and overlapping time can be measured by itself (`when: shared`, `alone`, `with` a task).

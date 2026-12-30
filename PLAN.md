@@ -678,24 +678,75 @@ Decisions: [Planning ahead](docs/decisions/2026-12-29-planning-ahead.md).
 - [x] The Tracker tab of a day to come reduced to planning. (2026-12-30: `ahead` in `TrackerTab.svelte`; E2E in `planAhead.e2e.ts`.)
 - [x] What is left of the estimates of the days in between counted in a day's share of a period goal, and in the warnings of one behind. (2026-12-30: `core/plan/daysBetween.ts`; E2E in `planAhead.e2e.ts`.)
 
+## Phase 55: Statistics blocks, engine and editor
+
+Decisions: [Statistics blocks](docs/decisions/2026-12-30-statistics-blocks.md).
+
+One pull request, so the first try goes through the gallery and the editor, as a new user's would.
+
+- [ ] Core: each day worked out once and kept with its note, shared by the charts; measures, `when` and `show`, computed only when asked for. Unit tests. Measured again on five years of notes, goals included.
+- [ ] Core: the block's grammar (short form and `series`, `by` and its automatic step, `scale`, `compare`, `top`), read and written back in its shortest form, errors naming what is accepted. Unit tests.
+- [ ] Core: the colors of the series: patterns, shades, Other. Unit tests.
+- [ ] Charts: `column`, `line`, `number` and `table`, with scales per series, small graphs stacked, comparisons, level lines, and sorting kept in the block.
+- [ ] Loading: charts computed once in view, the hourglass after a third of a second.
+- [ ] Writing a block back in its note, undoable: Live Preview, Reading view, lists, embedded notes and callouts; read-only in a canvas text card.
+- [ ] The editor window with its live preview, the gallery drawn with the user's data, the command **Insert statistics block…**, and Edit, Copy block, Duplicate below and Delete block on the block.
+- [ ] The old block's code deleted; an old block says so and offers Edit.
+- [ ] E2E, guide (`stats.md` rewritten, goals), tips, README and screenshots.
+
+## Phase 56: Statistics blocks, goals and totals
+
+Decisions: [Statistics blocks](docs/decisions/2026-12-30-statistics-blocks.md).
+
+- [ ] `bar` and `pie`, with the donut option.
+- [ ] `bullet`, for goals against their targets.
+- [ ] `calendar`, a heatmap of any measure or of a goal's days.
+- [ ] `streaks`, by length or by date.
+- [ ] Starting points in the gallery, E2E, guide and screenshots.
+
+## Phase 57: Statistics blocks, layout
+
+Decisions: [Statistics blocks](docs/decisions/2026-12-30-statistics-blocks.md).
+
+- [ ] Rows of charts in a `[!stats]` callout, with Add chart beside, Move left, Move right and Take out of row.
+- [ ] The height dragged from the bottom edge and kept in the block.
+- [ ] E2E, guide and screenshots.
+
+## Phase 58: Statistics blocks, notes and renames
+
+Decisions: [Statistics blocks](docs/decisions/2026-12-30-statistics-blocks.md).
+
+- [ ] `mentions`: a chosen text, and the ranking of the lines that come back.
+- [ ] Renaming or merging a task, tag or metric updates the blocks of every note, counted in the confirmation; "No data for…" and unknown names said in the block.
+- [ ] E2E and guide (stats, task management, and the note format page, which says other notes are never read).
+
+## Phase 59: Statistics blocks, radar and word cloud
+
+Decisions: [Statistics blocks](docs/decisions/2026-12-30-statistics-blocks.md).
+
+- [ ] `radar`, with a scale per branch and the comparison as a faded shape.
+- [ ] The word cloud, its list of words to ignore with defaults per language, and coloring by a goal's results.
+- [ ] E2E, guide and screenshots.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
 - [x] Inherit folder/date format from the core Daily Notes plugin. Reworked by Phase 19.
 - [ ] ~~Project objective view (from the commented `initProjectTracking`: target time vs. worked, balance).~~ Superseded by Phase 14 (goals).
 - [x] Clocks spanning midnight / previous-day time travel.
-- [ ] Charts: a donut for tag share, if needed. (Tooltips done: the per-day bars and the table cells, Phases 3 and 12.)
+- [ ] ~~Charts: a donut for tag share, if needed.~~ Superseded by Phase 56. (Tooltips done: the per-day bars and the table cells, Phases 3 and 12.)
 - [ ] Release pipeline: build `main.js` in CI, GitHub release, community plugin submission.
 - [ ] Dependabot for GitHub Actions: the workflow's actions are pinned to commit hashes (see [Test coverage](docs/decisions/2026-12-08-test-coverage.md)), so updates are manual until Dependabot opens them as pull requests.
 - [ ] i18n, once the UI wording settles: the plugin's text in locale files, the language from `getLanguage()` (Obsidian 1.8.7 and later), English as the fallback, typed keys. Before the full Stryker pass of Phase 34: with the wording out of `src/core/` and its keys typed, wording mutants disappear. To check first: whether the `obsidianmd` sentence-case lint can still check text kept in locale files.
 - [ ] ~~Improve the daily view's tag legend (currently a plain list of styled tag names; needs a clearer layout/design).~~ Dropped (2026-11-13): tag mappings no longer style text (bold / italic / underline removed), so there is no legend left.
 - [x] Add a custom color per tag mapping in the settings, used in the legend (and by extension in table rows / charts). Done with the tag goals (2026-11-24), edited from the Tags tab since 2026-11-26.
-- [ ] Redo the daily view's stats tab (removed 2026-11-17), once the `task-stats` block improvements have landed, reusing its components.
+- [ ] ~~Redo the daily view's stats tab (removed 2026-11-17), once the `task-stats` block improvements have landed, reusing its components.~~ Dropped (2026-12-30): statistics stay in code blocks (Phase 55).
 - [ ] Group the tracker tab's plan by tag (mocked up 2026-11-13): a header per first tag with the day's total for it, a "No tag" group, other tags after the name, dragging across a header retags. Open questions: tasks with several tags, and how it combines with drag to reorder.
-- [ ] Performance test on a vault with 5 years of daily notes (year blocks with `compare: both`, overlap on long ranges, open blocks with running clocks); optimize only what it shows.
+- [ ] ~~Performance test on a vault with 5 years of daily notes (year blocks with `compare: both`, overlap on long ranges, open blocks with running clocks); optimize only what it shows.~~ Superseded by Phase 55, whose engine is measured on five years of notes.
 - [ ] Metric tag goals (`#sport distance /20 km`, the sum of the tasks' values), now that aggregation rules exist.
-- [ ] Stats: split-credit share (`share: split`), same period last year, best period ever, trend within the range; a "usual" line on the per-day chart; goal charts beyond the streak.
-- [ ] A calendar of the year for goals: each day colored by its share of goals met, with the current and best streaks of all goals reached (Phase 28).
+- [ ] Stats: split-credit share (`share: split`), best period ever. (Same period last year, the "usual" line, trends and goal charts moved to Phases 55 and 56.)
+- [ ] Statistics blocks: `by: weekday` and `by: hour`, the habits of a whole range; words of the notes linked to how the day went ("average mood on days mentioning headache"); widths of the charts of a row; tasks completed and sessions as measures.
+- [ ] ~~A calendar of the year for goals: each day colored by its share of goals met, with the current and best streaks of all goals reached (Phase 28).~~ Superseded by the `calendar` and `streaks` charts of Phase 56.
 - [x] A goal's color from its card's ⋯ menu (Phase 27). Done on 2026-11-25: hiding a goal from the tracker tab (Hide bar in tracker) and its emoji (the button in the card's ring).
 - [x] Rename a metric across the vault (bulk operation, migrating its settings). Done in Phase 17.
 - [ ] ~~Reading view and Live Preview rendering of clock and goal lines as chips.~~ Superseded by Phase 43 (light styling).
