@@ -294,7 +294,10 @@
 			aria-label={label}
 			onpointermove={follow}
 			onpointerdown={follow}
-			onpointerleave={() => onhover(null)}
+			onpointerleave={(event) => {
+				// A finger lifted leaves too: what it read stays until a tap elsewhere.
+				if (event.pointerType !== 'touch') onhover(null)
+			}}
 		>
 			<defs>
 				{#each series as entry, i (entry.id)}

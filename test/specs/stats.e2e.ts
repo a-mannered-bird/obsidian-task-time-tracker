@@ -5,6 +5,7 @@ import { obsidianPage } from 'wdio-obsidian-service'
 import { holdNotes, releaseNotes } from './support/heldNotes'
 import { openNoteIn } from './support/noteModes'
 import { clickNoticeButton, noticeWith } from './support/notices'
+import { tap } from './support/tooltip'
 import { resetVault } from './support/vault'
 
 const STATS_NOTE = 'Stats.md'
@@ -189,6 +190,39 @@ describe('statistics blocks', function () {
 		await expect(readout).toBeDisplayed()
 		await expect(readout).toHaveText(/45m\s*covered/)
 		await expect(readout).toHaveText(/30m\s*Task A/)
+	})
+
+	it('keeps the day a finger tapped until a tap elsewhere', async function () {
+		await openStats(
+			...block('chart: column', RANGE, 'measure: time', 'of: each task')
+		)
+		await expect(browser.$(BLOCK).$('svg[role="img"]')).toBeDisplayed()
+		await tap(browser.$(BLOCK).$('svg[role="img"]'))
+		const readout = browser.$(BLOCK).$('.readout')
+		await expect(readout).toHaveText(/45m\s*covered/)
+		await tap(browser.$(BLOCK).$('.title'))
+		await readout.waitForExist({ reverse: true })
+	})
+
+	it('takes a color changed elsewhere at once', async function () {
+		await openStats(...TABLE)
+		const swatch = browser.$(BLOCK).$('tbody tr:nth-child(1) .swatch')
+		await expect(swatch).toBeDisplayed()
+		const setColor = (color: string | null) =>
+			browser.executeObsidian(async ({ plugins }, color) => {
+				const plugin = plugins.obsidianTaskTimeTracker
+				plugin.settings.taskColors = color ? { 'Task A': color } : {}
+				await plugin.saveSettings()
+			}, color)
+		await setColor('rgb(1, 2, 3)')
+		try {
+			await expect(swatch).toHaveAttribute(
+				'style',
+				expect.stringContaining('rgb(1, 2, 3)')
+			)
+		} finally {
+			await setColor(null)
+		}
 	})
 
 	it('compares a figure with the usual level, and steps to other periods', async function () {

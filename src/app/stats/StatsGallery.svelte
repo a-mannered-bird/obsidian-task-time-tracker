@@ -19,7 +19,7 @@
 		Pick what comes closest: you can change everything in the next step. The
 		charts show your own notes.
 	</p>
-	<div class="gallery">
+	<div class="cards">
 		{#each startingPoints(known) as point (point.id)}
 			<div class="card">
 				<!-- Over the whole card, whose chart is only there to be seen. -->
@@ -51,7 +51,7 @@
 		color: var(--text-muted);
 	}
 
-	.gallery {
+	.cards {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 		gap: var(--size-4-3);

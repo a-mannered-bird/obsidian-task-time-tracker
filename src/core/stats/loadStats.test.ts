@@ -137,6 +137,16 @@ describe('columns', () => {
 		])
 	})
 
+	it('shares a color chosen for several tasks out in shades', async () => {
+		const view = await chart(
+			work,
+			block('chart: column', RANGE, 'of: each task', 'color: teal')
+		)
+		const colors = view.series.map(({ look }) => look.color)
+		expect(colors[0]).toBe('teal')
+		expect(new Set(colors).size).toBe(3)
+	})
+
 	it('keeps to the tasks of a tag, or the tags of a task', async () => {
 		const labels = async (of: string) =>
 			(
@@ -228,6 +238,70 @@ describe('lines', () => {
 		expect(view.levels[0]!.label).toBe('Average · 1h 30m')
 	})
 
+	it('gives series of one unit a scale each on graphs of their own', async () => {
+		const logs = [
+			dayNote(3, ['- [ ] Email', '      clock: 08:00 - 09:00'], {
+				start: august(3, 7, 0),
+				end: august(3, 23, 0),
+			}),
+		]
+		const scales = async (...more: string[]) =>
+			(
+				await chart(
+					logs,
+					block(
+						'chart: line',
+						RANGE,
+						'series:',
+						'  - measure: day start',
+						'  - measure: day end',
+						...more
+					)
+				)
+			).scales.size
+		expect(await scales()).toBe(1)
+		expect(await scales('panels: true')).toBe(2)
+	})
+
+	it('names a whole series without data beside one that has some', async () => {
+		const view = await show(
+			work,
+			block(
+				'chart: line',
+				RANGE,
+				'series:',
+				'  - measure: time',
+				'  - measure: estimate'
+			)
+		)
+		expect(view.missing).toEqual(['Estimate'])
+	})
+
+	it('leaves out what does not add up past the limit, and counts it', async () => {
+		const logs = [
+			dayNote(3, [
+				'- [x] Read',
+				'      goal: pages 9/9',
+				'- [x] Run',
+				'      goal: distance 5/9 km',
+			]),
+		]
+		const view = await show(
+			logs,
+			block(
+				'chart: line',
+				RANGE,
+				'measure: progress',
+				'of: each goal',
+				'top: 1'
+			)
+		)
+		expect(view.drawn.series.map(({ label }) => label)).toEqual([
+			'Read · pages',
+		])
+		expect(view.drawn.hidden).toBe(1)
+	})
+
 	it('names what has no data in the period', async () => {
 		const view = await show(
 			work,
@@ -255,6 +329,57 @@ describe('comparisons', () => {
 			values: [90, 0, 0],
 			before: [60, 0, 0],
 		})
+	})
+
+	it('draws the usual level across a chart, of its stacks or its lines', async () => {
+		const logs = [
+			dayNote(3, [
+				'- [ ] Read',
+				'      clock: 09:00 - 10:00',
+				'- [ ] Write',
+				'      clock: 10:00 - 11:00',
+			]),
+			week(10, 30),
+		]
+		const levels = async (...lines: string[]) =>
+			(
+				await chart(
+					logs,
+					block(
+						...lines,
+						'range: this-week',
+						'by: week',
+						'of: [Read, Write]',
+						'compare: usual'
+					),
+					{ now: august(16, 12, 0) }
+				)
+			).levels.map(({ label, seriesId }) => [label, seriesId === null])
+		expect(await levels('chart: column')).toEqual([['Usual · 2h 00m', true]])
+		expect(await levels('chart: line')).toEqual([
+			['Usual · Read · 1h 00m', false],
+			['Usual · Write · 1h 00m', false],
+		])
+	})
+
+	it('has no step before where the earlier period is shorter', async () => {
+		// July has 31 days, June 30.
+		const view = await chart(
+			[
+				noteOn(new Date(2026, 5, 1), [
+					'- [ ] Read',
+					'      clock: 09:00 - 10:00',
+				]),
+				noteOn(new Date(2026, 6, 1), [
+					'- [ ] Read',
+					'      clock: 09:00 - 11:00',
+				]),
+			],
+			block('chart: line', 'range: last-month', 'of: Read', 'compare: previous')
+		)
+		expect(view.series[0]!.before).toHaveLength(31)
+		expect(view.series[0]!.before![0]).toBe(60)
+		expect(view.series[0]!.before![30]).toBeNull()
 	})
 
 	it('averages the last weeks with time logged into usual', async () => {
@@ -486,6 +611,72 @@ describe('tables', () => {
 			'3h 30m',
 			'30m',
 		])
+	})
+
+	it('lists the partners of an overlap, the smallest ones together', async () => {
+		const partners = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => [
+			`- [ ] Task ${n}`,
+			`      clock: 09:00 - 09:${String(n * 5).padStart(2, '0')}`,
+		])
+		const model = await table(
+			[dayNote(3, ['- [ ] Read', '      clock: 09:00 - 10:00', ...partners])],
+			block(
+				'chart: table',
+				RANGE,
+				'measure: overlap',
+				'of: Read',
+				'compare: none'
+			)
+		)
+		const lines = model.rows[0]!.cells[1]!.tooltip!.map(plainLine)
+		expect(lines).toHaveLength(7)
+		expect(lines[0]).toBe('with Task 8 · 40m')
+		// 5 and 10 minutes.
+		expect(lines[6]).toBe('with others · 15m')
+	})
+
+	it('shows the trend of its first column, nothing for a new task', async () => {
+		const model = await table(
+			[
+				dayNote(3, ['- [ ] Read', '      goal: pages 5/9']),
+				dayNote(10, [
+					'- [ ] Read',
+					'      goal: pages 9/9',
+					'- [ ] Run',
+					'      goal: distance 5/5 km',
+				]),
+			],
+			block(
+				'chart: table',
+				'range: this-week',
+				'measure: result',
+				'of: each goal',
+				'compare: previous'
+			),
+			{ now: august(16, 12, 0) }
+		)
+		expect(texts(model).sort()).toEqual([
+			['Read · pages', '9', '▲ 4 · +80%'],
+			['Run · distance', '5 km', '–'],
+		])
+	})
+
+	it('sorts a time sheet by one of its series, its empty cells last', async () => {
+		const model = await table(
+			[
+				dayNote(3, ['- [ ] Read', '      goal: pages 5/9']),
+				dayNote(5, ['- [ ] Read', '      goal: pages 9/9']),
+			],
+			block(
+				'chart: table',
+				RANGE,
+				'by: day',
+				'measure: result',
+				'of: Read / pages',
+				'sort: read · pages, highest first'
+			)
+		)
+		expect(texts(model).map((row) => row[1])).toEqual(['9', '5', '–'])
 	})
 
 	it('sorts numbers from the highest, names from the start, then turns', () => {

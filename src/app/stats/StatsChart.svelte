@@ -28,6 +28,7 @@
 
 	let hovered = $state<number | null>(null)
 	let focused = $state<string | null>(null)
+	let plots = $state<HTMLElement>()
 
 	const groups = $derived.by(() => {
 		if (!panels) return [model.series]
@@ -73,8 +74,15 @@
 	const onLeft = $derived(hovered !== null && hovered >= model.steps.length / 2)
 </script>
 
+<!-- What a finger read stays shown until it taps elsewhere. -->
+<svelte:window
+	onpointerdown={({ target }) => {
+		if (target instanceof Node && !plots?.contains(target)) hovered = null
+	}}
+/>
+
 <div class="chart" class:compact>
-	<div class="plots">
+	<div class="plots" bind:this={plots}>
 		{#each groups as series, i (series.map((s) => s.id).join('|'))}
 			<ChartPlot
 				{model}

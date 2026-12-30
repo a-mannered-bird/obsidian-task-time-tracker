@@ -16,7 +16,7 @@ import {
 import type { Reading, StatsReader } from './evaluate'
 import { rangeLabel } from './ranges'
 import type { GoalRecord } from './goalRecords'
-import { MEASURE_INFO, showLabel } from './measures'
+import { MEASURE_INFO, showLabel, type MeasureId } from './measures'
 import {
 	OTHER_COLOR,
 	seriesLooks,
@@ -35,6 +35,9 @@ import {
 import type { Unit } from './units'
 
 export const OTHER = 'Other'
+
+/** What was planned or aimed for, drawn as an outline beside the rest. */
+const EXPECTED: MeasureId[] = ['estimate', 'target']
 
 /** One set of data as it is drawn. */
 export type DrawnSeries = {
@@ -192,15 +195,19 @@ export function drawnSeries(
 		({ options, subject }) =>
 			`${conditionId(options)} ${subjectId(subject, options)}`
 	)
+	// One color chosen for several tasks is shared out in shades of it.
+	const sharesColor = ({ options }: Candidate) =>
+		all.filter((other) => other.options === options).length > 1
 	const looks = seriesLooks(
 		all.map(
-			({ options, subject }, i): LookRequest => ({
+			(candidate, i): LookRequest => ({
 				id: ids[i]!,
-				subject: subjectId(subject, options),
-				chosen: options.color,
-				own: ownColor(subject, reader, colors),
-				expected:
-					options.measure === 'estimate' || options.measure === 'target',
+				subject: subjectId(candidate.subject, candidate.options),
+				chosen: sharesColor(candidate) ? null : candidate.options.color,
+				own:
+					(sharesColor(candidate) ? candidate.options.color : null) ??
+					ownColor(candidate.subject, reader, colors),
+				expected: EXPECTED.includes(candidate.options.measure),
 			})
 		),
 		known

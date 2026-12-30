@@ -4,7 +4,9 @@ import {
 	automaticStep,
 	formatStepSize,
 	parseStepSize,
+	stepLabel,
 	stepsOf,
+	stepTitle,
 	type StepSize,
 } from './steps'
 
@@ -102,5 +104,49 @@ describe('stepsOf', () => {
 			).map((step) => step.unfinished)
 		expect(unfinished(august(12, 9, 0))).toEqual([false, true])
 		expect(unfinished(august(30))).toEqual([false, false])
+	})
+})
+
+describe('the names of steps', () => {
+	const steps = (start: Date, end: Date, size: StepSize) =>
+		stepsOf({ start, end }, size, 'monday', on(2030, 1, 1))
+	const month: StepSize = { count: 1, unit: 'month' }
+	const year: StepSize = { count: 1, unit: 'year' }
+	const week: StepSize = { count: 1, unit: 'week' }
+
+	it('gives the year of a month only when the chart spans several', () => {
+		const within = steps(on(2026, 1, 1), on(2026, 3, 31), month)
+		expect(stepLabel(within[0]!, month, within)).not.toMatch(/26/)
+		const across = steps(on(2025, 11, 1), on(2026, 1, 31), month)
+		expect(stepLabel(across[2]!, month, across)).toMatch(/26/)
+	})
+
+	it('names years, and days by their date', () => {
+		const years = steps(on(2025, 1, 1), on(2026, 12, 31), year)
+		expect(years.map((step) => stepLabel(step, year, years))).toEqual([
+			'2025',
+			'2026',
+		])
+		const weeks = steps(on(2026, 8, 3), on(2026, 8, 9), week)
+		expect(stepLabel(weeks[0]!, week, weeks)).toMatch(/3/)
+	})
+
+	it('titles a step in full', () => {
+		const title = (start: Date, end: Date, size: StepSize, withYear = true) =>
+			stepTitle(steps(start, end, size)[0]!, size, withYear)
+		expect(title(on(2026, 8, 3), on(2026, 8, 9), week)).toMatch(
+			/3.* – .*9.*2026/
+		)
+		expect(title(on(2026, 8, 3), on(2026, 8, 9), week, false)).not.toMatch(
+			/2026/
+		)
+		// Across New Year, each end needs its own.
+		expect(title(on(2025, 12, 29), on(2026, 1, 4), week)).toMatch(
+			/2025 – .*2026/
+		)
+		expect(title(on(2026, 8, 1), on(2026, 8, 31), month)).toMatch(/2026/)
+		expect(title(on(2026, 1, 1), on(2026, 12, 31), year)).toBe('2026')
+		const day: StepSize = { count: 1, unit: 'day' }
+		expect(title(august(3), august(3), day, false)).not.toMatch(/2026/)
 	})
 })

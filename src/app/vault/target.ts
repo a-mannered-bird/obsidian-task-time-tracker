@@ -322,7 +322,9 @@ function untrackedIo(plugin: TaskTimeTracker, file: TFile): NoteText {
 			let replaced = false
 			await plugin.app.vault.process(file, (current) => {
 				replaced = current === expected
-				if (replaced) plugin.dailyLogs.expectWrite(file.path, next)
+				// Only tracking notes are told of again, and so forgotten.
+				if (replaced && noteDay(plugin, file.path))
+					plugin.dailyLogs.expectWrite(file.path, next)
 				return replaced ? next : current
 			})
 			return replaced

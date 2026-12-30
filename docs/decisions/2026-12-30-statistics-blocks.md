@@ -139,5 +139,21 @@ The plugin is not released and there are few blocks: no conversion. An old block
 
 ## Still to settle while building
 
-- How `of` tells perfect days from a task of that name, and a goal from a task whose name holds `/`.
 - How the blocks to update are counted in a rename's confirmation, which reads no file so far.
+
+## Settled while building Phase 55
+
+Added 2026-12-30:
+
+- **No name is ambiguous in `of`:** the measure says how it is read. Measures of time read a task or a tag as written, whatever it holds; only measures of goals split a goal at its last `/` and know `perfect days`.
+- **`each task in #work`,** `each goal in #sport`, `each tag in Run` keep an `each` within a tag or a task, which the old block's `filter` allowed.
+- **A goal without a period** means its shortest one, as in the tracker; `Run / distance @week` names another.
+- **`title`** names a block; without it, the block is named after what its series share.
+- **Columns stack** only when all series have the same measure, `when` and `show`, being parts of one whole. Tracked and estimated time stand side by side unless asked otherwise.
+- **Natural figures:** time, estimates and unlogged time are totals; off time, the day's length, start and end are averages.
+- **`accuracy`, `progress` and `speed` have no average,** only a median, highest and lowest: averaging ratios is what the rule on totals avoids.
+- **`speed` with `when`** counts the days at least 80% spent that way, the rule of [Goal speed](2026-12-07-goal-speed.md).
+- **A week's goal belongs to the step it ends in,** or to the last step while it runs.
+- **More than two variants of one task** also get shades: hatching tells only two apart. A color chosen for an entry drawing several tasks is shared out in shades too.
+- **The preview is above the options, not over them:** stuck to the top of a scrolling window, it hid the fields scrolled under it, from a keyboard too.
+- **Measured on the same made-up notes:** the days worked out in 0.2 s, once; then 60 tasks over five years in 0.06 s, and five figures of each of 181 goals in 0.5 s.

@@ -19,7 +19,7 @@ It is a plugin for [Obsidian](https://obsidian.md), a note-taking app that keeps
 - **Your data stays yours.** The log is plain Markdown in your own notes: no database, no account, no server. It syncs, searches and backs up like any other note, and it will still be readable in twenty years.
 - **Undo everything.** Every change the plugin makes to a note can be undone, so you can try things out.
 - **Desktop and mobile**, with the same panel and commands on both.
-- **Coming next: statistics your way.** Flexible stats for anything you track, with a wide choice of charts: build the dashboard you want out of building blocks.
+- **Statistics your way.** Small blocks of one chart each, for anything you track, put together in any note. More charts are coming: pies, heatmaps, streaks and goals against their targets.
 
 ## A tour
 
@@ -57,9 +57,9 @@ Give each task an estimate and the Plan tab pours your day into an hourglass: wh
 
 ### Review your weeks
 
-Drop a `task-stats` block into a weekly or monthly review note and it renders the time per task or tag, a chart per day, and how this period compares with the last one and with your usual level.
+Pick a chart from a gallery drawn with your own notes, and it lands in the note you are writing: time per task or tag, goals against their targets, tracked against estimated, how fast you go alone or doing two things at once, and how it all compares with your usual week.
 
-![A task-stats block: time per task with trends, and a stacked bar chart per day](docs/assets/stats-block.png)
+![A review note with a figure, the time per task and day, and a goal over time](docs/assets/stats-blocks.png)
 
 [Statistics guide →](docs/guide/stats.md)
 

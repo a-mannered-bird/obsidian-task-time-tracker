@@ -246,7 +246,7 @@ Until you choose, units with a `/` (`min/km`, `pages/day`) show the average and 
 The choice applies to:
 
 - the **Total** column of **Manage goals**;
-- the Goals table of your [statistics](#goals-in-statistics), for results and targets alike: 5, 8 and 6 km against 6 km a day show as 19 of 18 km;
+- your [statistics](#goals-in-statistics), for results and targets alike: 5, 8 and 6 km against 6 km a day are 19 km for a target of 18;
 - merges and unit changes that leave a task with two goals of the same metric and unit on one day: they become one goal.
 
 You can change it at any time: totals and statistics follow, and your notes stay as they are. Only merges and unit changes write the combined result into your notes, so check the setting before you run one.
@@ -255,17 +255,14 @@ Time goals have no such setting: statistics add up their time. Neither have yes/
 
 ## Goals in statistics
 
-The `goals` metric of a [`task-stats` block](stats.md) adds a Goals table: each goal's result against its target over the range, the share of the target, its [speed](#speed) once a goal has one, the days it was met, and a streak with one dot per day (met, missed, no goal; today's dot stays pending). Rows of the main table with a time goal also show how much of it was reached.
+[Statistics blocks](stats.md) can show any goal: its result, target, progress, [speed](#speed), how often it was met and its streak, as a figure, a chart over time or a table. **Goals in detail**, in the gallery, starts with all of them in one table.
 
-Days without a target count apart: the result against the target and the share only take the days that had one, and a day without one shows as "no goal" in the streak. When those days recorded results, the row adds the total of every day: "19 / 18 km · 27 km in all". Hover it for the part from days without a target.
-
-The **Speed** column counts the days with both a result and tracked time. Hover a speed to see it split by how you spent those days: those you focused on the task alone, those you mainly did it alongside another task, and the other days. A speed with nothing to split, every day spent the same way, has no tooltip.
-
-A yes/no goal's row counts days: "5 of 7 days" met, with "yes on 9 days in all" when days without a target recorded an answer.
-
-A weekly, monthly or yearly goal has a row of its own, beside the daily goal of the same metric. Its row judges every period the range touches whole, even the days outside the range: "This month" on the 10th still judges the week that began in the previous month, and the week still running. Hover **Met** for the periods judged. The row adds up the periods' totals against their targets, "92 / 120 km · 4 weeks" (a yes/no goal counts its days, "5 of 6 days · 2 weeks"), **Met** counts periods ("3 / 4 weeks"), the streak has one dot per period, and the trend compares the periods met. A task's time in the main table shows the time goal of its shortest period.
-
-Once the table has two goals or more, its first row, **All goals**, takes them together: how many were reached of those set, and the days all of them were. The next one, **Perfect days**, counts days rather than goals: the days with all of their goals reached out of the days with goals ("4 of 7 days"), leaving out the goals left out of perfect days, as the Goals tab's streak does. In a block with a `filter` the first row is called **All goals shown** and only judges the goals of that block, and there is no Perfect days row: a day can have all its `#sport` goals reached and still miss another.
+- **Results** count every day you recorded one. **Target**, **Progress** and **Met** only take the days that had a target, so a rest day changes nothing.
+- **Progress** of an "at most" goal is the share of the limit used: under 100% is within it.
+- **Speed** counts the days with both a result and tracked time. In a table, hover it to see it split by how you spent those days: focused on the task alone, mainly alongside another one, or neither.
+- **A yes/no goal** counts days: its result is the days answered yes.
+- **A weekly, monthly or yearly goal** is judged on whole periods, even where the block's range cuts one: "This month" on the 10th still judges the week that began in the previous month. Its result only adds up the days of the range. When a task has a daily and a weekly goal of one metric, `Run / distance` means the daily one, and `Run / distance @week` the weekly one.
+- **Perfect days** can be followed like a goal, for how many there were and their streak. They leave out the goals left out of perfect days, as the Goals tab does.
 
 ## Commands
 

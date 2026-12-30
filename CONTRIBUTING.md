@@ -77,7 +77,7 @@ Traces are written to `test-results/trace-<session>.zip` (gitignored). The playe
 ## Documentation
 
 - User documentation lives in [`docs/guide/`](docs/guide/README.md), one page per feature. The README is the front page: a pitch and a tour, no reference material.
-- Screenshots are generated, never taken by hand. `npm run docs:screenshots` writes a demo vault (two weeks of tracking ending today, `test/screenshots/demoVault.ts`), opens Obsidian on it, runs `test/screenshots/docs.shots.ts` and writes the images to `docs/assets/`. Rerun it after a visible UI change and commit the images. It runs on macOS (the stats shot is cropped with `sips`), in a time zone where it is mid-afternoon, so the demo day always looks like one.
+- Screenshots are generated, never taken by hand. `npm run docs:screenshots` writes a demo vault (two weeks of tracking ending today, six more for the statistics, `test/screenshots/demoVault.ts`), opens Obsidian on it, runs `test/screenshots/docs.shots.ts` and writes the images to `docs/assets/`. Rerun it after a visible UI change and commit the images. It runs on macOS (the stats shot is cropped with `sips`), in a time zone where it is mid-afternoon, so the demo day always looks like one.
 - [AGENTS.md](AGENTS.md#documentation) says which page a change updates.
 
 ## Pull requests

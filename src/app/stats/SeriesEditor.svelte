@@ -24,23 +24,44 @@
 		app: App
 		block: BlockOptions
 		series: SeriesOptions
-		/** Its name in the chart, and the color it is drawn in. */
+		/** Its name, for the buttons. */
 		label: string
-		color: string | null
+		/** The colors it is drawn in: one per task, tag or goal it follows. */
+		colors: string[]
 		known: KnownData
 		onchange: (series: SeriesOptions) => void
 		/** Absent for the only one. */
 		onremove?: () => void
 	}
 
-	const { app, block, series, label, color, known, onchange, onremove }: Props =
-		$props()
+	const {
+		app,
+		block,
+		series,
+		label,
+		colors,
+		known,
+		onchange,
+		onremove,
+	}: Props = $props()
 
 	const uid = $props.id()
 	const info = $derived(MEASURE_INFO[series.measure])
 	const shows = $derived(otherShows(series.measure))
 	const fields = $derived(editorFields(block))
 	let unknown = $state<string | null>(null)
+
+	/** A single color, or a wheel of those of its tasks. */
+	const swatch = $derived(
+		colors.length > 1
+			? `conic-gradient(${colors
+					.map(
+						(color, i) =>
+							`${color} ${(i / colors.length) * 100}% ${((i + 1) / colors.length) * 100}%`
+					)
+					.join(', ')})`
+			: (series.color ?? colors[0] ?? 'transparent')
+	)
 
 	const change = (next: Partial<SeriesOptions>) =>
 		onchange({ ...series, ...next })
@@ -96,7 +117,7 @@
 		<button
 			class="swatch"
 			aria-label="Color of {label}"
-			style:--swatch={series.color ?? color ?? 'transparent'}
+			style:--swatch={swatch}
 			onclick={(event) =>
 				openColorMenu(
 					event,

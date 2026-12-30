@@ -121,6 +121,61 @@ describe('readBlock', () => {
 		])
 	})
 
+	it('says what is wrong with each other option', () => {
+		const line = (option: string) => errors('chart: line', option)[0]
+		expect(line('range: last-week-end')).toMatch(
+			/^range: "last-week-end" is not/
+		)
+		expect(line('panels: 2')).toBe('panels: expected true or false.')
+		expect(line('lines: [mean]')).toBe(
+			'lines: expected target, average, median or highest, got "mean".'
+		)
+		expect(line('top: none')).toBe('top: expected a whole number, or all.')
+		expect(line('of: { a: 1 }')).toBe('of: expected a name or a list of names.')
+		expect(line('title: [a]')).toBe('title: expected a single value.')
+		expect(line('style: grouped')).toBe(
+			'style: expected straight or smooth on a line chart.'
+		)
+		expect(errors('chart: number', 'style: smooth')).toEqual([
+			'style: a number has none.',
+		])
+		expect(line('when: sometimes')).toBe(
+			'when: expected alone, shared, or with and a task or tag, got "sometimes".'
+		)
+		expect(errors('chart: line', 'series: none')).toEqual([
+			'series: expected a list of `- measure: …` entries.',
+		])
+		expect(
+			errors('chart: line', 'series:', '  - measure: time', '    by: day')
+		).toEqual(['series 1, unknown option "by".'])
+	})
+
+	it('says what a measure cannot follow', () => {
+		expect(errors('measure: result', 'of: each task')).toEqual([
+			'of: result is of goals: write each goal.',
+		])
+		expect(errors('measure: time', 'of: each goal')).toEqual([
+			'of: time is of tasks or tags, not goals.',
+		])
+		expect(errors('measure: result')).toEqual([
+			'of: name a goal for result, like Run / distance.',
+		])
+		expect(errors('measure: unlogged', 'of: Email')).toEqual([
+			'of: unlogged is about the whole day, not a task or a tag.',
+		])
+		expect(errors('measure: active days', 'show: average')).toEqual([
+			'show: active days has a single figure.',
+		])
+	})
+
+	it('keeps what it could read, for the editor to start from', () => {
+		const read = readBlock(parse('chart: line\nmeasure: tme\ntop: 3'))
+		expect(read).toMatchObject({
+			status: 'errors',
+			options: { chart: 'line', top: 3, series: [{ measure: 'time' }] },
+		})
+	})
+
 	it('refuses what cannot work', () => {
 		expect(errors('chart: number', 'by: week')).toEqual([
 			'by: a number shows the whole range, so it has no steps.',

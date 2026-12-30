@@ -66,17 +66,21 @@
 	/** The colors of the written range, kept while stepping to others. */
 	let writtenLooks: ReadonlyMap<string, SeriesLook> | undefined
 
-	const settings = $derived(plugin.liveSettings.current)
-	const colors = $derived({
-		taskColors: settings.taskColors,
-		tagMappings: settings.tagMappings,
-		metricSettings: settings.metricSettings,
-	})
+	// One per field: the settings object stays the same when one changes.
+	const taskColors = $derived(plugin.liveSettings.current.taskColors)
+	const tagMappings = $derived(plugin.liveSettings.current.tagMappings)
+	const metricSettings = $derived(plugin.liveSettings.current.metricSettings)
+	const weekStart = $derived(plugin.liveSettings.current.firstDayOfWeek)
+	const leftOut = $derived(plugin.liveSettings.current.allGoalsLeftOut)
+	const skipMissing = $derived(
+		plugin.liveSettings.current.skipMissingDaysInStreaks
+	)
+	const colors = $derived({ taskColors, tagMappings, metricSettings })
 	const rules = $derived({
-		weekStart: settings.firstDayOfWeek,
-		ruleOf: metricRuleOf(settings.metricSettings),
-		leftOut: settings.allGoalsLeftOut,
-		skipMissing: settings.skipMissingDaysInStreaks,
+		weekStart,
+		ruleOf: metricRuleOf(metricSettings),
+		leftOut,
+		skipMissing,
 	})
 
 	const view = $derived.by(() => {

@@ -271,8 +271,9 @@
 				{block}
 				{series}
 				label={labelOf(series)}
-				color={drawn.find(({ options }) => options === series)?.look.color ??
-					null}
+				colors={drawn
+					.filter(({ options }) => options === series)
+					.map(({ look }) => look.color)}
 				{known}
 				onchange={(next) => setSeries(i, next)}
 				onremove={block.series.length > 1
