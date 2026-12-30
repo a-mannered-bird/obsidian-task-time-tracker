@@ -12,7 +12,13 @@ import {
 import { sliceContent } from './hourglass'
 
 /** Five hours into a day of eight, with two hours to do. */
-const amounts: GlassAmounts = { gone: 300, left: 180, need: 120, ended: false }
+const amounts: GlassAmounts = {
+	gone: 300,
+	left: 180,
+	need: 120,
+	ended: false,
+	ahead: false,
+}
 
 describe('glassShape', () => {
 	it('gives both bulbs the whole day, to scale', () => {
@@ -36,14 +42,24 @@ describe('glassShape', () => {
 	})
 
 	it('does not fill the glass with the first minutes of a day', () => {
-		const early = { gone: 5, left: 475, need: 10, ended: false }
+		const early = { gone: 5, left: 475, need: 10, ended: false, ahead: false }
 		const shape = glassShape(early, 480, true)
 		expect(shape.top + shape.bottom).toBeCloseTo(2 * 480)
 		expect(15 * shape.scale).toBeLessThan(480 / 2)
 	})
 
+	it('keeps no row for the time gone of a day still to come', () => {
+		const ahead = { gone: 0, left: 480, need: 240, ended: false, ahead: true }
+		const shape = glassShape(ahead, 480, true)
+		expect(shape.now).toBe(0)
+		expect(shape.top - 240 * shape.scale).toBeCloseTo(26)
+		// Unless some of it does not fit, which is told above the sand.
+		const tight = glassShape({ ...ahead, need: 600 }, 480, true)
+		expect(tight.top - 600 * tight.scale).toBeCloseTo(30)
+	})
+
 	it('keeps no row for the time left of a day that is over', () => {
-		const over = { gone: 480, left: 0, need: 0, ended: true }
+		const over = { gone: 480, left: 0, need: 0, ended: true, ahead: false }
 		const shape = glassShape(over, 480, true)
 		expect(shape.bottom).toBeCloseTo(480 * shape.scale)
 	})
@@ -115,7 +131,13 @@ describe('maxZoom', () => {
 	it.each([false, true])(
 		'lets a slice of a minute show its name on an 18-hour day (compressed: %s)',
 		(compressed) => {
-			const day = { gone: 480, left: 600, need: 300, ended: false }
+			const day = {
+				gone: 480,
+				left: 600,
+				need: 300,
+				ended: false,
+				ahead: false,
+			}
 			const bulb = bulbHeight(500)
 			const zoom = maxZoom(day, bulb, compressed)
 			const { scale } = glassShape(day, bulb * zoom, compressed)
@@ -124,7 +146,7 @@ describe('maxZoom', () => {
 	)
 
 	it('zooms at least 4 times on a short day', () => {
-		const short = { gone: 10, left: 20, need: 0, ended: false }
+		const short = { gone: 10, left: 20, need: 0, ended: false, ahead: false }
 		expect(maxZoom(short, bulbHeight(900), false)).toBe(4)
 	})
 })

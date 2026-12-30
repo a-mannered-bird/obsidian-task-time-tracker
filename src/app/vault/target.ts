@@ -1,14 +1,18 @@
 import { MarkdownView, type TFile } from 'obsidian'
 import {
-	carryOverCandidate,
+	addDays,
 	createDailyNote,
 	findTemplateFile,
 	getDailyNoteDate,
+	getDailyNoteFile,
 	resolveTarget,
+	isDayAhead,
+	startOfDay,
+	targetOf,
 	type DailyNotesConfig,
 	type DailyTarget,
 } from 'core/notes/dailyNotes'
-import { isDayGoingOn } from 'core/notes/dailyLogs'
+import { isDayCarriedOver, isPastDay } from 'core/notes/dailyLogs'
 import type { StopContext } from 'core/tracking/handOff'
 import {
 	BLOCKED_NOTICE,
@@ -28,22 +32,71 @@ import { plainNoticeText } from 'core/model/noticeText'
 import type TaskTimeTracker from 'main'
 
 /**
- * resolveTarget, where yesterday's note stays the target past midnight
- * while today's is not created and its day goes on (isDayGoingOn): leaving
- * for another note must not move the view to the next day. Once its end of
- * day is set, or without tracking, today's takes over.
+ * Yesterday's note while it stays the current day past midnight (see
+ * isDayCarriedOver), else null.
+ */
+async function carriedOverTarget(
+	plugin: TaskTimeTracker,
+	config: DailyNotesConfig,
+	now: Date
+): Promise<DailyTarget | null> {
+	const { app, dailyLogs } = plugin
+	const today = startOfDay(now)
+	const date = addDays(today, -1)
+	const file = getDailyNoteFile(app, config, date)
+	const log = file && (await dailyLogs.loadFile(file))
+	if (!log) return null
+	const todayFile = getDailyNoteFile(app, config, today)
+	const todayLog = todayFile && (await dailyLogs.loadFile(todayFile))
+	return isDayCarriedOver(log, todayLog, now)
+		? { date, path: file.path, file }
+		: null
+}
+
+/**
+ * The current day's note, whichever is open, existing or not: today's, or
+ * yesterday's while its day goes on past midnight.
+ */
+export async function currentDayTarget(
+	plugin: TaskTimeTracker,
+	config: DailyNotesConfig,
+	now = new Date()
+): Promise<DailyTarget> {
+	return (
+		(await carriedOverTarget(plugin, config, now)) ??
+		targetOf(plugin.app, config, startOfDay(now))
+	)
+}
+
+/** isPastDay for a note's day, reading the note of the day after it. */
+export async function isDayPast(
+	plugin: TaskTimeTracker,
+	date: Date,
+	now = new Date()
+): Promise<boolean> {
+	return isPastDay(
+		date,
+		await plugin.dailyLogs.loadByDate(addDays(date, 1)),
+		now
+	)
+}
+
+/**
+ * resolveTarget, where yesterday's note stays the target while it is the
+ * current day: leaving for another note must not move the view to the next
+ * day. Once its end of day is set, or without tracking, today's takes over.
  */
 export async function resolveCurrentTarget(
 	plugin: TaskTimeTracker,
 	config: DailyNotesConfig,
 	now = new Date()
 ): Promise<DailyTarget> {
-	const candidate = carryOverCandidate(plugin.app, config, now)
-	const log = candidate?.file
-		? await plugin.dailyLogs.loadFile(candidate.file)
-		: null
-	const carriedOver = log && isDayGoingOn(log) ? candidate : null
-	return resolveTarget(plugin.app, config, now, carriedOver)
+	return resolveTarget(
+		plugin.app,
+		config,
+		now,
+		await carriedOverTarget(plugin, config, now)
+	)
 }
 
 /**
@@ -68,6 +121,21 @@ export async function currentTarget(
 	if (!location) return null
 	await plugin.setNoteLocation(location)
 	return currentTarget(plugin)
+}
+
+/**
+ * The note the clocks go to: the one commands act on, but the current day's
+ * while a note made ahead is open, which is there to be planned.
+ */
+export async function trackingTarget(
+	plugin: TaskTimeTracker
+): Promise<DailyTarget | null> {
+	const target = await currentTarget(plugin)
+	const config = plugin.getDailyNotesConfig()
+	const now = new Date()
+	return target && config && isDayAhead(target.date, now)
+		? currentDayTarget(plugin, config, now)
+		: target
 }
 
 /**

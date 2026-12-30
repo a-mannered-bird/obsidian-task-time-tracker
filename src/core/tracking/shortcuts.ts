@@ -15,6 +15,7 @@ export const CONTROL_COMMANDS = {
 	fromLastEnd: 'toggle-task-from-last',
 	interruption: 'toggle-interruption',
 	plan: 'plan-task',
+	planNextDay: 'plan-next-day',
 	setDuration: 'set-task-duration',
 	migrateClock: 'migrate-current-task',
 	dayStart: 'set-day-start',

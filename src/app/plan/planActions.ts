@@ -4,7 +4,7 @@ import { ownTaskSound } from 'core/goals/goalSounds'
 import { rewriteNote } from 'core/notes/noteRewrite'
 import { ESTIMATE_ICON } from 'core/model/estimate'
 import { TaskNote } from 'core/model/note'
-import { sameWeekdayBefore } from 'core/plan/capacity'
+import { weekdayHistory } from 'core/plan/capacity'
 import {
 	ignoreSuggestion,
 	ignoreWarning,
@@ -309,7 +309,7 @@ async function estimateTask(plugin: TaskTimeTracker): Promise<void> {
 	const { name } = choice
 	await plugin.vaultTasks.ensureBuilt()
 	const now = new Date()
-	const history = sameWeekdayBefore(plugin.vaultTasks.notes(), target.date)
+	const history = weekdayHistory(plugin.vaultTasks.notes(), target.date, now)
 	// Read again: the note can have changed while the picker was open.
 	const { tasks } = await readNote()
 	const planned = planTasks(tasks, now).find((task) => task.name === name)
@@ -377,7 +377,7 @@ export function ignoreSuggestionOn(
 	const day = formatLocalDate(date)
 	return saveIgnored(
 		plugin,
-		ignoreSuggestion(ignoredPlanSuggestions, day, name, until)
+		ignoreSuggestion(ignoredPlanSuggestions, day, name, until, new Date())
 	)
 }
 
@@ -390,7 +390,12 @@ export function restoreSuggestionOn(
 	const { ignoredPlanSuggestions } = plugin.settings
 	return saveIgnored(
 		plugin,
-		restoreSuggestion(ignoredPlanSuggestions, formatLocalDate(date), name)
+		restoreSuggestion(
+			ignoredPlanSuggestions,
+			formatLocalDate(date),
+			name,
+			new Date()
+		)
 	)
 }
 
@@ -401,7 +406,11 @@ export function resetIgnoredOn(
 ): Promise<void> {
 	return saveIgnored(
 		plugin,
-		resetIgnored(plugin.settings.ignoredPlanSuggestions, formatLocalDate(date))
+		resetIgnored(
+			plugin.settings.ignoredPlanSuggestions,
+			formatLocalDate(date),
+			new Date()
+		)
 	)
 }
 
@@ -423,7 +432,13 @@ export function ignoreWarningOn(
 	const { ignoredPlanWarnings } = plugin.settings
 	return saveIgnoredWarnings(
 		plugin,
-		ignoreWarning(ignoredPlanWarnings, formatLocalDate(date), key, until)
+		ignoreWarning(
+			ignoredPlanWarnings,
+			formatLocalDate(date),
+			key,
+			until,
+			new Date()
+		)
 	)
 }
 
@@ -436,7 +451,7 @@ export function restoreWarningOn(
 	const { ignoredPlanWarnings } = plugin.settings
 	return saveIgnoredWarnings(
 		plugin,
-		restoreWarning(ignoredPlanWarnings, formatLocalDate(date), key)
+		restoreWarning(ignoredPlanWarnings, formatLocalDate(date), key, new Date())
 	)
 }
 
@@ -447,6 +462,10 @@ export function resetIgnoredWarningsOn(
 ): Promise<void> {
 	return saveIgnoredWarnings(
 		plugin,
-		resetIgnored(plugin.settings.ignoredPlanWarnings, formatLocalDate(date))
+		resetIgnored(
+			plugin.settings.ignoredPlanWarnings,
+			formatLocalDate(date),
+			new Date()
+		)
 	)
 }

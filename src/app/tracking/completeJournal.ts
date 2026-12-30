@@ -21,7 +21,7 @@ import type TaskTimeTracker from 'main'
 import { promptEndOfDay } from './frontmatterTime'
 import { askOnTick } from './noteFieldActions'
 import {
-	currentTarget,
+	trackingTarget,
 	noteIo,
 	stopContext,
 	readNoteContent,
@@ -53,9 +53,9 @@ export async function endDay(
 	{ fromTab = false }: { fromTab?: boolean } = {}
 ) {
 	const { app } = plugin
-	const target = await currentTarget(plugin)
+	const target = await trackingTarget(plugin)
 	if (!target) return
-	const at = await promptEndOfDay(plugin)
+	const at = await promptEndOfDay(plugin, target)
 	if (!at) return
 	// The note may only exist now, created to hold the end of day.
 	const file = app.vault.getFileByPath(target.path)

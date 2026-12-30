@@ -1,6 +1,6 @@
 import { formatLocalDate } from 'core/model/time'
 import type { DailyLog } from 'core/notes/dailyLogs'
-import { isSameDay } from 'core/notes/dailyNotes'
+import { isDayAhead, isSameDay } from 'core/notes/dailyNotes'
 import { CountdownWatch } from 'core/goals/countdownWatch'
 import { typeSoundChain, type SoundChain } from 'core/goals/goalSounds'
 import type { WarningThreshold } from 'core/goals/warningThresholds'
@@ -191,7 +191,9 @@ export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
 			const file = plugin.app.vault.getFileByPath(path)
 			if (!file) return
 			void dailyLogs.loadFile(file).then((log) => {
-				if (log) checkDay(log, new Date(), null, true)
+				// Planned ahead: nothing to warn of before its day.
+				if (!log || isDayAhead(log.date, new Date())) return
+				checkDay(log, new Date(), null, true)
 			})
 		})
 	)

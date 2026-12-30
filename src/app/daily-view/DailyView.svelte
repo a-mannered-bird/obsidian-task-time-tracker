@@ -22,18 +22,24 @@
 		titleWithShortcut,
 	} from 'app/kit/shortcuts'
 	import { todayNote } from 'app/notes/noteNavigation'
-	import { noteDay, resolveCurrentTarget } from 'app/vault/target'
+	import {
+		currentDayTarget,
+		noteDay,
+		resolveCurrentTarget,
+	} from 'app/vault/target'
 	import { redoLatest, undoLatest } from 'app/vault/editHistory'
 	import {
+		addDays,
 		getAdjacentDailyNoteFile,
 		getDailyNoteFile,
 		isDailyNote,
-		isPastDay,
+		isDayAhead,
 		isSameDay,
+		startOfDay,
 		type DailyNotesConfig,
 		type DailyTarget,
 	} from 'core/notes/dailyNotes'
-	import type { DailyLog } from 'core/notes/dailyLogs'
+	import { isPastDay, type DailyLog } from 'core/notes/dailyLogs'
 	import {
 		describeOtherNote,
 		entryPaths,
@@ -41,8 +47,8 @@
 		type HistoryEntry,
 	} from 'core/history/history'
 	import { plainLine } from 'core/model/richText'
+	import { dayWithDate, describeDay } from 'core/notes/dayNames'
 	import {
-		describeDay,
 		findOvernightClocks,
 		type OvernightNote,
 	} from 'core/tracking/overnight'
@@ -70,6 +76,7 @@
 	} from 'app/manage/TaskManagerModal'
 	import GoalsTab from 'app/goals/GoalsTab.svelte'
 	import PlanTab from 'app/plan/PlanTab.svelte'
+	import { noteToPlan } from 'app/plan/planAhead'
 	import { dayPlanOf } from 'app/plan/planData'
 	import TimelineTab from 'app/timeline/TimelineTab.svelte'
 	import TrackerTab from 'app/tracking/TrackerTab.svelte'
@@ -95,6 +102,12 @@
 	let overnight = $state<OvernightNote | null>(null)
 	let loading = $state(true)
 	let todayExists = $state(true)
+	/** The day going on, today or yesterday past midnight (see currentDayTarget). */
+	let currentDay = $state.raw(startOfDay(new Date()))
+	/** Its note, while the one shown is of a day ahead: clocks go there. */
+	let trackedNote = $state.raw<{ log: DailyLog | null } | null>(null)
+	/** The note of the day after the one shown, which may end it. */
+	let nextDay = $state.raw<DailyLog | null>(null)
 	/** The target is today's note and it is missing or blank. */
 	let todayBlank = $state(false)
 	// svelte-ignore state_referenced_locally -- the history tells its changes
@@ -172,6 +185,15 @@
 		now = new Date()
 	})
 
+	/** The note shown is of a day still to come: it is there to be planned. */
+	const ahead = $derived(target !== null && isDayAhead(target.date, now))
+	/** The strip offers to create the note of the day going on. */
+	const backCreates = $derived(!todayExists && (!ahead || !trackedNote?.log))
+	/** Tracking does not go to today's note by itself: it must be opened. */
+	const todayWaits = $derived(
+		backCreates || (!ahead && !isSameDay(currentDay, now))
+	)
+
 	/** Bumped when any note changes: the plan's warnings read the others. */
 	let notesVersion = $state(0)
 	/**
@@ -188,9 +210,7 @@
 	})
 
 	/** Over: the tracker only sets clocks there, nothing starts or stops. */
-	const past = $derived(
-		target ? isPastDay(app, dailyNotes(), target, now) : false
-	)
+	const past = $derived(target ? isPastDay(target.date, nextDay, now) : false)
 
 	let latestReload = 0
 
@@ -205,11 +225,23 @@
 			: null
 		const isToday = isSameDay(next.date, now)
 		const nextOvernight = isToday ? await findOvernight(next.date, now) : null
+		const nextDayLog = await plugin.dailyLogs.loadByDate(addDays(next.date, 1))
+		const current = await currentDayTarget(plugin, dailyNotes(), now)
+		const nextTracked = isDayAhead(next.date, now)
+			? {
+					log: current.file
+						? await plugin.dailyLogs.loadFile(current.file)
+						: null,
+				}
+			: null
 		const nextBlank =
 			isToday &&
 			(!next.file || isBlankNote(await app.vault.cachedRead(next.file)))
 		if (reloadId !== latestReload) return
 		todayExists = getDailyNoteFile(app, dailyNotes(), now) !== null
+		currentDay = current.date
+		trackedNote = nextTracked
+		nextDay = nextDayLog
 		todayBlank = nextBlank
 		overnight = nextOvernight
 		target = next
@@ -341,7 +373,16 @@
 		)
 	}
 
+	async function planDay(date: Date) {
+		await openNote(await noteToPlan(plugin, date))
+	}
+
+	/** From a day ahead, back to the one going on, yesterday's past midnight. */
 	async function openToday() {
+		if (ahead) {
+			const { file } = await currentDayTarget(plugin, dailyNotes())
+			if (file) return openNote(file)
+		}
 		await openNote(await todayNote(plugin, dailyNotes()))
 	}
 
@@ -374,7 +415,11 @@
 			nextUndo = plugin.history.nextUndo
 			nextRedo = plugin.history.nextRedo
 		})
-		const stopClock = plugin.clock.onTick((tick) => (now = tick))
+		const stopClock = plugin.clock.onTick((tick) => {
+			const newDay = !isSameDay(tick, now)
+			now = tick
+			if (newDay) void reload()
+		})
 		const stopIssues = plugin.issues.watch((next) => (issues = next))
 		const unsubscribe = plugin.dailyLogs.viewUpdates.onChange(() => {
 			notesVersion++
@@ -484,19 +529,23 @@
 	</div>
 
 	{#if otherDay}
-		<div class="other-day" class:is-today-missing={!todayExists} role="status">
+		<div class="other-day" class:is-today-waiting={todayWaits} role="status">
 			<span>
-				{#if !todayExists}
+				{#if todayWaits}
 					<span class="other-day-icon" use:icon={'calendar-x'}></span>
 				{/if}
-				<span>You're viewing {otherDay}</span>
+				<span
+					>{ahead && target
+						? `Planning ${dayWithDate(target.date, currentDay)}`
+						: `You're viewing ${otherDay}`}</span
+				>
 			</span>
 			<button
 				class="back-to-today"
-				class:mod-cta={!todayExists}
+				class:mod-cta={todayWaits}
 				onclick={() => void openToday()}
 			>
-				{todayExists ? 'Back to today' : "Create today's note"}
+				{backCreates ? "Create today's note" : 'Back to today'}
 			</button>
 		</div>
 	{/if}
@@ -549,6 +598,7 @@
 				{overnight}
 				{otherDay}
 				{past}
+				tracked={trackedNote}
 				issues={issues.tasks}
 				{now}
 				oneditgoal={editGoal}
@@ -571,6 +621,8 @@
 				{loading}
 				{now}
 				{past}
+				{currentDay}
+				onplanday={(date) => void planDay(date)}
 				onready={() => notesVersion++}
 				onshowtask={showTask}
 			/>
@@ -761,7 +813,7 @@
 	}
 
 	/* Tracking from here would land on a past day: make it hard to miss. */
-	.other-day.is-today-missing {
+	.other-day.is-today-waiting {
 		padding: 0.6em 0.75em;
 		border: 1px solid rgba(var(--color-orange-rgb), 0.5);
 		background: rgba(var(--color-orange-rgb), 0.15);

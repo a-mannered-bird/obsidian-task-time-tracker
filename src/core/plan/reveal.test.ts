@@ -75,7 +75,7 @@ describe('revealStretch', () => {
 	// At zoom 1, a minute is a pixel; the top bulb's floor is at 16 + 480.
 	const room = {
 		bulb: 480,
-		amounts: { gone: 180, left: 300, need: 210, ended: false },
+		amounts: { gone: 180, left: 300, need: 210, ended: false, ahead: false },
 		compressed: false,
 		maxZoom: 20,
 		visible: 200,

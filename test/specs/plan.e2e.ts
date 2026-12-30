@@ -127,6 +127,7 @@ describe('Plan tab', function () {
 			['Complete task', 'Show task tracker'],
 			[
 				'Migrate estimate…',
+				'Move to tomorrow',
 				'Estimate warnings…',
 				'Show estimate line',
 				'Delete estimate',
@@ -1628,8 +1629,10 @@ describe('Plan tab', function () {
 		await expect(browser.$('.hourglass .day-ended')).toHaveText(
 			expect.stringMatching(/^Day ended \d\d:\d\d$/)
 		)
-		// The header and the hourglass: no search, warnings nor suggestions.
-		await expect(browser.$('.plan-tab')).toHaveChildren(2)
+		// The header, the hourglass and the button planning the next day: no
+		// search, warnings nor suggestions.
+		await expect(browser.$('.plan-tab')).toHaveChildren(3)
+		await expect(browser.$('.plan-bar')).toHaveText('Plan tomorrow')
 		// Ended for good: the times alone, no field nor Reset to move the end.
 		await expect(browser.$('.plan-range')).toHaveChildren(1)
 		await expect(browser.$('.plan-range strong')).toHaveText(ago(5))

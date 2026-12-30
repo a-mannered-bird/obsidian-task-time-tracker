@@ -34,6 +34,7 @@ Type in **Plan a task…** at the top to find any task of your notes, or to crea
   - **Complete task**: tick the task, stopping its clock if it runs;
   - **Show task tracker**: go to the task's row in the [Tracker tab](tracking.md), which pulses to stand out;
   - **Migrate estimate…**: move the estimate to another task you pick or create, added to what that task already has;
+  - **Move to tomorrow**: move what is left of the estimate to the [next day](#planning-the-next-days);
   - **Estimate warnings…**: see [Notices while you work](#notices-while-you-work);
   - **Show estimate line**: open your note at that line;
   - **Delete estimate**.
@@ -51,6 +52,8 @@ A thin layer shows its name and amount on one line, without the controls, and a 
 1. the tasks of your note without an estimate, those with a daily goal first, then weekly, monthly and yearly ones, time goals before other goals;
 2. tasks behind on a weekly, monthly or yearly goal;
 3. tasks you usually do on this weekday.
+
+Before its day begins, a note first gets what is left of the [day before](#planning-the-next-days).
 
 The estimate offered is the time you usually spend on the task on that weekday, going only by the days you did it mostly on its own (at least 80% of its time with no other clock running), raised to what its goals need: a daily time goal's target, today's share of a weekly or monthly time goal, or the time a goal of your own needs at your usual speed. A limit (`goal: <45m`) caps it. Without a usual time or a goal, it is 30 minutes.
 
@@ -96,6 +99,22 @@ Two buttons make the plan fit again, in the warning and in its [notice](#notices
 - **Shorten estimates** takes the same share off what is left of every estimate, in your note: with half the time missing, each task keeps half of what it had left. You can undo it. It is not offered when too little time is left to keep a minute for each task.
 - **End day later** moves the end of day by the time missing, in the plan only, as if you had changed it at the top of the tab. You can undo it too, and the round arrow beside the field brings back the end your day had without it. An end of day written in your note still ends the day when it comes.
 
+## Planning the next days
+
+You can plan tomorrow while today is still going. Press **Plan tomorrow**, the calendar button at the right of the bottom bar, or the wide button that takes its place once the day has ended. It opens tomorrow's note, created from your [template](templates.md) if it does not exist yet, on its Plan tab. From there, the same button plans the day after (**Plan Thursday**), and so on, as far as you like. The arrows at the top only go to notes that exist: they never create one.
+
+![Tomorrow's plan: a strip saying which day is being planned, and the hourglass of a day that has not begun](../assets/plan-tomorrow.png)
+
+A strip says which day you are planning; **Back to today** returns to your current day. The hourglass has the whole day free, without the line for now, and everything works as on today's plan. The share of a weekly, monthly or yearly goal counts the time you have tracked so far, not what you planned on the days in between.
+
+**What is left of the day before** comes first in the suggestions: the tasks not ticked there with some of their estimate left, at the time left, marked **Not done today** (or **Planned tomorrow** when you plan further ahead). Adding one does not change the earlier note. A task that already has an estimate on the new day is not suggested. The group is there until the day begins, so you also find yesterday's early in the morning.
+
+**Move to tomorrow**, in a layer's ⋯ menu, takes what is left of the estimate off today and adds it to tomorrow's note, created if needed. Today keeps the time already spent as the estimate. One undo puts both notes back; a note created on the way stays.
+
+**You keep tracking today meanwhile.** While a day ahead is shown, starting, stopping or switching tasks happens in today's note, and so does **End day**; the rest of what you change goes to the day you see. A clock drawn on that day's [Timeline](timeline.md) stays there, and counts as time tracked.
+
+**Past midnight**, yesterday stays your current day while it goes on, even when today's note is ready with its estimates: "tomorrow" is then the day that has just begun. Today takes over with its first clock, or once you set yesterday's end of day.
+
 ## Notices while you work
 
 The plan also tells you when it is running short, whichever tab is open:
@@ -120,7 +139,8 @@ An earlier day is always over; without an end of day in its note, it runs until 
 
 ## Commands
 
-| Command         | What it does                                                                                                                                             |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Open plan tab   | Open the daily view on its **Plan** tab.                                                                                                                 |
-| Estimate a task | Pick any task, or create one, and set its estimate, filled in as in [Planning a task](#planning-a-task). The task is added to the note if it is missing. |
+| Command           | What it does                                                                                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open plan tab     | Open the daily view on its **Plan** tab.                                                                                                                 |
+| Estimate a task   | Pick any task, or create one, and set its estimate, filled in as in [Planning a task](#planning-a-task). The task is added to the note if it is missing. |
+| Plan the next day | Open the note of the day after the one shown on its **Plan** tab, created if it is missing. See [Planning the next days](#planning-the-next-days).       |

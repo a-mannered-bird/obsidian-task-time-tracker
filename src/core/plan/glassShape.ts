@@ -10,8 +10,11 @@ export const CAP_HEIGHT = 16
  * row and the others leave their labels a margin.
  */
 const GONE_ROW = 48
-/** The same once the day is over, with only what was not done to tell. */
-const ENDED_ROW = 30
+/**
+ * The same with a single line to tell: what was not done of a day that is
+ * over, or what does not fit in one still to come.
+ */
+const SINGLE_ROW = 30
 /** The compressed free time, between the now line and the sand. */
 const FREE_ROW = 26
 /** The compressed time left, over the pile: with the neck, room for its line. */
@@ -28,6 +31,8 @@ export type GlassAmounts = Pick<DayCapacity, 'gone' | 'left'> & {
 	need: number
 	/** The day is over. */
 	ended: boolean
+	/** The day is still to come: nothing is gone, and there is no now line. */
+	ahead: boolean
 }
 
 /** The size of the glass, in pixels. */
@@ -48,13 +53,14 @@ export type GlassShape = {
 
 /** What of the two bulbs is not to scale, and the minutes sharing the rest. */
 function sharing(
-	{ gone, left, need, ended }: GlassAmounts,
+	{ gone, left, need, ended, ahead }: GlassAmounts,
 	compressed: boolean
 ) {
 	if (!compressed)
 		return { goneRow: 0, freeRow: 0, leftRow: 0, minutes: 2 * (gone + left) }
+	const aheadRow = need > left ? SINGLE_ROW : 0
 	return {
-		goneRow: ended ? ENDED_ROW : GONE_ROW,
+		goneRow: ahead ? aheadRow : ended ? SINGLE_ROW : GONE_ROW,
 		freeRow: left > need ? FREE_ROW : 0,
 		leftRow: ended ? 0 : LEFT_ROW,
 		minutes: Math.max(FEWEST_MINUTES, need + gone),

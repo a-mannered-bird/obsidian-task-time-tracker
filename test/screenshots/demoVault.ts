@@ -212,6 +212,30 @@ const REVIEW = [
 	'',
 ].join('\n')
 
+/** Tomorrow's note, planned ahead. */
+export function demoTomorrowNote(now = new Date()) {
+	const date = new Date(now)
+	date.setDate(date.getDate() + 1)
+	return {
+		path: `${day(date)}.md`,
+		content: [
+			'---',
+			`day_start: ${day(date)}T09:00:00`,
+			`day_end: ${day(date)}T19:00:00`,
+			'---',
+			'- [ ] Deep work #work',
+			'      estimate: 3h',
+			'- [ ] Reading #leisure',
+			'      estimate: 1h',
+			'- [ ] Email #work #admin',
+			'      estimate: 45m',
+			'- [ ] Cooking #home',
+			'      estimate: 1h15m',
+			'',
+		].join('\n'),
+	}
+}
+
 /** Today's note, as the screenshots open it. */
 export function demoTodayNote(now = new Date()): string {
 	return `${day(now)}.md`

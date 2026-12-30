@@ -89,6 +89,20 @@ describe('describeNoWarnings', () => {
 		).toBe('The plan fits your day and your goals.')
 	})
 
+	it('says so far while something is left of the day before', () => {
+		const left = {
+			...suggested,
+			source: {
+				kind: 'left' as const,
+				day: new Date(2026, 11, 28),
+				estimate: 60,
+			},
+		}
+		expect(describeNoWarnings({ ...fits, suggestions: [left] })).toBe(
+			'The plan fits your day so far.'
+		)
+	})
+
 	it('tells of ignored warnings first', () => {
 		expect(describeNoWarnings({ ...fits, anyIgnored: true })).toBe(
 			'No other warnings.'

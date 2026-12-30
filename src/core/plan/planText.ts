@@ -1,5 +1,7 @@
 import { formatHoursMinutes } from 'core/model/time'
+import { formatGoalMinutes } from 'core/model/goals'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
+import { onDay, shortDayName } from 'core/notes/dayNames'
 import type { SuggestedEstimate } from './estimates'
 import type { PlanTask } from './planTasks'
 import type { Suggestion, SuggestionSource } from './suggestions'
@@ -21,6 +23,29 @@ export function describeEstimateMoved(
 	{ minutes, total }: { minutes: number; total: number }
 ): string {
 	const moved = `${NOTICE_ICON.move} Moved the ${formatHoursMinutes(minutes)} estimate of ${noticeTask(source)} to ${noticeTask(target)}`
+	return total === minutes
+		? `${moved}.`
+		: `${moved}, now ${formatHoursMinutes(total)}.`
+}
+
+/** The button planning a day: `Plan tomorrow`, `Plan Thursday`. */
+export function planDayLabel(day: Date, currentDay: Date): string {
+	return `Plan ${shortDayName(day, currentDay)}`
+}
+
+/** The entry of a layer's menu moving what is left of its estimate there. */
+export function moveToDayLabel(day: Date, currentDay: Date): string {
+	return `Move to ${shortDayName(day, currentDay)}`
+}
+
+/** `total` as for describeEstimateMoved. */
+export function describeMovedToDay(
+	name: string,
+	day: Date,
+	currentDay: Date,
+	{ minutes, total }: { minutes: number; total: number }
+): string {
+	const moved = `${NOTICE_ICON.move} Moved ${formatHoursMinutes(minutes)} of ${noticeTask(name)} to ${shortDayName(day, currentDay)}`
 	return total === minutes
 		? `${moved}.`
 		: `${moved}, now ${formatHoursMinutes(total)}.`
@@ -85,7 +110,8 @@ export function describeNoWarnings({
 		return 'Nothing planned yet.'
 	// A goal of a task still to plan is not warned of, only suggested.
 	const unplanned = suggestions.some(
-		({ source, ignored }) => source.kind === 'note' && !ignored
+		({ source, ignored }) =>
+			(source.kind === 'note' || source.kind === 'left') && !ignored
 	)
 	if (unplanned) return 'The plan fits your day so far.'
 	return hasGoals
@@ -110,10 +136,11 @@ export type SuggestionText = {
 export function describeSuggestion(
 	suggestion: Suggestion,
 	weekday: string,
+	currentDay: Date,
 	typed: number | null = null
 ): SuggestionText {
 	return {
-		why: describeSource(suggestion.source, weekday),
+		why: describeSource(suggestion.source, weekday, currentDay),
 		note:
 			typed !== null && typed !== suggestion.estimate.minutes
 				? noteTypedTime(suggestion)
@@ -123,9 +150,18 @@ export function describeSuggestion(
 
 function describeSource(
 	source: SuggestionSource,
-	weekday: string
+	weekday: string,
+	currentDay: Date
 ): SuggestionText['why'] {
 	switch (source.kind) {
+		case 'left': {
+			// Planning two days ahead, the day before is itself still to come.
+			const verb = source.day > currentDay ? 'Planned' : 'Not done'
+			return {
+				icon: 'calendar-clock',
+				text: `${verb} ${onDay(source.day, currentDay)}`,
+			}
+		}
 		case 'note':
 			return {
 				icon: 'list-todo',
@@ -159,7 +195,11 @@ function noteTypedTime(suggestion: Suggestion): string | null {
 }
 
 function noteOfferedTime(suggestion: Suggestion): string | null {
-	const { estimate } = suggestion
+	const { estimate, source } = suggestion
+	if (source.kind === 'left')
+		return estimate.minutes < source.estimate
+			? `left of ${formatGoalMinutes(source.estimate)}`
+			: null
 	const note = isTimeItTook(suggestion)
 		? 'the time it took'
 		: noteRule(estimate)
@@ -184,6 +224,7 @@ function noteRule({ rule, usual }: SuggestedEstimate): string | null {
 			return 'its goal at your usual speed'
 		case 'usual':
 			return describeRange(usual)
+		case 'left':
 		case 'new':
 			return null
 	}

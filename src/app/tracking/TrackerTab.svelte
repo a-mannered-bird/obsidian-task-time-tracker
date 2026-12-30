@@ -29,18 +29,15 @@
 	import { setTaskTicked } from './tracking'
 	import type { DailyLog } from 'core/notes/dailyLogs'
 	import { taskMinutes } from 'core/model/aggregate'
-	import {
-		describeDay,
-		noteDayHeading,
-		type OvernightNote,
-	} from 'core/tracking/overnight'
+	import { describeDay, noteDayHeading } from 'core/notes/dayNames'
+	import type { OvernightNote } from 'core/tracking/overnight'
 	import { goalCards, hasPeriodGoals, isDayOver } from 'core/goals/goalCards'
 	import { taskIssuesInNote, type IssuesByName } from 'core/manage/vaultIssues'
 	import { tagSlot } from 'core/tracking/rowTags'
 	import type { ViewControl } from 'core/tracking/shortcuts'
 	import { formatTimeOfDay } from 'core/tracking/timeline'
 	import { formatHoursMinutes } from 'core/model/time'
-	import { INTERRUPTION_TASK } from 'core/model/note'
+	import { INTERRUPTION_TASK, isRunning } from 'core/model/note'
 	import { taskChoice } from 'core/tracking/toggle'
 	import {
 		describeClockStart,
@@ -98,6 +95,11 @@
 		otherDay: string | null
 		/** The note's day is over: clocks are set there, never started or stopped. */
 		past: boolean
+		/**
+		 * Set while the note is of a day ahead, there to be planned: the note of
+		 * the day going on, where clocks start and stop.
+		 */
+		tracked: { log: DailyLog | null } | null
 		/** What the task manager flags, by task. */
 		issues: IssuesByName
 		/** The view's clock, ticking each minute. */
@@ -115,6 +117,7 @@
 		overnight,
 		otherDay,
 		past,
+		tracked,
 		issues,
 		now,
 		oneditgoal,
@@ -158,6 +161,13 @@
 	const tasks = $derived(log?.tasks ?? [])
 	const duplicate = $derived(findDuplicateTask(tasks))
 	const layout = $derived(trackerLayout(tasks, past, log?.date ?? null))
+	const trackedLog = $derived(tracked ? tracked.log : log)
+	const trackedTasks = $derived(trackedLog?.tasks ?? [])
+	const trackedRunning = $derived(
+		tracked ? trackedTasks.filter(isRunning) : layout.running
+	)
+	/** Told where a clock can start from a note it does not go to. */
+	const startsElsewhere = $derived(tracked ? "Runs in today's note" : null)
 	// svelte-ignore state_referenced_locally -- deliberately only the initial value
 	let barMode = $state<BarMode>({
 		...INITIAL_BAR_MODE,
@@ -168,13 +178,15 @@
 		void plugin.saveSettings()
 	}
 	const rowStarts = $derived(
-		rowStart(barMode, startActions(layout.running, lastTaskEnd(tasks)))
+		rowStart(barMode, startActions(trackedRunning, lastTaskEnd(trackedTasks)))
 	)
 	const paused = $derived(pausedByInterruption(tasks))
 	const interruptionActive = $derived(
-		layout.running.some((task) => task.name === INTERRUPTION_TASK)
+		trackedRunning.some((task) => task.name === INTERRUPTION_TASK)
 	)
-	const unavailable = $derived(dayButtons(tasks, log?.dayStart ?? null, past))
+	const unavailable = $derived(
+		dayButtons(trackedTasks, trackedLog?.dayStart ?? null, past)
+	)
 	function interruptionHint() {
 		if (unavailable.interruption) return [unavailable.interruption]
 		return [
@@ -804,7 +816,10 @@
 		{:else}
 			<button
 				class="row-button"
-				use:instantTooltip={() => [controlHint(plugin, rowStarts)]}
+				use:instantTooltip={() => [
+					startsElsewhere,
+					controlHint(plugin, rowStarts),
+				]}
 				aria-label={START_LABELS[rowStarts](task.name)}
 				use:icon={startIcon(rowStarts)}
 				onclick={() => start(task, rowStarts)}
@@ -812,6 +827,7 @@
 			<button
 				class="row-button"
 				use:instantTooltip={() => [
+					startsElsewhere,
 					controlHint(
 						plugin,
 						rowStartsAt === 'switch' ? 'switchAt' : 'startAt'
@@ -906,25 +922,33 @@
 		onplan={past && log
 			? (choice) => void setClock(plugin, log, choice)
 			: undefined}
-		placeholders={otherDay
+		placeholders={tracked
 			? {
-					start: `Add a task to ${otherDay}`,
-					switch: `Add a task to ${otherDay}`,
-					alongside: `Add a task running alongside to ${otherDay}`,
-					fromLastEnd: `Add a task to ${otherDay}`,
-					// A day that is over is not planned: a task added there
-					// comes with its clock.
-					plan: past
-						? `Add a task to ${otherDay}`
-						: `Plan a task for ${otherDay}`,
+					start: 'Start a task today…',
+					switch: 'Switch today to…',
+					alongside: 'Start alongside today…',
+					fromLastEnd: 'Start from last task end today…',
+					plan: `Plan a task for ${otherDay}`,
 				}
-			: {
-					start: 'Start a task…',
-					switch: 'Switch to…',
-					alongside: 'Start alongside…',
-					fromLastEnd: 'Start from last task end…',
-					plan: 'Plan a task…',
-				}}
+			: otherDay
+				? {
+						start: `Add a task to ${otherDay}`,
+						switch: `Add a task to ${otherDay}`,
+						alongside: `Add a task running alongside to ${otherDay}`,
+						fromLastEnd: `Add a task to ${otherDay}`,
+						// A day that is over is not planned: a task added there
+						// comes with its clock.
+						plan: past
+							? `Add a task to ${otherDay}`
+							: `Plan a task for ${otherDay}`,
+					}
+				: {
+						start: 'Start a task…',
+						switch: 'Switch to…',
+						alongside: 'Start alongside…',
+						fromLastEnd: 'Start from last task end…',
+						plan: 'Plan a task…',
+					}}
 		noteHeading={noteDayHeading(log?.date ?? now, now)}
 	/>
 	<div class="buttons">

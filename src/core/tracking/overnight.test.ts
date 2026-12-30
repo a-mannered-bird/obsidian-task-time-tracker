@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseTasks } from 'core/model/parser'
-import { describeDay, findOvernightClocks, noteDayHeading } from './overnight'
+import { findOvernightClocks } from './overnight'
 
 const NOTE_DAY = new Date(2026, 10, 11)
 
@@ -36,26 +36,5 @@ describe('findOvernightClocks', () => {
 	it('does not offer a end of day before the clock started', () => {
 		const dayEnd = new Date(2026, 10, 11, 22, 0)
 		expect(findOvernightClocks(tasks, dayEnd, now)[0]?.dayEnd).toBeNull()
-	})
-})
-
-describe('describeDay', () => {
-	const today = new Date(2026, 10, 12)
-
-	it('names yesterday, then weekdays, then the date', () => {
-		expect(describeDay(new Date(2026, 10, 11), today)).toBe('yesterday')
-		expect(describeDay(new Date(2026, 10, 9), today)).toBe('Monday')
-		expect(describeDay(new Date(2026, 10, 14), today)).toBe('Saturday')
-		expect(describeDay(new Date(2026, 10, 2), today)).toBe('November 2, 2026')
-	})
-})
-
-describe('noteDayHeading', () => {
-	const today = new Date(2026, 10, 12)
-
-	it('says Today, else names the day with a capital', () => {
-		expect(noteDayHeading(new Date(2026, 10, 12), today)).toBe('Today')
-		expect(noteDayHeading(new Date(2026, 10, 11), today)).toBe('Yesterday')
-		expect(noteDayHeading(new Date(2026, 10, 9), today)).toBe('Monday')
 	})
 })

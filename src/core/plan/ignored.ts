@@ -1,4 +1,6 @@
 import { GOAL_PERIODS } from 'core/model/goals'
+import { formatLocalDate } from 'core/model/time'
+import { addDays } from 'core/notes/dailyNotes'
 import type { GoalPeriod } from 'core/model/types/goals'
 import { PERIOD_ADJECTIVE, type PlanWarning } from './warnings'
 
@@ -8,18 +10,19 @@ export type IgnoredFor = 'day' | 'always'
 /**
  * A Plan tab suggestion set aside for a day (`YYYY-MM-DD`), or on every day
  * (null). Saved in the settings, synced, so one ignored on a device is
- * ignored on the others; of the days, only the current one's are kept.
+ * ignored on the others. Days gone by are dropped, those planned ahead kept.
  */
 export type IgnoredSuggestion = { day: string | null; name: string }
 
 type Entry = { day: string | null }
 
-/** Always ignored, or on `today` or later: the rest is over. */
-function withoutPast<T extends Entry>(
-	entries: readonly T[],
-	today: string
-): T[] {
-	return entries.filter(({ day }) => day === null || day >= today)
+/**
+ * Always ignored, or on a day not over at `now`: yesterday's may go on past
+ * midnight, whichever day is being planned.
+ */
+function withoutPast<T extends Entry>(entries: readonly T[], now: Date): T[] {
+	const yesterday = formatLocalDate(addDays(now, -1))
+	return entries.filter(({ day }) => day === null || day >= yesterday)
 }
 
 function appliesOn({ day }: Entry, date: string): boolean {
@@ -48,39 +51,42 @@ export function ignoredOn(
 	)
 }
 
-/** Ignore the suggestion on `today`, or always; older days dropped. */
+/** Ignore the suggestion on `day`, or always; days gone by dropped. */
 export function ignoreSuggestion(
 	ignored: readonly IgnoredSuggestion[],
-	today: string,
+	day: string,
 	name: string,
-	until: IgnoredFor
+	until: IgnoredFor,
+	now: Date
 ): IgnoredSuggestion[] {
 	return [
-		...restoreSuggestion(ignored, today, name),
-		{ day: until === 'always' ? null : today, name },
+		...restoreSuggestion(ignored, day, name, now),
+		{ day: until === 'always' ? null : day, name },
 	]
 }
 
-/** Bring one suggestion back, ignored on `today` or always. */
+/** Bring one suggestion back, ignored on `day` or always. */
 export function restoreSuggestion(
 	ignored: readonly IgnoredSuggestion[],
-	today: string,
-	name: string
+	day: string,
+	name: string,
+	now: Date
 ): IgnoredSuggestion[] {
-	return withoutPast(ignored, today).filter(
-		(entry) => entry.name !== name || !appliesOn(entry, today)
+	return withoutPast(ignored, now).filter(
+		(entry) => entry.name !== name || !appliesOn(entry, day)
 	)
 }
 
 /**
- * Bring back every suggestion, or warning, ignored on `today`, older days
- * dropped. Those always ignored stay so.
+ * Bring back every suggestion, or warning, ignored on `day`, days gone
+ * by dropped. Those always ignored stay so.
  */
 export function resetIgnored<T extends Entry>(
 	ignored: readonly T[],
-	today: string
+	day: string,
+	now: Date
 ): T[] {
-	return withoutPast(ignored, today).filter(({ day }) => day !== today)
+	return withoutPast(ignored, now).filter((entry) => entry.day !== day)
 }
 
 /**
@@ -182,27 +188,29 @@ export function warningIgnoredFor(
 	)
 }
 
-/** Ignore the warning on `today`, or always; older days dropped. */
+/** Ignore the warning on `day`, or always; days gone by dropped. */
 export function ignoreWarning(
 	ignored: readonly IgnoredWarning[],
-	today: string,
+	day: string,
 	{ kind, name }: WarningKey,
-	until: IgnoredFor
+	until: IgnoredFor,
+	now: Date
 ): IgnoredWarning[] {
 	return [
-		...restoreWarning(ignored, today, { kind, name }),
-		{ day: until === 'always' ? null : today, kind, name },
+		...restoreWarning(ignored, day, { kind, name }, now),
+		{ day: until === 'always' ? null : day, kind, name },
 	]
 }
 
-/** Bring one warning back, ignored on `today` or always. */
+/** Bring one warning back, ignored on `day` or always. */
 export function restoreWarning(
 	ignored: readonly IgnoredWarning[],
-	today: string,
-	key: WarningKey
+	day: string,
+	key: WarningKey,
+	now: Date
 ): IgnoredWarning[] {
-	return withoutPast(ignored, today).filter(
-		(entry) => !isSameWarning(entry, key) || !appliesOn(entry, today)
+	return withoutPast(ignored, now).filter(
+		(entry) => !isSameWarning(entry, key) || !appliesOn(entry, day)
 	)
 }
 

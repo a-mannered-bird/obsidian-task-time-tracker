@@ -1,5 +1,5 @@
 import { TaskNote } from 'core/model/note'
-import { noteDayHeading } from 'core/tracking/overnight'
+import { noteDayHeading } from 'core/notes/dayNames'
 import type { PickTaskRequest, TaskChoice } from 'core/tracking/toggle'
 import type { VaultPickerEntries } from 'core/tracking/taskPicker'
 import { pickTask, type PickerNote } from 'app/kit/TaskSuggestModal'

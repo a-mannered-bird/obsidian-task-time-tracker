@@ -5,7 +5,12 @@ import { obsidianPage } from 'wdio-obsidian-service'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { TEST_IDS } from '../../src/app/kit/testIds'
 import { openDailyView, selectDailyViewTab } from '../specs/support/dailyView'
-import { REVIEW_NOTE, demoPlannedNote, demoTodayNote } from './demoVault'
+import {
+	REVIEW_NOTE,
+	demoPlannedNote,
+	demoTodayNote,
+	demoTomorrowNote,
+} from './demoVault'
 
 /**
  * Takes the screenshots of the README and the user guide, in the demo vault
@@ -300,6 +305,33 @@ describe('Documentation screenshots', () => {
 		await toScale.click()
 		await setStatusBarShown(true)
 		await setSidebarWidth(SIDEBAR_WIDTH)
+		await obsidianPage.write(path, note)
+	})
+
+	it("shows tomorrow's plan", async () => {
+		const path = demoTodayNote()
+		const note = await obsidianPage.read(path)
+		await obsidianPage.write(path, demoPlannedNote(note))
+		const tomorrow = demoTomorrowNote()
+		await obsidianPage.write(tomorrow.path, tomorrow.content)
+		await obsidianPage.openFile(tomorrow.path)
+		await selectDailyViewTab('Plan')
+		await setSidebarWidth(PLAN_SIDEBAR_WIDTH)
+		await expect(
+			browser.$('.hourglass [aria-label="Estimate of Deep work"]')
+		).toHaveValue('3h')
+		await browser.action('pointer').move({ x: 5, y: 5 }).perform()
+		await browser.$('.tooltip').waitForExist({ reverse: true })
+		await settle()
+		await setStatusBarShown(false)
+		await browser.$(RIGHT_SIDEBAR).saveScreenshot(shot('plan-tomorrow'))
+		await setStatusBarShown(true)
+		await setSidebarWidth(SIDEBAR_WIDTH)
+		await obsidianPage.openFile(path)
+		await browser.executeObsidian(async ({ app }, path) => {
+			const file = app.vault.getFileByPath(path)
+			if (file) await app.fileManager.trashFile(file)
+		}, tomorrow.path)
 		await obsidianPage.write(path, note)
 	})
 

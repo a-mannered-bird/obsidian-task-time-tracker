@@ -1,5 +1,5 @@
 import { rewriteNote } from 'core/notes/noteRewrite'
-import { noteDayHeading } from 'core/tracking/overnight'
+import { noteDayHeading } from 'core/notes/dayNames'
 import type { TaskChoice } from 'core/tracking/toggle'
 import { addTaskLine, describeTaskPlanned } from 'core/tracking/tracker'
 import { BUSY_NOTICE } from 'core/tracking/trackingRun'

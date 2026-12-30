@@ -13,7 +13,7 @@ The history goes back up to 100 actions, in the order they happened, across all 
 
 ## What one undo reverts
 
-One undo reverts one action, with everything it wrote: a switch stops one task and starts another, and one undo reverts both. Steps in quick succession on the same goal (− and + clicks) count as one action.
+One undo reverts one action, with everything it wrote: a switch stops one task and starts another, and one undo reverts both. Moving an estimate to tomorrow changes two notes, and one undo puts both back. Steps in quick succession on the same goal (− and + clicks) count as one action.
 
 Undoing a stop makes the clock run again from its original start, as if it had never stopped.
 
@@ -27,4 +27,4 @@ Undo works on the note as it is now, so edits made elsewhere in the note in the 
 - **Settings**, and moving tracking notes to another folder.
 - **The history itself** is kept in memory only: it is empty again after Obsidian restarts or the plugin reloads.
 
-Undo restores a note's text, never deletes a note: undoing the action that created today's note leaves the note in place, holding its template.
+Undo restores a note's text, never deletes a note: undoing the action that created today's note leaves the note in place, holding its template. The same goes for a day's note created by planning ahead.

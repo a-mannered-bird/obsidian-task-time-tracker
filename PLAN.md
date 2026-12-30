@@ -659,6 +659,18 @@ Decisions: [Plan warnings](docs/decisions/2026-12-23-plan-warnings.md).
 - [x] The tab's warnings for tag goals, with Edit estimates searching the tag's tasks, and for number and yes/no goals of a period. (2026-12-29: `tagNeeds.ts`, `checkNeeds.ts` and `metricShare` in `core/plan`, `searchFor` in `TaskBar.svelte`; E2E in `plan.e2e.ts`.)
 - [x] A warning for a period goal behind pace without an estimate, before its suggestion is ignored. (2026-12-29: `periodOffPace` in `core/plan/warnings.ts`; E2E in `plan.e2e.ts`.)
 
+## Phase 54: Planning ahead
+
+Decisions: [Planning ahead](docs/decisions/2026-12-29-planning-ahead.md).
+
+- [x] The midnight rule: a note holding only a plan does not end the day before. (2026-12-29: `isOnlyPlanned`, `isPastDay` and `isDayCarriedOver` in `core/notes/dailyLogs.ts`, followed by the views, commands, alerts, warnings and statistics.)
+- [x] The next day planned in its note, one after the other: the two buttons, the command, the strip, the hourglass of a day to come. (2026-12-29: `app/plan/planAhead.ts`, day names in `core/notes/dayNames.ts`.)
+- [x] What is left of the day before, first among the suggestions. (2026-12-29: `leftSuggestions` in `core/plan/suggestions.ts`.)
+- [x] Move to tomorrow, in a layer's menu, with one undo for both notes. (2026-12-29: `takeRemaining` and `raiseEstimate` in `core/plan/planEdits.ts`.)
+- [x] Clocks started in the current day's note while a day to come is shown. (2026-12-29: `trackingTarget` in `app/vault/target.ts`.)
+- [x] Ignored suggestions and warnings of today and of days to come side by side. (2026-12-29: `core/plan/ignored.ts`.)
+- [x] E2E (`planAhead.e2e.ts`), guide, templates based on the note's day, screenshots.
+
 ## Later
 
 - [ ] ~~Native task-name completion from past daily notes (replaces `syncTaskDictionary.js` + Various Complements).~~ Superseded by Phase 5.
@@ -685,3 +697,4 @@ Decisions: [Plan warnings](docs/decisions/2026-12-23-plan-warnings.md).
 - [ ] Task notes on the Timeline (a task's blocks) and in the statistics on hover ([Task notes](docs/decisions/2026-12-14-task-notes.md)).
 - [ ] Split the three large daily view tabs (`TimelineTab`, `TrackerTab`, `GoalsTab`, 1,300 to 1,500 lines each) into subcomponents (left out of Phase 21).
 - [ ] "Close to" goals (`goal: ~8h`), neither to exceed nor to stay under; a sketch to decide on first ([Planning the day](docs/decisions/2026-12-15-planning-the-day.md)).
+- [ ] Planning ahead: a day's share of a weekly, monthly or yearly goal also counting what is left of the estimates of the days in between ([Planning ahead](docs/decisions/2026-12-29-planning-ahead.md)).

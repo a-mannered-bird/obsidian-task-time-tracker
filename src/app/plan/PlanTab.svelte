@@ -33,21 +33,25 @@
 		describeNoSuggestions,
 		describeNoWarnings,
 		describeUsualTime,
+		moveToDayLabel,
+		planDayLabel,
 	} from 'core/plan/planText'
-	import { sameWeekdayBefore, typedEndOfDay } from 'core/plan/capacity'
+	import { typedEndOfDay, weekdayHistory } from 'core/plan/capacity'
 	import type { DayFix } from 'core/plan/dayFixes'
 	import { typedEstimate } from 'core/plan/estimateField'
 	import { usualTime } from 'core/plan/usual'
 	import { NOTICE_ICON } from 'core/model/noticeText'
-	import { startOfDay } from 'core/notes/dailyNotes'
+	import { addDays, isDayAhead, startOfDay } from 'core/notes/dailyNotes'
 	import { rememberView } from 'core/notes/noteViews'
-	import { noteDayHeading } from 'core/tracking/overnight'
+	import { noteDayHeading } from 'core/notes/dayNames'
 	import { revealStretch, stretchOf } from 'core/plan/reveal'
 	import type { TaskChoice } from 'core/tracking/toggle'
 	import type { Suggestion } from 'core/plan/suggestions'
 	import type { PlanWarning } from 'core/plan/warnings'
 	import { icon, iconAvailable } from 'app/kit/icon'
 	import { showNotice } from 'app/kit/notice'
+	import { controlHint } from 'app/kit/shortcuts'
+	import { instantTooltip } from 'app/kit/tooltip'
 	import { listenToPinch } from 'app/kit/pinch'
 	import NotesLoading from 'app/kit/NotesLoading.svelte'
 	import { viewSaver } from 'app/kit/viewSaver'
@@ -75,6 +79,7 @@
 		setEstimate,
 		setPlannedEnd,
 	} from './planActions'
+	import { moveToDay } from './planAhead'
 	import { dayPlanOf } from './planData'
 
 	type Props = {
@@ -84,14 +89,27 @@
 		now: Date
 		/** The note is of an earlier day: the tab reviews it. */
 		past: boolean
+		/** The day going on, whichever note is shown: what "tomorrow" is after. */
+		currentDay: Date
+		/** Open the note of a day to plan, created if need be. */
+		onplanday: (date: Date) => void
 		/** The vault index this tab waited for is built. */
 		onready: () => void
 		/** Show a task's row in the Tracker tab. */
 		onshowtask: (name: string) => void
 	}
 
-	const { plugin, log, loading, now, past, onready, onshowtask }: Props =
-		$props()
+	const {
+		plugin,
+		log,
+		loading,
+		now,
+		past,
+		currentDay,
+		onplanday,
+		onready,
+		onshowtask,
+	}: Props = $props()
 
 	// svelte-ignore state_referenced_locally -- the plugin never changes
 	let indexReady = $state(plugin.vaultTasks.isReady)
@@ -180,6 +198,9 @@
 	/** The day is over, today's included once the end in its note has come. */
 	const ended = $derived(plan?.ended ?? past)
 
+	/** The day is still to come: its note is there to be planned. */
+	const ahead = $derived(log !== null && isDayAhead(log.date, now))
+
 	const planned = $derived(plan && hourglassLayout(plan))
 	const layout = $derived(
 		planned && preview
@@ -196,6 +217,7 @@
 		left: plan?.capacity.left ?? 0,
 		need: planned?.top.reduce((sum, slice) => sum + slice.minutes, 0) ?? 0,
 		ended,
+		ahead,
 	})
 	const bulb = $derived(bulbHeight(room))
 	const zoomLimit = $derived(maxZoom(amounts, bulb, compressed))
@@ -294,10 +316,15 @@
 
 	/** The day planned: the note's, or today while it has none. */
 	const day = $derived(log?.date ?? startOfDay(now))
+	const nextDay = $derived(addDays(day, 1))
+	/** None from a day under review, which is followed by one gone by. */
+	const planNext = $derived(
+		past || nextDay < startOfDay(now) ? null : planDayLabel(nextDay, currentDay)
+	)
 	/** The earlier notes of the weekday, for the tasks' usual times. */
 	const history = $derived.by(() => {
 		void notesVersion
-		return indexReady ? sameWeekdayBefore(plugin.vaultTasks.notes(), day) : []
+		return indexReady ? weekdayHistory(plugin.vaultTasks.notes(), day, now) : []
 	})
 	const usualOf = (name: string) => usualTime(history, name, now)
 
@@ -370,6 +397,13 @@
 				.setIcon('move')
 				.onClick(() => void migrate(name))
 		)
+		if (task.remaining > 0)
+			menu.addItem((item) =>
+				item
+					.setTitle(moveToDayLabel(nextDay, currentDay))
+					.setIcon('calendar-plus')
+					.onClick(() => log && void moveToDay(plugin, log, name, nextDay))
+			)
 		menu.addItem((item) =>
 			item
 				.setTitle('Estimate warnings…')
@@ -799,6 +833,7 @@
 						{iconOf}
 						{ended}
 						{past}
+						{ahead}
 						{missUnit}
 						{pulses}
 						onpreview={drag}
@@ -845,6 +880,7 @@
 							emptyText={describeNoSuggestions(plan.suggestions, plan.tasks)}
 							always={alwaysIgnored}
 							{weekday}
+							{currentDay}
 							toggles={bar}
 							{lookOf}
 							onadd={(suggestions, minutesOf) =>
@@ -884,6 +920,23 @@
 					{shownSuggestions.length === 0
 						? 'No suggestions'
 						: `${shownSuggestions.length} suggestion${shownSuggestions.length > 1 ? 's' : ''}`}
+				</button>
+				{#if planNext}
+					<button
+						type="button"
+						class="plan-next"
+						aria-label={planNext}
+						use:instantTooltip={() => [controlHint(plugin, 'planNextDay')]}
+						use:icon={'calendar-plus'}
+						onclick={() => onplanday(nextDay)}
+					></button>
+				{/if}
+			</div>
+		{:else if planNext}
+			<div class="plan-bar">
+				<button type="button" onclick={() => onplanday(nextDay)}>
+					<span use:icon={'calendar-plus'}></span>
+					{planNext}
 				</button>
 			</div>
 		{/if}
@@ -1002,13 +1055,24 @@
 
 	.plan-bar {
 		display: flex;
-		gap: var(--size-4-2);
+		gap: var(--size-4-1);
 		padding-top: var(--size-4-2);
 	}
 
+	/* Slim enough for the three of them in a sidebar of the default width, in
+	   wider fonts too: CI's cut the text by a pixel (2026-12-29). */
 	.plan-bar button {
-		flex: 1;
+		flex: 1 1 auto;
 		gap: var(--size-4-1);
+		min-width: 0;
+		padding-inline: var(--size-2-1);
+		overflow: hidden;
+	}
+
+	.plan-bar button.plan-next {
+		flex: none;
+		width: 34px;
+		padding: 0;
 	}
 
 	.plan-bar button.has-warnings {

@@ -240,8 +240,14 @@ function largest<T extends { minutes: number }>(items: T[]): T | null {
 	)
 }
 
-/** Which of the rules set a suggested estimate. */
-export type EstimateRule = 'daily' | 'period' | 'metric' | 'usual' | 'new'
+/** Which of the rules set a suggested estimate; `left`: of the day before. */
+export type EstimateRule =
+	| 'left'
+	| 'daily'
+	| 'period'
+	| 'metric'
+	| 'usual'
+	| 'new'
 
 export type SuggestedEstimate = {
 	minutes: number

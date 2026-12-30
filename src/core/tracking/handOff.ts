@@ -3,7 +3,7 @@ import { taskMinutes } from 'core/model/aggregate'
 import { isSameDay } from 'core/notes/dailyNotes'
 import { TaskNote } from 'core/model/note'
 import { NOTICE_ICON, noticeTask } from 'core/model/noticeText'
-import { describeDay } from './overnight'
+import { describeDay } from 'core/notes/dayNames'
 import { formatHoursMinutes, getMinutesBetween } from 'core/model/time'
 import { describeClockEdit, formatTimeOfDay } from './timeline'
 import { atTime } from './typedTime'
@@ -176,7 +176,9 @@ export function describeStoppedClock(
 function dayPhrase(day: Date, now: Date): string | null {
 	if (isSameDay(day, now)) return null
 	const described = describeDay(day, now)
-	return described === 'yesterday' ? described : `on ${described}`
+	return /^(yesterday|tomorrow)$/.test(described)
+		? described
+		: `on ${described}`
 }
 
 /** A running clock given an end reads as its stop; other edits show both ranges. */

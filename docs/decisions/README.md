@@ -50,3 +50,4 @@ Why the plugin is the way it is: one file per decision, named after the day it w
 - 2026-12-19: [Record streaks](2026-12-19-record-streaks.md)
 - 2026-12-19: [The Plan tab](2026-12-19-plan-tab.md)
 - 2026-12-23: [Plan warnings](2026-12-23-plan-warnings.md)
+- 2026-12-29: [Planning ahead](2026-12-29-planning-ahead.md)

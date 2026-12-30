@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { browser, expect } from '@wdio/globals'
 import { obsidianPage } from 'wdio-obsidian-service'
-import { openDailyView } from './support/dailyView'
+import { openDailyView, selectDailyViewTab } from './support/dailyView'
 import { dayNote } from './support/days'
 import { clickNoticeButton, noticeWith } from './support/notices'
 import { closeSettings, settingItem } from './support/settings'
@@ -146,6 +146,22 @@ describe('Templater', function () {
 		// find nothing left to run, the note unchanged.
 		await browser.pause(600)
 		assert.strictEqual(await noteText(today.path), planned(today.date))
+	})
+
+	it("runs the commands once in the next day's note, for that day", async function () {
+		const tomorrow = dayNote(1)
+		await writeTemplate(PLAN_TEMPLATE, true)
+		await obsidianPage.openFile(SCRATCH)
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:plan-next-day'
+		)
+		await waitForNote(tomorrow.path, planned(tomorrow.date))
+		await expect(browser.$('button=2 suggestions')).toBeDisplayed()
+		// Templater's own trigger fires 300 ms after the creation.
+		await browser.pause(600)
+		assert.strictEqual(await noteText(tomorrow.path), planned(tomorrow.date))
+		// The next tests look at the tracker.
+		await selectDailyViewTab('Tracker')
 	})
 
 	it("asks a template's prompt once, before the first clock", async function () {

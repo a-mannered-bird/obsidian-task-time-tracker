@@ -16,18 +16,19 @@ import {
 } from './ignored'
 import type { PlanWarning } from './warnings'
 
+const NOW = new Date(2026, 11, 17, 21, 0)
 const TODAY = '2026-12-17'
 const TOMORROW = '2026-12-18'
 
 const stored = [
-	{ day: '2026-12-16', name: 'Spanish' },
+	{ day: '2026-12-15', name: 'Spanish' },
 	{ day: '2026-12-17', name: 'Stretch' },
 ]
 
 describe('ignored suggestions', () => {
 	it('adds today’s once and drops earlier days', () => {
-		const once = ignoreSuggestion(stored, TODAY, 'Spanish', 'day')
-		const ignored = ignoreSuggestion(once, TODAY, 'Spanish', 'day')
+		const once = ignoreSuggestion(stored, TODAY, 'Spanish', 'day', NOW)
+		const ignored = ignoreSuggestion(once, TODAY, 'Spanish', 'day', NOW)
 		expect(ignored).toEqual([
 			{ day: TODAY, name: 'Stretch' },
 			{ day: TODAY, name: 'Spanish' },
@@ -42,27 +43,41 @@ describe('ignored suggestions', () => {
 	})
 
 	it('keeps one always ignored on the next days, through a reset', () => {
-		const always = ignoreSuggestion(stored, TODAY, 'Stretch', 'always')
+		const always = ignoreSuggestion(stored, TODAY, 'Stretch', 'always', NOW)
 		expect(always).toEqual([{ day: null, name: 'Stretch' }])
 		const later = resetIgnored(
-			ignoreSuggestion(always, TOMORROW, 'Spanish', 'day'),
-			TOMORROW
+			ignoreSuggestion(always, TOMORROW, 'Spanish', 'day', NOW),
+			TOMORROW,
+			NOW
 		)
 		expect(ignoredOn(later, TOMORROW)).toEqual(new Map([['Stretch', 'always']]))
 	})
 
+	it('keeps those of the day going on and of the days planned ahead apart', () => {
+		const ahead = ignoreSuggestion(stored, TOMORROW, 'Gym', 'day', NOW)
+		expect([...ignoredOn(ahead, TODAY).keys()]).toEqual(['Stretch'])
+		expect([...ignoredOn(ahead, TOMORROW).keys()]).toEqual(['Gym'])
+
+		const reset = resetIgnored(ahead, TOMORROW, NOW)
+		expect([...ignoredOn(reset, TODAY).keys()]).toEqual(['Stretch'])
+		// Past midnight, the day before may still go on.
+		const night = new Date(2026, 11, 18, 0, 30)
+		const later = ignoreSuggestion(ahead, TOMORROW, 'Email', 'day', night)
+		expect(ignoredOn(later, TODAY).size).toBe(1)
+	})
+
 	it('brings back one, ignored for the day or always', () => {
-		const ignored = ignoreSuggestion(stored, TODAY, 'Spanish', 'always')
-		expect(restoreSuggestion(ignored, TODAY, 'Spanish')).toEqual([
+		const ignored = ignoreSuggestion(stored, TODAY, 'Spanish', 'always', NOW)
+		expect(restoreSuggestion(ignored, TODAY, 'Spanish', NOW)).toEqual([
 			{ day: TODAY, name: 'Stretch' },
 		])
-		expect(restoreSuggestion(ignored, TODAY, 'Stretch')).toEqual([
+		expect(restoreSuggestion(ignored, TODAY, 'Stretch', NOW)).toEqual([
 			{ day: null, name: 'Spanish' },
 		])
 	})
 
 	it('brings back today’s on a reset', () => {
-		expect(resetIgnored(stored, '2026-12-17')).toEqual([])
+		expect(resetIgnored(stored, '2026-12-17', NOW)).toEqual([])
 	})
 
 	it('reads only well-formed entries from the settings', () => {
@@ -94,14 +109,14 @@ describe('ignored warnings', () => {
 		fix: 45,
 	}
 	const earlier: IgnoredWarning[] = [
-		{ day: '2026-12-16', kind: 'over', name: null },
+		{ day: '2026-12-15', kind: 'over', name: null },
 	]
 
 	const ignore = (
 		ignored: IgnoredWarning[],
 		warning: PlanWarning,
 		until: 'day' | 'always' = 'day'
-	) => ignoreWarning(ignored, TODAY, warningKey(warning), until)
+	) => ignoreWarning(ignored, TODAY, warningKey(warning), until, NOW)
 	const ignoredOnDay = (
 		ignored: IgnoredWarning[],
 		warning: PlanWarning,
@@ -118,10 +133,10 @@ describe('ignored warnings', () => {
 	it('sets a warning aside always, until it is brought back', () => {
 		const always = ignore(ignore([], limit), limit, 'always')
 		expect(always).toEqual([{ day: null, kind: 'over-limit', name: 'Email' }])
-		expect(ignoredOnDay(resetIgnored(always, TODAY), limit, TOMORROW)).toBe(
-			'always'
-		)
-		expect(restoreWarning(always, TOMORROW, warningKey(limit))).toEqual([])
+		expect(
+			ignoredOnDay(resetIgnored(always, TODAY, NOW), limit, TOMORROW)
+		).toBe('always')
+		expect(restoreWarning(always, TOMORROW, warningKey(limit), NOW)).toEqual([])
 	})
 
 	it('keeps the day over capacity from being always ignored', () => {
@@ -171,7 +186,7 @@ describe('ignored warnings', () => {
 	})
 
 	it('brings back today’s on a reset', () => {
-		expect(resetIgnored(ignore(earlier, limit), TODAY)).toEqual([])
+		expect(resetIgnored(ignore(earlier, limit), TODAY, NOW)).toEqual([])
 	})
 
 	it('reads only well-formed entries from the settings', () => {
