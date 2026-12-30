@@ -431,9 +431,12 @@
 	function setEnd(field: HTMLInputElement) {
 		if (!log || !plan) return
 		const { start, end } = plan.capacity
+		// Left as it was: an end before the start (a start of day moved since)
+		// would be read again as the next day's.
+		if (field.value === formatClockMinutes(end.minutes)) return
 		const typed = typedEndOfDay(field.value, start.minutes)
 		if (typed === null) field.value = formatClockMinutes(end.minutes)
-		else if (typed !== end.minutes) void setPlannedEnd(plugin, log, typed)
+		else void setPlannedEnd(plugin, log, typed)
 	}
 
 	/**

@@ -92,6 +92,23 @@ describe('dayCapacity', () => {
 		expect([blank.start.minutes, blank.end.minutes]).toEqual([540, 1080])
 	})
 
+	it('gives two hours to a day started after its usual end', () => {
+		const late = { ...base, dayStart: at(17, 19), now: at(17, 19, 30) }
+		// 18:00 either way: the default, then the Thursdays' median.
+		for (const history of [[], thursdays]) {
+			expect(dayCapacity({ ...late, history })).toEqual({
+				start: { minutes: 19 * 60, source: 'note' },
+				end: { minutes: 21 * 60, source: 'usual' },
+				capacity: 120,
+				gone: 30,
+				left: 90,
+			})
+		}
+		// Past midnight, the end counts after 24h.
+		const night = dayCapacity({ ...late, dayStart: at(17, 23) })
+		expect(night.end.minutes).toBe(25 * 60)
+	})
+
 	it('lets an override of the end replace the note’s', () => {
 		const result = dayCapacity({
 			...base,

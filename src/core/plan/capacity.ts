@@ -6,6 +6,9 @@ import { startOfDay } from 'core/notes/dailyNotes'
 export const DEFAULT_DAY_START = 9 * 60
 export const DEFAULT_DAY_END = 18 * 60
 
+/** The length of a day started after its usual end. */
+const LATE_DAY_LENGTH = 2 * 60
+
 /** How many earlier notes of the same weekday the plan learns from. */
 export const WEEKDAY_HISTORY = 8
 
@@ -76,7 +79,8 @@ export function usualBound(
  * A start or end of day, in minutes after the note's midnight:
  * - `note`: written in the note;
  * - `usual`: the weekday's median (see usualBound), or the default without
- *   history;
+ *   history; an end not after the start of day is moved past it (see
+ *   expectedEnd);
  * - `override`: set in the Plan tab for this day only, never written in the
  *   note (see plannedEnds).
  */
@@ -94,6 +98,15 @@ export type DayCapacity = {
 	gone: number
 	/** Minutes of the capacity still ahead. */
 	left: number
+}
+
+/**
+ * The end of day when the note has none: the usual one, or two hours after
+ * the start for a day started later than that, which would have no time.
+ */
+function expectedEnd(history: readonly BoundsDay[], start: number): number {
+	const usual = usualBound(history, 'end') ?? DEFAULT_DAY_END
+	return usual > start ? usual : start + LATE_DAY_LENGTH
 }
 
 /**
@@ -120,7 +133,7 @@ export function dayCapacity(input: {
 	const written: DayBound = input.dayEnd
 		? { minutes: getMinutesBetween(day, input.dayEnd), source: 'note' }
 		: {
-				minutes: usualBound(history, 'end') ?? DEFAULT_DAY_END,
+				minutes: expectedEnd(history, start.minutes),
 				source: 'usual',
 			}
 	const ended = hasDayEnded({ end: written }, day, now)
