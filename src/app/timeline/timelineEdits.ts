@@ -58,14 +58,16 @@ export function finishClockLine(
 	plugin: TaskTimeTracker,
 	file: TFile,
 	key: ClockKey,
-	end: Date
+	end: Date,
+	{ notify = true }: { notify?: boolean } = {}
 ): Promise<boolean> {
 	return writeClockLine(
 		plugin,
 		file,
 		(content, day) => finishClock(content, day, key, end),
 		({ after }) =>
-			describeFinish({ ...key, end }, stopContext(plugin, file.path, after))
+			describeFinish({ ...key, end }, stopContext(plugin, file.path, after)),
+		notify
 	)
 }
 

@@ -9,6 +9,7 @@ import {
 	showKeptNotice,
 	updateKeptNotice,
 } from 'app/kit/keptNotice'
+import { ACTION_NOTICE_DURATION } from 'app/kit/notice'
 
 /** The note behind each goal's warning, by card id, while its notice is one. */
 const warned = new Map<string, string>()
@@ -85,5 +86,7 @@ export function showCelebrationNotice(
 	message: string,
 	seeIt: () => void
 ): void {
-	showKeptNotice(CELEBRATION_ID, message, [{ label: 'See it', run: seeIt }])
+	showKeptNotice(CELEBRATION_ID, message, [{ label: 'See it', run: seeIt }], {
+		duration: ACTION_NOTICE_DURATION,
+	})
 }

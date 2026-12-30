@@ -46,6 +46,7 @@ import {
 import { noteIo, readNoteContent } from 'app/vault/target'
 import { runTrackingSteps, setTaskTicked } from './tracking'
 import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
+import { isTrackerInView } from 'app/vault/trackerInView'
 
 /**
  * How the user started a task in the tracker tab: Start while nothing ran,
@@ -164,11 +165,11 @@ export function setDuration(
 }
 
 /** Move the task's running clock to a task picked next. */
-export async function migrateClock(
+export function migrateClock(
 	plugin: TaskTimeTracker,
 	taskName: string
 ): Promise<void> {
-	await runTrackingSteps(plugin, [
+	return runFromTab(plugin, [
 		{ taskName, migrate: true, placeholder: 'Which task to migrate to?' },
 	])
 }
@@ -273,7 +274,8 @@ export async function changeStart(
 		plugin,
 		file,
 		{ taskName, start, end: null },
-		{ start: at, end: null }
+		{ start: at, end: null },
+		{ notify: !isTrackerInView(file.path) }
 	)
 }
 
@@ -303,9 +305,10 @@ export async function setStop(
 	})
 	if (!at) return
 	const key = { taskName, start, end: null }
+	const options = { notify: !isTrackerInView(log.file.path) }
 	const stopped = tick
-		? await finishClockLine(plugin, log.file, key, at)
-		: await retimeClockLine(plugin, log.file, key, { start, end: at })
+		? await finishClockLine(plugin, log.file, key, at, options)
+		: await retimeClockLine(plugin, log.file, key, { start, end: at }, options)
 	if (!stopped) return
 	if (tick) await askOnTick(plugin, log.file, [taskName], { notice: false })
 	if (stale) await promptDayEndWhenOver(plugin, log)

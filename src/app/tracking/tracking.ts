@@ -12,6 +12,8 @@ import type { NoticeAction } from 'app/kit/undoNotice'
 import { promptTime } from 'app/kit/timePrompt'
 import type TaskTimeTracker from 'main'
 import { askOnTick, editTaskNote } from './noteFieldActions'
+import { asksTime } from 'core/tracking/runNotice'
+import { AlertWatch } from 'app/vault/changeAlerts'
 import { reportRun } from './handOffNotice'
 import { pickNoteTask } from 'app/vault/notePicker'
 import {
@@ -182,8 +184,9 @@ export function registerTrackingCommands(plugin: TaskTimeTracker) {
  * A `choice` answers the steps' task picker without
  * showing it: the task the user already chose in the tab, added to the
  * note when it is new. The run's notices wait for its end, to be told
- * with what it wrote (`reportRun`); `fromTab` leaves out those of the goal
- * results asked after a tick, which the tab's goal bars show.
+ * with what it wrote (`reportRun`); `fromTab` leaves out what the tab
+ * shows: the clocks while it is in view, and the goal results asked after a
+ * tick.
  */
 export async function runTrackingSteps(
 	plugin: TaskTimeTracker,
@@ -204,6 +207,7 @@ export async function runTrackingSteps(
 	}
 	const edit = plugin.history.begin()
 	const recorder = recordWrites(targetIo(plugin, target, edit))
+	const alerts = new AlertWatch(target.path)
 	await applyTrackingSteps(recorder.io, steps, {
 		prompts,
 		now: () => new Date(),
@@ -216,15 +220,13 @@ export async function runTrackingSteps(
 	const ticked = write
 		? newlyTicked(new TaskNote(write.before, target.date).tasks, after)
 		: []
-	reportRun(
-		plugin,
-		target,
-		edit,
-		notices,
-		write,
-		steps.length === 1,
-		file ? noteActions(plugin, file, ticked, after) : []
-	)
+	reportRun(plugin, target, edit, notices, write, {
+		singleRun: steps.length === 1,
+		fromTab,
+		typedTime: asksTime(steps),
+		alerts,
+		actions: file ? noteActions(plugin, file, ticked, after) : [],
+	})
 	if (!file || ticked.length === 0) return
 	await askOnTick(plugin, file, ticked, { notice: !fromTab })
 }

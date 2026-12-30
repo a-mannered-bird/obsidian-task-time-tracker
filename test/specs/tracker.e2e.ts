@@ -87,6 +87,45 @@ function cursorLine(): Promise<number | null> {
 	)
 }
 
+function noticeTexts(): Promise<string[]> {
+	return browser.execute(() =>
+		Array.from(
+			document.querySelectorAll('.notice'),
+			(notice) => notice.textContent ?? ''
+		)
+	)
+}
+
+/** Run a command asking for a task, and pick this one. */
+async function runTaskCommand(id: string, taskName: string) {
+	await browser.executeObsidianCommand(`obsidian-task-time-tracker:${id}`)
+	const picker = browser.$('.prompt')
+	await expect(picker).toBeDisplayed()
+	await browser.keys([...taskName])
+	await expect(
+		picker.$('.suggestion-item:nth-child(1 of .suggestion-item)')
+	).toHaveText(expect.stringContaining(taskName))
+	await browser.keys('Enter')
+}
+
+/** Where mobile keeps the daily view most of the time. */
+async function collapseSidebar(collapsed: boolean) {
+	await browser.executeObsidian(({ app }, collapsed) => {
+		const { rightSplit } = app.workspace
+		if (collapsed) rightSplit.collapse()
+		else rightSplit.expand()
+	}, collapsed)
+	await browser.waitUntil(
+		() =>
+			browser.executeObsidian(
+				({ app }, collapsed) =>
+					app.workspace.rightSplit.collapsed === collapsed,
+				collapsed
+			),
+		{ timeoutMsg: 'the sidebar did not move' }
+	)
+}
+
 const button = (label: string) => browser.$(`button[aria-label="${label}"]`)
 
 /** The modal on top of the stack, if any. */
@@ -916,9 +955,11 @@ describe('tracker tab', function () {
 			'      clock: 00:00 - now',
 			'- [ ] Email',
 		])
-		await openTracker()
+		await obsidianPage.openFile(today.path)
+		// The tab is out of sight: the notice is all that tells the switch.
+		await openDailyView('Goals')
 
-		await button('Switch to Email').click()
+		await runTaskCommand('switch-task', 'Email')
 		content = await waitForChange(content)
 		assert.deepStrictEqual(states(content, '- [ ] Chores'), ['closed'])
 		assert.deepStrictEqual(states(content, '- [ ] Email'), ['running'])
@@ -953,32 +994,119 @@ describe('tracker tab', function () {
 		)
 	})
 
-	it('changes when a task started from its notice, then undoes it', async function () {
-		const original = await writeToday(['- [ ] Chores'])
-		let content = original
+	it('changes when a new task started from its notice, then undoes it', async function () {
+		let content = await writeToday([
+			'---',
+			`day_start: ${today.date}T00:00:00`,
+			'---',
+			'- [ ] Chores',
+		])
 		await openTracker()
 
-		await button('Start Chores').click()
-		await answerStartOfDay()
+		const bar = browser.$('input[aria-label="Task to start"]')
+		await bar.click()
+		await browser.keys([...'Phone call'])
+		await expect(bar).toHaveValue('Phone call')
+		await browser.keys('Enter')
 		content = await waitForChange(content)
-		const started = clocksOf(content, '- [ ] Chores')
-		assert.deepStrictEqual(states(content, '- [ ] Chores'), ['running'])
+		const started = clocksOf(content, '- [ ] Phone call')
+		assert.deepStrictEqual(states(content, '- [ ] Phone call'), ['running'])
 
-		// A start gets its notice too, like a stop or a switch.
-		await clickNoticeButton(noticeWith('Started "Chores" at'), 'Change')
+		// It had no row to start it at another time from: the notice does it.
+		await clickNoticeButton(noticeWith('Started "Phone call" at'), 'Change')
 		const modal = await modalTitled('Change the time')
 		await typeTime(modal, '00:05')
 		await modal.$('button=Change').click()
 		content = await waitForChange(content)
-		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), [
+		assert.deepStrictEqual(clocksOf(content, '- [ ] Phone call'), [
 			{ start: '00:05', end: null },
 		])
 
-		// The changed start has its own notice: Undo takes back the change.
-		await clickNoticeButton(noticeWith('Started "Chores" at 00:05'), 'Undo')
-		await expect(noticeWith('Undid: started "Chores" at 00:05')).toBeDisplayed()
+		// The changed start is on the row: only the history can take it back.
+		await expect(button('Stop Phone call')).toBeDisplayed()
+		assert.deepStrictEqual(await noticeTexts(), [])
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:undo-tracking-change'
+		)
+		await expect(
+			noticeWith('Undid: started "Phone call" at 00:05')
+		).toBeDisplayed()
 		content = await waitForChange(content)
-		assert.deepStrictEqual(clocksOf(content, '- [ ] Chores'), started)
+		assert.deepStrictEqual(clocksOf(content, '- [ ] Phone call'), started)
+	})
+
+	it('leaves what its buttons do to the rows, without a notice', async function () {
+		let content = await writeToday([
+			'- [ ] Chores',
+			'      clock: 00:00 - now',
+			'- [ ] Email',
+		])
+		await openTracker()
+
+		await button('Switch to Email').click()
+		content = await waitForChange(content)
+		await expect(button('Stop Email')).toBeDisplayed()
+		assert.deepStrictEqual(await noticeTexts(), [])
+
+		await button('Stop Email').click()
+		content = await waitForChange(content)
+		await expect(button('Start Email')).toBeDisplayed()
+		assert.deepStrictEqual(await noticeTexts(), [])
+		assert.deepStrictEqual(states(content, '- [ ] Chores'), ['closed'])
+	})
+
+	it('tells what a command did, the tab in view or in a collapsed sidebar', async function () {
+		let content = await writeToday([
+			'- [ ] Chores',
+			'      clock: 00:00 - now',
+			'- [ ] Email',
+		])
+		await openTracker()
+		await runTaskCommand('switch-task', 'Email')
+		content = await waitForChange(content)
+		await expect(noticeWith('Started "Email" at')).toBeDisplayed()
+
+		await collapseSidebar(true)
+		try {
+			await runTaskCommand('switch-task', 'Chores')
+			content = await waitForChange(content)
+			await expect(noticeWith('Started "Chores" at')).toBeDisplayed()
+			assert.deepStrictEqual(states(content, '- [ ] Email'), ['closed'])
+		} finally {
+			await collapseSidebar(false)
+		}
+	})
+
+	it('gives way to the notice a command raises, unless the tab is hidden', async function () {
+		const note = [
+			'- [ ] Chores',
+			'      estimate: 1m',
+			'      clock: 00:00 - 00:10',
+			'      clock: 00:10 - now',
+		]
+		let content = await writeToday(note)
+		await openTracker()
+		await runTaskCommand('toggle-tick-task', 'Chores')
+		content = await waitForChange(content)
+		await expect(noticeWith('longer than estimated')).toBeDisplayed()
+		await browser.waitUntil(
+			async () =>
+				(await noticeTexts()).every((text) => !text.includes('Finished')),
+			{ timeoutMsg: 'the notice of the stop stayed beside the estimate' }
+		)
+
+		await resetVault()
+		content = await writeToday(note)
+		await openTracker()
+		await collapseSidebar(true)
+		try {
+			await runTaskCommand('toggle-tick-task', 'Chores')
+			await waitForChange(content)
+			await expect(noticeWith('longer than estimated')).toBeDisplayed()
+			await expect(noticeWith('Finished "Chores"')).toBeDisplayed()
+		} finally {
+			await collapseSidebar(false)
+		}
 	})
 
 	it('moves the start of a running task to the time typed', async function () {
@@ -1212,7 +1340,9 @@ describe('tracker tab', function () {
 		)
 
 		// Undo finds the clock by the time written.
-		await clickNoticeButton(noticeWith('"Chores" 00:00'), 'Undo')
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:undo-tracking-change'
+		)
 		await expect(noticeWith('Undid: "Chores" 00:00')).toBeDisplayed()
 		await waitForChange(content)
 		assert.strictEqual(await obsidianPage.read(today.path), original)
@@ -2270,10 +2400,10 @@ describe('tracker tab', function () {
 		await expect(warning).toHaveText(
 			expect.stringContaining('Email is listed twice in this note')
 		)
-		const notice = noticeWith('is listed twice in this note')
-		await expect(notice).toHaveText(expect.stringContaining('Email'))
+		// Said in the tab, it needs no notice there.
+		assert.deepStrictEqual(await noticeTexts(), [])
 
-		await clickNoticeButton(notice, 'Go to task')
+		await warning.$('button=Go to task').click()
 		await browser.waitUntil(async () => (await cursorLine()) === 2, {
 			timeoutMsg: 'the editor did not go to the repeated line',
 		})

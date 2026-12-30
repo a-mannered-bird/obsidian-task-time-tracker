@@ -85,6 +85,7 @@
 	import { rowMotion } from 'app/kit/rowMotion'
 	import { instantTooltip } from 'app/kit/tooltip'
 	import { showActionNotice } from 'app/kit/undoNotice'
+	import { isTrackerInView } from 'app/vault/trackerInView'
 	import type TaskTimeTracker from 'main'
 	import GoalBars from 'app/goals/GoalBars.svelte'
 	import TagEditor from './TagEditor.svelte'
@@ -208,7 +209,8 @@
 				: null
 		if (key === warnedDuplicate) return
 		warnedDuplicate = key
-		if (!duplicate) return
+		// In view, the tab says it itself.
+		if (!duplicate || !log || isTrackerInView(log.file.path)) return
 		const task = duplicate
 		showActionNotice(describeDuplicateTask(task.name), [
 			{ label: 'Go to task', run: () => reveal(task) },

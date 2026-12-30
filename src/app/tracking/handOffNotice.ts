@@ -18,15 +18,33 @@ import {
 } from 'core/notes/noteRewrite'
 import { NOTICE_ICON } from 'core/model/noticeText'
 import { parseTasks } from 'core/model/parser'
-import { isToggleNotice } from 'core/tracking/toggle'
+import {
+	runNotice,
+	startsNewTask,
+	type RunNotice,
+} from 'core/tracking/runNotice'
+import { isClockMovedNotice, isToggleNotice } from 'core/tracking/toggle'
 import { BUSY_NOTICE, CLOCKS_CHANGED_NOTICE } from 'core/tracking/trackingRun'
 import { parseEndTime, parseStartTime } from 'core/tracking/typedTime'
 import { showNotice } from 'app/kit/notice'
 import { promptTime } from 'app/kit/timePrompt'
 import type TaskTimeTracker from 'main'
 import { stopContext, targetIo } from 'app/vault/target'
-import { showUndoNotice } from 'app/vault/editHistory'
+import type { AlertWatch } from 'app/vault/changeAlerts'
+import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
+import { isTrackerInView } from 'app/vault/trackerInView'
+import type { Notice } from 'obsidian'
 import type { NoticeAction } from 'app/kit/undoNotice'
+
+type RunReport = {
+	singleRun: boolean
+	fromTab: boolean
+	/** The user typed when it happened. */
+	typedTime: boolean
+	/** Watching since before the run wrote. */
+	alerts: AlertWatch
+	actions: NoticeAction[]
+}
 
 /**
  * Tell what a tracking run did. A single run that started or stopped
@@ -34,7 +52,8 @@ import type { NoticeAction } from 'app/kit/undoNotice'
  * happened) and Undo, in place of the engine's per-clock "toggled" notices;
  * any other write gets the run's notices with Undo. A sequence of runs
  * (log interruption) is no single hand-off, so it only offers Undo.
- * `actions` go before Undo on whichever notice shows.
+ * `actions` go before Undo on whichever notice shows. What the Tracker tab
+ * in view shows already is left out, see `runNotice`.
  */
 export function reportRun(
 	plugin: TaskTimeTracker,
@@ -42,37 +61,81 @@ export function reportRun(
 	edit: Edit,
 	notices: string[],
 	write: NoteWrite | null,
-	singleRun: boolean,
-	actions: NoticeAction[] = []
+	{ singleRun, fromTab, typedTime, alerts, actions }: RunReport
 ): void {
 	if (!write) {
+		alerts.stop()
 		for (const message of notices) showNotice(message)
 		return
 	}
+	const tasksBefore = parseTasks(write.before.split('\n'), target.date)
 	const handOff = clockChanges(
-		parseTasks(write.before.split('\n'), target.date),
+		tasksBefore,
 		parseTasks(write.after.split('\n'), target.date)
 	)
 	const message = singleRun
 		? describeHandOff(handOff, stopContext(plugin, target.path, write.after))
 		: null
+	const inView = isTrackerInView(target.path)
+	const kind = runNotice({
+		inView,
+		fromTab,
+		typedTime,
+		startedNewTask: startsNewTask(handOff, tasksBefore),
+	})
+	const unusual = notices.filter(
+		(notice) =>
+			!isToggleNotice(notice) && !(inView && isClockMovedNotice(notice))
+	)
 	if (message) {
-		for (const notice of notices) {
-			if (!isToggleNotice(notice)) showNotice(notice)
-		}
-		offerHandOff(plugin, target, edit, handOff, message, write, actions)
+		for (const notice of unusual) showNotice(notice)
+		tell(
+			kind === 'unlessAlerted' && unusual.length > 0 ? 'none' : kind,
+			alerts,
+			() =>
+				offerHandOff(plugin, target, edit, handOff, message, write, actions),
+			() => commitSilently(plugin, edit, handOffText(message, write))
+		)
 		return
 	}
-	const lines = [
-		...notices,
-		...describeMarkChanges(write.before, write.after, new Date()),
-	]
-	showUndoNotice(
-		plugin,
-		edit,
-		lines.join('\n') || `${NOTICE_ICON.updated} Note updated.`,
-		actions
+	const text =
+		[
+			...notices,
+			...describeMarkChanges(write.before, write.after, new Date()),
+		].join('\n') || `${NOTICE_ICON.updated} Note updated.`
+	tell(
+		unusual.length > 0 ? 'show' : kind,
+		alerts,
+		() => showUndoNotice(plugin, edit, text, actions),
+		() => commitSilently(plugin, edit, text)
 	)
+}
+
+function tell(
+	kind: RunNotice,
+	alerts: AlertWatch,
+	show: () => Notice | null,
+	commit: () => void
+): void {
+	if (kind === 'none' || (kind === 'unlessAlerted' && alerts.hasAlerted)) {
+		alerts.stop()
+		commit()
+		return
+	}
+	const notice = show()
+	if (kind === 'unlessAlerted') alerts.giveWay(notice)
+	else alerts.stop()
+}
+
+/**
+ * With the start of day the run set with its first clock, said in the same
+ * notice: its Change moves both, its Undo removes both.
+ */
+function handOffText(message: string, write: NoteWrite): string {
+	return [
+		message,
+		...describeMarkChanges(write.before, write.after, new Date()),
+	].join('\n')
 }
 
 function offerHandOff(
@@ -83,14 +146,8 @@ function offerHandOff(
 	message: string,
 	write: NoteWrite,
 	actions: NoticeAction[] = []
-): void {
-	// The start of day the run set with its first clock, said in the same
-	// notice: its Change moves both, its Undo removes both.
-	const text = [
-		message,
-		...describeMarkChanges(write.before, write.after, new Date()),
-	].join('\n')
-	showUndoNotice(plugin, edit, text, [
+): Notice | null {
+	return showUndoNotice(plugin, edit, handOffText(message, write), [
 		{
 			label: 'Change',
 			run: () => void changeHandOff(plugin, target, handOff, message),
@@ -125,7 +182,10 @@ async function changeHandOff(
 		moved,
 		stopContext(plugin, target.path, write.after)
 	)
-	offerHandOff(plugin, target, edit, moved, described ?? message, write)
+	const text = described ?? message
+	if (isTrackerInView(target.path))
+		commitSilently(plugin, edit, handOffText(text, write))
+	else offerHandOff(plugin, target, edit, moved, text, write)
 }
 
 /**

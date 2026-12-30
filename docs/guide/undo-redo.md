@@ -4,7 +4,7 @@ Every change the plugin makes to a single note can be undone: starting and stopp
 
 ## How to undo
 
-- The **Undo** button on the notice that follows most actions.
+- The **Undo** button on the notice that follows an action, when there is one: the Tracker tab goes without for what its rows [already show](tracking.md#times-typed-afterwards).
 - The **Undo** and **Redo** buttons in the daily view's top row. Their tooltip names what they will undo or redo, and the note when it is not the one on screen.
 - **⌘Z** and **⌘⇧Z** (Ctrl+Z and Ctrl+Shift+Z on Windows and Linux) while the daily view is active (you last clicked or worked in it), outside a text field. In the editor, these keys stay the editor's own undo.
 - The commands **Undo last tracking change** and **Redo tracking change**, which you can bind to any hotkey.

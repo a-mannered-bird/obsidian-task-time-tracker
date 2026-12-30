@@ -12,7 +12,8 @@ import { promptTime } from 'app/kit/timePrompt'
 import type TaskTimeTracker from 'main'
 import { noteIo, readNoteContent, stopContext, wrote } from 'app/vault/target'
 import { promptDayMark } from './frontmatterTime'
-import { showUndoNotice } from 'app/vault/editHistory'
+import { commitSilently, showUndoNotice } from 'app/vault/editHistory'
+import { isTrackerInView } from 'app/vault/trackerInView'
 
 /**
  * End a clock left running in an earlier note, then ask for the note's end
@@ -36,7 +37,8 @@ async function endClockAt(
 	plugin: TaskTimeTracker,
 	log: DailyLog,
 	key: ClockKey,
-	at: Date
+	at: Date,
+	{ notify = true }: { notify?: boolean } = {}
 ): Promise<boolean> {
 	// As the note will hold them: Change finds the clock again by its times.
 	const times = settleEnd(key.start, at)
@@ -52,6 +54,10 @@ async function endClockAt(
 		times,
 		stopContext(plugin, log.file.path, write.after)
 	)
+	if (!notify) {
+		commitSilently(plugin, edit, message)
+		return true
+	}
 	const ended = { ...key, ...times }
 	showUndoNotice(plugin, edit, message, [
 		{ label: 'Change', run: () => void promptEnd(plugin, log, ended) },
@@ -116,5 +122,7 @@ async function promptEnd(
 		// Minutes before now mean nothing for a clock of an earlier day.
 		timeOnly: running ? staleStopDefault(key.start, dayEnd) : undefined,
 	})
-	return at !== null && (await endClockAt(plugin, log, key, at))
+	if (!at) return false
+	// The tab lists the clock whatever the note it shows.
+	return endClockAt(plugin, log, key, at, { notify: !isTrackerInView() })
 }

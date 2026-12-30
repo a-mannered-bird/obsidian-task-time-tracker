@@ -41,7 +41,12 @@ Each running task shows the time of its current session; its tooltip gives the s
 
 Every prompt asking for a time takes either a **time of day** or **minutes ago**, side by side: type `14:30` in Time, or `15` in Minutes ago (a negative number is in the future). The line under the fields shows the full date and time you are about to set when it is not today, and always in a note whose day is over. A stop time earlier than the clock's start means the next day, for work past midnight.
 
-After a start, a stop or a switch, a notice says what happened (`Stopped "Chores" (25m of 1h 10m today) at 10:42`, or `Finished …` when the stop also ticked the task) with two buttons: **Change** moves that start or stop to another time, **Undo** reverts it. A notice about a finished task also offers **Add note** (or **Edit note**), see [Notes](#notes).
+After a start, a stop or a switch, a notice says what happened (`Stopped "Chores" (25m of 1h 10m today) at 10:42`, or `Finished …` when the stop also ticked the task) with two buttons: **Change** moves that start or stop to another time, **Undo** reverts it. While the Tracker tab is on screen, its rows already show what changed, so the notice only comes when you:
+
+- start a task that wasn't in the note yet, unless you typed the time;
+- use a command, as long as nothing else needs telling, such as a goal reached.
+
+With the tab hidden (another tab open, or the sidebar closed, as it mostly is on a phone), you always get it. A notice about a finished task also offers **Add note** (or **Edit note**), see [Notes](#notes).
 
 ### Interruptions
 
@@ -73,7 +78,7 @@ When other notes hold the task with other tags, saving asks where the change goe
 
 ### Notes
 
-A task can have a note for the day: how it went, what got in the way, a link to a note with more. Choose **Add note** in its row menu, or **Add note** on the notice of a task you just finished. Type `[[` to link one of your notes: the notes whose name matches show under the field; pick one with the arrow keys and Enter, or a click. Escape hides the list until you type again. **Save** (or Ctrl+Enter, ⌘+Enter on macOS) keeps it, **Delete** removes it, and saving an empty note removes it too.
+A task can have a note for the day: how it went, what got in the way, a link to a note with more. Choose **Add note** in its row menu, or **Add note** on the notice of a task you just finished, when there is one. Type `[[` to link one of your notes: the notes whose name matches show under the field; pick one with the arrow keys and Enter, or a click. Escape hides the list until you type again. **Save** (or Ctrl+Enter, ⌘+Enter on macOS) keeps it, **Delete** removes it, and saving an empty note removes it too.
 
 As you type a line, matching lines from the same task's notes on other days show under the field, the most recent first. Press Tab to take the first one, or choose with the arrow keys and Enter, or click one: it replaces the line you are typing. Enter without choosing starts a new line as usual, and Escape hides the list until you type again.
 

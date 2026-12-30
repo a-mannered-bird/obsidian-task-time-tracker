@@ -306,7 +306,7 @@ describe('daily target', function () {
 		await expect(timeField(modal)).toHaveValue('23:15')
 		await modal.$('button=Done').click()
 		await expect(
-			noticeWith('Finished "Write blog post" (35m / 35m yesterday) at 23:15')
+			browser.$('input[aria-label="Mark Write blog post not done"]')
 		).toBeDisplayed()
 		// The note has its end of day, so nothing more is asked.
 		assert.strictEqual(

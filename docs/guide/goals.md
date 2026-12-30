@@ -176,7 +176,7 @@ What to know about the celebration:
 - A goal you don't want to hold your days back, such as a stretch target, can stay out of it: choose **Leave out of perfect days** in its card's ⋯ menu. It keeps its ring, sound and own streak, but the celebration, the banner and the streak of perfect days no longer wait for it, on every day, past ones included. Choose it again to count it back in.
 - "At most" goals only have to be under their limit so far; the banner reminds you to stay there. On a day with nothing but limits, the celebration comes when you end the day under them. Otherwise ending the day does not celebrate again.
 - Add a goal afterwards and reach it, and it is celebrated again.
-- With the Goals tab in view, the celebration waits until you stop clicking there, and there is no notice. Anywhere else, the notice's **See it** button opens the banner.
+- With the Goals tab in view, the celebration waits until you stop clicking there, and there is no notice. Anywhere else, the notice's **See it** button opens the banner; the notice closes by itself after a few seconds.
 - If a clock still running reached your last goal while Obsidian was closed or your device asleep, the celebration comes when you are back, even past midnight. If you stopped that clock on another device, it doesn't.
 - Confetti waits until you are back in Obsidian, and is left out when your system asks for reduced motion.
 

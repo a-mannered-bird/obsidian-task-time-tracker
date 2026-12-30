@@ -31,6 +31,7 @@ import {
 	updateKeptNotice,
 } from 'app/kit/keptNotice'
 import { ACTION_NOTICE_DURATION, showNotice } from 'app/kit/notice'
+import { changeAlerted } from 'app/vault/changeAlerts'
 import { onPlannedBound } from 'app/vault/plannedBounds'
 import type TaskTimeTracker from 'main'
 import { fixDayNow, setEstimate } from './planActions'
@@ -124,6 +125,7 @@ export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
 			)
 			names.add(name)
 		}
+		if (before && warnings.length > 0) changeAlerted(path)
 		const { typeSounds, taskEstimateSounds } = plugin.settings
 		return estimateWarningSound(
 			warnings.map(({ name }) => name),
@@ -210,7 +212,10 @@ export function createPlanAlerts(plugin: TaskTimeTracker): PlanAlerts {
 		check(log, now, before, quiet) {
 			const accuracy =
 				before && !quiet && describeAccuracy(before.tasks, log.tasks, now)
-			if (accuracy) showNotice(accuracy, ACTION_NOTICE_DURATION)
+			if (accuracy) {
+				showNotice(accuracy, ACTION_NOTICE_DURATION)
+				changeAlerted(log.file.path)
+			}
 			const estimateSound = checkEstimates(log, now, before, quiet)
 			const daySound = checkDay(log, now, before, quiet)
 			return estimateSound.length ? estimateSound : daySound

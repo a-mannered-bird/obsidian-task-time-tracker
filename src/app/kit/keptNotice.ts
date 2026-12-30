@@ -9,12 +9,14 @@ const shown = new Map<string, Kept>()
 
 /**
  * A notice kept until dismissed, replacing the last one of the same id;
- * also the system's while Obsidian is in the background.
+ * also the system's while Obsidian is in the background. With a `duration`
+ * it closes by itself, that long after the user could first see it.
  */
 export function showKeptNotice(
 	id: string,
 	message: string,
-	actions: readonly NoticeAction[] = []
+	actions: readonly NoticeAction[] = [],
+	{ duration }: { duration?: number } = {}
 ): void {
 	hideKeptNotice(id)
 	const dismiss = () => {
@@ -34,6 +36,13 @@ export function showKeptNotice(
 	const kept = createActionNotice(message, buttons, 0)
 	shown.set(id, kept)
 	showSystemNotice(message)
+	if (duration !== undefined)
+		whenFocused(() => window.setTimeout(dismiss, duration))
+}
+
+function whenFocused(run: () => void): void {
+	if (window.activeDocument.hasFocus()) run()
+	else window.activeWindow.addEventListener('focus', run, { once: true })
 }
 
 /** Another text in the notice of this id, if it is still there. */

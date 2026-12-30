@@ -24,6 +24,7 @@ import {
 import { isRunning } from 'core/model/note'
 import type TaskTimeTracker from 'main'
 import { iconAvailable } from 'app/kit/icon'
+import { changeAlerted } from 'app/vault/changeAlerts'
 import { periodNotes } from 'app/kit/periodNotes'
 import {
 	refreshWarningNotices,
@@ -233,6 +234,11 @@ export function registerGoalAlerts(
 			})()
 		})
 		showCrossingNotices(alert.notices, iconOf)
+		if (
+			before &&
+			(alert.celebrates || warnings.length > 0 || alert.notices.length > 0)
+		)
+			changeAlerted(path)
 	}
 
 	/**

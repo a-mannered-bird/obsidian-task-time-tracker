@@ -256,10 +256,18 @@ describe('task notes', function () {
 			'      clock: 07:30 - now',
 		])
 		await openTracker()
+		// Out of sight, the Tracker tab leaves telling it to the notice.
+		await openDailyView('Goals')
 
-		const done = browser.$('input[aria-label="Done: stop and tick Run"]')
-		await expect(done).toBeDisplayed()
-		await done.click()
+		await browser.executeObsidianCommand(
+			'obsidian-task-time-tracker:toggle-tick-task'
+		)
+		await expect(browser.$('.prompt')).toBeDisplayed()
+		await browser.keys([...'Run'])
+		await expect(
+			browser.$('.prompt .suggestion-item:nth-child(1 of .suggestion-item)')
+		).toHaveText(expect.stringContaining('Run'))
+		await browser.keys('Enter')
 		content = await waitForChange(content)
 		const notice = noticeWith('Finished')
 		await clickNoticeButton(notice, 'Add note')

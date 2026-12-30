@@ -28,6 +28,7 @@
 		resolveCurrentTarget,
 	} from 'app/vault/target'
 	import { redoLatest, undoLatest } from 'app/vault/editHistory'
+	import { showsTracker } from 'app/vault/trackerInView'
 	import {
 		addDays,
 		getAdjacentDailyNoteFile,
@@ -69,6 +70,7 @@
 		NO_VAULT_ISSUES,
 	} from 'core/manage/vaultIssues'
 	import { icon } from 'app/kit/icon'
+	import { sidebarOf } from 'app/kit/sidebar'
 	import NotesLoading from 'app/kit/NotesLoading.svelte'
 	import { openPluginSettings } from 'app/kit/settingsTabs'
 	import { instantTooltip } from 'app/kit/tooltip'
@@ -215,6 +217,16 @@
 	/** Over: the tracker only sets clocks there, nothing starts or stops. */
 	const past = $derived(target ? isPastDay(target.date, nextDay, now) : false)
 
+	// Before the tab's own effects, which ask whether it is in view.
+	const trackerPath = $derived(
+		active === 'tracker' && !loading ? (target?.path ?? null) : null
+	)
+	$effect.pre(() =>
+		trackerPath === null
+			? undefined
+			: showsTracker({ app, leaf, path: trackerPath })
+	)
+
 	let latestReload = 0
 
 	async function reload() {
@@ -276,10 +288,7 @@
 	 * does not help: Obsidian activates the note's leaf anyway.
 	 */
 	function keepSidebarOpen() {
-		const { leftSplit, rightSplit } = app.workspace
-		const sidebar = [leftSplit, rightSplit].find(
-			(split) => split === leaf.getRoot()
-		)
+		const sidebar = sidebarOf(app, leaf)
 		if (sidebar?.collapsed) sidebar.expand()
 	}
 

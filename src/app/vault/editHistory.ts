@@ -21,7 +21,7 @@ import { historyTargets } from './target'
  */
 let latestNotice: Notice | null = null
 
-function showHistoryNotice(message: string, actions: NoticeAction[]): void {
+function showHistoryNotice(message: string, actions: NoticeAction[]): Notice {
 	latestNotice?.hide()
 	const notice = showActionNotice(
 		message,
@@ -34,6 +34,7 @@ function showHistoryNotice(message: string, actions: NoticeAction[]): void {
 		}))
 	)
 	latestNotice = notice
+	return notice
 }
 
 /**
@@ -46,9 +47,9 @@ export function showUndoNotice(
 	edit: Edit,
 	message: string,
 	actions: NoticeAction[] = []
-): void {
-	if (!plugin.history.commit(edit, message)) return
-	showHistoryNotice(message, [
+): Notice | null {
+	if (!plugin.history.commit(edit, message)) return null
+	return showHistoryNotice(message, [
 		...actions,
 		{ label: 'Undo', run: () => void undoLatest(plugin) },
 	])

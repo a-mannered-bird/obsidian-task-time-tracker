@@ -487,6 +487,13 @@ export function isToggleNotice(message: string): boolean {
 	return TOGGLE_NOTICE.test(message)
 }
 
+const CLOCK_MOVED = `${NOTICE_ICON.move} Clock moved from `
+
+/** Whether a notice only reports a clock moved to another task. */
+export function isClockMovedNotice(message: string): boolean {
+	return message.startsWith(CLOCK_MOVED)
+}
+
 function toggleOne(
 	note: TaskNote,
 	task: Task,
@@ -613,7 +620,7 @@ async function moveLastClockTo(
 	if (!freshFrom || !freshTarget) return false
 	note.moveLastClock(freshFrom, freshTarget)
 	prompts.notify(
-		`${NOTICE_ICON.move} Clock moved from ${noticeTask(from.name)} to ${noticeTask(target.name)}.`
+		`${CLOCK_MOVED}${noticeTask(from.name)} to ${noticeTask(target.name)}.`
 	)
 	return true
 }
