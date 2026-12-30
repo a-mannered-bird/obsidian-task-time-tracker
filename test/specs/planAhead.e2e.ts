@@ -342,6 +342,40 @@ describe('planning the days ahead', function () {
 		assert.strictEqual(await noteText(today.path), content)
 	})
 
+	it('counts the time still planned today towards a goal of the days ahead', async function () {
+		// A period holding both days, whatever the day the test runs.
+		const nextDay = new Date(`${tomorrow.date}T12:00`)
+		const newYear = nextDay.getDate() === 1 && nextDay.getMonth() === 0
+		const period = nextDay.getDate() > 1 ? 'month' : newYear ? 'week' : 'year'
+		const atlas = (estimate: string) =>
+			atNoon(today.date, [
+				'- [ ] Read atlas',
+				`      goal: 6h @${period}`,
+				`      estimate: ${estimate}`,
+				'      clock: 09:00 - 11:00',
+			])
+		const planned = (estimate: string) =>
+			`- [ ] Read atlas\n      goal: 6h @${period}\n      estimate: ${estimate}\n`
+		await obsidianPage.write(today.path, atlas('2h'))
+		await obsidianPage.write(tomorrow.path, planned('30m'))
+		await openPlan(tomorrow.path)
+
+		// 6h less the 2h done, all for the one usual day left.
+		const warnings = browser.$('button*=warning')
+		await expect(warnings).toHaveText(expect.stringContaining('1 warning'))
+		await warnings.click()
+		const sheet = browser.$('[role="dialog"][aria-label="Warnings"]')
+		await expect(sheet.$('button=Top up to 4h 00m')).toBeDisplayed()
+
+		// 3 more hours planned today: 1 hour is left to find.
+		await obsidianPage.write(today.path, atlas('5h'))
+		const fix = sheet.$('button=Top up to 1h 00m')
+		await expect(fix).toBeDisplayed()
+		await fix.click()
+		await waitForNote(tomorrow.path, planned('1h'))
+		await expect(warnings).toHaveText(expect.stringContaining('No warnings'))
+	})
+
 	it('moves what is left of a task to the next day, and undoes it in both notes', async function () {
 		const lines = [
 			'- [ ] Report #work',

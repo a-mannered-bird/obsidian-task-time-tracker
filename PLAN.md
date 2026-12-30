@@ -674,6 +674,7 @@ Decisions: [Planning ahead](docs/decisions/2026-12-29-planning-ahead.md).
 - [x] E2E (`planAhead.e2e.ts`), guide, templates based on the note's day, screenshots.
 - [x] The start of day of a day to come set in the tab, and its sand held by the closed neck until then. (2026-12-30: `plannedEnds.ts` became `core/plan/plannedBounds.ts`, holding both; `dayOpening` in `core/plan/hourglass.ts`; `DayBoundField.svelte`.)
 - [x] The Tracker tab of a day to come reduced to planning. (2026-12-30: `ahead` in `TrackerTab.svelte`; E2E in `planAhead.e2e.ts`.)
+- [x] What is left of the estimates of the days in between counted in a day's share of a period goal, and in the warnings of one behind. (2026-12-30: `core/plan/daysBetween.ts`; E2E in `planAhead.e2e.ts`.)
 
 ## Later
 
@@ -701,4 +702,4 @@ Decisions: [Planning ahead](docs/decisions/2026-12-29-planning-ahead.md).
 - [ ] Task notes on the Timeline (a task's blocks) and in the statistics on hover ([Task notes](docs/decisions/2026-12-14-task-notes.md)).
 - [ ] Split the three large daily view tabs (`TimelineTab`, `TrackerTab`, `GoalsTab`, 1,300 to 1,500 lines each) into subcomponents (left out of Phase 21).
 - [ ] "Close to" goals (`goal: ~8h`), neither to exceed nor to stay under; a sketch to decide on first ([Planning the day](docs/decisions/2026-12-15-planning-the-day.md)).
-- [ ] Planning ahead: a day's share of a weekly, monthly or yearly goal also counting what is left of the estimates of the days in between ([Planning ahead](docs/decisions/2026-12-29-planning-ahead.md)).
+- [x] Planning ahead: a day's share of a weekly, monthly or yearly goal also counting what is left of the estimates of the days in between. Done in Phase 54.

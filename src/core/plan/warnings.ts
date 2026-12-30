@@ -17,9 +17,10 @@ import {
 	periodShare,
 	type MetricNeed,
 	type PeriodShare,
-	type PlanContext,
 } from './estimates'
 import type { DayCapacity } from './capacity'
+import { plannedBefore } from './daysBetween'
+import type { PlanContext } from './planContext'
 import { dayFixes, describeDayFix, type DayFix } from './dayFixes'
 import { planFit, type PlanTask } from './planTasks'
 import { hasTarget, type Suggestion } from './suggestions'
@@ -105,7 +106,7 @@ export function planWarnings(
 			fixes: dayFixes(rows, capacity),
 		})
 	}
-	for (const need of tagNeeds(context, note, rows)) {
+	for (const need of tagNeeds(context, note)) {
 		warnings.push({ kind: 'tag-short', need })
 	}
 	for (const row of rows) {
@@ -197,7 +198,8 @@ export function planWarnings(
 }
 
 /**
- * The shortest period with a goal of the task to reach behind an even pace;
+ * The shortest period with a goal of the task to reach behind an even pace,
+ * what the days in between are planned to add counting as done;
  * without `checks`, yes/no goals are left out, their own warning shown.
  */
 function periodOffPace(
@@ -209,6 +211,10 @@ function periodOffPace(
 	const lines = tasks.filter((task) => task.name === name)
 	const behind = goalCards(lines, context.now, false, context.periods)
 		.filter(({ goal }) => hasTarget(goal) && (checks || goal.kind !== 'check'))
+		.map((card) => ({
+			...card,
+			achieved: (card.achieved ?? 0) + plannedBefore(context, name, card.goal),
+		}))
 		.filter(isOffPace)
 	return (
 		GOAL_PERIODS.find((period) =>

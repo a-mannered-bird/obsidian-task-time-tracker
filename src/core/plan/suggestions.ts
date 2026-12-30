@@ -13,10 +13,11 @@ import {
 	goalsOf,
 	periodShare,
 	type PeriodShare,
-	type PlanContext,
 	type SuggestedEstimate,
 } from './estimates'
+import { plannedBefore } from './daysBetween'
 import type { IgnoredFor } from './ignored'
+import type { PlanContext } from './planContext'
 import { planTasks, type PlanTask } from './planTasks'
 import { isUsual, trackedCount } from './usual'
 
@@ -174,7 +175,8 @@ function latestLine(notes: readonly DayTasks[], name: string): Task | null {
 
 /**
  * Tasks not in the note whose weekly, monthly or yearly goal is behind an
- * even pace through the day, the shortest period first.
+ * even pace through the day, what the days in between are planned to add
+ * counting as done, the shortest period first.
  */
 function periodSuggestions(
 	context: PlanContext,
@@ -204,7 +206,10 @@ function periodSuggestions(
 					periods.ruleOf,
 					now
 				)
-				if (!target || (total.achieved ?? 0) >= target.target * pace) continue
+				if (!target) continue
+				const reached =
+					(total.achieved ?? 0) + plannedBefore(context, task.name, goal)
+				if (reached >= target.target * pace) continue
 				const latest = latestLine(earlier, task.name)!
 				const { estimate } = estimateFor(
 					context,

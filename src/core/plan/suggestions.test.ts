@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { defaultAggregationRuleOf } from 'core/model/goals'
 import { parseTasks } from 'core/model/parser'
 import { plainNoticeText } from 'core/model/noticeText'
-import { periodShare, type PlanContext } from './estimates'
+import { periodShare } from './estimates'
+import type { PlanContext } from './planContext'
 import { planTasks } from './planTasks'
 import { planSuggestions } from './suggestions'
 import { describeSuggestion } from './planText'
@@ -68,6 +69,7 @@ const context: PlanContext = {
 		notes,
 		ruleOf: defaultAggregationRuleOf,
 	},
+	between: [],
 }
 
 const today = parseTasks(

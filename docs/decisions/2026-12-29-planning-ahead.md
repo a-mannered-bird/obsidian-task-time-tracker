@@ -24,6 +24,11 @@ While still tracking today, prepare the next day in the [Plan tab](2026-12-19-pl
 - **Nothing of it alerts:** goals and plan notices only look at days that began.
 - **Its usual times come from days gone by only.** Today, still going, and other notes made ahead would count as short days, or days without the task.
 - **Goals, the simple version:** the day's share of a weekly, monthly or yearly goal counts the time already tracked. Left for later: what is left of the estimates of the days in between.
+- Changed 2026-12-30: **the days in between count too,** with what is left of their estimates, as if done. It lowers the day's share, the suggested estimates with it, and the plan's warnings of a goal falling behind or behind pace, tag goals included.
+  - **The days not over yet, before the one planned:** today until its end of day, those planned ahead, and yesterday while it goes on past midnight. What was not done on a day that is over will not be. Days after the one planned do not count: a plan made for Friday is no reason to do less on Wednesday.
+  - **A number goal counts the time at the usual speed** of that weekday, or of the day planned without one. **A yes/no goal counts a day** for each with an estimate left and no answer yet.
+  - **What is left of the day before still counts there** when its suggestion is added to the next day: its note is not changed, and it may yet be done. **Move to tomorrow** is what takes it off.
+  - **The Goals tab keeps to what was done:** its pace and totals tell results, not plans.
 - **Ignored suggestions and warnings,** kept per day, no longer drop those of earlier days still going on: ignoring one for tomorrow used to forget today's. The planned ends of day already lived side by side.
 
 ## What is left of the day before

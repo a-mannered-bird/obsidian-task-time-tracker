@@ -6,13 +6,15 @@ import {
 } from 'core/notes/periodGoals'
 import { addDays } from 'core/notes/dailyNotes'
 import { spanDays } from 'core/notes/periods'
-import { countWeekdays, periodBefore, type PlanContext } from './estimates'
+import { plannedBefore } from './daysBetween'
+import { countWeekdays, periodBefore } from './estimates'
+import type { PlanContext } from './planContext'
 import { usualWeekdays } from './usual'
 
 /** What a weekly, monthly or yearly yes/no goal still asks. */
 export type CheckNeed = {
 	goal: CheckGoal
-	/** The days still to answer `yes`; above zero. */
+	/** The days still to answer `yes`, less those planned; above zero. */
 	left: number
 	/** The days left the task is usual on, the day itself until answered. */
 	usualDays: number
@@ -45,7 +47,8 @@ export function checkNeed(
 	const { earlier, end } = periodBefore(context, goal.period)
 	const done =
 		(taskGoalTotal(earlier, name, goal, periods.ruleOf, now).achieved ?? 0) +
-		Number(answers.some(Boolean))
+		Number(answers.some(Boolean)) +
+		plannedBefore(context, name, goal)
 	const left = target.target - done
 	if (left <= 0) return null
 	const today = answers.length === 0 ? 1 : 0

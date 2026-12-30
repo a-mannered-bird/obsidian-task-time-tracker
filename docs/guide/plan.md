@@ -75,7 +75,7 @@ The **+** button plans a task with the estimate shown, adding it to the note if 
 - a task has no estimate and its weekly, monthly or yearly goal is behind pace, even if the task is not in your note: **Add**;
 - a task has no estimate, you ignored its suggestion for today, and it has a daily goal, or a longer one that is on pace but still needs time today: **Add**.
 
-Today's share is what is left of the goal, spread over the days left you usually do the task on (for a tag, one of its tasks). "At most" goals have no share.
+Today's share is what is left of the goal, spread over the days left you usually do the task on (for a tag, one of its tasks). "At most" goals have no share. When you [plan a day ahead](#planning-the-next-days), what you planned on the days before it counts as done.
 
 The **×** at the top right of a warning [ignores it](#ignoring-suggestions-and-warnings), even if its figures change. Ignoring one doesn't turn off the [notices](#notices-while-you-work).
 
@@ -105,7 +105,7 @@ You can plan tomorrow while today is still going. Press **Plan tomorrow**, the c
 
 ![Tomorrow's plan: a strip saying which day is being planned, and the hourglass of a day that has not begun](../assets/plan-tomorrow.png)
 
-A strip says which day you are planning; **Back to today** returns to your current day. Everything works as on today's plan, except that nothing falls yet: the hourglass has the whole day free, without the line for now, and once you have planned a task, its neck is closed on the sand, marked **Day will start at** with the time. The share of a weekly, monthly or yearly goal counts the time you have tracked so far, not what you planned on the days in between.
+A strip says which day you are planning; **Back to today** returns to your current day. Everything works as on today's plan, except that nothing falls yet: the hourglass has the whole day free, without the line for now, and once you have planned a task, its neck is closed on the sand, marked **Day will start at** with the time. The share of a weekly, monthly or yearly goal counts what you have done so far and what is left of the estimates from today to the day before the one you plan: with 6h to read this week, 2h done and 3h planned tomorrow, 1h is left for the days after. The suggestions and the warnings about falling behind follow.
 
 **The start of day has a field too**, beside the end of day in the top row, filled in with your usual start on that weekday. Change it to plan with another one: the time you have and the time on the neck follow. Like the end of day, it stays in the tab, never in your note, the round arrow beside it brings back the usual one, and you can undo both. It cannot be after an end of day you set. When the day comes, the tab counts from it until the day really starts.
 

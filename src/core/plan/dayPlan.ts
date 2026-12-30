@@ -11,13 +11,14 @@ import {
 	weekdayHistory,
 	type DayCapacity,
 } from './capacity'
-import type { PlanContext } from './estimates'
+import { daysBetween } from './daysBetween'
 import {
 	warningIgnoredFor,
 	warningKey,
 	type IgnoredFor,
 	type IgnoredWarning,
 } from './ignored'
+import type { PlanContext } from './planContext'
 import type { BoundOverrides } from './plannedBounds'
 import { planFit, planTasks, type PlanFit, type PlanTask } from './planTasks'
 import { daySpent, type DaySpent } from './spent'
@@ -132,6 +133,7 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
 		now,
 		notes: daysBefore(notes, input.now),
 		periods: { ...input.rules, date: day, notes },
+		between: daysBetween([...notes, { ...input, date: day }], day, now),
 	}
 	const hasBegun = now >= addMinutes(day, capacity.start.minutes)
 	const before = notes.find((note) => isSameDay(note.date, addDays(day, -1)))

@@ -9,24 +9,14 @@ import type { Task } from 'core/model/types/tasks'
 import {
 	sameMetricLine,
 	taskGoalTotal,
-	type DayTasks,
 	type PeriodDay,
 } from 'core/notes/periodGoals'
 import { daysThrough, periodOf } from 'core/notes/periods'
 import { hasSpeed } from 'core/goals/goalSpeed'
-import type { PeriodContext } from 'core/goals/goalCards'
 import { sameWeekdayBefore } from './capacity'
+import { plannedBefore } from './daysBetween'
+import type { PlanContext } from './planContext'
 import { usualTime, usualWeekdays, weekdaySpeed, type UsualTime } from './usual'
-
-/** What the plan learns from besides the note: earlier notes, period notes. */
-export type PlanContext = {
-	day: Date
-	now: Date
-	/** Earlier notes of every weekday, enough to hold the latest few of each. */
-	notes: DayTasks[]
-	/** The notes of the periods holding the day, for period goals. */
-	periods: PeriodContext
-}
 
 /** An estimate for new tasks, without history or goal to go by. */
 export const NEW_TASK_ESTIMATE = 30
@@ -36,16 +26,19 @@ export type PeriodShare = {
 	goal: TimeGoal
 	/** Minutes of the period before the day. */
 	done: number
+	/** What is left of the estimates of the days in between (see daysBetween). */
+	planned: number
 	/** The day and the days after it in the period the task is usual on. */
 	daysLeft: number
-	/** What is left of the target over daysLeft. */
+	/** What is left of the target after both, over daysLeft. */
 	minutes: number
 }
 
 /**
  * The day's share of a period time goal: what is left of its target over
  * the days left in the period, the day included, counting only the weekdays
- * the task is usual on (at least one day). A goal already met asks nothing.
+ * the task is usual on (at least one day). What the days in between are
+ * planned to add counts as done. A goal already met asks nothing.
  */
 export function periodShare(
 	context: PlanContext,
@@ -56,12 +49,14 @@ export function periodShare(
 	const { earlier, end } = periodBefore(context, goal.period)
 	const done =
 		taskGoalTotal(earlier, name, goal, periods.ruleOf, now).achieved ?? 0
+	const planned = plannedBefore(context, name, goal)
 	const daysLeft = usualDaysLeft(context, name, end)
 	return {
 		goal,
 		done,
+		planned,
 		daysLeft,
-		minutes: Math.max(0, Math.ceil((goal.minutes - done) / daysLeft)),
+		minutes: Math.max(0, Math.ceil((goal.minutes - done - planned) / daysLeft)),
 	}
 }
 
@@ -116,7 +111,8 @@ export type MetricShare = {
 
 /**
  * What a metric goal with a target to reach asks of the day: a period's
- * target less the results before the day, over its usual days left as in
+ * target less the results before the day, those planned on the days in
+ * between included, over its usual days left as in
  * periodShare. Whole when the target and the results are, else to a tenth.
  * `goals` are the task's of the day: one line holds the result of them all.
  */
@@ -144,7 +140,9 @@ export function metricShare(
 		const { earlier, end } = periodBefore(context, goal.period)
 		const done =
 			taskGoalTotal(earlier, name, goal, periods.ruleOf, now).achieved ?? 0
-		const share = (goal.target - done) / usualDaysLeft(context, name, end)
+		const planned = plannedBefore(context, name, goal)
+		const share =
+			(goal.target - done - planned) / usualDaysLeft(context, name, end)
 		const step =
 			Number.isInteger(goal.target) && Number.isInteger(done) ? 1 : 10
 		target = Math.max(0, Math.ceil(Number((share * step).toFixed(6))) / step)

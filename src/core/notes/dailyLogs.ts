@@ -55,7 +55,9 @@ export interface DailyLogSource {
  * Whether the day may still go on in the note: it holds a clock or a goal,
  * and no end of day closed it.
  */
-export function isDayGoingOn(log: DailyLog): boolean {
+export function isDayGoingOn(
+	log: Pick<DailyLog, 'tasks' | 'tagGoals' | 'dayEnd'>
+): boolean {
 	if (log.dayEnd) return false
 	return (
 		log.tagGoals.length > 0 ||
@@ -114,8 +116,8 @@ export function isPastDay(
  * goes on, and today's note does not exist or is only planned.
  */
 export function isDayCarriedOver(
-	yesterday: DailyLog,
-	today: DailyLog | null,
+	yesterday: Omit<DailyLog, 'date' | 'file'>,
+	today: Omit<DailyLog, 'date' | 'file'> | null,
 	now: Date
 ): boolean {
 	return (
