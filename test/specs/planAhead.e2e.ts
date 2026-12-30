@@ -6,6 +6,7 @@ import { openDailyView, selectDailyViewTab } from './support/dailyView'
 import { dayNote } from './support/days'
 import { setSidebarWidth } from './support/goalRows'
 import { clickNoticeButton, noticeWith } from './support/notices'
+import { hoverForTooltip } from './support/tooltip'
 import { resetVault } from './support/vault'
 
 /**
@@ -115,6 +116,19 @@ describe('planning the days ahead', function () {
 	afterEach(async function () {
 		await restoreTimeOfDay()
 		await setDailyNotesTemplate('')
+	})
+
+	it('shows the tooltip of the button above the bottom bar, not over it', async function () {
+		await obsidianPage.write(today.path, atNoon(today.date, ['- [ ] Email']))
+		await openPlan(today.path)
+		const button = labelled('Plan tomorrow')
+		await hoverForTooltip(button)
+		const tooltip = browser.$('.tooltip')
+		await expect(tooltip).toHaveText(/^Plan tomorrow/)
+		const bottom =
+			(await tooltip.getLocation('y')) + (await tooltip.getSize('height'))
+		const top = await button.getLocation('y')
+		assert.ok(bottom <= top, `tooltip down to ${bottom}, button from ${top}`)
 	})
 
 	it('creates the next day from the template, then the day after, and comes back', async function () {

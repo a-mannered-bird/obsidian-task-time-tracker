@@ -1,4 +1,4 @@
-import { displayTooltip } from 'obsidian'
+import { displayTooltip, type TooltipPlacement } from 'obsidian'
 import { plainLine, type RichLine } from 'core/model/richText'
 
 const LABEL = 'aria-label'
@@ -75,28 +75,25 @@ export function instantTooltip(el: HTMLElement, hint?: TooltipHint) {
 			? extra
 			: [label, ...extra]
 	}
-	const show = () => {
-		const shown = lines()
-		if (shown.length === 0) return
-		const fragment = new DocumentFragment()
-		for (const line of shown) {
-			if (typeof line === 'string') fragment.createDiv({ text: line })
-			else if (Array.isArray(line)) appendRichLine(fragment.createDiv(), line)
-			else if ('warning' in line)
-				fragment.createDiv({
-					text: line.warning,
-					cls: 'task-time-tracker-tooltip-warning',
-				})
-			else
-				fragment.createDiv({
-					text: line.aside,
-					cls: 'task-time-tracker-tooltip-aside',
-				})
-		}
+	const display = (shown: TooltipLine[], placement: TooltipPlacement) => {
+		const fragment = tooltipContent(shown)
 		shownLine = fragment.firstElementChild
 		// Delay 0 shows it at once, before Obsidian's listener on the body
 		// runs; any delay would be a timer that listener cancels.
-		displayTooltip(el, fragment, { delay: 0, classes: [TOOLTIP_CLASS] })
+		displayTooltip(el, fragment, {
+			delay: 0,
+			classes: [TOOLTIP_CLASS],
+			placement,
+		})
+	}
+	const show = () => {
+		const shown = lines()
+		if (shown.length === 0) return
+		display(shown, 'bottom')
+		// At the bottom of the window, Obsidian moves the tooltip up over the
+		// element and its neighbors instead of placing it above them.
+		const tooltip = shownLine?.closest('.tooltip')
+		if (tooltip && covers(tooltip, el)) display(shown, 'top')
 	}
 
 	// The label can change while the pointer is over the element (a time
@@ -165,6 +162,30 @@ export function instantTooltip(el: HTMLElement, hint?: TooltipHint) {
 			el.removeEventListener('pointerleave', leave)
 		},
 	}
+}
+
+/** Whether the tooltip, placed below the element, reaches up over it. */
+function covers(tooltip: Element, el: HTMLElement): boolean {
+	return tooltip.getBoundingClientRect().top < el.getBoundingClientRect().bottom
+}
+
+function tooltipContent(lines: readonly TooltipLine[]): DocumentFragment {
+	const fragment = new DocumentFragment()
+	for (const line of lines) {
+		if (typeof line === 'string') fragment.createDiv({ text: line })
+		else if (Array.isArray(line)) appendRichLine(fragment.createDiv(), line)
+		else if ('warning' in line)
+			fragment.createDiv({
+				text: line.warning,
+				cls: 'task-time-tracker-tooltip-warning',
+			})
+		else
+			fragment.createDiv({
+				text: line.aside,
+				cls: 'task-time-tracker-tooltip-aside',
+			})
+	}
+	return fragment
 }
 
 function appendRichLine(parent: HTMLElement, line: RichLine) {
